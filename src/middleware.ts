@@ -1,25 +1,21 @@
-import { auth } from '@/lib/auth';
 import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
 
-export async function middleware(request: any) {
-  const session = await auth();
+export function middleware(request: NextRequest) {
+  // Rotas públicas que não precisam de autenticação
+  const publicRoutes = ['/auth/signin', '/auth/signup', '/auth/error', '/'];
 
-  // Rotas públicas
-  const publicRoutes = ['/auth/signin', '/auth/signup', '/'];
+  const pathname = request.nextUrl.pathname;
 
-  // Se não tem sessão e não é rota pública, redireciona para login
-  if (!session && !publicRoutes.includes(request.nextUrl.pathname)) {
-    return NextResponse.redirect(new URL('/auth/signin', request.url));
+  // Se é rota pública, deixa passar
+  if (publicRoutes.includes(pathname)) {
+    return NextResponse.next();
   }
 
-  // Se tem sessão e tenta acessar login/signup, redireciona para dashboard
-  if (session && (request.nextUrl.pathname === '/auth/signin' || request.nextUrl.pathname === '/auth/signup')) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
-  }
-
+  // Para outras rotas, deixa o NextAuth cuidar
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|api).*)'],
 };
