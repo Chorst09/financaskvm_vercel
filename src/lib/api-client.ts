@@ -1,0 +1,231 @@
+/**
+ * Cliente HTTP para comunicação com as APIs
+ * Todas as requisições incluem autenticação automática via NextAuth
+ */
+
+interface ApiResponse<T> {
+  data?: T;
+  error?: string;
+  details?: any;
+}
+
+async function apiCall<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<ApiResponse<T>> {
+  try {
+    const response = await fetch(endpoint, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return {
+        error: data.error || 'Erro na requisição',
+        details: data.details,
+      };
+    }
+
+    return { data };
+  } catch (error) {
+    return {
+      error: 'Erro ao conectar com o servidor',
+    };
+  }
+}
+
+// ============================================
+// AUTENTICAÇÃO
+// ============================================
+
+export async function registerUser(
+  email: string,
+  name: string,
+  password: string
+) {
+  return apiCall('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ email, name, password }),
+  });
+}
+
+// ============================================
+// TRANSAÇÕES
+// ============================================
+
+export interface Transaction {
+  id: string;
+  description: string;
+  amount: number;
+  type: 'income' | 'expense';
+  date: string;
+  status: 'pending' | 'completed' | 'cancelled';
+  categoryId?: string;
+  bankAccountId?: string;
+  creditCardId?: string;
+  category?: { id: string; name: string; color: string };
+  bankAccount?: { id: string; name: string };
+  creditCard?: { id: string; name: string };
+}
+
+export async function getTransactions(
+  startDate?: string,
+  endDate?: string,
+  categoryId?: string
+) {
+  const params = new URLSearchParams();
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+  if (categoryId) params.append('categoryId', categoryId);
+
+  return apiCall<Transaction[]>(
+    `/api/transactions?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function createTransaction(
+  description: string,
+  amount: number,
+  type: 'income' | 'expense',
+  date: string,
+  categoryId?: string,
+  bankAccountId?: string,
+  creditCardId?: string,
+  status: 'pending' | 'completed' | 'cancelled' = 'completed'
+) {
+  return apiCall<Transaction>('/api/transactions', {
+    method: 'POST',
+    body: JSON.stringify({
+      description,
+      amount,
+      type,
+      date,
+      categoryId,
+      bankAccountId,
+      creditCardId,
+      status,
+    }),
+  });
+}
+
+// ============================================
+// CONTAS BANCÁRIAS
+// ============================================
+
+export interface BankAccount {
+  id: string;
+  name: string;
+  accountNumber: string;
+  accountType: 'corrente' | 'poupança' | 'investimento';
+  balance: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getBankAccounts() {
+  return apiCall<BankAccount[]>('/api/bank-accounts', {
+    method: 'GET',
+  });
+}
+
+export async function createBankAccount(
+  name: string,
+  accountNumber: string,
+  accountType: 'corrente' | 'poupança' | 'investimento',
+  balance: number = 0
+) {
+  return apiCall<BankAccount>('/api/bank-accounts', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      accountNumber,
+      accountType,
+      balance,
+    }),
+  });
+}
+
+// ============================================
+// CARTÕES DE CRÉDITO
+// ============================================
+
+export interface CreditCard {
+  id: string;
+  name: string;
+  cardNumber: string;
+  limit: number;
+  currentBalance: number;
+  dueDay: number;
+  closingDay: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getCreditCards() {
+  return apiCall<CreditCard[]>('/api/credit-cards', {
+    method: 'GET',
+  });
+}
+
+export async function createCreditCard(
+  name: string,
+  cardNumber: string,
+  limit: number,
+  dueDay: number,
+  closingDay: number
+) {
+  return apiCall<CreditCard>('/api/credit-cards', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      cardNumber,
+      limit,
+      dueDay,
+      closingDay,
+    }),
+  });
+}
+
+// ============================================
+// CATEGORIAS
+// ============================================
+
+export interface Category {
+  id: string;
+  name: string;
+  type: 'income' | 'expense';
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getCategories(type?: 'income' | 'expense') {
+  const params = new URLSearchParams();
+  if (type) params.append('type', type);
+
+  return apiCall<Category[]>(
+    `/api/categories?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function createCategory(
+  name: string,
+  type: 'income' | 'expense',
+  color: string = '#3b82f6'
+) {
+  return apiCall<Category>('/api/categories', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      type,
+      color,
+    }),
+  });
+}

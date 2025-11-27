@@ -1,0 +1,196 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String?   // Optional for OAuth users
+  imageUrl      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  bankAccounts  BankAccount[]
+  creditCards   CreditCard[]
+  transactions  Transaction[]
+  categories    Category[]
+  financialGoals FinancialGoal[]
+  investments   Investment[]
+  vehicles      Vehicle[]
+  renovations   Renovation[]
+  travels       Travel[]
+
+  @@map("users")
+}
+
+model BankAccount {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  accountNumber String
+  balance       Float     @default(0)
+  accountType   String    // "corrente", "poupança", etc
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+
+  @@unique([userId, accountNumber])
+  @@map("bank_accounts")
+}
+
+model CreditCard {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  cardNumber    String    // Last 4 digits or masked
+  limit         Float
+  currentBalance Float    @default(0)
+  dueDay        Int
+  closingDay    Int
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+
+  @@unique([userId, cardNumber])
+  @@map("credit_cards")
+}
+
+model Category {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  type          String    // "income", "expense"
+  color         String?   @default("#3b82f6")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+
+  @@unique([userId, name])
+  @@map("categories")
+}
+
+model Transaction {
+  id            String    @id @default(cuid())
+  userId        String
+  description   String
+  amount        Float
+  type          String    // "income", "expense"
+  date          DateTime
+  status        String    @default("completed") // "pending", "completed", "cancelled"
+  
+  // Relations
+  categoryId    String?
+  bankAccountId String?
+  creditCardId  String?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  creditCard    CreditCard? @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@map("transactions")
+}
+
+model FinancialGoal {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  targetAmount  Float
+  currentAmount Float    @default(0)
+  deadline      DateTime
+  category      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("financial_goals")
+}
+
+model Investment {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  type          String    // "renda_fixa", "renda_variavel", etc
+  initialAmount Float
+  currentAmount Float
+  purchaseDate  DateTime
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("investments")
+}
+
+model Vehicle {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  brand         String
+  model         String
+  year          Int
+  licensePlate  String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, licensePlate])
+  @@map("vehicles")
+}
+
+model Renovation {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  description   String?
+  budget        Float
+  spent         Float     @default(0)
+  status        String    @default("planning") // "planning", "in_progress", "completed"
+  startDate     DateTime?
+  endDate       DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("renovations")
+}
+
+model Travel {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  destination   String
+  budget        Float
+  spent         Float     @default(0)
+  startDate     DateTime
+  endDate       DateTime
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("travels")
+}
