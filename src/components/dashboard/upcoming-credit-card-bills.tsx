@@ -28,9 +28,9 @@ interface BillData {
 }
 
 export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingCreditCardBillsProps) {
-  const { creditCards } = useCreditCards();
-  const { forecastItems } = useForecasts();
-  const { transactions } = useTransactions();
+  const { cards: creditCards = [] } = useCreditCards() || {};
+  const { forecastItems = [] } = useForecasts() || {};
+  const { transactions = [] } = useTransactions() || {};
 
   const billsData = React.useMemo(() => {
     const today = new Date();

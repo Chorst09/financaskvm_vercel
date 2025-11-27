@@ -34,8 +34,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CategoryForm } from '@/components/categories/category-form';
 import type { CustomCategory } from '@/lib/types';
-import { PlusCircle, Edit, Trash2, Lock } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Lock, ChevronLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { TRANSACTION_CATEGORIES } from '@/components/transactions/categories';
 import { getIconComponent } from '@/components/categories/category-icons';
@@ -79,7 +80,14 @@ export default function CategoriesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <h1 className="text-2xl font-headline font-semibold">Gerenciar Categorias</h1>
+        <div className="flex items-center gap-4">
+          <Link href="/settings">
+            <Button variant="outline" size="icon">
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          </Link>
+          <h1 className="text-2xl font-headline font-semibold">Gerenciar Categorias</h1>
+        </div>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
             <Button onClick={handleOpenFormForAdd} className="w-full sm:w-auto">

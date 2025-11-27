@@ -3,21 +3,26 @@
 
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  schemas  = ["public", "auth"]
 }
 
 model User {
   id            String    @id @default(cuid())
   email         String    @unique
-  name          String
+  name          String?
   password      String?   // Optional for OAuth users
   imageUrl      String?
+  role          String    @default("user") // user, director, admin
+  status        String    @default("pending") // pending, active, suspended
+  googleDriveConnected Boolean @default(false)
   createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  updatedAt     DateTime  @default(now()) @updatedAt
 
   // Relations
   bankAccounts  BankAccount[]
@@ -31,6 +36,7 @@ model User {
   travels       Travel[]
 
   @@map("users")
+  @@schema("public")
 }
 
 model BankAccount {
@@ -48,6 +54,7 @@ model BankAccount {
 
   @@unique([userId, accountNumber])
   @@map("bank_accounts")
+  @@schema("public")
 }
 
 model CreditCard {
@@ -67,6 +74,7 @@ model CreditCard {
 
   @@unique([userId, cardNumber])
   @@map("credit_cards")
+  @@schema("public")
 }
 
 model Category {
@@ -83,6 +91,7 @@ model Category {
 
   @@unique([userId, name])
   @@map("categories")
+  @@schema("public")
 }
 
 model Transaction {
@@ -109,6 +118,7 @@ model Transaction {
 
   @@index([userId, date])
   @@map("transactions")
+  @@schema("public")
 }
 
 model FinancialGoal {
@@ -125,6 +135,7 @@ model FinancialGoal {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("financial_goals")
+  @@schema("public")
 }
 
 model Investment {
@@ -141,6 +152,7 @@ model Investment {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("investments")
+  @@schema("public")
 }
 
 model Vehicle {
@@ -158,6 +170,7 @@ model Vehicle {
 
   @@unique([userId, licensePlate])
   @@map("vehicles")
+  @@schema("public")
 }
 
 model Renovation {
@@ -176,6 +189,7 @@ model Renovation {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("renovations")
+  @@schema("public")
 }
 
 model Travel {
@@ -193,4 +207,5 @@ model Travel {
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("travels")
+  @@schema("public")
 }

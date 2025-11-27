@@ -45,9 +45,9 @@ const chartConfig = {
 };
 
 export function CreditCardSpendingComparison({ currentMonth = new Date() }: CreditCardSpendingComparisonProps) {
-  const { creditCards } = useCreditCards();
-  const { forecastItems } = useForecasts();
-  const { transactions } = useTransactions();
+  const { cards: creditCards = [] } = useCreditCards() || {};
+  const { forecastItems = [] } = useForecasts() || {};
+  const { transactions = [] } = useTransactions() || {};
 
   const comparisonData = React.useMemo(() => {
     // Generate last 6 months including current month

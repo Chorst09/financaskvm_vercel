@@ -27,17 +27,17 @@ interface CardUsageData {
 }
 
 export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCardLimitsOverviewProps) {
-  const { creditCards } = useCreditCards();
-  const { forecastItems } = useForecasts();
-  const { transactions } = useTransactions();
+  const { cards: creditCards = [] } = useCreditCards() || {};
+  const { forecastItems = [] } = useForecasts() || {};
+  const { transactions = [] } = useTransactions() || {};
 
   const cardUsageData = React.useMemo(() => {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(currentMonth);
     const monthKey = monthStart.toISOString();
 
-    return creditCards
-      .filter(card => card.creditLimit && card.creditLimit > 0)
+    return (creditCards || [])
+      .filter(card => card.limit && card.limit > 0)
       .map(card => {
         // Current month actual usage
         const currentUsage = transactions

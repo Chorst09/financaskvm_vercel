@@ -69,9 +69,11 @@ export function useTransactions(
 
   return {
     transactions,
+    setTransactions,
     loading,
     error,
     addTransaction,
     refetch: fetchTransactions,
+    isReady: !loading,
   };
 }

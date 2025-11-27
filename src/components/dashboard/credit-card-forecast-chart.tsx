@@ -41,9 +41,9 @@ const CHART_COLORS = [
 ];
 
 export function CreditCardForecastChart({ currentMonth = new Date() }: CreditCardForecastChartProps) {
-  const { creditCards } = useCreditCards();
-  const { forecastItems } = useForecasts();
-  const { transactions } = useTransactions();
+  const { cards: creditCards = [] } = useCreditCards() || {};
+  const { forecastItems = [] } = useForecasts() || {};
+  const { transactions = [] } = useTransactions() || {};
 
   const chartData = React.useMemo(() => {
     // Generate next 6 months including current month

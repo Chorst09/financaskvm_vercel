@@ -44,12 +44,23 @@ import { Progress } from '@/components/ui/progress';
 
 export default function CreditCardsPage() {
   const {
-    creditCards,
-    addCreditCard,
-    updateCreditCard,
-    deleteCreditCard,
-  } = useCreditCards();
-  const { forecastItems } = useForecasts();
+    cards: creditCards = [],
+    addCard: addCreditCard,
+    loading,
+    error,
+  } = useCreditCards() || {};
+  const { forecastItems = [] } = useForecasts() || {};
+  
+  // Funções placeholder até serem implementadas no hook
+  const updateCreditCard = async (id: string, data: Partial<CreditCard>) => {
+    console.log('Update credit card:', id, data);
+    // TODO: Implementar atualização
+  };
+  
+  const deleteCreditCard = async (id: string) => {
+    console.log('Delete credit card:', id);
+    // TODO: Implementar exclusão
+  };
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingCreditCard, setEditingCreditCard] = React.useState<CreditCard | null>(null);
   const { toast } = useToast();

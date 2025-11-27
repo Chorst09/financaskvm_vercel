@@ -11,14 +11,14 @@ import type { LucideIcon } from 'lucide-react';
 export type CombinedCategory = CategoryConfig & { isCustom?: boolean, id?: string };
 
 export function useAllCategories() {
-    const { customCategories } = useCategories();
+    const { categories: customCategories = [] } = useCategories() || {};
 
     const allCategories: CombinedCategory[] = useMemo(() => {
-        const customCategoryConfigs: CombinedCategory[] = customCategories.map(c => ({
+        const customCategoryConfigs: CombinedCategory[] = (customCategories || []).map(c => ({
             id: c.id,
             name: c.name,
             type: c.type,
-            icon: getIconComponent(c.icon),
+            icon: HelpCircle, // Categorias customizadas usam ícone padrão
             isCustom: true
         }));
         

@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { WelcomeModal } from '@/components/auth/welcome-modal';
 
 export default function SignIn() {
   const router = useRouter();
@@ -13,6 +15,17 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+
+  const checkIfFirstLogin = async (): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/user/first-login');
+      const data = await response.json();
+      return data.isFirstLogin;
+    } catch (error) {
+      return false;
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,31 +33,46 @@ export default function SignIn() {
     setLoading(true);
 
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+      const result = await signIn('credentials', {
+        email,
+        password,
+        redirect: false,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || 'Erro ao fazer login');
+      if (result?.error) {
+        setError('Email ou senha inválidos');
         return;
       }
 
-      // Salvar dados do usuário no localStorage
-      localStorage.setItem('user', JSON.stringify(data.user));
-      localStorage.setItem('isLoggedIn', 'true');
-
-      // Redirecionar para dashboard
-      router.push('/dashboard');
+      if (result?.ok) {
+        // Verificar se é primeiro login
+        const isFirstLogin = await checkIfFirstLogin();
+        
+        if (isFirstLogin) {
+          setShowWelcomeModal(true);
+        } else {
+          router.push('/home');
+          router.refresh();
+        }
+      }
     } catch (err) {
       setError('Erro ao fazer login');
       console.error(err);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleConnectDrive = () => {
+    setShowWelcomeModal(false);
+    router.push('/settings');
+    // O usuário será redirecionado para configurações onde pode conectar o Google Drive
+  };
+
+  const handleSkipDrive = () => {
+    setShowWelcomeModal(false);
+    router.push('/home');
+    router.refresh();
   };
 
   return (
@@ -99,6 +127,12 @@ export default function SignIn() {
           </div>
         </CardContent>
       </Card>
+
+      <WelcomeModal
+        open={showWelcomeModal}
+        onClose={handleSkipDrive}
+        onConnectDrive={handleConnectDrive}
+      />
     </div>
   );
 }

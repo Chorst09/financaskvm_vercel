@@ -1,48 +1,45 @@
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+const loginSchema = z.object({
+  email: z.string().email('Email inválido'),
+  password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+});
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json();
+    const body = await request.json();
+    const validatedData = loginSchema.parse(body);
 
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: 'Email e senha são obrigatórios' },
-        { status: 400 }
-      );
-    }
-
+    // Buscar usuário
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: validatedData.email },
     });
 
-    if (!user) {
+    if (!user || !user.password) {
       return NextResponse.json(
-        { error: 'Usuário não encontrado' },
+        { error: 'Email ou senha inválidos' },
         { status: 401 }
       );
     }
 
-    if (!user.password) {
-      return NextResponse.json(
-        { error: 'Usuário não tem senha configurada' },
-        { status: 401 }
-      );
-    }
-
-    const passwordMatch = await bcrypt.compare(password, user.password);
+    // Verificar senha
+    const passwordMatch = await bcrypt.compare(
+      validatedData.password,
+      user.password
+    );
 
     if (!passwordMatch) {
       return NextResponse.json(
-        { error: 'Senha incorreta' },
+        { error: 'Email ou senha inválidos' },
         { status: 401 }
       );
     }
 
-    // Retornar dados do usuário (sem senha)
+    // Retornar dados do usuário (sem a senha)
     return NextResponse.json({
-      success: true,
       user: {
         id: user.id,
         email: user.email,
@@ -51,6 +48,13 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: 'Dados inválidos', details: error.errors },
+        { status: 400 }
+      );
+    }
+
     console.error('Erro ao fazer login:', error);
     return NextResponse.json(
       { error: 'Erro ao fazer login' },

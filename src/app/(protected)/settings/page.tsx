@@ -42,8 +42,8 @@ export default function SettingsPage() {
     lastBackupDate,
     error,
     getLatestBackupData,
-    restoreFunctions,
   } = useDataBackup();
+  
   const { toast } = useToast();
   
   const [importFile, setImportFile] = React.useState<File | null>(null);
@@ -94,33 +94,49 @@ export default function SettingsPage() {
     }
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const text = e.target?.result as string;
         const data = JSON.parse(text) as BackupData;
         
-        if (!data || typeof data !== 'object' || !('transactions' in data) || !('bankAccounts' in data)) {
+        if (!data || typeof data !== 'object') {
             throw new Error("Arquivo de backup inválido ou corrompido.");
         }
 
-        restoreFunctions.setTransactions(data.transactions || []);
-        restoreFunctions.setBankAccounts(data.bankAccounts || []);
-        restoreFunctions.setCreditCards(data.creditCards || []);
-        restoreFunctions.setForecastItems(data.forecastItems || []);
-        restoreFunctions.setVehicles(data.vehicles || []);
-        restoreFunctions.setVehicleExpenses(data.vehicleExpenses || []);
-        restoreFunctions.setScheduledMaintenances(data.scheduledMaintenances || []);
-        restoreFunctions.setFinancialGoals(data.financialGoals || []);
-        restoreFunctions.setGoalContributions(data.goalContributions || []);
+        // Importar dados via API
+        const response = await fetch('/api/import', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Erro ao importar dados');
+        }
         
-        toast({ title: "Importação Concluída", description: "Seus dados foram restaurados do arquivo local." });
+        toast({ 
+          title: "Importação Concluída", 
+          description: "Seus dados foram restaurados com sucesso! Recarregue a página para ver as mudanças." 
+        });
+        
         setImportFile(null);
         const fileInput = document.getElementById('local-backup-input') as HTMLInputElement;
         if (fileInput) fileInput.value = "";
 
+        // Recarregar a página após 2 segundos
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
+
       } catch (err: any) {
         console.error("Import failed:", err);
-        toast({ variant: "destructive", title: "Erro na Importação", description: err.message || "Ocorreu um erro ao processar o arquivo." });
+        toast({ 
+          variant: "destructive", 
+          title: "Erro na Importação", 
+          description: err.message || "Ocorreu um erro ao processar o arquivo." 
+        });
       }
     };
     reader.readAsText(importFile);
@@ -154,10 +170,21 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle className="font-headline">Configurações Gerais</CardTitle>
           <CardDescription>
-            Gerencie categorias de transações e importe dados para o aplicativo.
+            Gerencie categorias, usuários e importe dados para o aplicativo.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Link href="/settings/users" className="block group">
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200">
+              <div className="flex items-center gap-3 mb-1">
+                <LogIn className="h-6 w-6 text-blue-600" />
+                <h3 className="text-lg font-semibold group-hover:text-blue-600 transition-colors">Gerenciar Usuários</h3>
+              </div>
+              <p className="text-sm text-muted-foreground flex-grow">
+                Adicione, aprove ou suspenda usuários do sistema.
+              </p>
+            </div>
+          </Link>
           <Link href="/categories" className="block group">
             <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col">
               <div className="flex items-center gap-3 mb-1">

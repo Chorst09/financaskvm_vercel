@@ -2,22 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext } from 'react';
-import { useTransactions } from './useTransactions';
-import { useBankAccounts } from './useBankAccounts';
-import { useCreditCards } from './useCreditCards';
-import { useForecasts } from './useForecasts';
-import { useVehicles } from './useVehicles';
-import { useVehicleExpenses } from './useVehicleExpenses';
-import { useScheduledMaintenances } from './useScheduledMaintenances';
-import { useFinancialGoals } from './useFinancialGoals';
-import { useCategories } from './useCategories';
-import { useInvestments } from './useInvestments';
-import { useTravelEvents } from './useTravelEvents';
-import { useRenovations } from './useRenovations';
-import { useRenovationExpenses } from './useRenovationExpenses';
-import { useSuppliers } from './useSuppliers';
-import { useMaterials } from './useMaterials';
-import type { BackupData, UserProfile, Transaction, BankAccount, CreditCard, ForecastItem, Vehicle, VehicleExpense, ScheduledMaintenance, FinancialGoal, GoalContribution, CustomCategory, FixedIncomeAsset, VariableIncomeAsset, DataBackupContextType } from '@/lib/types';
+import type { BackupData, UserProfile, DataBackupContextType } from '@/lib/types';
 import * as GoogleDriveService from '@/lib/google-drive-service';
 import { useToast } from '@/hooks/use-toast';
 
@@ -28,23 +13,44 @@ const DataBackupContext = createContext<DataBackupContextType | null>(null);
 export function DataBackupProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
-  const { transactions, setTransactions, isReady: transactionsReady } = useTransactions(true);
-  const { bankAccounts, setBankAccounts, isReady: bankAccountsReady } = useBankAccounts(true);
-  const { creditCards, setCreditCards, isReady: creditCardsReady } = useCreditCards(true);
-  const { forecastItems, setForecastItems, isReady: forecastItemsReady } = useForecasts(true);
-  const { vehicles, setVehicles, isReady: vehiclesReady } = useVehicles(true);
-  const { vehicleExpenses, setVehicleExpenses, isReady: vehicleExpensesReady } = useVehicleExpenses(true);
-  const { scheduledMaintenances, setScheduledMaintenances, isReady: maintenancesReady } = useScheduledMaintenances(true);
-  const { financialGoals, setFinancialGoals, goalContributions, setGoalContributions, isReady: goalsReady } = useFinancialGoals(true);
-  const { customCategories, setCustomCategories, isReady: categoriesReady } = useCategories(true);
-  const { fixedIncomeAssets, setFixedIncomeAssets, variableIncomeAssets, setVariableIncomeAssets, isReady: investmentsReady } = useInvestments(true);
-  const { travelEvents, setTravelEvents, isReady: travelReady } = useTravelEvents(true);
-  const { renovations, setRenovations, isReady: renovationsReady } = useRenovations(true);
-  const { renovationExpenses, setRenovationExpenses, isReady: renovationExpensesReady } = useRenovationExpenses(true);
-  const { suppliers, setSuppliers, isReady: suppliersReady } = useSuppliers(true);
-  const { materials, setMaterials, isReady: materialsReady } = useMaterials(true);
+  // Dados vazios para evitar erros - o backup automático está desabilitado
+  const transactions: any[] = [];
+  const bankAccounts: any[] = [];
+  const creditCards: any[] = [];
+  const forecastItems: any[] = [];
+  const vehicles: any[] = [];
+  const vehicleExpenses: any[] = [];
+  const scheduledMaintenances: any[] = [];
+  const financialGoals: any[] = [];
+  const goalContributions: any[] = [];
+  const customCategories: any[] = [];
+  const fixedIncomeAssets: any[] = [];
+  const variableIncomeAssets: any[] = [];
+  const travelEvents: any[] = [];
+  const renovations: any[] = [];
+  const renovationExpenses: any[] = [];
+  const suppliers: any[] = [];
+  const materials: any[] = [];
+  
+  const setTransactions = () => {};
+  const setBankAccounts = () => {};
+  const setCreditCards = () => {};
+  const setForecastItems = () => {};
+  const setVehicles = () => {};
+  const setVehicleExpenses = () => {};
+  const setScheduledMaintenances = () => {};
+  const setFinancialGoals = () => {};
+  const setGoalContributions = () => {};
+  const setCustomCategories = () => {};
+  const setFixedIncomeAssets = () => {};
+  const setVariableIncomeAssets = () => {};
+  const setTravelEvents = () => {};
+  const setRenovations = () => {};
+  const setRenovationExpenses = () => {};
+  const setSuppliers = () => {};
+  const setMaterials = () => {};
 
-  const isDataLoaded = transactionsReady && bankAccountsReady && creditCardsReady && forecastItemsReady && vehiclesReady && vehicleExpensesReady && maintenancesReady && goalsReady && categoriesReady && investmentsReady && travelReady && renovationsReady && renovationExpensesReady && suppliersReady && materialsReady;
+  const isDataLoaded = true;
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
