@@ -1,396 +1,221 @@
+'use client';
 
-"use client";
-
-import * as React from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useTransactions } from '@/hooks/useTransactions';
-import { useCreditCards } from '@/hooks/useCreditCards';
-import { useBankAccounts } from '@/hooks/useBankAccounts';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { TransactionForm } from '@/components/transactions/transaction-form';
-import type { Transaction } from '@/lib/types';
-import { format, parseISO, startOfMonth, endOfMonth, addMonths, subMonths, isWithinInterval } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import { PlusCircle, Edit, Trash2, CreditCard as CreditCardIcon, ChevronLeft, ChevronRight, CheckCircle, Clock } from 'lucide-react';
-import { useAllCategories } from '@/hooks/useAllCategories';
-import { useToast } from '@/hooks/use-toast';
-import { Badge } from '@/components/ui/badge';
-import { BankLogo } from '@/components/layout/BankLogo';
-import { Separator } from '@/components/ui/separator';
-import { useSearchParams } from 'next/navigation';
-import { useTravelEvents } from '@/hooks/useTravelEvents';
-import { Suspense } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Plus, Trash2 } from 'lucide-react';
 
-function TransactionsContent() {
-  const searchParams = useSearchParams();
-  const travelId = searchParams.get('travelId');
-  
-  const { transactions, addTransaction, updateTransaction, deleteTransaction } = useTransactions();
-  const { getTravelEventById } = useTravelEvents();
-  const { getCreditCardById } = useCreditCards();
-  const { getBankAccountById } = useBankAccounts();
-  const { getCategoryIcon } = useAllCategories();
-  const [isFormOpen, setIsFormOpen] = React.useState(false);
-  const [editingTransaction, setEditingTransaction] = React.useState<Transaction | null>(null);
-  const { toast } = useToast();
+export default function Transactions() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const { transactions, loading, error, addTransaction } = useTransactions();
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    description: '',
+    amount: '',
+    type: 'expense' as 'income' | 'expense',
+    date: new Date().toISOString().split('T')[0],
+  });
 
-  const [currentMonth, setCurrentMonth] = React.useState<Date | null>(null);
-
-  React.useEffect(() => {
-    setCurrentMonth(startOfMonth(new Date()));
-  }, []);
-
-  const { filteredTransactions, monthlyIncome, monthlyExpenses, monthlyBalance } = React.useMemo(() => {
-    if (!currentMonth) return { filteredTransactions: [], monthlyIncome: 0, monthlyExpenses: 0, monthlyBalance: 0 };
-    
-    let baseFiltered = transactions;
-    
-    // Filtrar por viagem se travelId estiver presente
-    if (travelId) {
-      baseFiltered = transactions.filter(t => t.travelId === travelId);
-    } else {
-      // Filtrar por período apenas se não estiver filtrando por viagem
-      const period = {
-        start: startOfMonth(currentMonth),
-        end: endOfMonth(currentMonth),
-      };
-      baseFiltered = transactions.filter(t => {
-        try {
-          return isWithinInterval(parseISO(t.date), period);
-        } catch {
-          return false;
-        }
-      });
+  useEffect(() => {
+    if (status === 'unauthenticated') {
+      router.push('/auth/signin');
     }
+  }, [status, router]);
+
+  if (status === 'loading' || loading) {
+    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+  }
+
+  if (!session) {
+    return null;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     
-    let income = 0;
-    let expenses = 0;
-    baseFiltered.forEach(t => {
-      if (t.type === 'income') {
-        income += t.amount;
-      } else {
-        expenses += Math.abs(t.amount);
-      }
-    });
-    return {
-      filteredTransactions: baseFiltered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
-      monthlyIncome: income,
-      monthlyExpenses: expenses,
-      monthlyBalance: income - expenses,
-    };
-  }, [transactions, currentMonth, travelId]);
+    const success = await addTransaction(
+      formData.description,
+      parseFloat(formData.amount),
+      formData.type,
+      new Date(formData.date).toISOString()
+    );
 
-  const changeMonth = (direction: 'prev' | 'next') => {
-    setCurrentMonth(prev => prev ? (direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1)) : null);
+    if (success) {
+      setFormData({
+        description: '',
+        amount: '',
+        type: 'expense',
+        date: new Date().toISOString().split('T')[0],
+      });
+      setShowForm(false);
+    }
   };
 
+  const totalIncome = transactions
+    .filter((t) => t.type === 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
 
-  const handleOpenFormForEdit = (transaction: Transaction) => {
-    setEditingTransaction(transaction);
-    setIsFormOpen(true);
-  };
-
-  const handleOpenFormForAdd = () => {
-    setEditingTransaction(null);
-    setIsFormOpen(true);
-  };
-
-  const handleFormSubmitSuccess = () => {
-    setIsFormOpen(false);
-    setEditingTransaction(null);
-  };
-
-  const handleDeleteTransaction = (id: string) => {
-    deleteTransaction(id);
-    toast({ title: "Transação excluída", description: "A transação foi removida com sucesso." });
-  };
-
-  const accountTypeLabels: Record<string, string> = {
-    checking: 'CC',
-    savings: 'Poupança',
-    investment: 'Invest.',
-    other: 'Outra',
-  };
-
-
-  const selectedTravel = travelId ? getTravelEventById(travelId) : null;
+  const totalExpense = transactions
+    .filter((t) => t.type === 'expense')
+    .reduce((sum, t) => sum + t.amount, 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-headline font-semibold">
-            {selectedTravel ? `Transações - ${selectedTravel.name}` : 'Suas Transações'}
-          </h1>
-          {selectedTravel && (
-            <p className="text-muted-foreground mt-1">
-              {selectedTravel.destination} • {filteredTransactions.length} transação(ões)
-            </p>
-          )}
+          <h1 className="text-3xl font-bold">Transações</h1>
+          <p className="text-gray-600 mt-2">Gerencie suas receitas e despesas</p>
         </div>
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={handleOpenFormForAdd} className="w-full sm:w-auto">
-              <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Nova
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="font-headline">
-                {editingTransaction ? 'Editar Transação' : 'Adicionar Nova Transação'}
-              </DialogTitle>
-              <DialogDescription>
-                {editingTransaction ? 'Atualize os detalhes da sua transação.' : 'Preencha os detalhes da nova transação.'}
-              </DialogDescription>
-            </DialogHeader>
-            <TransactionForm
-              onSubmitSuccess={handleFormSubmitSuccess}
-              initialData={editingTransaction}
-              onAddTransaction={addTransaction}
-              onUpdateTransaction={updateTransaction}
-            />
-          </DialogContent>
-        </Dialog>
+        <Button onClick={() => setShowForm(!showForm)} className="gap-2">
+          <Plus className="w-4 h-4" />
+          Nova Transação
+        </Button>
       </div>
-      
-      {!travelId && (
-        <div className="flex items-center justify-center gap-4">
-          <Button variant="outline" size="icon" onClick={() => changeMonth('prev')}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <h2 className="text-xl font-semibold text-center w-48 capitalize">
-            {currentMonth ? format(currentMonth, 'MMMM yyyy', { locale: ptBR }) : ''}
-          </h2>
-          <Button variant="outline" size="icon" onClick={() => changeMonth('next')}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          {error}
         </div>
       )}
 
+      {showForm && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Nova Transação</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-2">Descrição</label>
+                  <Input
+                    type="text"
+                    placeholder="Ex: Supermercado"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Valor</label>
+                  <Input
+                    type="number"
+                    placeholder="0.00"
+                    step="0.01"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Tipo</label>
+                  <select
+                    value={formData.type}
+                    onChange={(e) => setFormData({ ...formData, type: e.target.value as 'income' | 'expense' })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  >
+                    <option value="expense">Despesa</option>
+                    <option value="income">Receita</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">Data</label>
+                  <Input
+                    type="date"
+                    value={formData.date}
+                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Button type="submit">Adicionar</Button>
+                <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+                  Cancelar
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Receitas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">R$ {totalIncome.toFixed(2)}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Despesas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">R$ {totalExpense.toFixed(2)}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-gray-600">Saldo</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${totalIncome - totalExpense >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              R$ {(totalIncome - totalExpense).toFixed(2)}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle className="font-headline">
-            {selectedTravel ? `Transações da Viagem` : 'Histórico de Transações'}
-          </CardTitle>
-          <CardDescription>
-            {selectedTravel 
-              ? `Visualize e gerencie as transações relacionadas à viagem "${selectedTravel.name}".`
-              : 'Visualize e gerencie suas receitas e despesas do mês selecionado.'
-            }
-          </CardDescription>
+          <CardTitle>Histórico de Transações</CardTitle>
+          <CardDescription>{transactions.length} transações</CardDescription>
         </CardHeader>
         <CardContent>
-          {filteredTransactions.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">Nenhuma transação registrada para este mês.</p>
+          {transactions.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              Nenhuma transação registrada ainda
+            </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Descrição</TableHead>
-                    <TableHead>Categoria</TableHead>
-                    <TableHead>Conta/Cartão</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Valor</TableHead>
-                    <TableHead className="text-center">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredTransactions.map((transaction) => {
-                    const Icon = getCategoryIcon(transaction.category);
-                    let accountOrCardElement: React.ReactNode = '-';
-                    let logoKeyForLogo: string | undefined = undefined;
-                    let photoUrlForLogo: string | undefined = undefined;
-
-                    if (transaction.creditCardId) {
-                      const card = getCreditCardById(transaction.creditCardId);
-                      if (card) {
-                        logoKeyForLogo = card.logoKey;
-                        photoUrlForLogo = card.photoUrl;
-                        accountOrCardElement = (
-                          <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                            <BankLogo logoKey={card.logoKey} photoUrl={card.photoUrl} className="h-3 w-3" />
-                            {card.bankName} ({card.cardFlag})
-                          </Badge>
-                        );
-                      } else if (transaction.cardBrand) { 
-                        accountOrCardElement = (
-                          <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                            <CreditCardIcon className="h-3 w-3" />
-                            {transaction.cardBrand} (Manual)
-                          </Badge>
-                        );
-                      } else {
-                        accountOrCardElement = (
-                          <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                            <CreditCardIcon className="h-3 w-3" />
-                            <span>Cartão desc.</span>
-                          </Badge>
-                        );
-                      }
-                    } else if (transaction.cardBrand) { 
-                      accountOrCardElement = (
-                          <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                            <CreditCardIcon className="h-3 w-3" />
-                            {transaction.cardBrand}
-                          </Badge>
-                        );
-                    } else if (transaction.bankAccountId) {
-                      const bankAccount = getBankAccountById(transaction.bankAccountId);
-                      if (bankAccount) {
-                        logoKeyForLogo = bankAccount.logoKey;
-                        photoUrlForLogo = bankAccount.photoUrl;
-                        accountOrCardElement = (
-                          <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                            <BankLogo logoKey={bankAccount.logoKey} photoUrl={bankAccount.photoUrl} className="h-3 w-3" />
-                            {bankAccount.bankName} ({accountTypeLabels[bankAccount.accountType] || bankAccount.accountType})
-                          </Badge>
-                        );
-                      } else {
-                        accountOrCardElement = (
-                          <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                            <BankLogo logoKey={undefined} className="h-3 w-3" />
-                            <span>Conta desc.</span>
-                          </Badge>
-                        );
-                      }
-                    }
-
-                    return (
-                      <TableRow key={transaction.id}>
-                        <TableCell>{format(parseISO(transaction.date), 'dd/MM/yyyy', { locale: ptBR })}</TableCell>
-                        <TableCell>{transaction.description}</TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                            {logoKeyForLogo || photoUrlForLogo ? (
-                              <BankLogo logoKey={logoKeyForLogo} photoUrl={photoUrlForLogo} className="h-3 w-3" />
-                            ) : (
-                              <Icon className="h-3 w-3" />
-                            )}
-                            {transaction.category}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {accountOrCardElement}
-                        </TableCell>
-                        <TableCell>
-                          <Badge 
-                            variant={transaction.status === 'paid' ? 'default' : 'secondary'}
-                            className={`flex items-center gap-1 w-fit ${
-                              transaction.status === 'paid' 
-                                ? 'bg-green-100 text-green-800 border-green-200' 
-                                : 'bg-orange-100 text-orange-800 border-orange-200'
-                            }`}
-                          >
-                            {transaction.status === 'paid' ? (
-                              <CheckCircle className="h-3 w-3" />
-                            ) : (
-                              <Clock className="h-3 w-3" />
-                            )}
-                            {transaction.status === 'paid' ? 'Pago' : 'Pendente'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className={`text-right font-medium ${transaction.amount < 0 ? 'text-destructive' : 'text-accent-foreground bg-accent/30 rounded px-1 py-0.5'}`}>
-                          R$ {Math.abs(transaction.amount).toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Button variant="ghost" size="icon" onClick={() => handleOpenFormForEdit(transaction)} className="mr-2">
-                            <Edit className="h-4 w-4" />
-                            <span className="sr-only">Editar</span>
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Excluir</span>
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja excluir esta transação? Esta ação não pode ser desfeita.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteTransaction(transaction.id)} className="bg-destructive hover:bg-destructive/90">
-                                  Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell colSpan={5} className="font-bold">Totais do Mês</TableCell>
-                    <TableCell className="text-right" colSpan={2}>
-                      <div className="space-y-1 text-right">
-                        <div className="flex justify-between gap-2">
-                            <span>Receitas:</span>
-                            <span className="font-semibold text-green-600">R$ {monthlyIncome.toFixed(2)}</span>
-                        </div>
-                         <div className="flex justify-between gap-2">
-                            <span>Despesas:</span>
-                            <span className="font-semibold text-destructive">- R$ {monthlyExpenses.toFixed(2)}</span>
-                        </div>
-                        <Separator className="my-1"/>
-                         <div className="flex justify-between gap-2 text-base">
-                            <span className="font-bold">Saldo:</span>
-                            <span className={`font-bold ${monthlyBalance >= 0 ? 'text-green-600' : 'text-destructive'}`}>
-                                R$ {monthlyBalance.toFixed(2)}
-                            </span>
-                        </div>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
+            <div className="space-y-2">
+              {transactions.map((transaction) => (
+                <div
+                  key={transaction.id}
+                  className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50"
+                >
+                  <div className="flex-1">
+                    <p className="font-medium">{transaction.description}</p>
+                    <p className="text-sm text-gray-500">
+                      {new Date(transaction.date).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`font-bold ${transaction.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
+                      {transaction.type === 'income' ? '+' : '-'} R$ {transaction.amount.toFixed(2)}
+                    </p>
+                    {transaction.category && (
+                      <p className="text-sm text-gray-500">{transaction.category.name}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
       </Card>
     </div>
-  );
-}
-
-export default function TransactionsPage() {
-  return (
-    <Suspense fallback={<div className="flex items-center justify-center py-8">Carregando...</div>}>
-      <TransactionsContent />
-    </Suspense>
   );
 }
