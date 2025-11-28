@@ -38,9 +38,40 @@ export default function LicenseExpiredPage() {
     }
   };
 
-  const handlePurchase = (planId: string) => {
-    // Aqui você integraria com um gateway de pagamento
-    alert(`Redirecionando para pagamento do plano: ${planId}`);
+  const handlePurchase = async (planId: string) => {
+    try {
+      const response = await fetch('/api/checkout/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Se tiver URL de checkout (Stripe/Mercado Pago)
+        if (data.checkoutUrl) {
+          window.location.href = data.checkoutUrl;
+        } else {
+          // Pagamento manual - mostrar instruções
+          alert(`
+Instruções de Pagamento:
+
+Plano: ${data.plan.name}
+Valor: R$ ${data.plan.price.toFixed(2)}
+
+${data.nextSteps.join('\n')}
+
+Chave PIX: ${data.paymentInstructions.key}
+          `);
+        }
+      } else {
+        throw new Error('Erro ao criar checkout');
+      }
+    } catch (error) {
+      console.error('Erro:', error);
+      alert('Erro ao processar pagamento. Tente novamente.');
+    }
   };
 
   return (
