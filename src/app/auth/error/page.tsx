@@ -1,12 +1,13 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle } from 'lucide-react';
 
-export default function AuthError() {
+function AuthErrorContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get('error');
 
@@ -16,7 +17,6 @@ export default function AuthError() {
     OAuthCallback: 'Erro ao processar callback do OAuth',
     OAuthCreateAccount: 'Erro ao criar conta com OAuth',
     EmailCreateAccount: 'Erro ao criar conta com email',
-    Callback: 'Erro ao processar callback',
     OAuthAccountNotLinked: 'Email já está associado a outra conta',
     EmailSignInError: 'Erro ao fazer login com email',
     CredentialsSignin: 'Email ou senha inválidos',
@@ -54,5 +54,17 @@ export default function AuthError() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function AuthError() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <p>Carregando...</p>
+      </div>
+    }>
+      <AuthErrorContent />
+    </Suspense>
   );
 }
