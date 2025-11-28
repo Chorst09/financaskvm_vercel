@@ -2,27 +2,30 @@
 
 ## ✅ Correções Aplicadas
 
-1. **Adicionado script `postinstall`** no `package.json`:
-   - Gera automaticamente o Prisma Client após instalação das dependências
-   
-2. **Atualizado `vercel.json`**:
-   - Adicionado `buildCommand` para garantir geração do Prisma Client
+O erro **"Prisma Client not generated"** foi corrigido com as seguintes alterações:
 
-## 📋 Variáveis de Ambiente Necessárias no Vercel
+1. **package.json**: Adicionado `prisma generate` ao script de build
+   ```json
+   "build": "prisma generate && next build"
+   ```
 
-Acesse o painel do Vercel → Settings → Environment Variables e adicione:
+2. **vercel.json**: Removido `buildCommand` customizado para usar o padrão do Vercel
 
-### Obrigatórias:
+## 📋 Variáveis de Ambiente Obrigatórias
+
+Configure no Vercel Dashboard → Settings → Environment Variables:
+
+### Essenciais:
 
 ```bash
-# Database (PostgreSQL - Neon)
+# Database (PostgreSQL - Neon recomendado)
 DATABASE_URL=postgresql://user:password@host/database?sslmode=require
 
 # NextAuth
 NEXTAUTH_URL=https://seu-dominio.vercel.app
 NEXTAUTH_SECRET=gere-uma-chave-secreta-forte-aqui
 
-# Cron Job Secret
+# Cron Job Protection
 CRON_SECRET=gere-outra-chave-secreta-aqui
 ```
 
@@ -32,62 +35,198 @@ CRON_SECRET=gere-outra-chave-secreta-aqui
 # Google Maps
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=sua-chave-aqui
 
-# Google OAuth (para backup no Drive)
+# Google OAuth (backup no Drive)
 NEXT_PUBLIC_GOOGLE_API_KEY=sua-chave-aqui
 NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID=seu-client-id-aqui
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=seu-client-id-aqui
 ```
 
-## 🔑 Como Gerar as Chaves Secretas
+## 🔑 Gerar Chaves Secretas
 
 ```bash
-# No terminal, execute:
+# No terminal, execute duas vezes:
+openssl rand -base64 32
+
+# Ou use Node.js:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Execute duas vezes para gerar `NEXTAUTH_SECRET` e `CRON_SECRET`.
+Use uma chave para `NEXTAUTH_SECRET` e outra para `CRON_SECRET`.
 
-## 🗄️ Configuração do Banco de Dados (Neon)
+## 🗄️ Configurar Banco de Dados
 
-1. Acesse [Neon](https://neon.tech)
+### Opção 1: Neon (Recomendado - Grátis)
+
+1. Acesse https://neon.tech
 2. Crie um novo projeto
-3. Copie a `DATABASE_URL` (deve incluir `?sslmode=require`)
-4. Cole no Vercel como variável de ambiente
+3. Copie a **Connection String** (com pooling)
+4. Adicione ao Vercel como `DATABASE_URL`
+
+### Opção 2: Supabase
+
+1. Acesse https://supabase.com
+2. Crie um novo projeto
+3. Vá em Settings → Database
+4. Copie a connection string (Transaction mode)
+5. Adicione ao Vercel como `DATABASE_URL`
 
 ## 📝 Passos para Deploy
 
-1. **Commit e Push das alterações**:
-   ```bash
-   git add package.json vercel.json
-   git commit -m "fix: adiciona prisma generate no build"
-   git push
-   ```
+### 1. Commit e Push
 
-2. **Configure as variáveis de ambiente no Vercel**
+```bash
+git add .
+git commit -m "fix: corrige build do Prisma no Vercel"
+git push origin main
+```
 
-3. **Faça o redeploy**:
-   - O Vercel detectará automaticamente o push
-   - Ou force um redeploy no painel
+### 2. Configurar Vercel
 
-## ⚠️ Importante
+Se ainda não configurou:
 
-- A `DATABASE_URL` deve incluir `?sslmode=require` para conexões SSL
-- O `NEXTAUTH_URL` deve ser a URL de produção (https://seu-dominio.vercel.app)
-- Não use `localhost` nas variáveis de produção
+1. Acesse https://vercel.com/new
+2. Importe seu repositório do GitHub
+3. Configure as variáveis de ambiente
+4. Clique em "Deploy"
 
-## 🔍 Verificação
+Se já está configurado:
+- O Vercel fará deploy automaticamente após o push
 
-Após o deploy, verifique:
-- ✅ Build concluído com sucesso
-- ✅ Prisma Client gerado
-- ✅ Rotas de API funcionando
-- ✅ Autenticação funcionando
+### 3. Aplicar Migrations
 
-## 🆘 Troubleshooting
+Após o primeiro deploy bem-sucedido:
 
-Se ainda houver erro:
+```bash
+# Configure a DATABASE_URL de produção localmente
+export DATABASE_URL="sua-url-de-producao"
 
-1. **Verifique os logs do build no Vercel**
-2. **Confirme que todas as variáveis de ambiente estão definidas**
-3. **Teste a conexão com o banco de dados**
-4. **Verifique se o Prisma schema está correto**
+# Aplique as migrations
+npx prisma migrate deploy
+
+# Ou faça push do schema
+npx prisma db push
+```
+
+### 4. Criar Usuário Admin
+
+```bash
+# Com DATABASE_URL de produção configurada
+npm run create-admin
+```
+
+Ou use o Prisma Studio:
+
+```bash
+npx prisma studio
+```
+
+## ✅ Verificar Deploy
+
+1. Acesse sua URL do Vercel
+2. Verifique os logs no Dashboard
+3. Teste o login
+4. Verifique as funcionalidades principais
+
+## 🔧 Troubleshooting
+
+### Erro: "Can't reach database server"
+
+**Causa:** DATABASE_URL incorreta ou banco inacessível
+
+**Solução:**
+- Verifique se a URL está correta
+- Certifique-se de incluir `?sslmode=require`
+- Use connection string com pooling (Neon)
+
+### Erro: "Prisma Client not generated"
+
+**Causa:** Build não executou `prisma generate`
+
+**Solução:**
+- ✅ Já corrigido! Verifique se as alterações foram aplicadas
+- Limpe o cache: Vercel Dashboard → Deployments → ⋯ → Redeploy
+
+### Erro: "NEXTAUTH_URL is not set"
+
+**Causa:** Variável de ambiente não configurada
+
+**Solução:**
+- Configure `NEXTAUTH_URL` com sua URL completa
+- Exemplo: `https://seu-app.vercel.app`
+- Não use `localhost` em produção
+
+### Erro: "Invalid NEXTAUTH_SECRET"
+
+**Causa:** Secret não configurado ou inválido
+
+**Solução:**
+```bash
+# Gerar novo secret
+openssl rand -base64 32
+
+# Adicionar ao Vercel como NEXTAUTH_SECRET
+```
+
+### Build muito lento
+
+**Normal:** Primeiro deploy pode levar 2-4 minutos
+- Prisma precisa gerar o client
+- Next.js precisa fazer build completo
+- Deploys subsequentes são mais rápidos (cache)
+
+## 📊 Cron Jobs
+
+O sistema verifica licenças expiradas diariamente:
+
+```json
+{
+  "crons": [
+    {
+      "path": "/api/cron/check-licenses",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}
+```
+
+**Nota:** Cron jobs requerem plano Pro do Vercel ($20/mês).
+
+Para testar manualmente:
+
+```bash
+curl -X POST https://seu-dominio.vercel.app/api/cron/check-licenses \
+  -H "Authorization: Bearer SEU_CRON_SECRET"
+```
+
+## 🔄 Atualizações Automáticas
+
+Configurado automaticamente:
+- Push para `main` → Deploy em produção
+- Pull Request → Deploy de preview
+- Rollback disponível no Dashboard
+
+## 📈 Monitoramento
+
+No Vercel Dashboard você pode:
+- Ver logs em tempo real
+- Monitorar performance
+- Configurar alertas
+- Ver analytics de uso
+
+## 🎉 Pronto!
+
+Seu sistema está no ar. Próximos passos:
+
+1. Configure domínio customizado (opcional)
+2. SSL é automático no Vercel ✅
+3. Configure alertas de erro
+4. Monitore uso do banco de dados
+5. Faça backup regular dos dados
+
+## 📞 Suporte
+
+Se precisar de ajuda:
+- Logs do Vercel: Dashboard → Deployments → Logs
+- Logs do Prisma: Adicione `DEBUG=prisma:*` nas env vars
+- Documentação Vercel: https://vercel.com/docs
+- Documentação Prisma: https://pris.ly/d/vercel-build
