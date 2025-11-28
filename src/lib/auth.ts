@@ -75,11 +75,26 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
       }
+      // Buscar role do usuário no banco
+      if (token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, status: true, licenseStatus: true },
+        });
+        if (dbUser) {
+          token.role = dbUser.role;
+          token.status = dbUser.status;
+          token.licenseStatus = dbUser.licenseStatus;
+        }
+      }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.id as string;
+        (session.user as any).role = token.role;
+        (session.user as any).status = token.status;
+        (session.user as any).licenseStatus = token.licenseStatus;
       }
       return session;
     },
