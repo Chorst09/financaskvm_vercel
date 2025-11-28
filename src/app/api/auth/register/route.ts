@@ -29,12 +29,18 @@ export async function POST(request: NextRequest) {
     // Hash da senha
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
 
-    // Criar usuário
+    // Criar usuário com trial de 7 dias
+    const trialEndsAt = new Date();
+    trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+
     const user = await prisma.user.create({
       data: {
         name: validatedData.name,
         email: validatedData.email,
         password: hashedPassword,
+        status: 'pending', // Usuário precisa ser aprovado pelo admin
+        licenseStatus: 'trial',
+        trialEndsAt,
       },
     });
 

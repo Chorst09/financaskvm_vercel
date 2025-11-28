@@ -1,21 +1,34 @@
+import { withAuth } from 'next-auth/middleware';
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { checkLicense } from './middleware/license-check';
 
-export function middleware(request: NextRequest) {
-  // Rotas públicas que não precisam de autenticação
-  const publicRoutes = ['/auth/signin', '/auth/signup', '/auth/error', '/'];
-
-  const pathname = request.nextUrl.pathname;
-
-  // Se é rota pública, deixa passar
-  if (publicRoutes.includes(pathname)) {
+export default withAuth(
+  async function middleware(req) {
+    // Verificar licença para rotas protegidas
+    if (req.nextUrl.pathname.startsWith('/home') || 
+        req.nextUrl.pathname.startsWith('/dashboard') ||
+        req.nextUrl.pathname.startsWith('/bank-accounts') ||
+        req.nextUrl.pathname.startsWith('/credit-cards') ||
+        req.nextUrl.pathname.startsWith('/transactions') ||
+        req.nextUrl.pathname.startsWith('/investments') ||
+        req.nextUrl.pathname.startsWith('/forecasts') ||
+        req.nextUrl.pathname.startsWith('/settings')) {
+      return await checkLicense(req);
+    }
+    
     return NextResponse.next();
+  },
+  {
+    callbacks: {
+      authorized: ({ token }) => {
+        return !!token;
+      },
+    },
   }
-
-  // Para outras rotas, deixa o NextAuth cuidar
-  return NextResponse.next();
-}
+);
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api).*)'],
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico|auth|pending-approval|license-expired|account-suspended).*)',
+  ],
 };

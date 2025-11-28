@@ -15,6 +15,8 @@ import {
   Menu,
   Sun,
   Moon,
+  Users,
+  Key,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,11 @@ const menuItems = [
   { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Wallet },
   { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
+];
+
+const adminMenuItems = [
+  { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
+  { id: 'admin-licenses', label: 'Licenças', href: '/admin/licenses', icon: Key },
 ];
 
 export default function Sidebar() {
@@ -80,6 +87,36 @@ export default function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Admin Menu */}
+        {session?.user && (session.user as any).role === 'admin' && (
+          <>
+            {isOpen && (
+              <div className="px-4 py-2 mt-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Administração
+              </div>
+            )}
+            {adminMenuItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+
+              return (
+                <Link key={item.id} href={item.href}>
+                  <div
+                    className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-colors ${
+                      isActive
+                        ? 'bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 flex-shrink-0" />
+                    {isOpen && <span className="text-sm">{item.label}</span>}
+                  </div>
+                </Link>
+              );
+            })}
+          </>
+        )}
       </nav>
 
       {/* User Section */}

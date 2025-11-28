@@ -21,6 +21,12 @@ model User {
   role          String    @default("user") // user, director, admin
   status        String    @default("pending") // pending, active, suspended
   googleDriveConnected Boolean @default(false)
+  
+  // License fields
+  licenseStatus String    @default("trial") // trial, active, expired, suspended
+  licenseExpiry DateTime? // Data de expiração da licença
+  trialEndsAt   DateTime? // Data de fim do trial (7 dias após criação)
+  
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
@@ -34,8 +40,51 @@ model User {
   vehicles      Vehicle[]
   renovations   Renovation[]
   travels       Travel[]
+  licenses      License[]
 
   @@map("users")
+  @@schema("public")
+}
+
+model LicensePlan {
+  id            String    @id @default(cuid())
+  name          String    @unique // "30_days", "12_months", "24_months", "36_months"
+  displayName   String    // "30 Dias", "12 Meses", etc
+  durationDays  Int       // 30, 365, 730, 1095
+  price         Float     // Valor em reais
+  isActive      Boolean   @default(true)
+  features      String[]  // Lista de features incluídas
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  licenses      License[]
+
+  @@map("license_plans")
+  @@schema("public")
+}
+
+model License {
+  id            String    @id @default(cuid())
+  userId        String
+  planId        String
+  licenseKey    String    @unique // Chave única da licença
+  status        String    @default("active") // active, expired, cancelled
+  startDate     DateTime  @default(now())
+  expiryDate    DateTime
+  autoRenew     Boolean   @default(false)
+  paymentStatus String    @default("pending") // pending, paid, failed
+  paymentAmount Float
+  paymentDate   DateTime?
+  notes         String?   // Notas do admin
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan          LicensePlan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+  @@index([expiryDate])
+  @@map("licenses")
   @@schema("public")
 }
 
