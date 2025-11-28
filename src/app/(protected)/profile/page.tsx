@@ -168,7 +168,7 @@ export default function ProfilePage() {
             <Avatar className="w-20 h-20">
               <AvatarImage src={profile.imageUrl || undefined} />
               <AvatarFallback className="text-2xl">
-                {profile.name.charAt(0).toUpperCase()}
+                {profile.name ? profile.name.charAt(0).toUpperCase() : 'U'}
               </AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-4">
@@ -177,7 +177,7 @@ export default function ProfilePage() {
                   <User className="w-5 h-5 text-muted-foreground" />
                   <div>
                     <p className="text-sm text-muted-foreground">Nome</p>
-                    <p className="font-medium">{profile.name}</p>
+                    <p className="font-medium">{profile.name || 'Não informado'}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
