@@ -2,9 +2,14 @@ import NextAuth, { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
-import { prisma } from './prisma';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+
+// Importar prisma de forma condicional para evitar erros durante build
+let prisma: any;
+if (typeof window === 'undefined' && !process.env.SKIP_ENV_VALIDATION) {
+  prisma = require('./prisma').prisma;
+}
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -20,6 +25,11 @@ const providers = [
       password: { label: 'Senha', type: 'password' },
     },
     async authorize(credentials) {
+      // Durante o build, retornar null
+      if (process.env.SKIP_ENV_VALIDATION || !prisma) {
+        return null;
+      }
+
       const validatedCredentials = credentialsSchema.safeParse(credentials);
 
       if (!validatedCredentials.success) {
@@ -65,7 +75,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: process.env.SKIP_ENV_VALIDATION ? undefined : PrismaAdapter(prisma),
+  adapter: (process.env.SKIP_ENV_VALIDATION || !prisma) ? undefined : PrismaAdapter(prisma),
   providers,
   pages: {
     signIn: '/auth/signin',
@@ -76,7 +86,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
       }
       // Buscar role do usuário no banco (skip durante build)
-      if (token.id && !process.env.SKIP_ENV_VALIDATION) {
+      if (token.id && !process.env.SKIP_ENV_VALIDATION && prisma) {
         try {
           const dbUser = await prisma.user.findUnique({
             where: { id: token.id as string },

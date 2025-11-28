@@ -1,4 +1,9 @@
 {
+  "build": {
+    "env": {
+      "SKIP_ENV_VALIDATION": "true"
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/check-licenses",
