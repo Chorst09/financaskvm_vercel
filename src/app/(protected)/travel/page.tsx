@@ -137,7 +137,7 @@ export default function TravelPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="w-full p-8 space-y-8">
       <TravelHero />
       
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -275,7 +275,7 @@ export default function TravelPage() {
                 
                 <CardContent className="pt-6 space-y-6">
                   {/* Resumo Financeiro */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <DollarSign className="h-4 w-4" />

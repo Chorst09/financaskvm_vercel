@@ -102,9 +102,12 @@ export default function CreditCardsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full px-6 py-8 space-y-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <h1 className="text-2xl font-headline font-semibold">Gerenciar Cartões de Crédito</h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-headline">Gerenciar Cartões de Crédito</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Visualize e gerencie seus cartões</p>
+        </div>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
             <Button onClick={handleOpenFormForAdd} className="w-full sm:w-auto">
@@ -130,26 +133,27 @@ export default function CreditCardsPage() {
         </Dialog>
       </div>
 
-      <Card>
+      <Card className="w-full">
         <CardHeader>
-          <CardTitle className="font-headline">Seus Cartões Cadastrados</CardTitle>
-          <CardDescription>Visualize e gerencie seus cartões de crédito.</CardDescription>
+          <CardTitle className="text-lg sm:text-xl font-headline">Seus Cartões Cadastrados</CardTitle>
+          <CardDescription className="text-sm">Visualize e gerencie seus cartões de crédito.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 w-full">
           {creditCards.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">Nenhum cartão de crédito cadastrado ainda.</p>
+            <p className="text-center text-muted-foreground py-8 px-6">Nenhum cartão de crédito cadastrado ainda.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="w-full">
+              <div className="overflow-x-auto">
+                <Table className="w-full">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Nome do Banco</TableHead>
+                    <TableHead className="pl-6">Nome do Banco</TableHead>
                     <TableHead>Bandeira</TableHead>
                     <TableHead className="text-center">Dia do Vencimento</TableHead>
                     <TableHead className="text-right">Limite Total</TableHead>
                     <TableHead className="text-right">Previsto</TableHead>
                     <TableHead className="text-right">Disponível</TableHead>
-                    <TableHead className="text-center">Ações</TableHead>
+                    <TableHead className="text-center pr-6">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -162,7 +166,7 @@ export default function CreditCardsPage() {
 
                     return (
                       <TableRow key={card.id}>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium pl-6">
                           <div className="flex items-center gap-2">
                             <BankLogo logoKey={card.logoKey} photoUrl={card.photoUrl} />
                             {card.bankName}
@@ -197,7 +201,7 @@ export default function CreditCardsPage() {
                             </div>
                           ) : '-'}
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="text-center pr-6">
                           <Button variant="ghost" size="icon" onClick={() => handleOpenFormForEdit(card)} className="mr-2">
                             <Edit className="h-4 w-4" />
                             <span className="sr-only">Editar</span>
@@ -231,6 +235,7 @@ export default function CreditCardsPage() {
                   })}
                 </TableBody>
               </Table>
+              </div>
             </div>
           )}
         </CardContent>

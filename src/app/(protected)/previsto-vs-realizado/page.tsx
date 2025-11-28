@@ -130,7 +130,7 @@ export default function PlannedVsActualPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full p-8 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-headline font-semibold">Previsto vs. Realizado</h1>

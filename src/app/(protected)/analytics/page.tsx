@@ -76,7 +76,7 @@ export default function AnalyticsPage() {
     ];
 
     return (
-        <div className="space-y-6 p-4 sm:p-6">
+        <div className="w-full p-8 space-y-6 p-4 sm:p-6">
             {/* Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
@@ -107,7 +107,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Dashboard Stats */}
-            <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="w-full grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {dashboardStats.map((stat, index) => {
                     const Icon = stat.icon;
                     return (
@@ -162,7 +162,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Analytics Tabs */}
-            <Tabs defaultValue="comparison" className="space-y-6">
+            <Tabs defaultValue="comparison" className="w-full p-8 space-y-6">
                 <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="comparison" className="gap-1 text-xs sm:text-sm">
                         <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -178,7 +178,7 @@ export default function AnalyticsPage() {
                     </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="comparison" className="space-y-6">
+                <TabsContent value="comparison" className="w-full p-8 space-y-6">
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
                             <BarChart3 className="h-5 w-5 text-primary" />
@@ -191,7 +191,7 @@ export default function AnalyticsPage() {
                     <ComparisonChart />
 
                     {/* Gráficos adicionais de comparação */}
-                    <div className="grid gap-6 lg:grid-cols-2">
+                    <div className="w-full grid gap-6 lg:grid-cols-2">
                         <ComparisonChart
                             title="Tendência Linear"
                             type="line"
@@ -203,7 +203,7 @@ export default function AnalyticsPage() {
                     </div>
                 </TabsContent>
 
-                <TabsContent value="reports" className="space-y-6">
+                <TabsContent value="reports" className="w-full p-8 space-y-6">
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
                             <FileText className="h-5 w-5 text-primary" />
@@ -216,7 +216,7 @@ export default function AnalyticsPage() {
                     <MonthlyReport />
                 </TabsContent>
 
-                <TabsContent value="trends" className="space-y-6">
+                <TabsContent value="trends" className="w-full p-8 space-y-6">
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
                             <Activity className="h-5 w-5 text-primary" />
@@ -245,7 +245,7 @@ export default function AnalyticsPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="w-full grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <div className="p-4 rounded-lg border bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
                             <h4 className="font-semibold text-green-700 dark:text-green-300 mb-2">
                                 🎯 Meta de Economia

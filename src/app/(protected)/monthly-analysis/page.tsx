@@ -129,7 +129,7 @@ export default function MonthlyAnalysisPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full p-8 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-headline font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
@@ -152,7 +152,7 @@ export default function MonthlyAnalysisPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs defaultValue="overview" className="w-full p-8 space-y-6">
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
@@ -172,8 +172,8 @@ export default function MonthlyAnalysisPage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <TabsContent value="overview" className="w-full p-8 space-y-6">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Resumo Card */}
             <Card className="lg:col-span-1 shadow-lg border bg-gradient-to-br from-slate-800 to-slate-900 text-white">
               <CardHeader>
@@ -255,12 +255,12 @@ export default function MonthlyAnalysisPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="analysis" className="space-y-6">
+        <TabsContent value="analysis" className="w-full p-8 space-y-6">
           <MonthlyTrendsChart transactions={transactions} currentMonth={currentMonth} />
           <MonthlySpendingBreakdown transactions={transactions.filter(t => isWithinInterval(parseISO(t.date), period))} />
         </TabsContent>
 
-        <TabsContent value="goals" className="space-y-6">
+        <TabsContent value="goals" className="w-full p-8 space-y-6">
           <MonthlyGoalsProgress 
             goalContributions={goalContributions}
             financialGoals={financialGoals}
@@ -268,7 +268,7 @@ export default function MonthlyAnalysisPage() {
           />
         </TabsContent>
 
-        <TabsContent value="accounts" className="space-y-6">
+        <TabsContent value="accounts" className="w-full p-8 space-y-6">
           <Card className="shadow-lg bg-slate-800 text-white border-slate-700">
               <CardHeader>
                   <CardTitle className="font-headline flex items-center gap-2 text-white">

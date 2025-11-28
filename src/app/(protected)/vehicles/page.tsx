@@ -140,7 +140,7 @@ export default function VehiclesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full p-8 space-y-6">
        <Dialog open={isVehicleFormOpen} onOpenChange={setVehicleFormOpen}>
         <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -304,7 +304,7 @@ export default function VehiclesPage() {
             </Card>
             
             {/* Next Maintenance Card */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-6">
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 mb-6">
                  <NextMaintenanceCard nextMaintenance={nextMaintenance} />
                  <NextRevisionCard vehicle={selectedVehicle} expenses={expensesForSelectedVehicle} />
                  <AddToCalendarCard nextMaintenance={nextMaintenance} />

@@ -73,7 +73,7 @@ export default function InvestmentsPage() {
   }, [fixedIncomeAssets, variableIncomeAssets]);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full p-8 space-y-6">
       <Dialog open={isFixedFormOpen} onOpenChange={setFixedFormOpen}>
         <DialogContent className="sm:max-w-[425px]"><DialogHeader><DialogTitle>{editingFixedAsset ? 'Editar' : 'Adicionar'} Ativo de Renda Fixa</DialogTitle></DialogHeader><FixedIncomeForm onSubmitSuccess={() => setFixedFormOpen(false)} initialData={editingFixedAsset} onAddAsset={addFixedIncomeAsset} onUpdateAsset={updateFixedIncomeAsset} /></DialogContent>
       </Dialog>
@@ -83,7 +83,7 @@ export default function InvestmentsPage() {
 
       <h1 className="text-2xl font-headline font-semibold">Meus Investimentos</h1>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="w-full grid gap-4 md:grid-cols-3">
         <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Total Investido</CardTitle><Wallet /></CardHeader><CardContent><div className="text-2xl font-bold">R$ {totals.totalInvested.toFixed(2)}</div></CardContent></Card>
         <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Posição Atual</CardTitle><LineChart /></CardHeader><CardContent><div className="text-2xl font-bold">R$ {totals.totalCurrentValue.toFixed(2)}</div></CardContent></Card>
         <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Lucro/Prejuízo</CardTitle>{totals.totalProfitLoss >= 0 ? <TrendingUp /> : <TrendingDown />}</CardHeader><CardContent><div className={cn("text-2xl font-bold", totals.totalProfitLoss >= 0 ? 'text-green-600' : 'text-destructive')}>R$ {totals.totalProfitLoss.toFixed(2)}</div></CardContent></Card>

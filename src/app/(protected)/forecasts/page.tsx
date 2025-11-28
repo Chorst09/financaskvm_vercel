@@ -358,7 +358,7 @@ export default function ForecastsPage() {
                 <TableRow key={item.id}>
                   <TableCell className="text-xs sm:text-sm">{format(parseISO(String(item.date)), 'MMM/yy', { locale: ptBR })}</TableCell>
                   <TableCell className="text-xs sm:text-sm">
-                    <div className="max-w-[150px] sm:max-w-none truncate">
+                    <div className="w-full p-8 [150px] sm:max-w-none truncate">
                       {item.description}
                       {isInstallment && <span className="text-muted-foreground ml-1 text-xs">{`(${item.currentInstallment}/${item.totalInstallments})`}</span>}
                     </div>
@@ -415,7 +415,7 @@ export default function ForecastsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="w-full p-8 space-y-8">
       <div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6 animate-fade-in">
           <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight gradient-text">Dashboard de Previsões</h1>
@@ -430,7 +430,7 @@ export default function ForecastsPage() {
             Atualizar Dashboard
           </Button>
         </div>
-        <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-4 sm:mb-6">
+        <div className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-4 sm:mb-6">
           <StatCard
             title={`Receitas Previstas ${hasFilters ? '(Período)' : '(Geral)'}`}
             value={`R$ ${income.toFixed(2)}`}
@@ -472,7 +472,7 @@ export default function ForecastsPage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2">
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="font-headline text-lg sm:text-xl">Comparativo: Receitas vs. Despesas</CardTitle>

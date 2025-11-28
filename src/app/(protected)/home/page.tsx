@@ -77,7 +77,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="w-full p-8 space-y-8">
       {/* Hero Carousel */}
       <div className="relative h-[400px] rounded-xl overflow-hidden shadow-2xl">
         {slides.map((slide, index) => (
@@ -130,7 +130,7 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {analyticsCards.map((card, index) => {
             const Icon = card.icon;
             return (
@@ -168,7 +168,7 @@ export default function HomePage() {
       </div>
 
       {/* Tendência de Gastos e Distribuição por Categoria */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Tendência de Gastos (6 meses)</CardTitle>

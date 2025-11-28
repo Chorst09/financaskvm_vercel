@@ -59,15 +59,15 @@ export default function BankAccounts() {
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="w-full p-8 space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Contas Bancárias</h1>
-          <p className="text-gray-600 mt-2">Gerencie suas contas</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">Contas Bancárias</h1>
+          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1 sm:mt-2">Gerencie suas contas</p>
         </div>
-        <Button onClick={() => setShowForm(!showForm)} className="gap-2">
+        <Button onClick={() => setShowForm(!showForm)} className="gap-2 w-full sm:w-auto">
           <Plus className="w-4 h-4" />
-          Nova Conta
+          <span>Nova Conta</span>
         </Button>
       </div>
 
@@ -78,13 +78,13 @@ export default function BankAccounts() {
       )}
 
       {showForm && (
-        <Card>
+        <Card className="w-full">
           <CardHeader>
-            <CardTitle>Nova Conta Bancária</CardTitle>
+            <CardTitle className="text-lg sm:text-xl">Nova Conta Bancária</CardTitle>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Nome da Conta</label>
                   <Input
@@ -132,9 +132,9 @@ export default function BankAccounts() {
                 </div>
               </div>
 
-              <div className="flex gap-2">
-                <Button type="submit">Adicionar</Button>
-                <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button type="submit" className="w-full sm:w-auto">Adicionar</Button>
+                <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="w-full sm:w-auto">
                   Cancelar
                 </Button>
               </div>
@@ -143,36 +143,44 @@ export default function BankAccounts() {
         </Card>
       )}
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-gray-600">Saldo Total</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold">R$ {totalBalance.toFixed(2)}</div>
-        </CardContent>
-      </Card>
+      <div className="w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6 sm:gap-7 lg:gap-10">
+        <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-2 border-green-200 dark:border-green-800 shadow-md">
+          <CardHeader className="pb-2 sm:pb-3">
+            <CardTitle className="text-sm sm:text-base font-semibold text-green-700 dark:text-green-400 flex items-center gap-2">
+              <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
+              Saldo Total
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-green-700 dark:text-green-400 break-words">
+              R$ {totalBalance.toFixed(2)}
+            </div>
+            <p className="text-xs sm:text-sm text-green-600 dark:text-green-500 mt-1 sm:mt-2">Soma de todas as contas</p>
+          </CardContent>
+        </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {accounts.map((account) => (
-          <Card key={account.id}>
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div>
-                  <CardTitle>{account.name}</CardTitle>
-                  <CardDescription>{account.accountType}</CardDescription>
+          <Card key={account.id} className="hover:shadow-xl transition-all duration-200 border-2 hover:border-primary/50">
+            <CardHeader className="pb-2 sm:pb-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <CardTitle className="text-base sm:text-lg font-semibold truncate">{account.name}</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm capitalize mt-1">{account.accountType}</CardDescription>
                 </div>
-                <Wallet className="w-5 h-5 text-gray-400" />
+                <Wallet className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 flex-shrink-0" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
+              <div className="space-y-2 sm:space-y-3">
                 <div>
-                  <p className="text-sm text-gray-600">Número</p>
-                  <p className="font-mono text-sm">{account.accountNumber}</p>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Número</p>
+                  <p className="font-mono text-sm sm:text-base mt-1 break-all">{account.accountNumber}</p>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-600">Saldo</p>
-                  <p className="text-2xl font-bold text-green-600">R$ {account.balance.toFixed(2)}</p>
+                <div className="pt-2 border-t">
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Saldo</p>
+                  <p className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400 mt-1 break-words">
+                    R$ {account.balance.toFixed(2)}
+                  </p>
                 </div>
               </div>
             </CardContent>

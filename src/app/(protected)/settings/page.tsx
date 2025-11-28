@@ -163,7 +163,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full p-8 space-y-6">
       <h1 className="text-2xl font-headline font-semibold">Configurações</h1>
 
       <Card>
@@ -173,7 +173,7 @@ export default function SettingsPage() {
             Gerencie categorias, usuários e importe dados para o aplicativo.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CardContent className="w-full grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Link href="/settings/users" className="block group">
             <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200">
               <div className="flex items-center gap-3 mb-1">
@@ -217,7 +217,7 @@ export default function SettingsPage() {
             Seus dados são salvos de forma segura em uma pasta privada do seu Google Drive, acessível apenas por este aplicativo.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="w-full p-8 space-y-6">
           {!hasGoogleConfig ? (
              <Alert>
               <AlertCircle className="h-4 w-4" />
@@ -345,7 +345,7 @@ export default function SettingsPage() {
             Salve ou restaure seus dados de um arquivo local (.json) no seu computador.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="w-full p-8 space-y-6">
             <div>
                 <Label htmlFor="export-button">Exportar Dados</Label>
                 <p className="text-sm text-muted-foreground mb-2">

@@ -121,7 +121,7 @@ export default function FinancialGoalsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full p-8 space-y-6">
       <Dialog open={isGoalFormOpen} onOpenChange={setGoalFormOpen}>
         <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -194,7 +194,7 @@ export default function FinancialGoalsPage() {
             </CardContent>
         </Card>
       ) : (
-        <div className="space-y-6">
+        <div className="w-full p-8 space-y-6">
             <Card>
                 <CardHeader className="flex-row items-start justify-between">
                     <div>
@@ -223,7 +223,7 @@ export default function FinancialGoalsPage() {
                         </AlertDialog>
                     </div>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <CardContent className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <GoalProgressChart progress={progress.percentage} />
                      <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <Card>
