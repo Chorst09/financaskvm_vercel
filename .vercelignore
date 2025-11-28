@@ -1,0 +1,8 @@
+# Arquivos ignorados no deploy da Vercel
+node_modules
+.next
+.env.local
+.env
+.DS_Store
+*.log
+.git
