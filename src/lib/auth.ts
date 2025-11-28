@@ -65,7 +65,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
+  adapter: process.env.SKIP_ENV_VALIDATION ? undefined : PrismaAdapter(prisma),
   providers,
   pages: {
     signIn: '/auth/signin',
@@ -75,16 +75,20 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
       }
-      // Buscar role do usuário no banco
-      if (token.id) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: { role: true, status: true, licenseStatus: true },
-        });
-        if (dbUser) {
-          token.role = dbUser.role;
-          token.status = dbUser.status;
-          token.licenseStatus = dbUser.licenseStatus;
+      // Buscar role do usuário no banco (skip durante build)
+      if (token.id && !process.env.SKIP_ENV_VALIDATION) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: { role: true, status: true, licenseStatus: true },
+          });
+          if (dbUser) {
+            token.role = dbUser.role;
+            token.status = dbUser.status;
+            token.licenseStatus = dbUser.licenseStatus;
+          }
+        } catch (error) {
+          console.error('Error fetching user during JWT callback:', error);
         }
       }
       return token;
