@@ -1,49 +1,74 @@
 import { PrismaClient } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
-async function createAdmin() {
-  const email = 'admin@example.com';
-  const password = 'admin123'; // Altere esta senha!
+async function main() {
+  const email = 'admin@financaszen.com';
+  const password = 'admin123';
   const name = 'Administrador';
 
-  try {
-    // Verificar se o usuário já existe
-    const existingUser = await prisma.user.findUnique({
+  console.log('🔧 Criando usuário administrador...\n');
+
+  // Verificar se já existe
+  const existing = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (existing) {
+    console.log('✅ Usuário admin já existe!');
+    console.log(`📧 Email: ${email}`);
+    console.log(`🔑 Senha: ${password}`);
+    console.log('');
+    
+    // Atualizar para garantir que é admin
+    await prisma.user.update({
       where: { email },
-    });
-
-    if (existingUser) {
-      console.log('❌ Usuário admin já existe!');
-      console.log('Email:', email);
-      return;
-    }
-
-    // Hash da senha
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Criar usuário admin
-    const admin = await prisma.user.create({
       data: {
-        email,
-        name,
-        password: hashedPassword,
+        role: 'admin',
+        status: 'active',
+        licenseStatus: 'active',
       },
     });
-
-    console.log('✅ Usuário admin criado com sucesso!');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('Email:', email);
-    console.log('Senha:', password);
-    console.log('ID:', admin.id);
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('⚠️  IMPORTANTE: Altere a senha após o primeiro login!');
-  } catch (error) {
-    console.error('❌ Erro ao criar usuário admin:', error);
-  } finally {
-    await prisma.$disconnect();
+    
+    console.log('✅ Permissões atualizadas!');
+    return;
   }
+
+  // Criar hash da senha
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  // Criar usuário
+  const user = await prisma.user.create({
+    data: {
+      email,
+      name,
+      password: hashedPassword,
+      role: 'admin',
+      status: 'active',
+      licenseStatus: 'active',
+    },
+  });
+
+  console.log('✅ Usuário administrador criado com sucesso!');
+  console.log('');
+  console.log('📋 CREDENCIAIS:');
+  console.log(`📧 Email: ${email}`);
+  console.log(`🔑 Senha: ${password}`);
+  console.log('');
+  console.log('🎯 PRÓXIMOS PASSOS:');
+  console.log('1. Acesse: http://localhost:3003/auth/signin');
+  console.log(`2. Faça login com: ${email}`);
+  console.log(`3. Senha: ${password}`);
+  console.log('4. O menu "ADMINISTRAÇÃO" aparecerá automaticamente');
+  console.log('5. Acesse: http://localhost:3003/admin/users');
 }
 
-createAdmin();
+main()
+  .catch((e) => {
+    console.error('❌ Erro:', e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
