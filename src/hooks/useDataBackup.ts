@@ -172,12 +172,18 @@ export function DataBackupProvider({ children }: { children: React.ReactNode }) 
         restoreAllData(data);
         setLastBackupDate(new Date());
         if (isTransitioningToLoggedIn) {
+            // Marcar Google Drive como conectado
+            fetch('/api/user/mark-google-connected', { method: 'POST' }).catch(console.error);
+            
             toast({
                 title: "Dados Carregados",
                 description: "Suas informações foram restauradas do Google Drive.",
             });
         }
     } else if (isTransitioningToLoggedIn && !data) {
+        // Marcar Google Drive como conectado
+        fetch('/api/user/mark-google-connected', { method: 'POST' }).catch(console.error);
+        
         toast({
             title: "Nenhum backup encontrado",
             description: "Iniciando um novo backup no seu Google Drive. Suas alterações serão salvas automaticamente.",
