@@ -35,10 +35,12 @@ const menuItems = [
   { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
   { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Wallet },
   { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
+  { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: Users },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
 ];
 
 const adminMenuItems = [
+  { id: 'admin-dashboard', label: 'Dashboard Admin', href: '/admin', icon: LayoutDashboard },
   { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
   { id: 'admin-licenses', label: 'Licenças', href: '/admin/licenses', icon: Key },
 ];
