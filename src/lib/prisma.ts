@@ -2,12 +2,19 @@ import { PrismaClient } from '@prisma/client';
 
 // Durante o build, usar uma URL dummy se DATABASE_URL não estiver definida
 const getDatabaseUrl = () => {
+  // Se DATABASE_URL existe, usar ela
   if (process.env.DATABASE_URL) {
     return process.env.DATABASE_URL;
   }
   
-  // Durante o build do Vercel, usar URL dummy
-  if (process.env.VERCEL_ENV === 'production' || process.env.CI) {
+  // Durante o build (Vercel, Netlify, CI), usar URL dummy
+  if (
+    process.env.VERCEL_ENV === 'production' || 
+    process.env.CI || 
+    process.env.NETLIFY ||
+    process.env.SKIP_ENV_VALIDATION === 'true'
+  ) {
+    console.log('⚠️ Usando DATABASE_URL dummy para build');
     return 'postgresql://user:password@localhost:5432/dummy?schema=public';
   }
   
