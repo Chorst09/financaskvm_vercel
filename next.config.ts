@@ -12,7 +12,12 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Configuração para Netlify
+  ...(process.env.NETLIFY === 'true' && {
+    output: 'standalone',
+  }),
   images: {
+    unoptimized: process.env.NETLIFY === 'true',
     remotePatterns: [
       {
         protocol: 'https',
