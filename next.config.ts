@@ -25,9 +25,7 @@ const nextConfig: NextConfig = {
     },
   }),
   // Configuração para Netlify
-  ...(process.env.NETLIFY === 'true' && {
-    output: 'standalone',
-  }),
+  // Removido output: 'standalone' para compatibilidade com Netlify
   images: {
     unoptimized: process.env.NETLIFY === 'true',
     remotePatterns: [
