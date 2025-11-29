@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['@prisma/client', 'prisma'],
   },
+  outputFileTracingIncludes: {
+    '/api/**/*': ['./node_modules/@prisma/client/**/*'],
+  },
   env: {
     DATABASE_URL: process.env.DATABASE_URL,
   },
@@ -15,6 +18,12 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Desabilitar geração estática para rotas de API
+  ...(process.env.VERCEL && {
+    generateBuildId: async () => {
+      return 'vercel-build-' + Date.now();
+    },
+  }),
   // Configuração para Netlify
   ...(process.env.NETLIFY === 'true' && {
     output: 'standalone',
