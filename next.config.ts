@@ -18,12 +18,9 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  // Desabilitar geração estática para rotas de API
-  ...(process.env.VERCEL && {
-    generateBuildId: async () => {
-      return 'vercel-build-' + Date.now();
-    },
-  }),
+  // Desabilitar prerendering de rotas dinâmicas
+  skipTrailingSlashRedirect: true,
+  skipMiddlewareUrlNormalize: true,
   // Configuração para Netlify
   // Removido output: 'standalone' para compatibilidade com Netlify
   images: {
