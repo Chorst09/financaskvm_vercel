@@ -741,13 +741,25 @@ const mockPriceDatabase: PriceSearchResult[] = [
 
 export async function POST(request: NextRequest) {
   try {
-    const query: PriceSearchQuery = await request.json();
+    console.log('[Web Search] Recebendo requisição...');
+    
+    let query: PriceSearchQuery;
+    try {
+      query = await request.json();
+    } catch (error) {
+      console.error('[Web Search] Erro ao parsear JSON:', error);
+      return NextResponse.json(
+        { error: 'JSON inválido' },
+        { status: 400 }
+      );
+    }
 
     console.log('[Web Search] Pesquisando produtos:', query.productName);
 
     if (!query.productName || !query.state || !query.city) {
+      console.error('[Web Search] Parâmetros inválidos:', query);
       return NextResponse.json(
-        { error: 'Parâmetros inválidos' },
+        { error: 'Parâmetros inválidos', details: 'productName, state e city são obrigatórios' },
         { status: 400 }
       );
     }
