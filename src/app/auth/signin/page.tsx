@@ -45,6 +45,9 @@ export default function SignIn() {
       }
 
       if (result?.ok) {
+        // Aguardar um pouco para garantir que a sessão foi criada
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
         // Verificar se é primeiro login
         const isFirstLogin = await checkIfFirstLogin();
         
