@@ -25,8 +25,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ isFirstLogin: false });
     }
 
-    // Considera primeiro login se Google Drive ainda não foi conectado
-    const isFirstLogin = !user.googleDriveConnected;
+    // Considera primeiro login se:
+    // 1. Google Drive ainda não foi conectado
+    // 2. Conta foi criada há menos de 5 minutos (para garantir que é realmente primeiro login)
+    const accountAge = Date.now() - new Date(user.createdAt).getTime();
+    const isRecentAccount = accountAge < 5 * 60 * 1000; // 5 minutos
+    const isFirstLogin = !user.googleDriveConnected && isRecentAccount;
 
     return NextResponse.json({ isFirstLogin });
   } catch (error) {

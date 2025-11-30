@@ -23,6 +23,7 @@ async function resetAdmin() {
         data: {
           password: hashedPassword,
           name, // Atualiza o nome também
+          googleDriveConnected: false, // Reset para mostrar modal de boas-vindas
         },
       });
 
@@ -42,6 +43,7 @@ async function resetAdmin() {
           email,
           name,
           password: hashedPassword,
+          googleDriveConnected: false,
         },
       });
 
