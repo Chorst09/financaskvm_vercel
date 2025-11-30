@@ -45,6 +45,7 @@ const navItems = [
 const adminItems = [
   { href: '/admin/users', label: 'Gerenciar Usuários', icon: Users },
   { href: '/admin/licenses', label: 'Gerenciar Licenças', icon: Key },
+  { href: '/admin/diagnostics', label: 'Diagnóstico OAuth', icon: Settings },
 ];
 
 function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
@@ -52,10 +53,17 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
   const pathname = usePathname();
   const { open, isMobile } = useSidebar();
   
+  // Debug: verificar sessão
+  console.log('AdminMenu - Session:', session);
+  console.log('AdminMenu - User role:', (session?.user as any)?.role);
+  
   // Só mostra para admins
   if (!session?.user || (session.user as any).role !== 'admin') {
+    console.log('AdminMenu - Não é admin, ocultando menu');
     return null;
   }
+  
+  console.log('AdminMenu - É admin, mostrando menu');
 
   return (
     <>
