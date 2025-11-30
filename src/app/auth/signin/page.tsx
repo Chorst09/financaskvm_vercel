@@ -48,9 +48,13 @@ export default function SignIn() {
         // Verificar se é primeiro login
         const isFirstLogin = await checkIfFirstLogin();
         
+        console.log('🔍 Verificando primeiro login:', isFirstLogin);
+        
         if (isFirstLogin) {
+          console.log('✅ Mostrando modal de boas-vindas');
           setShowWelcomeModal(true);
         } else {
+          console.log('➡️ Redirecionando para home');
           router.push('/home');
           router.refresh();
         }

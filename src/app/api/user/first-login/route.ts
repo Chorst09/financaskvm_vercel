@@ -32,6 +32,14 @@ export async function GET(request: NextRequest) {
     const isRecentAccount = accountAge < 5 * 60 * 1000; // 5 minutos
     const isFirstLogin = !user.googleDriveConnected && isRecentAccount;
 
+    console.log('🔍 First Login Check:', {
+      userId,
+      googleDriveConnected: user.googleDriveConnected,
+      accountAge: Math.floor(accountAge / 1000) + 's',
+      isRecentAccount,
+      isFirstLogin,
+    });
+
     return NextResponse.json({ isFirstLogin });
   } catch (error) {
     console.error('Erro ao verificar primeiro login:', error);
