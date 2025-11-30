@@ -1,20 +1,22 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { Plus, Key, Loader2 } from 'lucide-react';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import { Key, Search, Calendar, DollarSign, CheckCircle } from 'lucide-react';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 
 interface License {
   id: string;
@@ -23,49 +25,49 @@ interface License {
   startDate: string;
   expiryDate: string;
   paymentStatus: string;
-  paymentAmount: number;
   user: {
     name: string;
     email: string;
   };
   plan: {
     displayName: string;
-    durationDays: number;
   };
 }
 
-export default function AdminLicensesPage() {
-  const { data: session } = useSession();
-  const [licenses, setLicenses] = useState<License[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+interface User {
+  id: string;
+  name: string;
+  email: string;
+}
 
-  // Verificar se é admin
-  if ((session?.user as any)?.role !== 'admin') {
-    return (
-      <div className="w-full px-6 py-8 space-y-6">
-        <Card>
-          <CardContent className="text-center py-8">
-            <p className="text-red-600">
-              Acesso negado. Apenas administradores podem acessar esta página.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+interface Plan {
+  id: string;
+  displayName: string;
+  price: number;
+}
+
+export default function AdminLicensesPage() {
+  const [licenses, setLicenses] = useState<License[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState('');
+  const [creating, setCreating] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     fetchLicenses();
+    fetchUsers();
+    fetchPlans();
   }, []);
 
   const fetchLicenses = async () => {
     try {
       const response = await fetch('/api/admin/licenses');
-      if (response.ok) {
-        const data = await response.json();
-        setLicenses(data.licenses || []);
-      }
+      const data = await response.json();
+      setLicenses(data.licenses || []);
     } catch (error) {
       console.error('Erro ao carregar licenças:', error);
     } finally {
@@ -73,165 +75,203 @@ export default function AdminLicensesPage() {
     }
   };
 
+  const fetchUsers = async () => {
+    try {
+      const response = await fetch('/api/admin/users');
+      const data = await response.json();
+      setUsers(data.users || []);
+    } catch (error) {
+      console.error('Erro ao carregar usuários:', error);
+    }
+  };
+
+  const fetchPlans = async () => {
+    try {
+      const response = await fetch('/api/license-plans');
+      const data = await response.json();
+      setPlans(data || []);
+    } catch (error) {
+      console.error('Erro ao carregar planos:', error);
+    }
+  };
+
+  const handleCreateLicense = async () => {
+    if (!selectedUser || !selectedPlan) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'Selecione um usuário e um plano',
+      });
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const response = await fetch('/api/admin/licenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: selectedUser,
+          planId: selectedPlan,
+        }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Sucesso',
+          description: 'Licença criada com sucesso',
+        });
+        setOpen(false);
+        setSelectedUser('');
+        setSelectedPlan('');
+        fetchLicenses();
+      } else {
+        throw new Error('Erro ao criar licença');
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'Não foi possível criar a licença',
+      });
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, any> = {
-      active: { variant: 'default', text: 'Ativa' },
-      expired: { variant: 'destructive', text: 'Expirada' },
-      cancelled: { variant: 'secondary', text: 'Cancelada' },
+    const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+      pending: 'outline',
+      active: 'default',
+      expired: 'destructive',
+      cancelled: 'secondary',
     };
-    const config = variants[status] || { variant: 'secondary', text: status };
-    return <Badge variant={config.variant}>{config.text}</Badge>;
+    return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>;
   };
 
-  const getPaymentStatusBadge = (status: string) => {
-    const variants: Record<string, any> = {
-      paid: { variant: 'default', text: 'Pago' },
-      pending: { variant: 'secondary', text: 'Pendente' },
-      failed: { variant: 'destructive', text: 'Falhou' },
-    };
-    const config = variants[status] || { variant: 'secondary', text: status };
-    return <Badge variant={config.variant}>{config.text}</Badge>;
-  };
-
-  const filteredLicenses = licenses.filter((license) => {
-    const searchLower = searchTerm.toLowerCase();
+  if (loading) {
     return (
-      license.user.name.toLowerCase().includes(searchLower) ||
-      license.user.email.toLowerCase().includes(searchLower) ||
-      license.licenseKey.toLowerCase().includes(searchLower)
+      <div className="flex items-center justify-center h-96">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
     );
-  });
-
-  const totalRevenue = licenses
-    .filter((l) => l.paymentStatus === 'paid')
-    .reduce((sum, l) => sum + l.paymentAmount, 0);
-
-  const activeLicenses = licenses.filter((l) => l.status === 'active').length;
-  const expiredLicenses = licenses.filter((l) => l.status === 'expired').length;
+  }
 
   return (
-    <div className="w-full px-6 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="w-full p-8 space-y-6">
+      <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Gerenciar Licenças</h1>
-          <p className="text-muted-foreground mt-2">
-            Controle de licenças e pagamentos
-          </p>
+          <h1 className="text-2xl font-bold">Gerenciar Licenças</h1>
+          <p className="text-muted-foreground">Crie e gerencie licenças de usuários</p>
         </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total de Licenças</CardTitle>
-            <Key className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{licenses.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Licenças Ativas</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{activeLicenses}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Licenças Expiradas</CardTitle>
-            <Calendar className="h-4 w-4 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{expiredLicenses}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Receita Total</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              R$ {totalRevenue.toFixed(2)}
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Nova Licença
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Criar Nova Licença</DialogTitle>
+              <DialogDescription>
+                Selecione um usuário e um plano para criar uma nova licença
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Usuário</Label>
+                <Select value={selectedUser} onValueChange={setSelectedUser}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um usuário" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {users.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {user.name} ({user.email})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Plano</Label>
+                <Select value={selectedPlan} onValueChange={setSelectedPlan}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um plano" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {plans.map((plan) => (
+                      <SelectItem key={plan.id} value={plan.id}>
+                        {plan.displayName} - R$ {plan.price.toFixed(2)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleCreateLicense} disabled={creating}>
+                {creating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Criando...
+                  </>
+                ) : (
+                  'Criar Licença'
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
-      {/* Search */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por usuário, email ou chave de licença..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Licenses Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Licenças ({filteredLicenses.length})</CardTitle>
+          <CardTitle>Licenças Ativas</CardTitle>
+          <CardDescription>
+            Total de {licenses.length} licença(s)
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="text-center py-8">Carregando licenças...</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Usuário</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Plano</TableHead>
-                    <TableHead>Chave</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Pagamento</TableHead>
-                    <TableHead>Valor</TableHead>
-                    <TableHead>Início</TableHead>
-                    <TableHead>Expiração</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredLicenses.map((license) => (
-                    <TableRow key={license.id}>
-                      <TableCell className="font-medium">
-                        {license.user.name}
-                      </TableCell>
-                      <TableCell>{license.user.email}</TableCell>
-                      <TableCell>{license.plan.displayName}</TableCell>
-                      <TableCell>
-                        <code className="text-xs bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">
-                          {license.licenseKey}
-                        </code>
-                      </TableCell>
-                      <TableCell>{getStatusBadge(license.status)}</TableCell>
-                      <TableCell>
-                        {getPaymentStatusBadge(license.paymentStatus)}
-                      </TableCell>
-                      <TableCell>R$ {license.paymentAmount.toFixed(2)}</TableCell>
-                      <TableCell>
-                        {new Date(license.startDate).toLocaleDateString('pt-BR')}
-                      </TableCell>
-                      <TableCell>
-                        {new Date(license.expiryDate).toLocaleDateString('pt-BR')}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+          <div className="space-y-4">
+            {licenses.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                Nenhuma licença encontrada
+              </p>
+            ) : (
+              licenses.map((license) => (
+                <div
+                  key={license.id}
+                  className="flex items-center justify-between p-4 border rounded-lg"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Key className="h-4 w-4 text-muted-foreground" />
+                      <code className="text-sm font-mono bg-muted px-2 py-1 rounded">
+                        {license.licenseKey}
+                      </code>
+                      {getStatusBadge(license.status)}
+                    </div>
+                    <p className="text-sm font-semibold">{license.user.name}</p>
+                    <p className="text-sm text-muted-foreground">{license.user.email}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Plano: {license.plan.displayName} • Expira em:{' '}
+                      {new Date(license.expiryDate).toLocaleDateString('pt-BR')}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <Badge variant={license.paymentStatus === 'paid' ? 'default' : 'outline'}>
+                      {license.paymentStatus}
+                    </Badge>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>
