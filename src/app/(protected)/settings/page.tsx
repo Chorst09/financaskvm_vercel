@@ -174,30 +174,7 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="w-full grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href="/admin/users" className="block group">
-            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200">
-              <div className="flex items-center gap-3 mb-1">
-                <LogIn className="h-6 w-6 text-blue-600" />
-                <h3 className="text-lg font-semibold group-hover:text-blue-600 transition-colors">Gerenciar Usuários</h3>
-              </div>
-              <p className="text-sm text-muted-foreground flex-grow">
-                Adicione, aprove ou suspenda usuários do sistema.
-              </p>
-            </div>
-          </Link>
-          <Link href="/admin/licenses" className="block group">
-            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200">
-              <div className="flex items-center gap-3 mb-1">
-                <svg className="h-6 w-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                </svg>
-                <h3 className="text-lg font-semibold group-hover:text-purple-600 transition-colors">Gerenciar Licenças</h3>
-              </div>
-              <p className="text-sm text-muted-foreground flex-grow">
-                Aprove, crie e gerencie licenças de usuários.
-              </p>
-            </div>
-          </Link>
+
           <Link href="/categories" className="block group">
             <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col">
               <div className="flex items-center gap-3 mb-1">

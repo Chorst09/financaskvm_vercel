@@ -3,6 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -14,9 +15,15 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer } from 'lucide-react';
+import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer, Shield, Users, Key } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SimpleThemeToggle } from '@/components/theme/theme-toggle';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+import { ChevronDown } from 'lucide-react';
 
 const navItems = [
   { href: '/', label: 'Página Principal', icon: Home },
@@ -34,6 +41,53 @@ const navItems = [
   { href: '/bank-accounts', label: 'Contas Bancárias', icon: BankIcon },
   { href: '/vehicles', label: 'Veículos', icon: Car },
 ];
+
+const adminItems = [
+  { href: '/admin/users', label: 'Gerenciar Usuários', icon: Users },
+  { href: '/admin/licenses', label: 'Gerenciar Licenças', icon: Key },
+];
+
+function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
+  const { data: session } = useSession();
+  const pathname = usePathname();
+  const { open, isMobile } = useSidebar();
+  
+  // Só mostra para admins
+  if (!session?.user || (session.user as any).role !== 'admin') {
+    return null;
+  }
+
+  return (
+    <>
+      <Separator className="my-2" />
+      <Collapsible defaultOpen className="group/collapsible">
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" className={cn("w-full justify-between gap-2", !open && "justify-center", isMobile && "justify-between")}>
+            <div className="flex items-center gap-2">
+              <Shield className="h-5 w-5 text-orange-500" />
+              <span className={cn(!open && "hidden", isMobile && "inline-block")}>Administração</span>
+            </div>
+            <ChevronDown className={cn("h-4 w-4 transition-transform group-data-[state=open]/collapsible:rotate-180", !open && "hidden", isMobile && "inline-block")} />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="space-y-1 pt-2">
+          {adminItems.map((item) => (
+            <Link key={item.href} href={item.href} onClick={onLinkClick}>
+              <Button
+                variant={pathname === item.href ? "secondary" : "ghost"}
+                className={cn("w-full justify-start gap-2 pl-8", !open && "justify-center pl-2", isMobile && "justify-start pl-8")}
+                size="sm"
+              >
+                <item.icon className="h-4 w-4" />
+                <span className={cn(!open && "hidden", isMobile && "inline-block")}>{item.label}</span>
+              </Button>
+            </Link>
+          ))}
+        </CollapsibleContent>
+      </Collapsible>
+    </>
+  );
+}
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -81,6 +135,8 @@ export function AppSidebar() {
       </SidebarContent>
       <Separator />
       <SidebarFooter className="p-4 mt-auto">
+        {/* Menu Administração - Só para admins */}
+        <AdminMenu onLinkClick={handleLinkClick} />
         <Link href="/settings" onClick={handleLinkClick}>
           <Button variant="ghost" className={cn("w-full justify-start gap-2", !open && "justify-center", isMobile && "justify-start")}>
             <Settings className="h-5 w-5" />
