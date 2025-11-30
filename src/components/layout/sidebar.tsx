@@ -40,9 +40,9 @@ const menuItems = [
 ];
 
 const adminMenuItems = [
-  { id: 'admin-dashboard', label: 'Dashboard Admin', href: '/admin', icon: LayoutDashboard },
   { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
-  { id: 'admin-licenses', label: 'Licenças', href: '/admin/licenses', icon: Key },
+  { id: 'admin-licenses', label: 'Gerenciar Licenças', href: '/admin/licenses', icon: Key },
+  { id: 'admin-diagnostics', label: 'Diagnóstico OAuth', href: '/admin/diagnostics', icon: Settings },
 ];
 
 export default function Sidebar() {
