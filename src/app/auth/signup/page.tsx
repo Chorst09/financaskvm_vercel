@@ -1,12 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { registerUser } from '@/lib/api-client';
+import { Check } from 'lucide-react';
+
+interface LicensePlan {
+  id: string;
+  name: string;
+  displayName: string;
+  durationDays: number;
+  price: number;
+  features: string[];
+}
 
 export default function SignUp() {
   const router = useRouter();
@@ -14,8 +26,30 @@ export default function SignUp() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState('');
+  const [plans, setPlans] = useState<LicensePlan[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingPlans, setLoadingPlans] = useState(true);
+
+  useEffect(() => {
+    fetchPlans();
+  }, []);
+
+  const fetchPlans = async () => {
+    try {
+      const response = await fetch('/api/license-plans');
+      const data = await response.json();
+      setPlans(data);
+      if (data.length > 0) {
+        setSelectedPlan(data[0].id); // Seleciona o primeiro plano por padrão
+      }
+    } catch (error) {
+      console.error('Erro ao carregar planos:', error);
+    } finally {
+      setLoadingPlans(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,13 +65,30 @@ export default function SignUp() {
       return;
     }
 
+    if (!selectedPlan) {
+      setError('Por favor, selecione um plano');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const result = await registerUser(email, name, password);
+      // Registrar usuário com plano selecionado
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          planId: selectedPlan,
+        }),
+      });
 
-      if (result.error) {
-        setError(result.error);
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Erro ao criar conta');
       } else {
         router.push('/auth/signin?registered=true');
       }
@@ -111,7 +162,53 @@ export default function SignUp() {
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <div className="space-y-3">
+              <Label className="text-base font-semibold">Selecione seu Plano</Label>
+              {loadingPlans ? (
+                <div className="text-center py-4 text-muted-foreground">
+                  Carregando planos...
+                </div>
+              ) : (
+                <RadioGroup value={selectedPlan} onValueChange={setSelectedPlan}>
+                  {plans.map((plan) => (
+                    <div key={plan.id} className="flex items-start space-x-3 space-y-0">
+                      <RadioGroupItem value={plan.id} id={plan.id} />
+                      <Label
+                        htmlFor={plan.id}
+                        className="flex-1 cursor-pointer p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                      >
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <p className="font-semibold">{plan.displayName}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {plan.durationDays} dias
+                            </p>
+                          </div>
+                          <p className="text-lg font-bold text-primary">
+                            R$ {plan.price.toFixed(2)}
+                          </p>
+                        </div>
+                        {plan.features && plan.features.length > 0 && (
+                          <ul className="space-y-1">
+                            {plan.features.map((feature, index) => (
+                              <li key={index} className="flex items-center text-xs text-muted-foreground">
+                                <Check className="h-3 w-3 mr-1 text-green-500" />
+                                {feature}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              )}
+              <p className="text-xs text-muted-foreground">
+                * Sua conta será ativada após aprovação do administrador
+              </p>
+            </div>
+
+            <Button type="submit" className="w-full" disabled={loading || loadingPlans}>
               {loading ? 'Criando conta...' : 'Criar Conta'}
             </Button>
           </form>

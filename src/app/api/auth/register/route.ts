@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
+    const planId = body.planId;
 
     // Verificar se usuário já existe
     const existingUser = await prisma.user.findUnique({
@@ -26,10 +27,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Verificar se o plano existe
+    if (planId) {
+      const plan = await prisma.licensePlan.findUnique({
+        where: { id: planId },
+      });
+
+      if (!plan) {
+        return NextResponse.json(
+          { error: 'Plano inválido' },
+          { status: 400 }
+        );
+      }
+    }
+
     // Hash da senha
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
 
-    // Criar usuário com trial de 7 dias
+    // Criar usuário com status pending (aguardando aprovação)
     const trialEndsAt = new Date();
     trialEndsAt.setDate(trialEndsAt.getDate() + 7);
 
@@ -44,6 +59,30 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // Se um plano foi selecionado, criar uma licença pendente
+    if (planId) {
+      const plan = await prisma.licensePlan.findUnique({
+        where: { id: planId },
+      });
+
+      if (plan) {
+        // Criar licença pendente (será ativada pelo admin)
+        await prisma.license.create({
+          data: {
+            userId: user.id,
+            planId: plan.id,
+            licenseKey: `PENDING-${user.id.slice(0, 8)}`,
+            status: 'pending',
+            startDate: new Date(),
+            expiryDate: new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000),
+            paymentStatus: 'pending',
+            paymentAmount: plan.price,
+            notes: `Aguardando aprovação do administrador - Plano: ${plan.displayName}`,
+          },
+        });
+      }
+    }
+
     // Retornar dados do usuário (sem a senha)
     return NextResponse.json(
       {
@@ -53,6 +92,7 @@ export async function POST(request: NextRequest) {
           name: user.name,
           imageUrl: user.imageUrl,
         },
+        message: 'Conta criada com sucesso! Aguarde a aprovação do administrador.',
       },
       { status: 201 }
     );
