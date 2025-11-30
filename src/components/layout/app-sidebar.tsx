@@ -56,7 +56,7 @@ export function AppSidebar() {
             !open && "hidden",
             isMobile && "block"
           )}>
-            Finanças Zen
+            Finanças em Mãos
           </h1>
         </Link>
       </SidebarHeader>

@@ -80,7 +80,7 @@ export default function SignIn() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
           <CardTitle className="text-2xl">Bem-vindo</CardTitle>
-          <CardDescription>Faça login na sua conta Finanças Zen</CardDescription>
+          <CardDescription>Faça login na sua conta Finanças em Mãos</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (

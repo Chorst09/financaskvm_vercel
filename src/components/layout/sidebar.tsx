@@ -59,7 +59,7 @@ export default function Sidebar() {
     >
       {/* Header */}
       <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-        {isOpen && <h1 className="text-xl font-bold text-blue-600 dark:text-blue-400">Finanças Zen</h1>}
+        {isOpen && <h1 className="text-xl font-bold text-blue-600 dark:text-blue-400">Finanças em Mãos</h1>}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"

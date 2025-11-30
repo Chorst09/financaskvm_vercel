@@ -1,4 +1,4 @@
-# 💰 Finanças Zen - Gestão Financeira Pessoal
+# 💰 Finanças em Mãos - Gestão Financeira Pessoal
 
 Uma aplicação completa de gestão financeira pessoal construída com Next.js, Prisma, PostgreSQL e NextAuth.
 

@@ -27,7 +27,7 @@ export function WelcomeModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-2xl flex items-center justify-between">
-            <span>Bem-vindo ao Finanças Zen! 🎉</span>
+            <span>Bem-vindo ao Finanças em Mãos! 🎉</span>
           </DialogTitle>
           <DialogDescription>
             Seus dados estão seguros conosco

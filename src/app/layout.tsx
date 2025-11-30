@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { AuthSessionProvider } from '@/components/providers/session-provider';
 
 export const metadata: Metadata = {
-  title: 'Finanças Zen',
+  title: 'Finanças em Mãos',
   description: 'Seu assistente financeiro pessoal para uma vida mais tranquila.',
 };
 

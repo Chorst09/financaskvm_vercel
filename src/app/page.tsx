@@ -66,7 +66,7 @@ export default function HomePage() {
         {/* Hero Section */}
         <section className="text-center mb-16">
           <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-4">
-            Bem-vindo ao Finanças Zen
+            Bem-vindo ao Finanças em Mãos
           </h1>
           <p className="text-xl text-gray-600 mb-8">
             Sua plataforma completa para controle financeiro pessoal
@@ -124,7 +124,7 @@ export default function HomePage() {
         {/* Info Section */}
         <section className="bg-white rounded-lg shadow-lg p-8 mb-16">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">
-            Por que escolher Finanças Zen?
+            Por que escolher Finanças em Mãos?
           </h2>
           <ul className="space-y-3 text-gray-700">
             <li className="flex items-center gap-3">
