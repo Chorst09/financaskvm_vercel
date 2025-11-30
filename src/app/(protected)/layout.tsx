@@ -1,20 +1,23 @@
 'use client';
 
-import Sidebar from '@/components/layout/sidebar';
 import { ProtectedRoute } from '@/components/auth/protected-route';
 import { ClientProviders } from '@/components/layout/client-providers';
+import { AppSidebar } from '@/components/layout/app-sidebar';
+import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ReactNode } from 'react';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return (
     <ProtectedRoute>
       <ClientProviders>
-        <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950" style={{ width: '100vw', overflow: 'hidden' }}>
-          <Sidebar />
-         <main style={{ flex: '1 1 0%', width: 0, minWidth: 0 }}>
-            {children}
-          </main>
-        </div>
+        <SidebarProvider>
+          <AppSidebar />
+          <SidebarInset>
+            <main className="flex-1 overflow-auto">
+              {children}
+            </main>
+          </SidebarInset>
+        </SidebarProvider>
       </ClientProviders>
     </ProtectedRoute>
   );
