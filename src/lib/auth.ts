@@ -39,6 +39,15 @@ const providers = [
         return null;
       }
 
+      // Bloquear usuários pendentes ou suspensos
+      if (user.status === 'pending') {
+        throw new Error('Sua conta está aguardando aprovação do administrador');
+      }
+
+      if (user.status === 'suspended') {
+        throw new Error('Sua conta foi suspensa. Entre em contato com o administrador');
+      }
+
       const passwordMatch = await bcrypt.compare(
         validatedCredentials.data.password,
         user.password
