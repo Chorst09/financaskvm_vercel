@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { GoogleOAuthDiagnostic } from '@/components/settings/google-oauth-diagnostic';
+import { BackupHistoryDialog } from '@/components/settings/backup-history-dialog';
 
 export default function SettingsPage() {
   const {
@@ -127,7 +128,7 @@ export default function SettingsPage() {
   };
 
   const handleManualBackup = () => {
-    saveToDrive({ showSuccessToast: true });
+    saveToDrive({ showSuccessToast: true, createNewVersion: true });
   };
 
   const handleLogin = () => {
@@ -272,7 +273,8 @@ export default function SettingsPage() {
           )}
 
           {hasGoogleConfig && (
-              <div className="pt-6 flex flex-wrap gap-4">
+              <div className="pt-6 space-y-4">
+                <div className="flex flex-wrap gap-4">
                   <Button onClick={handleManualBackup} disabled={!isLoggedIn || isSaving}>
                     {isSaving ? (
                         <>
@@ -282,22 +284,22 @@ export default function SettingsPage() {
                     ) : (
                          <>
                             <Save className="mr-2 h-4 w-4" />
-                            Fazer Backup Manual
+                            Criar Backup Manual
                         </>
                     )}
                   </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="destructive" disabled={!isLoggedIn || isRestoring}>
+                      <Button variant="secondary" disabled={!isLoggedIn || isRestoring}>
                         <Download className="mr-2 h-4 w-4" /> 
-                        {isRestoring ? 'Restaurando...' : 'Restaurar do Google Drive'}
+                        {isRestoring ? 'Restaurando...' : 'Restaurar Último Backup'}
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
                         <AlertDialogTitle>Confirmar Restauração</AlertDialogTitle>
                         <AlertDialogDescription>
-                          Tem certeza que deseja restaurar o backup? Todos os dados atuais salvos localmente (neste navegador) serão permanentemente substituídos pelos dados do seu último backup no Google Drive.
+                          Tem certeza que deseja restaurar o backup automático mais recente? Todos os dados atuais salvos localmente (neste navegador) serão permanentemente substituídos.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -306,6 +308,13 @@ export default function SettingsPage() {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
+                  <BackupHistoryDialog />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  <strong>Backup Manual:</strong> Cria uma cópia versionada que fica salva no histórico. 
+                  <strong className="ml-2">Restaurar Último:</strong> Restaura o backup automático mais recente.
+                  <strong className="ml-2">Histórico:</strong> Escolha qual backup restaurar.
+                </p>
               </div>
           )}
         </CardContent>

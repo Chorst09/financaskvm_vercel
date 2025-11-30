@@ -21,6 +21,7 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
 const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
 const SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 const BACKUP_FILE_NAME = 'financas-zen-backup.json';
+const BACKUP_FILE_PREFIX = 'financas-zen-backup-';
 
 // Module-level variables to hold the Google API clients and state.
 let tokenClient: any | null = null;
@@ -107,6 +108,58 @@ async function getFileId(): Promise<string | null> {
         return file?.id || null;
     } catch (e: any) {
         handleDriveError(e, "Não foi possível listar arquivos no Google Drive");
+    }
+}
+
+export interface BackupFileInfo {
+    id: string;
+    name: string;
+    createdTime: string;
+    modifiedTime: string;
+    size: string;
+}
+
+export async function listBackupFiles(): Promise<BackupFileInfo[]> {
+    const gapi = (window as any).gapi;
+    if (!gapi.client?.drive) {
+        throw new Error("O cliente da API do Google Drive não está carregado.");
+    }
+    try {
+        const response = await gapi.client.drive.files.list({
+            spaces: 'appDataFolder',
+            fields: 'files(id, name, createdTime, modifiedTime, size)',
+            pageSize: 100,
+            orderBy: 'modifiedTime desc'
+        });
+        
+        const files = response.result.files || [];
+        return files
+            .filter((f: any) => f.name.startsWith(BACKUP_FILE_PREFIX) || f.name === BACKUP_FILE_NAME)
+            .map((f: any) => ({
+                id: f.id,
+                name: f.name,
+                createdTime: f.createdTime,
+                modifiedTime: f.modifiedTime,
+                size: f.size
+            }));
+    } catch (e: any) {
+        handleDriveError(e, "Não foi possível listar backups no Google Drive");
+    }
+}
+
+async function loadFromDriveById(fileId: string): Promise<BackupData | null> {
+    const gapi = (window as any).gapi;
+    if (!gapi.client?.drive) {
+        throw new Error("O cliente da API do Google Drive não está carregado.");
+    }
+    try {
+        const response = await gapi.client.drive.files.get({
+            fileId: fileId,
+            alt: 'media'
+        });
+        return response.result as BackupData;
+    } catch (e: any) {
+       handleDriveError(e, "Não foi possível carregar o arquivo de backup");
     }
 }
 
@@ -523,15 +576,50 @@ export function revokeCurrentToken(): Promise<void> {
     });
 }
 
-export async function saveToDrive(data: BackupData) {
+export async function saveToDrive(data: BackupData, createNewVersion: boolean = false) {
     const content = JSON.stringify(data);
-    const fileId = await getFileId();
+    
+    if (createNewVersion) {
+        // Criar novo arquivo com timestamp
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const fileName = `${BACKUP_FILE_PREFIX}${timestamp}.json`;
+        
+        const gapi = (window as any).gapi;
+        if (!gapi.client?.drive) {
+            throw new Error("O cliente da API do Google Drive não está carregado.");
+        }
+        try {
+            const fileMetadata = {
+                name: fileName,
+                parents: ['appDataFolder']
+            };
+            const file = await gapi.client.drive.files.create({
+                resource: fileMetadata,
+                fields: 'id'
+            });
 
-    if (fileId) {
-        await updateFile(fileId, content);
+            const fileId = file.result.id;
+            if (!fileId) {
+                throw new Error("A criação do arquivo não retornou um ID.");
+            }
+
+            await updateFile(fileId, content);
+        } catch (e: any) {
+            handleDriveError(e, "Não foi possível criar o arquivo de backup versionado");
+        }
     } else {
-        await createFile(content);
+        // Atualizar arquivo principal
+        const fileId = await getFileId();
+        if (fileId) {
+            await updateFile(fileId, content);
+        } else {
+            await createFile(content);
+        }
     }
+}
+
+export async function restoreFromDriveById(fileId: string): Promise<BackupData | null> {
+    return await loadFromDriveById(fileId);
 }
 
 export async function saveDataAndSignOut(data: BackupData) {
