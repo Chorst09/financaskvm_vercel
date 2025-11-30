@@ -63,14 +63,34 @@ export default function SignIn() {
     }
   };
 
-  const handleConnectDrive = () => {
+  const handleConnectDrive = async () => {
     setShowWelcomeModal(false);
+    
+    // Marcar que o usuário conectou o Google Drive para não mostrar o modal novamente
+    try {
+      await fetch('/api/user/mark-google-connected', {
+        method: 'POST',
+      });
+    } catch (error) {
+      console.error('Erro ao marcar Google Drive como conectado:', error);
+    }
+    
+    // Redirecionar para settings onde o usuário pode conectar o Google Drive
     router.push('/settings');
-    // O usuário será redirecionado para configurações onde pode conectar o Google Drive
   };
 
-  const handleSkipDrive = () => {
+  const handleSkipDrive = async () => {
     setShowWelcomeModal(false);
+    
+    // Marcar que o usuário pulou a conexão do Google Drive
+    try {
+      await fetch('/api/user/mark-google-connected', {
+        method: 'POST',
+      });
+    } catch (error) {
+      console.error('Erro ao marcar Google Drive como conectado:', error);
+    }
+    
     router.push('/home');
     router.refresh();
   };
