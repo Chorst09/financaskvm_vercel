@@ -142,10 +142,10 @@ GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ```bash
 # Google Drive & OAuth
-NEXT_PUBLIC_GOOGLE_API_KEY=AIzaSyDCMHsY1qehPouxgEL_lH-JZPml5leBQ8E
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=821215759239-quu004lb7km7g9t0vv3ngaqdaajm711v.apps.googleusercontent.com
-GOOGLE_CLIENT_ID=821215759239-quu004lb7km7g9t0vv3ngaqdaajm711v.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxx  # ✅ COLE AQUI
+NEXT_PUBLIC_GOOGLE_API_KEY=sua-chave-api-aqui
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=seu-client-secret  # ✅ COLE AQUI
 ```
 
 ---

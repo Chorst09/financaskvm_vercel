@@ -122,13 +122,13 @@ Abra o arquivo `.env.local` e atualize:
 
 ```bash
 # Google Drive & OAuth
-NEXT_PUBLIC_GOOGLE_API_KEY=AIzaSyDCMHsY1qehPouxgEL_lH-JZPml5leBQ8E
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=821215759239-quu004lb7km7g9t0vv3ngaqdaajm711v.apps.googleusercontent.com
-GOOGLE_CLIENT_ID=821215759239-quu004lb7km7g9t0vv3ngaqdaajm711v.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-xxxxxxxxxxxxxxxxxxxxxxxx  # ⚠️ COLE AQUI O CLIENT SECRET
+NEXT_PUBLIC_GOOGLE_API_KEY=sua-chave-api-aqui
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=seu-client-secret  # ⚠️ COLE AQUI O CLIENT SECRET
 
 # Google Maps (opcional)
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=AIzaSyBawqFS8_gnCd9dr3eAhSro2elNUQOV5tM
+NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=sua-chave-google-maps-aqui
 ```
 
 ---
