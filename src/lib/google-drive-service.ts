@@ -423,15 +423,20 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                 errorMsg.includes('503') || 
                 errorMsg.includes('Bad Gateway') ||
                 errorMsg.includes('API discovery') ||
-                errorMsg.includes('timeout')) {
+                errorMsg.includes('timeout') ||
+                errorMsg.includes('Failed to fetch') ||
+                errorMsg.includes('Load failed')) {
                 
-                isGoogleDriveDisabled = true; // Desabilitar para não tentar novamente
-                onAuthChangeCallback(false, undefined, undefined, undefined); // Sem erro para o usuário
+                console.warn('⚠️ Google Drive temporariamente indisponível:', errorMsg);
+                isGoogleDriveDisabled = true;
+                // Não passar erro para não mostrar alerta vermelho
+                onAuthChangeCallback(false, undefined, undefined, undefined);
                 initPromise = null;
-                return; // Sair silenciosamente
+                return;
             }
             
-            // Para outros erros, não mostrar no console, apenas desabilitar
+            // Para outros erros de configuração, também desabilitar silenciosamente
+            console.warn('⚠️ Google Drive desabilitado:', errorMsg);
             isGoogleDriveDisabled = true;
             onAuthChangeCallback(false, undefined, undefined, undefined);
             initPromise = null;
