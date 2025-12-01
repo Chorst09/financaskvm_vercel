@@ -21,6 +21,7 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
 const DISCOVERY_DOC = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
 const SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
 const BACKUP_FILE_NAME = 'financas-zen-backup.json';
+const BACKUP_FILE_PREFIX = 'financas-zen-backup-';
 
 // Module-level variables to hold the Google API clients and state.
 let tokenClient: any | null = null;
@@ -107,6 +108,58 @@ async function getFileId(): Promise<string | null> {
         return file?.id || null;
     } catch (e: any) {
         handleDriveError(e, "Não foi possível listar arquivos no Google Drive");
+    }
+}
+
+export interface BackupFileInfo {
+    id: string;
+    name: string;
+    createdTime: string;
+    modifiedTime: string;
+    size: string;
+}
+
+export async function listBackupFiles(): Promise<BackupFileInfo[]> {
+    const gapi = (window as any).gapi;
+    if (!gapi.client?.drive) {
+        throw new Error("O cliente da API do Google Drive não está carregado.");
+    }
+    try {
+        const response = await gapi.client.drive.files.list({
+            spaces: 'appDataFolder',
+            fields: 'files(id, name, createdTime, modifiedTime, size)',
+            pageSize: 100,
+            orderBy: 'modifiedTime desc'
+        });
+        
+        const files = response.result.files || [];
+        return files
+            .filter((f: any) => f.name.startsWith(BACKUP_FILE_PREFIX) || f.name === BACKUP_FILE_NAME)
+            .map((f: any) => ({
+                id: f.id,
+                name: f.name,
+                createdTime: f.createdTime,
+                modifiedTime: f.modifiedTime,
+                size: f.size
+            }));
+    } catch (e: any) {
+        handleDriveError(e, "Não foi possível listar backups no Google Drive");
+    }
+}
+
+async function loadFromDriveById(fileId: string): Promise<BackupData | null> {
+    const gapi = (window as any).gapi;
+    if (!gapi.client?.drive) {
+        throw new Error("O cliente da API do Google Drive não está carregado.");
+    }
+    try {
+        const response = await gapi.client.drive.files.get({
+            fileId: fileId,
+            alt: 'media'
+        });
+        return response.result as BackupData;
+    } catch (e: any) {
+       handleDriveError(e, "Não foi possível carregar o arquivo de backup");
     }
 }
 
@@ -251,7 +304,7 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
             } catch (scriptError) {
                 // Se falhar ao carregar os scripts, desabilitar silenciosamente
                 isGoogleDriveDisabled = true;
-                onAuthChangeCallback(false, undefined, undefined, null);
+                onAuthChangeCallback(false, undefined, undefined, undefined);
                 initPromise = null;
                 return;
             }
@@ -262,55 +315,52 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
             if (!gapi) throw new Error("A biblioteca GAPI do Google (api.js) não foi carregada corretamente. Verifique sua conexão ou extensões de navegador.");
             if (!google) throw new Error("A biblioteca GIS do Google (gsi/client) não foi carregada corretamente. Verifique sua conexão ou extensões de navegador.");
             
-            // Tentar inicializar com retry (apenas 1 tentativa para não demorar)
-            let lastError: any = null;
-            let retries = 1;
-            
-            for (let attempt = 0; attempt < retries; attempt++) {
-                try {
-                    await new Promise<void>((resolve, reject) => {
-                        const timeoutId = setTimeout(() => {
-                            reject(new Error('timeout'));
-                        }, 5000); // Timeout de 5 segundos
-                        
-                        gapi.load('client', {
-                            callback: async () => {
-                                try {
-                                    await gapi.client.init({
-                                        apiKey: API_KEY,
-                                        discoveryDocs: [DISCOVERY_DOC],
-                                    });
-                                    clearTimeout(timeoutId);
-                                    console.log('✅ Google Drive conectado');
-                                    resolve();
-                                } catch (e: any) {
-                                    clearTimeout(timeoutId);
+            // Tentar inicializar com timeout curto
+            try {
+                await new Promise<void>((resolve, reject) => {
+                    const timeoutId = setTimeout(() => {
+                        reject(new Error('timeout'));
+                    }, 3000); // Timeout de 3 segundos (reduzido)
+                    
+                    gapi.load('client', {
+                        callback: async () => {
+                            try {
+                                await gapi.client.init({
+                                    apiKey: API_KEY,
+                                    discoveryDocs: [DISCOVERY_DOC],
+                                });
+                                clearTimeout(timeoutId);
+                                console.log('✅ Google Drive conectado');
+                                resolve();
+                            } catch (e: any) {
+                                clearTimeout(timeoutId);
+                                // Verificar se é erro de rede
+                                const errorMsg = e?.message || JSON.stringify(e);
+                                if (errorMsg.includes('502') || errorMsg.includes('503') || 
+                                    errorMsg.includes('Bad Gateway') || errorMsg.includes('Failed to fetch') ||
+                                    errorMsg.includes('NetworkError') || errorMsg.includes('Load failed')) {
+                                    reject(new Error('NETWORK_ERROR'));
+                                } else {
                                     reject(e);
                                 }
-                            },
-                            onerror: (err: any) => {
-                                clearTimeout(timeoutId);
-                                reject(err);
-                            },
-                        });
+                            }
+                        },
+                        onerror: (err: any) => {
+                            clearTimeout(timeoutId);
+                            reject(new Error('NETWORK_ERROR'));
+                        },
                     });
-                    
-                    // Se chegou aqui, inicializou com sucesso
-                    break;
-                    
-                } catch (e: any) {
-                    lastError = e;
-                    // Não tentar novamente, apenas falhar silenciosamente
-                    throw e;
-                }
-            }
-            
-            // Se esgotou todas as tentativas
-            if (lastError) {
-                const errorMsg = lastError.message || JSON.stringify(lastError);
-                if (errorMsg.includes('502') || errorMsg.includes('503') || errorMsg.includes('Bad Gateway') || errorMsg.includes('timeout')) {
-                    isGoogleDriveDisabled = true; // Desabilitar temporariamente
-                    throw new Error('NETWORK_ERROR: Google Drive API temporariamente indisponível');
+                });
+            } catch (e: any) {
+                const errorMsg = e?.message || '';
+                if (errorMsg.includes('NETWORK_ERROR') || errorMsg.includes('timeout') || 
+                    errorMsg.includes('502') || errorMsg.includes('503')) {
+                    // Desabilitar silenciosamente e permitir que o app funcione
+                    console.warn('⚠️ Google Drive temporariamente indisponível. Sistema funcionando com armazenamento local.');
+                    isGoogleDriveDisabled = true;
+                    onAuthChangeCallback(false, undefined, undefined, undefined);
+                    initPromise = null;
+                    return; // Sair silenciosamente
                 } else {
                     throw new Error(`O cliente GAPI (Drive API) falhou ao carregar: ${errorMsg}`);
                 }
@@ -373,17 +423,22 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                 errorMsg.includes('503') || 
                 errorMsg.includes('Bad Gateway') ||
                 errorMsg.includes('API discovery') ||
-                errorMsg.includes('timeout')) {
+                errorMsg.includes('timeout') ||
+                errorMsg.includes('Failed to fetch') ||
+                errorMsg.includes('Load failed')) {
                 
-                isGoogleDriveDisabled = true; // Desabilitar para não tentar novamente
-                onAuthChangeCallback(false, undefined, undefined, null); // Sem erro para o usuário
+                console.warn('⚠️ Google Drive temporariamente indisponível:', errorMsg);
+                isGoogleDriveDisabled = true;
+                // Não passar erro para não mostrar alerta vermelho
+                onAuthChangeCallback(false, undefined, undefined, undefined);
                 initPromise = null;
-                return; // Sair silenciosamente
+                return;
             }
             
-            // Para outros erros, não mostrar no console, apenas desabilitar
+            // Para outros erros de configuração, também desabilitar silenciosamente
+            console.warn('⚠️ Google Drive desabilitado:', errorMsg);
             isGoogleDriveDisabled = true;
-            onAuthChangeCallback(false, undefined, undefined, null);
+            onAuthChangeCallback(false, undefined, undefined, undefined);
             initPromise = null;
         }
     })();
@@ -523,15 +578,50 @@ export function revokeCurrentToken(): Promise<void> {
     });
 }
 
-export async function saveToDrive(data: BackupData) {
+export async function saveToDrive(data: BackupData, createNewVersion: boolean = false) {
     const content = JSON.stringify(data);
-    const fileId = await getFileId();
+    
+    if (createNewVersion) {
+        // Criar novo arquivo com timestamp
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const fileName = `${BACKUP_FILE_PREFIX}${timestamp}.json`;
+        
+        const gapi = (window as any).gapi;
+        if (!gapi.client?.drive) {
+            throw new Error("O cliente da API do Google Drive não está carregado.");
+        }
+        try {
+            const fileMetadata = {
+                name: fileName,
+                parents: ['appDataFolder']
+            };
+            const file = await gapi.client.drive.files.create({
+                resource: fileMetadata,
+                fields: 'id'
+            });
 
-    if (fileId) {
-        await updateFile(fileId, content);
+            const fileId = file.result.id;
+            if (!fileId) {
+                throw new Error("A criação do arquivo não retornou um ID.");
+            }
+
+            await updateFile(fileId, content);
+        } catch (e: any) {
+            handleDriveError(e, "Não foi possível criar o arquivo de backup versionado");
+        }
     } else {
-        await createFile(content);
+        // Atualizar arquivo principal
+        const fileId = await getFileId();
+        if (fileId) {
+            await updateFile(fileId, content);
+        } else {
+            await createFile(content);
+        }
     }
+}
+
+export async function restoreFromDriveById(fileId: string): Promise<BackupData | null> {
+    return await loadFromDriveById(fileId);
 }
 
 export async function saveDataAndSignOut(data: BackupData) {

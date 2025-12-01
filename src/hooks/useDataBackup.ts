@@ -105,13 +105,13 @@ export function DataBackupProvider({ children }: { children: React.ReactNode }) 
     setMaterials(backupData.materials || []);
   }, [setTransactions, setBankAccounts, setCreditCards, setForecastItems, setVehicles, setVehicleExpenses, setScheduledMaintenances, setFinancialGoals, setGoalContributions, setCustomCategories, setFixedIncomeAssets, setVariableIncomeAssets, setTravelEvents, setRenovations, setRenovationExpenses, setSuppliers, setMaterials]);
 
-  const saveToDrive = useCallback(async (options?: { showSuccessToast?: boolean }) => {
+  const saveToDrive = useCallback(async (options?: { showSuccessToast?: boolean; createNewVersion?: boolean }) => {
     if (!isLoggedIn) return;
     setIsSaving(true);
     setError(null);
     try {
       const data = getLatestBackupData();
-      await GoogleDriveService.saveToDrive(data);
+      await GoogleDriveService.saveToDrive(data, options?.createNewVersion || false);
       setLastBackupDate(new Date());
       if (options?.showSuccessToast) {
         toast({ title: "Backup Concluído", description: "Seus dados foram salvos com sucesso no Google Drive." });
@@ -125,6 +125,45 @@ export function DataBackupProvider({ children }: { children: React.ReactNode }) 
       setIsSaving(false);
     }
   }, [isLoggedIn, getLatestBackupData, toast]);
+
+  const listBackups = useCallback(async () => {
+    if (!isLoggedIn) {
+      toast({ variant: 'destructive', title: 'Não conectado', description: 'Faça login para listar backups.' });
+      return [];
+    }
+    try {
+      return await GoogleDriveService.listBackupFiles();
+    } catch (e: any) {
+      console.error("List backups failed:", e);
+      toast({ variant: 'destructive', title: 'Erro ao Listar Backups', description: e.message });
+      return [];
+    }
+  }, [isLoggedIn, toast]);
+
+  const restoreFromBackupById = useCallback(async (fileId: string) => {
+    if (!isLoggedIn) {
+      toast({ variant: 'destructive', title: 'Não conectado', description: 'Faça login para restaurar um backup.' });
+      return;
+    }
+    setIsRestoring(true);
+    setError(null);
+    try {
+      const data = await GoogleDriveService.restoreFromDriveById(fileId);
+      if (data) {
+        restoreAllData(data);
+        setLastBackupDate(new Date());
+        toast({ title: 'Sucesso', description: 'Seus dados foram restaurados do Google Drive.' });
+      } else {
+        toast({ title: 'Backup não encontrado', description: 'Não foi possível carregar este backup.' });
+      }
+    } catch (e: any) {
+      console.error("Restore failed:", e);
+      setError(e.message || "Falha ao restaurar o backup.");
+      toast({ variant: 'destructive', title: 'Erro de Restauração', description: e.message });
+    } finally {
+      setIsRestoring(false);
+    }
+  }, [isLoggedIn, restoreAllData, toast]);
 
   useEffect(() => {
     if (!isMountedRef.current) {
@@ -324,6 +363,8 @@ export function DataBackupProvider({ children }: { children: React.ReactNode }) 
     logout,
     restoreFromBackup,
     saveToDrive,
+    listBackups,
+    restoreFromBackupById,
     userProfile,
     lastBackupDate,
     error,
