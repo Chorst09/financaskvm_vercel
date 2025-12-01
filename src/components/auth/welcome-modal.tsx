@@ -49,10 +49,10 @@ export function WelcomeModal({
           {/* Mensagem principal */}
           <div className="text-center space-y-2">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Proteja seus dados com Google Drive
+              Quer fazer backup dos seus dados?
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Conecte sua conta e tenha backup automático de todas as suas informações financeiras
+              Configure o Google Drive para ter backup automático de todas as suas informações financeiras
             </p>
           </div>
 
@@ -112,7 +112,7 @@ export function WelcomeModal({
               size="lg"
             >
               <Cloud className="h-5 w-5 mr-2" />
-              Conectar Google Drive
+              Ir para Configurações
               <ArrowRight className="h-5 w-5 ml-2" />
             </Button>
             <Button 
@@ -120,7 +120,7 @@ export function WelcomeModal({
               variant="ghost" 
               className="w-full h-11 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
             >
-              Continuar sem backup
+              Agora não, ir para o sistema
             </Button>
           </div>
 
