@@ -447,9 +447,7 @@ export interface DataBackupContextType {
   };
 }
 
-    
-// --
--- Price Search Types (Pesquisa de Preços) ----
+// ---- Price Search Types (Pesquisa de Preços) ----
 
 export interface PriceSearchResult {
   id: string;

@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "lastUpdate": "2025-11-30T22:50:00Z",
+  "features": [
+    "Sistema de backup diário automático",
+    "Histórico de backups com versionamento",
+    "Backup manual sem sobrescrita",
+    "Restauração por data específica",
+    "Pesquisa de preços com IA e Web"
+  ],
+  "commit": "a450c49",
+  "branch": "main"
+}
