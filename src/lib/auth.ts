@@ -74,6 +74,14 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      authorization: {
+        params: {
+          prompt: "consent",
+          access_type: "offline",
+          response_type: "code",
+          scope: "openid email profile"
+        }
+      }
     })
   );
 }
@@ -85,21 +93,53 @@ export const authOptions: NextAuthOptions = {
     signIn: '/auth/signin',
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async signIn({ user, account }) {
+      // Para login com Google OAuth
+      if (account?.provider === 'google' && user.email) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { email: user.email },
+            select: { status: true },
+          });
+
+          if (dbUser) {
+            // Bloquear usuários pendentes ou suspensos
+            if (dbUser.status === 'pending') {
+              return false;
+            }
+            if (dbUser.status === 'suspended') {
+              return false;
+            }
+          }
+        } catch (error) {
+          console.error('Error checking user status during sign in:', error);
+        }
+      }
+      
+      return true;
+    },
+    async jwt({ token, user, account, trigger }) {
       if (user) {
         token.id = user.id;
+        
+        // Marcar se veio do Google para verificar primeiro login depois
+        if (account?.provider === 'google') {
+          token.isGoogleLogin = true;
+        }
       }
+      
       // Buscar role do usuário no banco (skip durante build)
       if (token.id && !process.env.SKIP_ENV_VALIDATION) {
         try {
           const dbUser = await prisma.user.findUnique({
             where: { id: token.id as string },
-            select: { role: true, status: true, licenseStatus: true },
+            select: { role: true, status: true, licenseStatus: true, googleDriveConnected: true },
           });
           if (dbUser) {
             token.role = dbUser.role;
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
+            token.googleDriveConnected = dbUser.googleDriveConnected;
           }
         } catch (error) {
           console.error('Error fetching user during JWT callback:', error);
@@ -113,6 +153,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).role = token.role;
         (session.user as any).status = token.status;
         (session.user as any).licenseStatus = token.licenseStatus;
+        (session.user as any).googleDriveConnected = token.googleDriveConnected;
+        (session.user as any).isGoogleLogin = token.isGoogleLogin;
       }
       return session;
     },
@@ -120,6 +162,16 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 dias
+  },
+  events: {
+    async signIn({ user, account, isNewUser }) {
+      // Log para debug
+      console.log('🔐 Sign in event:', {
+        userId: user.id,
+        provider: account?.provider,
+        isNewUser,
+      });
+    },
   },
 };
 

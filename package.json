@@ -17,7 +17,9 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "create-admin": "tsx scripts/create-admin.ts",
-    "reset-admin": "tsx scripts/reset-admin.ts"
+    "reset-admin": "tsx scripts/reset-admin.ts",
+    "reset-first-login": "tsx scripts/reset-first-login.ts",
+    "test-google-oauth": "tsx scripts/test-google-oauth.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

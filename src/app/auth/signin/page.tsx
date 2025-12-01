@@ -18,13 +18,8 @@ export default function SignIn() {
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   const checkIfFirstLogin = async (): Promise<boolean> => {
-    try {
-      const response = await fetch('/api/user/first-login');
-      const data = await response.json();
-      return data.isFirstLogin;
-    } catch (error) {
-      return false;
-    }
+    // Sempre retorna true para mostrar o modal em todos os logins
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,19 +43,9 @@ export default function SignIn() {
         // Aguardar um pouco para garantir que a sessão foi criada
         await new Promise(resolve => setTimeout(resolve, 500));
         
-        // Verificar se é primeiro login
-        const isFirstLogin = await checkIfFirstLogin();
-        
-        console.log('🔍 Verificando primeiro login:', isFirstLogin);
-        
-        if (isFirstLogin) {
-          console.log('✅ Mostrando modal de boas-vindas');
-          setShowWelcomeModal(true);
-        } else {
-          console.log('➡️ Redirecionando para home');
-          router.push('/home');
-          router.refresh();
-        }
+        // Sempre mostrar o modal de boas-vindas
+        console.log('✅ Mostrando modal de boas-vindas');
+        setShowWelcomeModal(true);
       }
     } catch (err) {
       setError('Erro ao fazer login');
@@ -73,15 +58,6 @@ export default function SignIn() {
   const handleConnectDrive = async () => {
     setShowWelcomeModal(false);
     
-    // Marcar que o usuário conectou o Google Drive para não mostrar o modal novamente
-    try {
-      await fetch('/api/user/mark-google-connected', {
-        method: 'POST',
-      });
-    } catch (error) {
-      console.error('Erro ao marcar Google Drive como conectado:', error);
-    }
-    
     // Redirecionar para settings onde o usuário pode conectar o Google Drive
     router.push('/settings');
   };
@@ -89,15 +65,7 @@ export default function SignIn() {
   const handleSkipDrive = async () => {
     setShowWelcomeModal(false);
     
-    // Marcar que o usuário pulou a conexão do Google Drive
-    try {
-      await fetch('/api/user/mark-google-connected', {
-        method: 'POST',
-      });
-    } catch (error) {
-      console.error('Erro ao marcar Google Drive como conectado:', error);
-    }
-    
+    // Ir direto para home
     router.push('/home');
     router.refresh();
   };

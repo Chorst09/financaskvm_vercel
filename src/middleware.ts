@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   // Log de requisições para debug
   if (process.env.NODE_ENV === 'development') {
     console.log('[Middleware]', request.method, request.nextUrl.pathname);
