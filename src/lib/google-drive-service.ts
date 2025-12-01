@@ -304,7 +304,7 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
             } catch (scriptError) {
                 // Se falhar ao carregar os scripts, desabilitar silenciosamente
                 isGoogleDriveDisabled = true;
-                onAuthChangeCallback(false, undefined, undefined, null);
+                onAuthChangeCallback(false, undefined, undefined, undefined);
                 initPromise = null;
                 return;
             }
@@ -315,55 +315,52 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
             if (!gapi) throw new Error("A biblioteca GAPI do Google (api.js) não foi carregada corretamente. Verifique sua conexão ou extensões de navegador.");
             if (!google) throw new Error("A biblioteca GIS do Google (gsi/client) não foi carregada corretamente. Verifique sua conexão ou extensões de navegador.");
             
-            // Tentar inicializar com retry (apenas 1 tentativa para não demorar)
-            let lastError: any = null;
-            let retries = 1;
-            
-            for (let attempt = 0; attempt < retries; attempt++) {
-                try {
-                    await new Promise<void>((resolve, reject) => {
-                        const timeoutId = setTimeout(() => {
-                            reject(new Error('timeout'));
-                        }, 5000); // Timeout de 5 segundos
-                        
-                        gapi.load('client', {
-                            callback: async () => {
-                                try {
-                                    await gapi.client.init({
-                                        apiKey: API_KEY,
-                                        discoveryDocs: [DISCOVERY_DOC],
-                                    });
-                                    clearTimeout(timeoutId);
-                                    console.log('✅ Google Drive conectado');
-                                    resolve();
-                                } catch (e: any) {
-                                    clearTimeout(timeoutId);
+            // Tentar inicializar com timeout curto
+            try {
+                await new Promise<void>((resolve, reject) => {
+                    const timeoutId = setTimeout(() => {
+                        reject(new Error('timeout'));
+                    }, 3000); // Timeout de 3 segundos (reduzido)
+                    
+                    gapi.load('client', {
+                        callback: async () => {
+                            try {
+                                await gapi.client.init({
+                                    apiKey: API_KEY,
+                                    discoveryDocs: [DISCOVERY_DOC],
+                                });
+                                clearTimeout(timeoutId);
+                                console.log('✅ Google Drive conectado');
+                                resolve();
+                            } catch (e: any) {
+                                clearTimeout(timeoutId);
+                                // Verificar se é erro de rede
+                                const errorMsg = e?.message || JSON.stringify(e);
+                                if (errorMsg.includes('502') || errorMsg.includes('503') || 
+                                    errorMsg.includes('Bad Gateway') || errorMsg.includes('Failed to fetch') ||
+                                    errorMsg.includes('NetworkError') || errorMsg.includes('Load failed')) {
+                                    reject(new Error('NETWORK_ERROR'));
+                                } else {
                                     reject(e);
                                 }
-                            },
-                            onerror: (err: any) => {
-                                clearTimeout(timeoutId);
-                                reject(err);
-                            },
-                        });
+                            }
+                        },
+                        onerror: (err: any) => {
+                            clearTimeout(timeoutId);
+                            reject(new Error('NETWORK_ERROR'));
+                        },
                     });
-                    
-                    // Se chegou aqui, inicializou com sucesso
-                    break;
-                    
-                } catch (e: any) {
-                    lastError = e;
-                    // Não tentar novamente, apenas falhar silenciosamente
-                    throw e;
-                }
-            }
-            
-            // Se esgotou todas as tentativas
-            if (lastError) {
-                const errorMsg = lastError.message || JSON.stringify(lastError);
-                if (errorMsg.includes('502') || errorMsg.includes('503') || errorMsg.includes('Bad Gateway') || errorMsg.includes('timeout')) {
-                    isGoogleDriveDisabled = true; // Desabilitar temporariamente
-                    throw new Error('NETWORK_ERROR: Google Drive API temporariamente indisponível');
+                });
+            } catch (e: any) {
+                const errorMsg = e?.message || '';
+                if (errorMsg.includes('NETWORK_ERROR') || errorMsg.includes('timeout') || 
+                    errorMsg.includes('502') || errorMsg.includes('503')) {
+                    // Desabilitar silenciosamente e permitir que o app funcione
+                    console.warn('⚠️ Google Drive temporariamente indisponível. Sistema funcionando com armazenamento local.');
+                    isGoogleDriveDisabled = true;
+                    onAuthChangeCallback(false, undefined, undefined, undefined);
+                    initPromise = null;
+                    return; // Sair silenciosamente
                 } else {
                     throw new Error(`O cliente GAPI (Drive API) falhou ao carregar: ${errorMsg}`);
                 }
@@ -429,14 +426,14 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                 errorMsg.includes('timeout')) {
                 
                 isGoogleDriveDisabled = true; // Desabilitar para não tentar novamente
-                onAuthChangeCallback(false, undefined, undefined, null); // Sem erro para o usuário
+                onAuthChangeCallback(false, undefined, undefined, undefined); // Sem erro para o usuário
                 initPromise = null;
                 return; // Sair silenciosamente
             }
             
             // Para outros erros, não mostrar no console, apenas desabilitar
             isGoogleDriveDisabled = true;
-            onAuthChangeCallback(false, undefined, undefined, null);
+            onAuthChangeCallback(false, undefined, undefined, undefined);
             initPromise = null;
         }
     })();

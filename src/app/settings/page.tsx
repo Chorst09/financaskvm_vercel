@@ -201,6 +201,15 @@ export default function SettingsPage() {
                  <p className="mt-2">Use a opção de <strong>Backup Local</strong> abaixo para salvar e restaurar seus dados de um arquivo.</p>
               </AlertDescription>
             </Alert>
+          ) : error && error.includes('temporariamente indisponível') ? (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Google Drive Temporariamente Indisponível</AlertTitle>
+              <AlertDescription>
+                <p>Não foi possível conectar ao Google Drive no momento. Seus dados estão sendo salvos localmente no navegador.</p>
+                <p className="mt-2">Tente fazer login novamente mais tarde ou use a opção de <strong>Backup Local</strong> abaixo.</p>
+              </AlertDescription>
+            </Alert>
           ) : isInitializing ? (
             <div className="flex items-center space-x-2 text-muted-foreground">
               <Loader className="h-4 w-4 animate-spin" />
