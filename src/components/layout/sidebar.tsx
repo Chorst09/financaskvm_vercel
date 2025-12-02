@@ -42,6 +42,7 @@ const menuItems = [
 const adminMenuItems = [
   { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
   { id: 'admin-licenses', label: 'Gerenciar Licenças', href: '/admin/licenses', icon: Key },
+  { id: 'admin-plans', label: 'Gestão de Planos', href: '/admin/plans', icon: CreditCard },
   { id: 'admin-diagnostics', label: 'Diagnóstico OAuth', href: '/admin/diagnostics', icon: Settings },
 ];
 

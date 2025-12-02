@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer, Shield, Users, Key } from 'lucide-react';
+import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, CreditCard, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer, Shield, Users, Key } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SimpleThemeToggle } from '@/components/theme/theme-toggle';
 
@@ -40,6 +40,7 @@ const navItems = [
 const adminItems = [
   { href: '/admin/users', label: 'Gerenciar Usuários', icon: Users },
   { href: '/admin/licenses', label: 'Gerenciar Licenças', icon: Key },
+  { href: '/admin/plans', label: 'Gestão de Planos', icon: CreditCard },
   { href: '/admin/diagnostics', label: 'Diagnóstico OAuth', icon: Settings },
 ];
 
