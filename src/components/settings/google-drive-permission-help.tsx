@@ -41,7 +41,7 @@ export function GoogleDrivePermissionHelp({ error }: GoogleDrivePermissionHelpPr
                 <div>
                   <p className="font-semibold">1. Habilitar a Google Drive API</p>
                   <p className="text-sm mt-1">
-                    Acesse o Google Cloud Console e ative a API do Google Drive no projeto GestaoFinBK.
+                    Acesse o Google Cloud Console e ative a API do Google Drive no projeto FinancasNeon.
                   </p>
                   <Button
                     variant="link"

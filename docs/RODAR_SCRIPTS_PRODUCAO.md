@@ -86,7 +86,7 @@ Você verá:
 
 ```bash
 # Abra o terminal na pasta do projeto
-cd /caminho/para/GestaoFinBK_NEON
+cd /caminho/para/FinancasNeon
 
 # Defina a URL do banco (substitua pela sua)
 export DATABASE_URL="postgresql://neondb_owner:senha@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require"
@@ -170,7 +170,7 @@ export DATABASE_URL="sua-url-aqui"
 
 ```bash
 # Vá para a pasta do projeto
-cd /caminho/para/GestaoFinBK_NEON
+cd /caminho/para/FinancasNeon
 
 # Verifique se está na pasta certa
 ls prisma/schema.prisma

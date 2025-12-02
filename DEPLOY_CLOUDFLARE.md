@@ -4,7 +4,7 @@
 
 1. Conta no Cloudflare (https://dash.cloudflare.com)
 2. Banco de dados PostgreSQL (Neon, Supabase ou Railway)
-3. Repositório no GitHub: `GestaoFinBK_NEON`
+3. Repositório no GitHub: `FinancasNeon`
 
 ## 📋 Configuração do Next.js para Cloudflare
 
@@ -87,7 +87,7 @@ const nextConfig: NextConfig = {
 
 2. **Conectar ao GitHub**
    - Clique em "Connect to Git"
-   - Selecione seu repositório: `GestaoFinBK_NEON`
+   - Selecione seu repositório: `FinancasNeon`
    - Clique em "Begin setup"
 
 3. **Configurar Build**

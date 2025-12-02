@@ -10,7 +10,7 @@ if [[ -n $(git status -s) ]]; then
 fi
 
 # Fazer push para o repositório neon (conectado ao Vercel)
-echo "📤 Enviando para repositório neon (GestaoFinBK_NEON)..."
+echo "📤 Enviando para repositório FinancasNeon..."
 git push neon main
 
 if [ $? -eq 0 ]; then

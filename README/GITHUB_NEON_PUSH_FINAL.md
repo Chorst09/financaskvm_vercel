@@ -8,7 +8,7 @@ Toda a refatoração foi enviada com sucesso para o repositório correto.
 
 ## 📊 Confirmação do Push
 
-**Repositório:** https://github.com/Chorst09/GestaoFinBK_NEON  
+**Repositório:** https://github.com/Chorst09/FinancasNeon  
 **Branch:** main  
 **Status:** ✅ Enviado com sucesso  
 **Data:** 27 de Novembro de 2024
@@ -73,15 +73,15 @@ Toda a refatoração foi enviada com sucesso para o repositório correto.
 ## 🔗 Links Diretos
 
 ### GitHub
-- **Repositório:** https://github.com/Chorst09/GestaoFinBK_NEON
-- **Branch Main:** https://github.com/Chorst09/GestaoFinBK_NEON/tree/main
-- **Commits:** https://github.com/Chorst09/GestaoFinBK_NEON/commits/main
+- **Repositório:** https://github.com/Chorst09/FinancasNeon
+- **Branch Main:** https://github.com/Chorst09/FinancasNeon/tree/main
+- **Commits:** https://github.com/Chorst09/FinancasNeon/commits/main
 
 ### Arquivos Principais
-- **Schema Prisma:** https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/prisma/schema.prisma
-- **NextAuth:** https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/src/lib/auth.ts
-- **API Routes:** https://github.com/Chorst09/GestaoFinBK_NEON/tree/main/src/app/api
-- **Documentação:** https://github.com/Chorst09/GestaoFinBK_NEON/tree/main/docs
+- **Schema Prisma:** https://github.com/Chorst09/FinancasNeon/blob/main/prisma/schema.prisma
+- **NextAuth:** https://github.com/Chorst09/FinancasNeon/blob/main/src/lib/auth.ts
+- **API Routes:** https://github.com/Chorst09/FinancasNeon/tree/main/src/app/api
+- **Documentação:** https://github.com/Chorst09/FinancasNeon/tree/main/docs
 
 ---
 
@@ -89,8 +89,8 @@ Toda a refatoração foi enviada com sucesso para o repositório correto.
 
 ### 1. Clonar o Repositório
 ```bash
-git clone https://github.com/Chorst09/GestaoFinBK_NEON.git
-cd GestaoFinBK_NEON
+git clone https://github.com/Chorst09/FinancasNeon.git
+cd FinancasNeon
 ```
 
 ### 2. Instalar Dependências
@@ -130,29 +130,29 @@ npm run dev
 
 Leia nesta ordem:
 
-1. **[START_HERE.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/START_HERE.md)**
+1. **[START_HERE.md](https://github.com/Chorst09/FinancasNeon/blob/main/START_HERE.md)**
    - Ponto de entrada
    - Quick start
    - Próximos passos
 
-2. **[SETUP_INSTRUCTIONS.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/docs/SETUP_INSTRUCTIONS.md)**
+2. **[SETUP_INSTRUCTIONS.md](https://github.com/Chorst09/FinancasNeon/blob/main/docs/SETUP_INSTRUCTIONS.md)**
    - Setup rápido em 5 minutos
    - Troubleshooting
    - Exemplos de uso
 
-3. **[DATABASE_MIGRATION_GUIDE.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/docs/DATABASE_MIGRATION_GUIDE.md)**
+3. **[DATABASE_MIGRATION_GUIDE.md](https://github.com/Chorst09/FinancasNeon/blob/main/docs/DATABASE_MIGRATION_GUIDE.md)**
    - Guia completo passo a passo
    - Configuração Neon
    - Schema Prisma
    - Todas as rotas de API
 
-4. **[PRISMA_QUERIES_EXAMPLES.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/docs/PRISMA_QUERIES_EXAMPLES.md)**
+4. **[PRISMA_QUERIES_EXAMPLES.md](https://github.com/Chorst09/FinancasNeon/blob/main/docs/PRISMA_QUERIES_EXAMPLES.md)**
    - 50+ exemplos de queries
    - Operações CRUD
    - Agregações
    - Relatórios
 
-5. **[IMPLEMENTATION_CHECKLIST.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/IMPLEMENTATION_CHECKLIST.md)**
+5. **[IMPLEMENTATION_CHECKLIST.md](https://github.com/Chorst09/FinancasNeon/blob/main/IMPLEMENTATION_CHECKLIST.md)**
    - Checklist de 16 fases
    - Estimativa de tempo
    - Notas importantes
@@ -289,10 +289,10 @@ npm start                  # Iniciar em produção
 ## 📞 Suporte
 
 ### Documentação
-- [START_HERE.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/START_HERE.md)
-- [SETUP_INSTRUCTIONS.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/docs/SETUP_INSTRUCTIONS.md)
-- [DATABASE_MIGRATION_GUIDE.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/docs/DATABASE_MIGRATION_GUIDE.md)
-- [PRISMA_QUERIES_EXAMPLES.md](https://github.com/Chorst09/GestaoFinBK_NEON/blob/main/docs/PRISMA_QUERIES_EXAMPLES.md)
+- [START_HERE.md](https://github.com/Chorst09/FinancasNeon/blob/main/START_HERE.md)
+- [SETUP_INSTRUCTIONS.md](https://github.com/Chorst09/FinancasNeon/blob/main/docs/SETUP_INSTRUCTIONS.md)
+- [DATABASE_MIGRATION_GUIDE.md](https://github.com/Chorst09/FinancasNeon/blob/main/docs/DATABASE_MIGRATION_GUIDE.md)
+- [PRISMA_QUERIES_EXAMPLES.md](https://github.com/Chorst09/FinancasNeon/blob/main/docs/PRISMA_QUERIES_EXAMPLES.md)
 
 ### Recursos Externos
 - [Prisma Docs](https://www.prisma.io/docs/)
@@ -306,7 +306,7 @@ npm start                  # Iniciar em produção
 
 **✅ CÓDIGO ENVIADO PARA GITHUB NEON COM SUCESSO!**
 
-**Repositório:** https://github.com/Chorst09/GestaoFinBK_NEON
+**Repositório:** https://github.com/Chorst09/FinancasNeon
 
 **Tudo está pronto para começar a implementação!**
 
@@ -315,4 +315,4 @@ npm start                  # Iniciar em produção
 **Data:** 27 de Novembro de 2024  
 **Status:** ✅ Completo e no GitHub  
 **Versão:** 1.0  
-**Repositório:** GestaoFinBK_NEON
+**Repositório:** FinancasNeon

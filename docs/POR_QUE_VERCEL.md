@@ -64,7 +64,7 @@ Esses erros acontecem porque:
 ### Passo 2: Importar Projeto
 
 1. No dashboard, clique em "Add New Project"
-2. Selecione o repositório: `GestaoFinBK`
+2. Selecione o repositório: `FinancasNeon`
 3. Clique em "Import"
 
 ### Passo 3: Configurar Variáveis

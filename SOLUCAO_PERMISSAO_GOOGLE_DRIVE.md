@@ -7,7 +7,7 @@ Requests to this API drive method google.apps.drive.v3.DriveFiles.List are block
 ```
 
 ## Causa
-A **Google Drive API não está habilitada** no projeto GestaoFinBK ou você não concedeu as permissões necessárias durante o login.
+A **Google Drive API não está habilitada** no projeto FinancasNeon ou você não concedeu as permissões necessárias durante o login.
 
 ---
 
@@ -16,14 +16,14 @@ A **Google Drive API não está habilitada** no projeto GestaoFinBK ou você nã
 ### 1. Habilitar a Google Drive API
 
 1. Acesse: https://console.cloud.google.com/apis/library/drive.googleapis.com
-2. **Selecione o projeto "GestaoFinBK"** no topo da página
+2. **Selecione o projeto "FinancasNeon"** no topo da página
 3. Clique no botão **"ATIVAR"** (Enable)
 4. Aguarde alguns segundos até a API ser ativada
 
 ### 2. Verificar as Permissões OAuth
 
 1. Acesse: https://console.cloud.google.com/apis/credentials/consent
-2. Certifique-se de que está no projeto **GestaoFinBK**
+2. Certifique-se de que está no projeto **FinancasNeon**
 3. Verifique se o app está configurado:
    - **Tipo**: Externo (External)
    - **Status**: Em teste ou Publicado
@@ -63,7 +63,7 @@ No aplicativo:
 
 Execute este checklist:
 
-- [ ] Google Drive API está **ATIVADA** no projeto GestaoFinBK
+- [ ] Google Drive API está **ATIVADA** no projeto FinancasNeon
 - [ ] Tela de consentimento OAuth está configurada
 - [ ] Seu email está nos **usuários de teste** (se em modo teste)
 - [ ] Você **revogou** o acesso antigo
