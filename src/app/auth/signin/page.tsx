@@ -43,6 +43,20 @@ export default function SignIn() {
         // Aguardar um pouco para garantir que a sessão foi criada
         await new Promise(resolve => setTimeout(resolve, 500));
         
+        // Verificar status da licença
+        try {
+          const accessResponse = await fetch('/api/user/check-access');
+          const accessData = await accessResponse.json();
+          
+          if (accessResponse.status === 403 && accessData.redirect) {
+            // Licença expirada - redirecionar para página de planos
+            router.push(accessData.redirect);
+            return;
+          }
+        } catch (err) {
+          console.error('Erro ao verificar acesso:', err);
+        }
+        
         // Sempre mostrar o modal de boas-vindas
         console.log('✅ Mostrando modal de boas-vindas');
         setShowWelcomeModal(true);

@@ -2,9 +2,10 @@
 
 import { useSession, signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
 import { AlertTriangle, CreditCard, LogOut, Check } from 'lucide-react';
 
 interface LicensePlan {
@@ -19,6 +20,7 @@ export default function LicenseExpiredPage() {
   const { data: session } = useSession();
   const [plans, setPlans] = useState<LicensePlan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedPlan, setSelectedPlan] = useState<string>('');
 
   useEffect(() => {
     fetchPlans();
@@ -30,6 +32,9 @@ export default function LicenseExpiredPage() {
       if (response.ok) {
         const data = await response.json();
         setPlans(data);
+        // Selecionar o plano de 12 meses por padrão
+        const defaultPlan = data.find((p: LicensePlan) => p.durationDays === 365);
+        if (defaultPlan) setSelectedPlan(defaultPlan.id);
       }
     } catch (error) {
       console.error('Erro ao carregar planos:', error);
@@ -38,22 +43,25 @@ export default function LicenseExpiredPage() {
     }
   };
 
-  const handlePurchase = async (planId: string) => {
+  const handlePurchase = async () => {
+    if (!selectedPlan) {
+      alert('Por favor, selecione um plano');
+      return;
+    }
+
     try {
       const response = await fetch('/api/checkout/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({ planId: selectedPlan }),
       });
 
       if (response.ok) {
         const data = await response.json();
         
-        // Se tiver URL de checkout (Stripe/Mercado Pago)
         if (data.checkoutUrl) {
           window.location.href = data.checkoutUrl;
         } else {
-          // Pagamento manual - mostrar instruções
           alert(`
 Instruções de Pagamento:
 
@@ -75,91 +83,101 @@ Chave PIX: ${data.paymentInstructions.key}
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <Card className="mb-8">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-4 w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-              <AlertTriangle className="w-8 h-8 text-red-600" />
-            </div>
-            <CardTitle className="text-2xl font-bold text-gray-900">
-              Licença Expirada
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-gray-600">
-              Olá <strong>{session?.user?.name}</strong>!
-            </p>
-            <p className="text-gray-600">
-              Sua licença expirou. Para continuar usando o sistema, escolha um dos planos abaixo:
-            </p>
-            <div className="flex justify-center gap-4 pt-4">
-              <Button 
-                variant="outline" 
-                onClick={() => signOut({ callbackUrl: '/auth/signin' })}
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                Fazer Logout
-              </Button>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-4 flex items-center justify-center">
+      <div className="max-w-2xl w-full">
+        {/* Header com Alerta */}
+        <Card className="mb-6 border-red-200 bg-red-50">
+          <CardContent className="pt-6">
+            <div className="flex items-start gap-4">
+              <div className="flex-shrink-0 w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-xl font-bold text-red-900 mb-2">
+                  Seu plano expirou
+                </h2>
+                <p className="text-red-800">
+                  Contrate um novo plano para continuar usando o sistema
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Planos */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          {loading ? (
-            <div className="col-span-full text-center py-8">
-              <p>Carregando planos...</p>
-            </div>
-          ) : (
-            plans.map((plan) => (
-              <Card key={plan.id} className="relative">
-                {plan.displayName.includes('12 Meses') && (
-                  <Badge className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-blue-600">
-                    Mais Popular
-                  </Badge>
-                )}
-                <CardHeader className="text-center">
-                  <CardTitle className="text-lg">{plan.displayName}</CardTitle>
-                  <div className="text-3xl font-bold text-blue-600">
-                    R$ {plan.price.toFixed(2)}
+        {/* Card de Planos */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Escolha seu plano</CardTitle>
+            <CardDescription>
+              Selecione o plano ideal para você
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {loading ? (
+              <div className="text-center py-8">
+                <p className="text-gray-500">Carregando planos...</p>
+              </div>
+            ) : (
+              <RadioGroup value={selectedPlan} onValueChange={setSelectedPlan}>
+                {plans.map((plan) => (
+                  <div key={plan.id} className="relative">
+                    <RadioGroupItem
+                      value={plan.id}
+                      id={plan.id}
+                      className="peer sr-only"
+                    />
+                    <Label
+                      htmlFor={plan.id}
+                      className="flex flex-col p-4 border-2 rounded-lg cursor-pointer transition-all hover:border-blue-300 peer-data-[state=checked]:border-blue-600 peer-data-[state=checked]:bg-blue-50"
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h3 className="font-bold text-lg">{plan.displayName}</h3>
+                          <p className="text-sm text-gray-600">{plan.durationDays} dias</p>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-2xl font-bold text-blue-600">
+                            R$ {plan.price.toFixed(2)}
+                          </div>
+                        </div>
+                      </div>
+                      <ul className="space-y-2">
+                        {plan.features.map((feature, index) => (
+                          <li key={index} className="flex items-center text-sm text-gray-700">
+                            <Check className="w-4 h-4 text-green-600 mr-2 flex-shrink-0" />
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+                    </Label>
                   </div>
-                  <p className="text-sm text-gray-500">
-                    {plan.durationDays} dias de acesso
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <ul className="space-y-2">
-                    {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-center text-sm">
-                        <Check className="w-4 h-4 text-green-600 mr-2 flex-shrink-0" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <Button 
-                    className="w-full" 
-                    onClick={() => handlePurchase(plan.id)}
-                  >
-                    <CreditCard className="w-4 h-4 mr-2" />
-                    Escolher Plano
-                  </Button>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </div>
+                ))}
+              </RadioGroup>
+            )}
 
-        {/* Contato */}
-        <Card className="mt-8">
-          <CardContent className="text-center py-6">
-            <p className="text-gray-600 mb-4">
-              Precisa de ajuda ou tem dúvidas sobre os planos?
+            <div className="flex gap-3 pt-4">
+              <Button 
+                className="flex-1" 
+                size="lg"
+                onClick={handlePurchase}
+                disabled={!selectedPlan || loading}
+              >
+                <CreditCard className="w-5 h-5 mr-2" />
+                Contratar Plano
+              </Button>
+              <Button 
+                variant="outline" 
+                size="lg"
+                onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+              >
+                <LogOut className="w-5 h-5 mr-2" />
+                Sair
+              </Button>
+            </div>
+
+            <p className="text-xs text-center text-gray-500 pt-2">
+              Após a contratação, seu acesso será liberado automaticamente
             </p>
-            <Button variant="outline">
-              Entrar em Contato
-            </Button>
           </CardContent>
         </Card>
       </div>
