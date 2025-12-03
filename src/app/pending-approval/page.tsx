@@ -24,9 +24,21 @@ export default function PendingApprovalPage() {
             Olá <strong>{session?.user?.name}</strong>!
           </p>
           <p className="text-gray-600">
-            Sua conta foi criada com sucesso, mas ainda está aguardando aprovação do administrador.
+            Sua conta foi criada com sucesso e você tem <strong>7 dias de trial gratuito</strong>!
           </p>
-          <div className="bg-blue-50 p-4 rounded-lg">
+          <p className="text-gray-600">
+            No entanto, sua conta ainda está aguardando aprovação do administrador para ser ativada.
+          </p>
+          <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+            <div className="flex items-center justify-center mb-2">
+              <Clock className="w-5 h-5 text-green-600 mr-2" />
+              <span className="text-sm font-medium text-green-800">Trial de 7 Dias</span>
+            </div>
+            <p className="text-sm text-green-700">
+              Após a aprovação, você terá acesso completo ao sistema por 7 dias gratuitamente.
+            </p>
+          </div>
+          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
             <div className="flex items-center justify-center mb-2">
               <Mail className="w-5 h-5 text-blue-600 mr-2" />
               <span className="text-sm font-medium text-blue-800">Próximos Passos</span>

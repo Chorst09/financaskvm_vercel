@@ -40,10 +40,26 @@ export default function SignUp() {
     try {
       const response = await fetch('/api/license-plans');
       const data = await response.json();
-      setPlans(data);
-      if (data.length > 0) {
-        setSelectedPlan(data[0].id); // Seleciona o primeiro plano por padrão
-      }
+      
+      // Adicionar plano TRIAL gratuito no início
+      const trialPlan: LicensePlan = {
+        id: 'trial',
+        name: 'trial',
+        displayName: '7 Dias (Trial Gratuito)',
+        durationDays: 7,
+        price: 0,
+        features: [
+          'Acesso completo ao sistema',
+          'Gestão de contas bancárias',
+          'Gestão de cartões de crédito',
+          'Relatórios básicos',
+          'Suporte por email',
+        ],
+      };
+      
+      const allPlans = [trialPlan, ...data];
+      setPlans(allPlans);
+      setSelectedPlan('trial'); // Seleciona TRIAL por padrão
     } catch (error) {
       console.error('Erro ao carregar planos:', error);
     } finally {
@@ -90,7 +106,8 @@ export default function SignUp() {
       if (!response.ok) {
         setError(result.error || 'Erro ao criar conta');
       } else {
-        router.push('/auth/signin?registered=true');
+        // Redirecionar para página de aguardando aprovação
+        router.push('/pending-approval?newUser=true');
       }
     } catch (err) {
       setError('Erro ao criar conta');
@@ -171,12 +188,21 @@ export default function SignUp() {
               ) : (
                 <RadioGroup value={selectedPlan} onValueChange={setSelectedPlan}>
                   {plans.map((plan) => (
-                    <div key={plan.id} className="flex items-start space-x-3 space-y-0">
+                    <div key={plan.id} className="flex items-start space-x-3 space-y-0 relative">
                       <RadioGroupItem value={plan.id} id={plan.id} />
                       <Label
                         htmlFor={plan.id}
-                        className="flex-1 cursor-pointer p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                        className={`flex-1 cursor-pointer p-4 border-2 rounded-lg hover:bg-muted/50 transition-all ${
+                          plan.id === 'trial' 
+                            ? 'border-green-500 bg-green-50/50' 
+                            : 'border-gray-200'
+                        }`}
                       >
+                        {plan.id === 'trial' && (
+                          <div className="absolute -top-3 left-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+                            GRÁTIS
+                          </div>
+                        )}
                         <div className="flex justify-between items-start mb-2">
                           <div>
                             <p className="font-semibold">{plan.displayName}</p>
@@ -184,8 +210,8 @@ export default function SignUp() {
                               {plan.durationDays} dias
                             </p>
                           </div>
-                          <p className="text-lg font-bold text-primary">
-                            R$ {plan.price.toFixed(2)}
+                          <p className={`text-lg font-bold ${plan.id === 'trial' ? 'text-green-600' : 'text-primary'}`}>
+                            {plan.price === 0 ? 'GRÁTIS' : `R$ ${plan.price.toFixed(2)}`}
                           </p>
                         </div>
                         {plan.features && plan.features.length > 0 && (

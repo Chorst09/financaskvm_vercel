@@ -27,27 +27,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se o plano existe
-    if (planId) {
-      const plan = await prisma.licensePlan.findUnique({
-        where: { id: planId },
-      });
-
-      if (!plan) {
-        return NextResponse.json(
-          { error: 'Plano inválido' },
-          { status: 400 }
-        );
-      }
-    }
-
     // Hash da senha
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
 
-    // Criar usuário com status pending (aguardando aprovação)
+    // Configurar trial de 7 dias
     const trialEndsAt = new Date();
     trialEndsAt.setDate(trialEndsAt.getDate() + 7);
 
+    // Criar usuário com status pending (aguardando aprovação do admin)
     const user = await prisma.user.create({
       data: {
         name: validatedData.name,
@@ -59,14 +46,14 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Se um plano foi selecionado, criar uma licença pendente
-    if (planId) {
+    // Se um plano pago foi selecionado (não trial), criar uma licença pendente
+    if (planId && planId !== 'trial') {
       const plan = await prisma.licensePlan.findUnique({
         where: { id: planId },
       });
 
       if (plan) {
-        // Criar licença pendente (será ativada pelo admin)
+        // Criar licença pendente (será ativada após aprovação e pagamento)
         await prisma.license.create({
           data: {
             userId: user.id,
@@ -77,7 +64,7 @@ export async function POST(request: NextRequest) {
             expiryDate: new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000),
             paymentStatus: 'pending',
             paymentAmount: plan.price,
-            notes: `Aguardando aprovação do administrador - Plano: ${plan.displayName}`,
+            notes: `Aguardando aprovação do administrador e pagamento - Plano: ${plan.displayName}`,
           },
         });
       }
