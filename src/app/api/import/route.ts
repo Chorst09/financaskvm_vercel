@@ -25,12 +25,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const results = {
+      categories: 0,
+      bankAccounts: 0,
+      creditCards: 0,
+      transactions: 0,
+      financialGoals: 0,
+      investments: 0,
+      vehicles: 0,
+      renovations: 0,
+      travels: 0,
+      errors: [] as string[],
+    };
+
     // Importar em uma transação com timeout maior (60 segundos)
     await prisma.$transaction(async (tx) => {
       console.log('Iniciando importação...');
       
       // Importar categorias (se existirem)
       if (data.categories && Array.isArray(data.categories)) {
+        console.log(`Importando ${data.categories.length} categorias...`);
         for (const cat of data.categories) {
           try {
             await tx.category.upsert({
@@ -51,15 +65,18 @@ export async function POST(request: NextRequest) {
                 color: cat.color || '#3b82f6',
               },
             });
+            results.categories++;
           } catch (err) {
-            console.error('Erro ao importar categoria:', cat.name, err);
-            // Continuar com as outras categorias
+            const errorMsg = `Erro ao importar categoria ${cat.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
 
       // Importar contas bancárias
       if (data.bankAccounts && Array.isArray(data.bankAccounts)) {
+        console.log(`Importando ${data.bankAccounts.length} contas bancárias...`);
         for (const account of data.bankAccounts) {
           try {
             // Gerar número de conta único
@@ -70,18 +87,22 @@ export async function POST(request: NextRequest) {
                 userId,
                 name: account.name,
                 accountNumber,
-                balance: account.balance || 0,
+                balance: parseFloat(account.balance) || 0,
                 accountType: account.accountType || 'corrente',
               },
             });
+            results.bankAccounts++;
           } catch (err) {
-            console.error('Erro ao importar conta bancária:', account.name, err);
+            const errorMsg = `Erro ao importar conta ${account.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
 
       // Importar cartões de crédito
       if (data.creditCards && Array.isArray(data.creditCards)) {
+        console.log(`Importando ${data.creditCards.length} cartões de crédito...`);
         for (const card of data.creditCards) {
           try {
             // Gerar número de cartão único
@@ -92,14 +113,17 @@ export async function POST(request: NextRequest) {
                 userId,
                 name: card.name,
                 cardNumber,
-                limit: card.limit || 0,
-                currentBalance: card.currentBalance || 0,
-                dueDay: card.dueDay || 10,
-                closingDay: card.closingDay || 5,
+                limit: parseFloat(card.limit) || 0,
+                currentBalance: parseFloat(card.currentBalance) || 0,
+                dueDay: parseInt(card.dueDay) || 10,
+                closingDay: parseInt(card.closingDay) || 5,
               },
             });
+            results.creditCards++;
           } catch (err) {
-            console.error('Erro ao importar cartão:', card.name, err);
+            const errorMsg = `Erro ao importar cartão ${card.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
@@ -129,12 +153,16 @@ export async function POST(request: NextRequest) {
         for (let i = 0; i < transactionsToCreate.length; i += 100) {
           const batch = transactionsToCreate.slice(i, i + 100);
           try {
-            await tx.transaction.createMany({
+            const result = await tx.transaction.createMany({
               data: batch,
               skipDuplicates: true,
             });
+            results.transactions += result.count;
+            console.log(`Lote ${i}-${i+100}: ${result.count} transações importadas`);
           } catch (err) {
-            console.error(`Erro ao importar lote de transações ${i}-${i+100}:`, err);
+            const errorMsg = `Erro ao importar lote de transações ${i}-${i+100}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
@@ -242,7 +270,7 @@ export async function POST(request: NextRequest) {
         }
       }
       
-      console.log('Importação concluída com sucesso!');
+      console.log('Importação concluída!', results);
     }, {
       maxWait: 60000, // 60 segundos
       timeout: 60000, // 60 segundos
@@ -251,6 +279,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: 'Dados importados com sucesso!',
+      results: {
+        categories: results.categories,
+        bankAccounts: results.bankAccounts,
+        creditCards: results.creditCards,
+        transactions: results.transactions,
+        financialGoals: results.financialGoals,
+        investments: results.investments,
+        vehicles: results.vehicles,
+        renovations: results.renovations,
+        travels: results.travels,
+        errors: results.errors.length > 0 ? results.errors : undefined,
+      },
     });
   } catch (error) {
     console.error('Erro ao importar dados:', error);
