@@ -95,47 +95,88 @@ export default function HomePage() {
 
       <div className="max-w-7xl mx-auto px-4 py-12 relative z-10">
         {/* Hero Section */}
-        <section className="text-center mb-20 animate-fade-in">
-          <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold mb-6 animate-bounce-slow">
-            <Sparkles className="w-4 h-4" />
-            Controle Financeiro Inteligente
-          </div>
-          
-          <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-6 animate-slide-up">
-            Finanças em Mãos
-          </h1>
-          
-          <p className="text-xl md:text-2xl text-gray-700 mb-4 max-w-3xl mx-auto animate-slide-up delay-100">
-            Transforme sua relação com o dinheiro
-          </p>
-          
-          <p className="text-lg text-gray-600 mb-10 max-w-2xl mx-auto animate-slide-up delay-200">
-            Plataforma completa para gerenciar suas finanças pessoais com inteligência, 
-            simplicidade e segurança. Tome decisões financeiras mais inteligentes.
-          </p>
+        <section className="mb-20 animate-fade-in">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div className="text-center md:text-left">
+              <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold mb-6 animate-bounce-slow">
+                <Sparkles className="w-4 h-4" />
+                Controle Financeiro Inteligente
+              </div>
+              
+              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-6 animate-slide-up">
+                Finanças em Mãos
+              </h1>
+              
+              <p className="text-xl md:text-2xl text-gray-700 mb-4 animate-slide-up delay-100">
+                Transforme sua relação com o dinheiro
+              </p>
+              
+              <p className="text-lg text-gray-600 mb-10 animate-slide-up delay-200">
+                Plataforma completa para gerenciar suas finanças pessoais com inteligência, 
+                simplicidade e segurança. Tome decisões financeiras mais inteligentes.
+              </p>
 
-          {status === 'unauthenticated' ? (
-            <div className="flex gap-4 justify-center animate-slide-up delay-300">
-              <Link href="/auth/signin">
-                <Button size="lg" className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all transform hover:scale-105">
-                  <LogIn className="w-5 h-5" />
-                  Fazer Login
-                </Button>
-              </Link>
-              <Link href="/auth/signup">
-                <Button size="lg" variant="outline" className="border-2 hover:bg-white/50 transition-all transform hover:scale-105">
-                  Criar Conta Gratuita
-                </Button>
-              </Link>
+              {status === 'unauthenticated' ? (
+                <div className="flex gap-4 justify-center md:justify-start animate-slide-up delay-300">
+                  <Link href="/auth/signin">
+                    <Button size="lg" className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all transform hover:scale-105">
+                      <LogIn className="w-5 h-5" />
+                      Fazer Login
+                    </Button>
+                  </Link>
+                  <Link href="/auth/signup">
+                    <Button size="lg" variant="outline" className="border-2 hover:bg-white/50 transition-all transform hover:scale-105">
+                      Criar Conta Gratuita
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <Link href="/dashboard">
+                  <Button size="lg" className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all transform hover:scale-105">
+                    Ir para Dashboard
+                    <ArrowRight className="w-5 h-5" />
+                  </Button>
+                </Link>
+              )}
             </div>
-          ) : (
-            <Link href="/dashboard">
-              <Button size="lg" className="gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transition-all transform hover:scale-105">
-                Ir para Dashboard
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </Link>
-          )}
+
+            {/* Hero Image */}
+            <div className="relative animate-slide-up delay-400">
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl transform hover:scale-105 transition-all duration-500">
+                <img
+                  src="https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&h=600&fit=crop&q=80"
+                  alt="Gestão Financeira"
+                  className="w-full h-auto"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-blue-900/50 to-transparent"></div>
+              </div>
+              
+              {/* Floating Stats Cards */}
+              <div className="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-xl p-4 animate-float">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Economia</p>
+                    <p className="text-xl font-bold text-green-600">+32%</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="absolute -top-6 -right-6 bg-white rounded-2xl shadow-xl p-4 animate-float delay-500">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+                    <PiggyBank className="w-6 h-6 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Metas</p>
+                    <p className="text-xl font-bold text-blue-600">8/10</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Features Section */}
@@ -178,10 +219,18 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Benefits Section */}
+        {/* Benefits Section with Images */}
         <section className="mb-20">
           <div className="grid md:grid-cols-2 gap-8">
-            <Card className="bg-gradient-to-br from-blue-600 to-purple-600 text-white border-0 shadow-2xl transform hover:scale-105 transition-all">
+            <Card className="bg-gradient-to-br from-blue-600 to-purple-600 text-white border-0 shadow-2xl transform hover:scale-105 transition-all overflow-hidden group">
+              <div className="relative h-48 overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80"
+                  alt="Economize Mais"
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-blue-600 to-transparent"></div>
+              </div>
               <CardHeader>
                 <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center mb-4">
                   <PiggyBank className="w-7 h-7" />
@@ -193,7 +242,15 @@ export default function HomePage() {
               </CardHeader>
             </Card>
 
-            <Card className="bg-gradient-to-br from-green-600 to-emerald-600 text-white border-0 shadow-2xl transform hover:scale-105 transition-all">
+            <Card className="bg-gradient-to-br from-green-600 to-emerald-600 text-white border-0 shadow-2xl transform hover:scale-105 transition-all overflow-hidden group">
+              <div className="relative h-48 overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop&q=80"
+                  alt="Cresça Financeiramente"
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-green-600 to-transparent"></div>
+              </div>
               <CardHeader>
                 <div className="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center mb-4">
                   <TrendingUp className="w-7 h-7" />
@@ -340,6 +397,11 @@ export default function HomePage() {
           50% { transform: translateY(-10px); }
         }
         
+        @keyframes float {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-20px); }
+        }
+        
         .animate-fade-in {
           animation: fade-in 0.6s ease-out;
         }
@@ -356,6 +418,10 @@ export default function HomePage() {
           animation: bounce-slow 3s ease-in-out infinite;
         }
         
+        .animate-float {
+          animation: float 3s ease-in-out infinite;
+        }
+        
         .delay-100 {
           animation-delay: 100ms;
         }
@@ -366,6 +432,10 @@ export default function HomePage() {
         
         .delay-300 {
           animation-delay: 300ms;
+        }
+        
+        .delay-400 {
+          animation-delay: 400ms;
         }
         
         .delay-500 {
