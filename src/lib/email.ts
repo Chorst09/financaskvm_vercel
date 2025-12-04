@@ -93,7 +93,7 @@ export function getApprovalEmailTemplate(name: string) {
             <p>Ótimas notícias! Sua conta foi aprovada pelo administrador.</p>
             <p>Agora você pode acessar o sistema e começar a gerenciar suas finanças.</p>
             <p>Você tem <strong>7 dias de trial gratuito</strong> para explorar todas as funcionalidades.</p>
-            <a href="${process.env.NEXTAUTH_URL}/home" class="button">Acessar o Sistema</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/home" class="button">Acessar o Sistema</a>
             <p>Aproveite!</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -139,7 +139,7 @@ export function getLicenseExpiringEmailTemplate(name: string, daysRemaining: num
               <li>Previsões financeiras</li>
               <li>E muito mais!</li>
             </ul>
-            <a href="${process.env.NEXTAUTH_URL}/profile" class="button">Renovar Licença</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/profile" class="button">Renovar Licença</a>
             <p>Se tiver alguma dúvida, estamos aqui para ajudar.</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -185,7 +185,7 @@ export function getLicenseExpiredEmailTemplate(name: string) {
               <li><strong>24 Meses</strong> - R$ 499,90 (20% de desconto)</li>
               <li><strong>36 Meses</strong> - R$ 699,90 (30% de desconto)</li>
             </ul>
-            <a href="${process.env.NEXTAUTH_URL}/license-expired" class="button">Renovar Agora</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/license-expired" class="button">Renovar Agora</a>
             <p>Estamos aqui para ajudar se tiver alguma dúvida.</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -228,7 +228,7 @@ export function getNewLicenseEmailTemplate(name: string, licenseKey: string, exp
               <p style="margin-top: 15px; color: #6b7280;">Válida até: <strong>${expiryDate.toLocaleDateString('pt-BR')}</strong></p>
             </div>
             <p>Agora você tem acesso completo a todas as funcionalidades do sistema.</p>
-            <a href="${process.env.NEXTAUTH_URL}/home" class="button">Acessar o Sistema</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/home" class="button">Acessar o Sistema</a>
             <p>Aproveite ao máximo sua experiência!</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -242,7 +242,9 @@ export function getNewLicenseEmailTemplate(name: string, licenseKey: string, exp
 }
 
 export function getAdminNewUserNotificationTemplate(userName: string, userEmail: string, userId: string) {
-  const approveUrl = `${process.env.NEXTAUTH_URL}/admin/users`;
+  // Usar a URL de produção ou fallback para localhost
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app';
+  const approveUrl = `${baseUrl}/admin/users`;
   
   return `
     <!DOCTYPE html>
