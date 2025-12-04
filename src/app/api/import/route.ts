@@ -30,9 +30,11 @@ export async function POST(request: NextRequest) {
       bankAccounts: 0,
       creditCards: 0,
       transactions: 0,
+      forecastItems: 0,
       financialGoals: 0,
       investments: 0,
       vehicles: 0,
+      vehicleExpenses: 0,
       renovations: 0,
       travels: 0,
       errors: [] as string[],
@@ -167,8 +169,35 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      // Importar previsões (forecastItems)
+      if (data.forecastItems && Array.isArray(data.forecastItems)) {
+        console.log(`Importando ${data.forecastItems.length} previsões...`);
+        for (const forecast of data.forecastItems) {
+          try {
+            await tx.forecastItem.create({
+              data: {
+                userId,
+                description: forecast.description,
+                amount: parseFloat(forecast.amount) || 0,
+                type: forecast.type,
+                frequency: forecast.frequency || 'monthly',
+                startDate: forecast.startDate ? new Date(forecast.startDate) : new Date(),
+                endDate: forecast.endDate ? new Date(forecast.endDate) : null,
+                isActive: forecast.isActive !== undefined ? forecast.isActive : true,
+              },
+            });
+            results.forecastItems++;
+          } catch (err) {
+            const errorMsg = `Erro ao importar previsão ${forecast.description}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
+          }
+        }
+      }
+
       // Importar metas financeiras
       if (data.financialGoals && Array.isArray(data.financialGoals)) {
+        console.log(`Importando ${data.financialGoals.length} metas financeiras...`);
         for (const goal of data.financialGoals) {
           try {
             await tx.financialGoal.create({
@@ -181,14 +210,18 @@ export async function POST(request: NextRequest) {
                 category: goal.category,
               },
             });
+            results.financialGoals++;
           } catch (err) {
-            console.error('Erro ao importar meta:', goal.name, err);
+            const errorMsg = `Erro ao importar meta ${goal.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
 
       // Importar investimentos
       if (data.investments && Array.isArray(data.investments)) {
+        console.log(`Importando ${data.investments.length} investimentos...`);
         for (const investment of data.investments) {
           try {
             await tx.investment.create({
@@ -201,14 +234,18 @@ export async function POST(request: NextRequest) {
                 purchaseDate: new Date(investment.purchaseDate),
               },
             });
+            results.investments++;
           } catch (err) {
-            console.error('Erro ao importar investimento:', investment.name, err);
+            const errorMsg = `Erro ao importar investimento ${investment.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
 
       // Importar veículos
       if (data.vehicles && Array.isArray(data.vehicles)) {
+        console.log(`Importando ${data.vehicles.length} veículos...`);
         for (const vehicle of data.vehicles) {
           try {
             await tx.vehicle.create({
@@ -221,14 +258,57 @@ export async function POST(request: NextRequest) {
                 licensePlate: vehicle.licensePlate || `IMPORT-${Date.now()}`,
               },
             });
+            results.vehicles++;
           } catch (err) {
-            console.error('Erro ao importar veículo:', vehicle.name, err);
+            const errorMsg = `Erro ao importar veículo ${vehicle.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
+          }
+        }
+      }
+
+      // Importar despesas de veículos
+      if (data.vehicleExpenses && Array.isArray(data.vehicleExpenses)) {
+        console.log(`Importando ${data.vehicleExpenses.length} despesas de veículos...`);
+        
+        // Buscar todos os veículos do usuário
+        const vehicles = await tx.vehicle.findMany({
+          where: { userId },
+        });
+        
+        const vehicleMap = new Map(vehicles.map(v => [v.name, v.id]));
+        
+        for (const expense of data.vehicleExpenses) {
+          try {
+            const vehicleId = expense.vehicleName ? vehicleMap.get(expense.vehicleName) : expense.vehicleId;
+            
+            if (!vehicleId) {
+              results.errors.push(`Despesa de veículo ignorada: veículo "${expense.vehicleName || expense.vehicleId}" não encontrado`);
+              continue;
+            }
+            
+            await tx.vehicleExpense.create({
+              data: {
+                vehicleId,
+                description: expense.description,
+                amount: parseFloat(expense.amount) || 0,
+                date: new Date(expense.date),
+                category: expense.category || 'maintenance',
+                mileage: expense.mileage ? parseInt(expense.mileage) : null,
+              },
+            });
+            results.vehicleExpenses++;
+          } catch (err) {
+            const errorMsg = `Erro ao importar despesa de veículo: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
 
       // Importar reformas
       if (data.renovations && Array.isArray(data.renovations)) {
+        console.log(`Importando ${data.renovations.length} reformas...`);
         for (const renovation of data.renovations) {
           try {
             await tx.renovation.create({
@@ -243,14 +323,18 @@ export async function POST(request: NextRequest) {
                 endDate: renovation.endDate ? new Date(renovation.endDate) : null,
               },
             });
+            results.renovations++;
           } catch (err) {
-            console.error('Erro ao importar reforma:', renovation.name, err);
+            const errorMsg = `Erro ao importar reforma ${renovation.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
 
       // Importar viagens
       if (data.travels && Array.isArray(data.travels)) {
+        console.log(`Importando ${data.travels.length} viagens...`);
         for (const travel of data.travels) {
           try {
             await tx.travel.create({
@@ -264,8 +348,11 @@ export async function POST(request: NextRequest) {
                 endDate: new Date(travel.endDate),
               },
             });
+            results.travels++;
           } catch (err) {
-            console.error('Erro ao importar viagem:', travel.name, err);
+            const errorMsg = `Erro ao importar viagem ${travel.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
           }
         }
       }
@@ -284,9 +371,11 @@ export async function POST(request: NextRequest) {
         bankAccounts: results.bankAccounts,
         creditCards: results.creditCards,
         transactions: results.transactions,
+        forecastItems: results.forecastItems,
         financialGoals: results.financialGoals,
         investments: results.investments,
         vehicles: results.vehicles,
+        vehicleExpenses: results.vehicleExpenses,
         renovations: results.renovations,
         travels: results.travels,
         errors: results.errors.length > 0 ? results.errors : undefined,

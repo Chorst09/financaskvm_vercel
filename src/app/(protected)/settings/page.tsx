@@ -136,8 +136,13 @@ export default function SettingsPage() {
           if (stats.bankAccounts > 0) imported.push(`${stats.bankAccounts} contas`);
           if (stats.creditCards > 0) imported.push(`${stats.creditCards} cartões`);
           if (stats.transactions > 0) imported.push(`${stats.transactions} transações`);
+          if (stats.forecastItems > 0) imported.push(`${stats.forecastItems} previsões`);
           if (stats.financialGoals > 0) imported.push(`${stats.financialGoals} metas`);
           if (stats.investments > 0) imported.push(`${stats.investments} investimentos`);
+          if (stats.vehicles > 0) imported.push(`${stats.vehicles} veículos`);
+          if (stats.vehicleExpenses > 0) imported.push(`${stats.vehicleExpenses} despesas de veículos`);
+          if (stats.renovations > 0) imported.push(`${stats.renovations} reformas`);
+          if (stats.travels > 0) imported.push(`${stats.travels} viagens`);
           
           if (imported.length > 0) {
             description = `Importado: ${imported.join(', ')}`;
