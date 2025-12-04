@@ -127,53 +127,92 @@ export default function Dashboard() {
       {/* Dicas e Alertas IA */}
       <AiTips />
 
-      {/* Gráficos Principais */}
-      <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" />
-              Visualização de Despesas
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Seus hábitos de consumo por categoria
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-              Importe seus dados para ver o gráfico
+      {/* Transações Recentes */}
+      <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
+        <CardHeader className="pb-4">
+          <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
+            <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-sm">
+              <Wallet className="h-5 w-5 text-white" />
             </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Histórico do Saldo
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Evolução do saldo baseada nas transações
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-              Importe seus dados para ver o gráfico
+            Transações Recentes
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Suas últimas 5 movimentações no mês selecionado
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col items-center justify-center py-12">
+            <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
+              <Wallet className="h-8 w-8 text-slate-400" />
             </div>
-          </CardContent>
-        </Card>
-      </div>
+            <p className="text-slate-500 dark:text-slate-400 text-center">
+              Nenhuma transação encontrada para o mês selecionado
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Cartões de Crédito */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <CreditCardLimitsOverview />
-        <UpcomingCreditCardBills />
+        <CreditCardLimitsOverview currentMonth={currentMonth} />
+        <UpcomingCreditCardBills currentMonth={currentMonth} />
+      </div>
+
+      {/* Gráficos de Veículos */}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
+          <CardHeader className="pb-4">
+            <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
+              <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-sm">
+                <TrendingDown className="h-5 w-5 text-white" />
+              </div>
+              Despesas por Tipo
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Distribuição dos gastos com veículo • R$ 348.42 total
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
+                <TrendingDown className="h-8 w-8 text-slate-400" />
+              </div>
+              <p className="text-slate-500 dark:text-slate-400 text-center">
+                Nenhuma despesa de manutenção com categoria registrada.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
+          <CardHeader className="pb-4">
+            <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
+              <div className="p-2 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-lg shadow-sm">
+                <Scale className="h-5 w-5 text-white" />
+              </div>
+              Manutenção por Categoria
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Detalhamento dos custos de manutenção
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
+                <Scale className="h-8 w-8 text-slate-400" />
+              </div>
+              <p className="text-slate-500 dark:text-slate-400 text-center">
+                Nenhuma despesa de manutenção com categoria registrada.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Previsões e Comparações */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <CreditCardForecastChart />
-        <CreditCardSpendingComparison />
+        <CreditCardForecastChart currentMonth={currentMonth} />
+        <CreditCardSpendingComparison currentMonth={currentMonth} />
       </div>
     </div>
   );
