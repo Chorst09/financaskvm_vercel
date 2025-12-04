@@ -41,8 +41,10 @@ Agora você vê exatamente o que foi importado:
 3. Selecione o arquivo JSON exportado
 4. Clique em **"Importar de Arquivo"**
 5. Confirme no diálogo de alerta
-6. Aguarde a mensagem de sucesso
-7. ✅ Você permanece logado e os dados são carregados
+6. **⚠️ IMPORTANTE:** Se você estiver conectado ao Google Drive, será desconectado automaticamente durante a importação para evitar conflitos
+7. Aguarde a mensagem de sucesso
+8. ✅ Os dados são importados com sucesso
+9. Se desejar, faça login novamente no Google Drive para sincronizar os novos dados
 
 ## Formato do JSON
 
@@ -92,6 +94,10 @@ Agora você vê exatamente o que foi importado:
 ```
 
 ## Possíveis Problemas e Soluções
+
+### ⚠️ Dados Importados São Sobrescritos pelo Google Drive
+**Causa:** O sistema salva automaticamente no Google Drive a cada 2.5 segundos, sobrescrevendo os dados importados  
+**Solução:** O sistema agora desconecta automaticamente do Google Drive durante a importação. Após importar, você pode fazer login novamente se desejar sincronizar.
 
 ### ❌ Erro: "Não autorizado"
 **Causa:** Sessão expirada  

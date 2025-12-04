@@ -111,6 +111,20 @@ export default function SettingsPage() {
 
         console.log('Iniciando importação de backup local...');
 
+        // Se estiver logado no Google Drive, fazer logout temporário para evitar conflito
+        const wasLoggedIn = isLoggedIn;
+        if (wasLoggedIn) {
+          console.log('Pausando sincronização com Google Drive durante importação...');
+          toast({
+            title: "⏸️ Pausando Sincronização",
+            description: "Desconectando temporariamente do Google Drive para importar dados...",
+            duration: 3000,
+          });
+          await logout();
+          // Aguardar um pouco para garantir que o logout foi processado
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
         // Importar dados via API
         const response = await fetch('/api/import', {
           method: 'POST',
@@ -150,10 +164,14 @@ export default function SettingsPage() {
           description += `\n\nAtenção: ${stats.errors.length} item(ns) com erro.`;
         }
         
+        if (wasLoggedIn) {
+          description += "\n\n⚠️ Você foi desconectado do Google Drive. Faça login novamente se desejar sincronizar.";
+        }
+        
         toast({ 
           title: "✅ Importação Concluída", 
           description: description,
-          duration: 5000,
+          duration: 8000,
         });
         
         setImportFile(null);
@@ -164,7 +182,7 @@ export default function SettingsPage() {
         setTimeout(() => {
           router.refresh();
           setIsImporting(false);
-        }, 1500);
+        }, 2000);
 
       } catch (err: any) {
         console.error("Import failed:", err);
