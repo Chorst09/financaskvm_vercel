@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Check, X, Loader2 } from 'lucide-react';
+import { Check, X, Loader2, Users, UserCheck, UserX, AlertTriangle, Clock } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
 interface User {
   id: string;
@@ -104,6 +105,50 @@ export default function AdminUsersPage() {
     return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>;
   };
 
+  // Calcular estatísticas
+  const getStatistics = () => {
+    const active = users.filter(u => u.status === 'active').length;
+    const suspended = users.filter(u => u.status === 'suspended').length;
+    const pending = users.filter(u => u.status === 'pending').length;
+    const expiredLicense = users.filter(u => u.licenseStatus === 'expired').length;
+    const trialUsers = users.filter(u => u.licenseStatus === 'trial').length;
+    const activeLicense = users.filter(u => u.licenseStatus === 'active').length;
+
+    return { 
+      active, 
+      suspended, 
+      pending, 
+      expiredLicense, 
+      trialUsers,
+      activeLicense,
+      total: users.length 
+    };
+  };
+
+  const stats = getStatistics();
+
+  // Dados para o gráfico de pizza - Status dos Usuários
+  const pieDataStatus = [
+    { name: 'Ativos', value: stats.active, color: '#22c55e' },
+    { name: 'Suspensos', value: stats.suspended, color: '#ef4444' },
+    { name: 'Pendentes', value: stats.pending, color: '#f59e0b' },
+  ].filter(item => item.value > 0);
+
+  // Dados para o gráfico de pizza - Status das Licenças
+  const pieDataLicense = [
+    { name: 'Licença Ativa', value: stats.activeLicense, color: '#22c55e' },
+    { name: 'Trial', value: stats.trialUsers, color: '#3b82f6' },
+    { name: 'Licença Expirada', value: stats.expiredLicense, color: '#ef4444' },
+  ].filter(item => item.value > 0);
+
+  // Dados para o gráfico de barras
+  const barData = [
+    { name: 'Ativos', value: stats.active, fill: '#22c55e' },
+    { name: 'Suspensos', value: stats.suspended, fill: '#ef4444' },
+    { name: 'Pendentes', value: stats.pending, fill: '#f59e0b' },
+    { name: 'Lic. Expirada', value: stats.expiredLicense, fill: '#dc2626' },
+  ];
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -118,6 +163,163 @@ export default function AdminUsersPage() {
         <h1 className="text-2xl font-bold">Gerenciar Usuários</h1>
         <p className="text-muted-foreground">Aprove, suspenda ou gerencie usuários do sistema</p>
       </div>
+
+      {/* Cards de Estatísticas */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Usuários Ativos</CardTitle>
+            <UserCheck className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
+            <p className="text-xs text-muted-foreground">
+              {((stats.active / stats.total) * 100 || 0).toFixed(1)}% do total
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Usuários Suspensos</CardTitle>
+            <UserX className="h-4 w-4 text-red-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">{stats.suspended}</div>
+            <p className="text-xs text-muted-foreground">
+              {((stats.suspended / stats.total) * 100 || 0).toFixed(1)}% do total
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Licenças Expiradas</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-orange-600">{stats.expiredLicense}</div>
+            <p className="text-xs text-muted-foreground">
+              Requerem renovação
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Aguardando Aprovação</CardTitle>
+            <Clock className="h-4 w-4 text-yellow-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+            <p className="text-xs text-muted-foreground">
+              Pendentes de aprovação
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Gráficos */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Status dos Usuários</CardTitle>
+            <CardDescription>Distribuição por status de conta</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {pieDataStatus.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={pieDataStatus}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {pieDataStatus.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                Nenhum usuário para exibir
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Status das Licenças</CardTitle>
+            <CardDescription>Distribuição por tipo de licença</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {pieDataLicense.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={pieDataLicense}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {pieDataLicense.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+                Nenhum usuário para exibir
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Gráfico de Barras Comparativo */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Comparativo Geral</CardTitle>
+          <CardDescription>Visão consolidada de todos os status</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {stats.total > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={barData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                  {barData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+              Nenhum usuário para exibir
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
