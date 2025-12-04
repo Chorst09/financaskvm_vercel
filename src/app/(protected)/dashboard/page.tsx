@@ -124,9 +124,6 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Dicas e Alertas IA */}
-      <AiTips />
-
       {/* Transações Recentes */}
       <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
         <CardHeader className="pb-4">
@@ -214,6 +211,9 @@ export default function Dashboard() {
         <CreditCardForecastChart currentMonth={currentMonth} />
         <CreditCardSpendingComparison currentMonth={currentMonth} />
       </div>
+
+      {/* Dicas e Alertas IA */}
+      <AiTips />
     </div>
   );
 }
