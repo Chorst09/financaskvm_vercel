@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useDataBackup } from "@/hooks/useDataBackup";
@@ -46,8 +47,10 @@ export default function SettingsPage() {
   } = useDataBackup();
   
   const { toast } = useToast();
+  const router = useRouter();
   
   const [importFile, setImportFile] = React.useState<File | null>(null);
+  const [isImporting, setIsImporting] = React.useState(false);
   
   const [originUrl, setOriginUrl] = React.useState('Carregando...');
   React.useEffect(() => {
@@ -88,11 +91,13 @@ export default function SettingsPage() {
     }
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (!importFile) {
       toast({ variant: "destructive", title: "Nenhum arquivo", description: "Por favor, selecione um arquivo para importar." });
       return;
     }
+
+    setIsImporting(true);
 
     const reader = new FileReader();
     reader.onload = async (e) => {
@@ -103,6 +108,8 @@ export default function SettingsPage() {
         if (!data || typeof data !== 'object') {
             throw new Error("Arquivo de backup inválido ou corrompido.");
         }
+
+        console.log('Iniciando importação de backup local...');
 
         // Importar dados via API
         const response = await fetch('/api/import', {
@@ -117,6 +124,8 @@ export default function SettingsPage() {
           throw new Error(result.error || 'Erro ao importar dados');
         }
         
+        console.log('Importação concluída:', result);
+        
         // Mostrar estatísticas da importação se disponível
         const stats = result.results;
         let description = "Seus dados foram restaurados com sucesso!";
@@ -127,35 +136,56 @@ export default function SettingsPage() {
           if (stats.bankAccounts > 0) imported.push(`${stats.bankAccounts} contas`);
           if (stats.creditCards > 0) imported.push(`${stats.creditCards} cartões`);
           if (stats.transactions > 0) imported.push(`${stats.transactions} transações`);
+          if (stats.financialGoals > 0) imported.push(`${stats.financialGoals} metas`);
+          if (stats.investments > 0) imported.push(`${stats.investments} investimentos`);
           
           if (imported.length > 0) {
             description = `Importado: ${imported.join(', ')}`;
           }
         }
         
+        // Mostrar erros se houver
+        if (stats?.errors && stats.errors.length > 0) {
+          console.warn('Erros durante importação:', stats.errors);
+          description += `\n\nAtenção: ${stats.errors.length} item(ns) com erro.`;
+        }
+        
         toast({ 
-          title: "Importação Concluída", 
-          description: description
+          title: "✅ Importação Concluída", 
+          description: description,
+          duration: 5000,
         });
         
         setImportFile(null);
         const fileInput = document.getElementById('local-backup-input') as HTMLInputElement;
         if (fileInput) fileInput.value = "";
 
-        // Usar router.refresh() ao invés de window.location.reload()
+        // Aguardar um pouco e atualizar a página usando router
         setTimeout(() => {
-          window.location.href = window.location.pathname;
-        }, 2000);
+          router.refresh();
+          setIsImporting(false);
+        }, 1500);
 
       } catch (err: any) {
         console.error("Import failed:", err);
+        setIsImporting(false);
         toast({ 
           variant: "destructive", 
-          title: "Erro na Importação", 
+          title: "❌ Erro na Importação", 
           description: err.message || "Ocorreu um erro ao processar o arquivo." 
         });
       }
     };
+    
+    reader.onerror = () => {
+      setIsImporting(false);
+      toast({ 
+        variant: "destructive", 
+        title: "Erro ao Ler Arquivo", 
+        description: "Não foi possível ler o arquivo selecionado." 
+      });
+    };
+    
     reader.readAsText(importFile);
   };
 
@@ -403,20 +433,31 @@ export default function SettingsPage() {
                     </div>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <Button variant="secondary" disabled={!importFile}>
-                                <Upload className="mr-2 h-4 w-4" /> Importar de Arquivo
+                            <Button variant="secondary" disabled={!importFile || isImporting}>
+                                {isImporting ? (
+                                  <>
+                                    <Loader className="mr-2 h-4 w-4 animate-spin" />
+                                    Importando...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="mr-2 h-4 w-4" /> Importar de Arquivo
+                                  </>
+                                )}
                             </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
                                 <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Tem certeza que deseja importar os dados deste arquivo? Todos os seus dados atuais neste navegador serão permanentemente substituídos.
+                                    Tem certeza que deseja importar os dados deste arquivo? Todos os seus dados atuais serão permanentemente substituídos pelos dados do backup.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleImport}>Sim, importar e substituir</AlertDialogAction>
+                                <AlertDialogCancel disabled={isImporting}>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleImport} disabled={isImporting}>
+                                  {isImporting ? 'Importando...' : 'Sim, importar e substituir'}
+                                </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
