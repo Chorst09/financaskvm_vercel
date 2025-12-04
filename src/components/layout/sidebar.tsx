@@ -17,6 +17,7 @@ import {
   Moon,
   Users,
   Key,
+  BookOpen,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ const menuItems = [
   { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
   { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: Users },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
+  { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
 ];
 
 const adminMenuItems = [

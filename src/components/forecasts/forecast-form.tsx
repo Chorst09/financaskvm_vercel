@@ -61,7 +61,7 @@ const forecastItemFormSchema = z.object({
   totalInstallments: z.coerce.number().int().min(2, 'Deve ser no mínimo 2.').optional(),
   // Recurring fields
   isRecurring: z.boolean().default(false),
-  recurringMonths: z.coerce.number().int().min(1).max(24).optional(),
+  recurringMonths: z.coerce.number().int().min(1).max(60).optional(),
   // Travel field
   travelId: z.string().optional(),
 });
@@ -601,17 +601,50 @@ export function ForecastForm({
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>Número de Meses</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value?.toString()} value={field.value?.toString()}>
-                            <FormControl>
-                                <SelectTrigger>
-                                <SelectValue placeholder="Selecione a duração" />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                <SelectItem value="12">12 meses</SelectItem>
-                                <SelectItem value="24">24 meses</SelectItem>
-                            </SelectContent>
-                            </Select>
+                            <div className="space-y-3">
+                                <Select 
+                                    onValueChange={(value) => {
+                                        if (value !== 'custom') {
+                                            field.onChange(value);
+                                        }
+                                    }} 
+                                    value={['12', '24'].includes(field.value?.toString() || '') ? field.value?.toString() : 'custom'}
+                                >
+                                    <FormControl>
+                                        <SelectTrigger>
+                                        <SelectValue placeholder="Selecione a duração" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="12">12 meses</SelectItem>
+                                        <SelectItem value="24">24 meses</SelectItem>
+                                        <SelectItem value="custom">Personalizado</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                
+                                {/* Campo de input customizado */}
+                                <div className="space-y-2">
+                                    <label className="text-sm text-muted-foreground">Ou digite o número de meses desejado:</label>
+                                    <Input
+                                        type="number"
+                                        min="1"
+                                        max="60"
+                                        placeholder="Digite o número de meses (1-60)"
+                                        value={field.value || ''}
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            if (value === '') {
+                                                field.onChange(12);
+                                            } else {
+                                                const numValue = parseInt(value);
+                                                if (!isNaN(numValue) && numValue >= 1 && numValue <= 60) {
+                                                    field.onChange(numValue);
+                                                }
+                                            }
+                                        }}
+                                    />
+                                </div>
+                            </div>
                             <FormDescription>
                                 A previsão será criada para os próximos {field.value} meses a partir do mês selecionado.
                             </FormDescription>

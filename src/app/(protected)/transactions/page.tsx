@@ -4,22 +4,42 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTransactions } from '@/hooks/useTransactions';
+import { useAllCategories } from '@/hooks/useAllCategories';
+import { useBankAccounts } from '@/hooks/useBankAccounts';
+import { useCreditCards } from '@/hooks/useCreditCards';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, ChevronLeft, ChevronRight, Edit, Trash2 } from 'lucide-react';
+import { Plus, ChevronLeft, ChevronRight, Edit, Trash2, X } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 export default function Transactions() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { transactions, loading, error, addTransaction } = useTransactions();
+  const { allCategories, getCategoriesByType } = useAllCategories();
+  const { accounts } = useBankAccounts();
+  const { cards } = useCreditCards();
   const [showForm, setShowForm] = useState(false);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [formData, setFormData] = useState({
     description: '',
     amount: '',
     type: 'expense' as 'income' | 'expense',
+    status: 'completed' as 'completed' | 'pending',
     date: new Date().toISOString().split('T')[0],
+    categoryName: '',
+    bankAccountId: '',
+    creditCardId: '',
+    travelId: '',
   });
 
   useEffect(() => {
@@ -39,11 +59,18 @@ export default function Transactions() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Buscar o ID da categoria pelo nome (se for categoria customizada)
+    const selectedCategory = allCategories.find(cat => cat.name === formData.categoryName);
+    const categoryId = selectedCategory?.isCustom ? selectedCategory.id : undefined;
+    
     const success = await addTransaction(
       formData.description,
       parseFloat(formData.amount),
       formData.type,
-      new Date(formData.date).toISOString()
+      new Date(formData.date).toISOString(),
+      categoryId,
+      formData.bankAccountId || undefined,
+      formData.creditCardId || undefined
     );
 
     if (success) {
@@ -51,11 +78,19 @@ export default function Transactions() {
         description: '',
         amount: '',
         type: 'expense',
+        status: 'completed',
         date: new Date().toISOString().split('T')[0],
+        categoryName: '',
+        bankAccountId: '',
+        creditCardId: '',
+        travelId: '',
       });
       setShowForm(false);
     }
   };
+
+  // Filtrar categorias por tipo
+  const filteredCategories = getCategoriesByType(formData.type);
 
   const monthNames = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -117,73 +152,184 @@ export default function Transactions() {
         </div>
       )}
 
-      {showForm && (
-        <Card className="bg-slate-800 border-slate-700">
-          <CardHeader>
-            <CardTitle className="text-white">Nova Transação</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2 text-gray-300">Descrição</label>
-                  <Input
-                    type="text"
-                    placeholder="Ex: Supermercado"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="bg-slate-700 border-slate-600 text-white"
-                    required
-                  />
-                </div>
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold">Adicionar Nova Transação</DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Preencha os detalhes da nova transação.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+            {/* Descrição */}
+            <div className="space-y-2">
+              <Label htmlFor="description" className="text-white">Descrição</Label>
+              <Input
+                id="description"
+                type="text"
+                placeholder="Ex: Almoço, Salário"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                className="bg-slate-800 border-slate-700 text-white placeholder:text-gray-500"
+                required
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2 text-gray-300">Valor</label>
-                  <Input
-                    type="number"
-                    placeholder="0.00"
-                    step="0.01"
-                    value={formData.amount}
-                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                    className="bg-slate-700 border-slate-600 text-white"
-                    required
-                  />
-                </div>
+            {/* Valor */}
+            <div className="space-y-2">
+              <Label htmlFor="amount" className="text-white">Valor (R$)</Label>
+              <Input
+                id="amount"
+                type="number"
+                placeholder="0"
+                step="0.01"
+                value={formData.amount}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                className="bg-slate-800 border-slate-700 text-white placeholder:text-gray-500"
+                required
+              />
+            </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2 text-gray-300">Tipo</label>
-                  <select
-                    value={formData.type}
-                    onChange={(e) => setFormData({ ...formData, type: e.target.value as 'income' | 'expense' })}
-                    className="w-full px-3 py-2 border border-slate-600 rounded-md bg-slate-700 text-white"
-                  >
-                    <option value="expense">Despesa</option>
-                    <option value="income">Receita</option>
-                  </select>
+            {/* Tipo */}
+            <div className="space-y-2">
+              <Label className="text-white">Tipo</Label>
+              <RadioGroup
+                value={formData.type}
+                onValueChange={(value) => setFormData({ ...formData, type: value as 'income' | 'expense', categoryName: '' })}
+                className="flex gap-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="expense" id="expense" className="border-white text-blue-600" />
+                  <Label htmlFor="expense" className="text-white cursor-pointer">Despesa</Label>
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2 text-gray-300">Data</label>
-                  <Input
-                    type="date"
-                    value={formData.date}
-                    onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-                    className="bg-slate-700 border-slate-600 text-white"
-                    required
-                  />
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="income" id="income" className="border-white text-blue-600" />
+                  <Label htmlFor="income" className="text-white cursor-pointer">Receita</Label>
                 </div>
-              </div>
+              </RadioGroup>
+            </div>
 
-              <div className="flex gap-2">
-                <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Adicionar</Button>
-                <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="border-slate-600 text-white hover:bg-slate-700">
-                  Cancelar
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
+            {/* Status */}
+            <div className="space-y-2">
+              <Label className="text-white">Status</Label>
+              <RadioGroup
+                value={formData.status}
+                onValueChange={(value) => setFormData({ ...formData, status: value as 'completed' | 'pending' })}
+                className="flex gap-4"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="completed" id="completed" className="border-white text-blue-600" />
+                  <Label htmlFor="completed" className="text-white cursor-pointer">Pago</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="pending" id="pending" className="border-white text-blue-600" />
+                  <Label htmlFor="pending" className="text-white cursor-pointer">Pendente</Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* Categoria */}
+            <div className="space-y-2">
+              <Label htmlFor="category" className="text-white">Categoria</Label>
+              <select
+                id="category"
+                value={formData.categoryName}
+                onChange={(e) => setFormData({ ...formData, categoryName: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-700 rounded-md bg-slate-800 text-white"
+              >
+                <option value="">Selecione uma categoria</option>
+                {filteredCategories.map((category) => (
+                  <option key={category.name} value={category.name}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Conta Bancária Associada */}
+            <div className="space-y-2">
+              <Label htmlFor="bankAccount" className="text-white">Conta Bancária Associada (Opcional)</Label>
+              <select
+                id="bankAccount"
+                value={formData.bankAccountId}
+                onChange={(e) => setFormData({ ...formData, bankAccountId: e.target.value, creditCardId: '' })}
+                className="w-full px-3 py-2 border border-slate-700 rounded-md bg-slate-800 text-white"
+              >
+                <option value="">Nenhuma</option>
+                {accounts?.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Cartão de Crédito Associado */}
+            <div className="space-y-2">
+              <Label htmlFor="creditCard" className="text-white">Cartão de Crédito Associado (Opcional)</Label>
+              <select
+                id="creditCard"
+                value={formData.creditCardId}
+                onChange={(e) => setFormData({ ...formData, creditCardId: e.target.value, bankAccountId: '' })}
+                className="w-full px-3 py-2 border border-slate-700 rounded-md bg-slate-800 text-white"
+                disabled={!!formData.bankAccountId}
+              >
+                <option value="">Nenhuma</option>
+                {cards?.map((card) => (
+                  <option key={card.id} value={card.id}>
+                    {card.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Viagem Associada */}
+            <div className="space-y-2">
+              <Label htmlFor="travel" className="text-white">Viagem Associada (Opcional)</Label>
+              <select
+                id="travel"
+                value={formData.travelId}
+                onChange={(e) => setFormData({ ...formData, travelId: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-700 rounded-md bg-slate-800 text-white"
+              >
+                <option value="">Nenhuma viagem</option>
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full mt-2 border-slate-700 text-white hover:bg-slate-800"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Nova Viagem/Lazer
+              </Button>
+            </div>
+
+            {/* Data */}
+            <div className="space-y-2">
+              <Label htmlFor="date" className="text-white">Data</Label>
+              <Input
+                id="date"
+                type="date"
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                className="bg-slate-800 border-slate-700 text-white"
+                required
+              />
+            </div>
+
+            {/* Botões */}
+            <div className="flex gap-3 pt-4">
+              <Button 
+                type="submit" 
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-6 text-lg"
+              >
+                Adicionar Transação
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Histórico de Transações */}
       <Card className="bg-slate-800 border-slate-700">
