@@ -117,18 +117,34 @@ export default function SettingsPage() {
           throw new Error(result.error || 'Erro ao importar dados');
         }
         
+        // Mostrar estatísticas da importação se disponível
+        const stats = result.results;
+        let description = "Seus dados foram restaurados com sucesso!";
+        
+        if (stats) {
+          const imported = [];
+          if (stats.categories > 0) imported.push(`${stats.categories} categorias`);
+          if (stats.bankAccounts > 0) imported.push(`${stats.bankAccounts} contas`);
+          if (stats.creditCards > 0) imported.push(`${stats.creditCards} cartões`);
+          if (stats.transactions > 0) imported.push(`${stats.transactions} transações`);
+          
+          if (imported.length > 0) {
+            description = `Importado: ${imported.join(', ')}`;
+          }
+        }
+        
         toast({ 
           title: "Importação Concluída", 
-          description: "Seus dados foram restaurados com sucesso! Recarregue a página para ver as mudanças." 
+          description: description
         });
         
         setImportFile(null);
         const fileInput = document.getElementById('local-backup-input') as HTMLInputElement;
         if (fileInput) fileInput.value = "";
 
-        // Recarregar a página após 2 segundos
+        // Usar router.refresh() ao invés de window.location.reload()
         setTimeout(() => {
-          window.location.reload();
+          window.location.href = window.location.pathname;
         }, 2000);
 
       } catch (err: any) {
