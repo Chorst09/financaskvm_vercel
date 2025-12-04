@@ -25,6 +25,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Log para debug - mostrar estrutura recebida
+    console.log('Estrutura do backup recebido:', {
+      categories: data.categories?.length || 0,
+      bankAccounts: data.bankAccounts?.length || 0,
+      creditCards: data.creditCards?.length || 0,
+      transactions: data.transactions?.length || 0,
+      forecastItems: data.forecastItems?.length || 0,
+      financialGoals: data.financialGoals?.length || 0,
+      investments: data.investments?.length || 0,
+      vehicles: data.vehicles?.length || 0,
+      vehicleExpenses: data.vehicleExpenses?.length || 0,
+      renovations: data.renovations?.length || 0,
+      travels: data.travels?.length || 0,
+    });
+
     const results = {
       categories: 0,
       bankAccounts: 0,
@@ -130,7 +145,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Importar transações (em lote para melhor performance)
+      // Importar transações (individualmente para melhor controle de erros)
       if (data.transactions && Array.isArray(data.transactions)) {
         console.log(`Importando ${data.transactions.length} transações...`);
         
@@ -140,33 +155,65 @@ export async function POST(request: NextRequest) {
         });
         
         const categoryMap = new Map(categories.map(c => [c.name, c.id]));
+        console.log(`Categorias disponíveis: ${Array.from(categoryMap.keys()).join(', ')}`);
         
-        const transactionsToCreate = data.transactions.map(transaction => ({
-          userId,
-          description: transaction.description,
-          amount: transaction.amount,
-          type: transaction.type,
-          date: new Date(transaction.date),
-          status: transaction.status || 'completed',
-          categoryId: transaction.category ? categoryMap.get(transaction.category) : null,
-        }));
-        
-        // Criar em lotes de 100
-        for (let i = 0; i < transactionsToCreate.length; i += 100) {
-          const batch = transactionsToCreate.slice(i, i + 100);
+        // Importar transações individualmente para capturar erros específicos
+        for (let i = 0; i < data.transactions.length; i++) {
+          const transaction = data.transactions[i];
           try {
-            const result = await tx.transaction.createMany({
-              data: batch,
-              skipDuplicates: true,
+            // Validar campos obrigatórios
+            if (!transaction.description || !transaction.amount || !transaction.type || !transaction.date) {
+              results.errors.push(`Transação ${i + 1}: campos obrigatórios faltando`);
+              continue;
+            }
+
+            // Validar tipo
+            if (transaction.type !== 'income' && transaction.type !== 'expense') {
+              results.errors.push(`Transação ${i + 1} (${transaction.description}): tipo inválido "${transaction.type}"`);
+              continue;
+            }
+
+            // Converter amount para número
+            const amount = typeof transaction.amount === 'number' ? transaction.amount : parseFloat(transaction.amount);
+            if (isNaN(amount)) {
+              results.errors.push(`Transação ${i + 1} (${transaction.description}): valor inválido "${transaction.amount}"`);
+              continue;
+            }
+
+            // Converter data
+            const date = new Date(transaction.date);
+            if (isNaN(date.getTime())) {
+              results.errors.push(`Transação ${i + 1} (${transaction.description}): data inválida "${transaction.date}"`);
+              continue;
+            }
+
+            // Buscar categoria
+            const categoryId = transaction.category ? categoryMap.get(transaction.category) : null;
+
+            await tx.transaction.create({
+              data: {
+                userId,
+                description: transaction.description,
+                amount,
+                type: transaction.type,
+                date,
+                status: transaction.status || 'completed',
+                categoryId,
+              },
             });
-            results.transactions += result.count;
-            console.log(`Lote ${i}-${i+100}: ${result.count} transações importadas`);
+            results.transactions++;
+
+            // Log a cada 100 transações
+            if ((i + 1) % 100 === 0) {
+              console.log(`Progresso: ${i + 1}/${data.transactions.length} transações processadas`);
+            }
           } catch (err) {
-            const errorMsg = `Erro ao importar lote de transações ${i}-${i+100}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            const errorMsg = `Transação ${i + 1} (${transaction.description || 'sem descrição'}): ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
         }
+        console.log(`Total de transações importadas: ${results.transactions}/${data.transactions.length}`);
       }
 
       // Importar previsões (forecastItems)

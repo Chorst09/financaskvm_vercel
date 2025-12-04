@@ -151,8 +151,15 @@ export default function SettingsPage() {
         
         // Mostrar erros se houver
         if (stats?.errors && stats.errors.length > 0) {
-          console.warn('Erros durante importação:', stats.errors);
-          description += `\n\nAtenção: ${stats.errors.length} item(ns) com erro.`;
+          console.error('Erros durante importação:', stats.errors);
+          
+          // Mostrar os primeiros 3 erros para o usuário entender o problema
+          const firstErrors = stats.errors.slice(0, 3).join('\n');
+          description += `\n\n⚠️ ${stats.errors.length} item(ns) com erro. Primeiros erros:\n${firstErrors}`;
+          
+          if (stats.errors.length > 3) {
+            description += `\n... e mais ${stats.errors.length - 3} erros. Veja o console (F12) para detalhes.`;
+          }
         }
         
         toast({ 
