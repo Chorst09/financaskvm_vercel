@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { sendEmail, getAdminNewUserNotificationTemplate, getWelcomeEmailTemplate } from '@/lib/email';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
@@ -68,6 +69,35 @@ export async function POST(request: NextRequest) {
           },
         });
       }
+    }
+
+    // Enviar email de boas-vindas ao usuário
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: '🎉 Bem-vindo ao Finanças em Mãos!',
+        html: getWelcomeEmailTemplate(user.name || 'Usuário'),
+      });
+    } catch (emailError) {
+      console.error('Erro ao enviar email de boas-vindas:', emailError);
+      // Não falhar o registro se o email não for enviado
+    }
+
+    // Enviar email de notificação ao administrador
+    try {
+      const adminEmail = process.env.ADMIN_EMAIL || 'chorstconsult@gmail.com';
+      await sendEmail({
+        to: adminEmail,
+        subject: '🔔 Novo Usuário Cadastrado - Aprovação Necessária',
+        html: getAdminNewUserNotificationTemplate(
+          user.name || 'Usuário',
+          user.email,
+          user.id
+        ),
+      });
+    } catch (emailError) {
+      console.error('Erro ao enviar email ao administrador:', emailError);
+      // Não falhar o registro se o email não for enviado
     }
 
     // Retornar dados do usuário (sem a senha)

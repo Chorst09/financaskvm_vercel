@@ -1,5 +1,5 @@
-// Sistema de envio de emails
-// Você pode integrar com serviços como SendGrid, Resend, AWS SES, etc.
+// Sistema de envio de emails usando Resend
+import { Resend } from 'resend';
 
 interface EmailOptions {
   to: string;
@@ -7,19 +7,30 @@ interface EmailOptions {
   html: string;
 }
 
+const resend = new Resend(process.env.RESEND_API_KEY);
+
 export async function sendEmail({ to, subject, html }: EmailOptions) {
-  // TODO: Integrar com serviço de email
-  console.log('📧 Email enviado:', { to, subject });
-  
-  // Exemplo com Resend (você precisa instalar: npm install resend)
-  // import { Resend } from 'resend';
-  // const resend = new Resend(process.env.RESEND_API_KEY);
-  // await resend.emails.send({
-  //   from: 'noreply@financaszen.com',
-  //   to,
-  //   subject,
-  //   html,
-  // });
+  // Se não houver API key configurada, apenas loga
+  if (!process.env.RESEND_API_KEY) {
+    console.log('⚠️ RESEND_API_KEY não configurada. Email não enviado:', { to, subject });
+    console.log('📧 Configure a variável RESEND_API_KEY no .env.local para enviar emails reais');
+    return;
+  }
+
+  try {
+    const result = await resend.emails.send({
+      from: 'Finanças em Mãos <onboarding@resend.dev>', // Use seu domínio verificado em produção
+      to,
+      subject,
+      html,
+    });
+    
+    console.log('✅ Email enviado com sucesso:', { to, subject, id: result.data?.id });
+    return result;
+  } catch (error) {
+    console.error('❌ Erro ao enviar email:', error);
+    throw error;
+  }
 }
 
 export function getWelcomeEmailTemplate(name: string) {
@@ -223,6 +234,79 @@ export function getNewLicenseEmailTemplate(name: string, licenseKey: string, exp
           </div>
           <div class="footer">
             <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export function getAdminNewUserNotificationTemplate(userName: string, userEmail: string, userId: string) {
+  const approveUrl = `${process.env.NEXTAUTH_URL}/admin/users`;
+  
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .user-box { background: white; border: 2px solid #8b5cf6; padding: 20px; border-radius: 8px; margin: 20px 0; }
+          .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+          .info-label { font-weight: bold; color: #6b7280; }
+          .info-value { color: #111827; }
+          .button { display: inline-block; background: #8b5cf6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+          .button-approve { background: #10b981; }
+          .button-reject { background: #ef4444; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🔔 Novo Usuário Cadastrado</h1>
+          </div>
+          <div class="content">
+            <p><strong>Atenção Administrador!</strong></p>
+            <p>Um novo usuário se cadastrou no sistema e está aguardando aprovação.</p>
+            
+            <div class="user-box">
+              <h3 style="margin-top: 0; color: #8b5cf6;">Dados do Usuário</h3>
+              <div class="info-row">
+                <span class="info-label">Nome:</span>
+                <span class="info-value">${userName}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value">${userEmail}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">ID:</span>
+                <span class="info-value">${userId}</span>
+              </div>
+              <div class="info-row" style="border-bottom: none;">
+                <span class="info-label">Data de Cadastro:</span>
+                <span class="info-value">${new Date().toLocaleString('pt-BR')}</span>
+              </div>
+            </div>
+
+            <p>Acesse o painel administrativo para aprovar ou reprovar este usuário:</p>
+            
+            <div style="text-align: center;">
+              <a href="${approveUrl}" class="button">Acessar Painel de Usuários</a>
+            </div>
+
+            <p style="margin-top: 30px; padding: 15px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;">
+              <strong>⚠️ Importante:</strong> O usuário está com status "Pendente" e não poderá acessar o sistema até que você aprove o cadastro.
+            </p>
+
+            <p>Atenciosamente,<br>Sistema Finanças em Mãos</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças em Mãos. Todos os direitos reservados.</p>
+            <p style="font-size: 12px; color: #9ca3af;">Este é um email automático. Não responda.</p>
           </div>
         </div>
       </body>
