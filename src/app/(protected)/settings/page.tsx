@@ -111,20 +111,6 @@ export default function SettingsPage() {
 
         console.log('Iniciando importação de backup local...');
 
-        // Se estiver logado no Google Drive, fazer logout temporário para evitar conflito
-        const wasLoggedIn = isLoggedIn;
-        if (wasLoggedIn) {
-          console.log('Pausando sincronização com Google Drive durante importação...');
-          toast({
-            title: "⏸️ Pausando Sincronização",
-            description: "Desconectando temporariamente do Google Drive para importar dados...",
-            duration: 3000,
-          });
-          await logout();
-          // Aguardar um pouco para garantir que o logout foi processado
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        }
-
         // Importar dados via API
         const response = await fetch('/api/import', {
           method: 'POST',
@@ -164,25 +150,26 @@ export default function SettingsPage() {
           description += `\n\nAtenção: ${stats.errors.length} item(ns) com erro.`;
         }
         
-        if (wasLoggedIn) {
-          description += "\n\n⚠️ Você foi desconectado do Google Drive. Faça login novamente se desejar sincronizar.";
-        }
-        
         toast({ 
           title: "✅ Importação Concluída", 
           description: description,
-          duration: 8000,
+          duration: 5000,
         });
         
         setImportFile(null);
         const fileInput = document.getElementById('local-backup-input') as HTMLInputElement;
         if (fileInput) fileInput.value = "";
 
-        // Aguardar um pouco e atualizar a página usando router
+        // Atualizar a página usando router do Next.js
         setTimeout(() => {
           router.refresh();
           setIsImporting(false);
-        }, 2000);
+          
+          // Redirecionar para o dashboard para ver os dados importados
+          setTimeout(() => {
+            router.push('/dashboard');
+          }, 500);
+        }, 1500);
 
       } catch (err: any) {
         console.error("Import failed:", err);
@@ -445,6 +432,15 @@ export default function SettingsPage() {
                  <p className="text-sm text-muted-foreground mb-2">
                     Selecione um arquivo de backup JSON para restaurar seus dados. Esta ação substituirá todos os dados existentes.
                 </p>
+                {isLoggedIn && (
+                  <Alert className="mb-4">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>⚠️ Google Drive Conectado</AlertTitle>
+                    <AlertDescription>
+                      Você está conectado ao Google Drive. Recomendamos <strong>desconectar</strong> antes de importar para evitar que os dados sejam sobrescritos automaticamente. Após a importação, você pode reconectar se desejar sincronizar os novos dados.
+                    </AlertDescription>
+                  </Alert>
+                )}
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end">
                     <div className="grid w-full max-w-sm items-center gap-1.5">
                         <Input id="local-backup-input" type="file" accept=".json" onChange={handleFileChange} />

@@ -178,7 +178,7 @@ export function DataBackupProvider({ children }: { children: React.ReactNode }) 
     
     backupTimerRef.current = setTimeout(() => {
         saveToDrive({ showSuccessToast: false });
-    }, 2500); // Debounce backups by 2.5 seconds
+    }, 60000); // Debounce backups by 1 minute (60 seconds)
 
     return () => {
         if (backupTimerRef.current) {
