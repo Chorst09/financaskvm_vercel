@@ -46,6 +46,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    console.log('🔍 Session user ID:', session.user.id);
+    
+    // Verificar se o usuário existe
+    const userExists = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, email: true, name: true }
+    });
+    
+    console.log('👤 Usuário encontrado:', userExists);
+    
+    if (!userExists) {
+      console.error('❌ Usuário não existe no banco:', session.user.id);
+      return NextResponse.json(
+        { error: 'Usuário não encontrado. Por favor, faça logout e login novamente.' },
+        { status: 400 }
+      );
+    }
+
     const body = await request.json();
     const validatedData = bankAccountSchema.parse(body);
 

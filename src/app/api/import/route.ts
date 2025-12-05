@@ -96,6 +96,12 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.bankAccounts.length} contas bancárias...`);
         for (const account of data.bankAccounts) {
           try {
+            // Validar campos obrigatórios
+            if (!account.name || typeof account.name !== 'string') {
+              results.errors.push(`Erro ao importar conta undefined: Argument 'name' is missing`);
+              continue;
+            }
+            
             // Gerar número de conta único
             const accountNumber = account.accountNumber || `imported-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
             
@@ -106,11 +112,13 @@ export async function POST(request: NextRequest) {
                 accountNumber,
                 balance: parseFloat(account.balance) || 0,
                 accountType: account.accountType || 'corrente',
+                logoKey: account.logoKey || null,
+                photoUrl: account.photoUrl || null,
               },
             });
             results.bankAccounts++;
           } catch (err) {
-            const errorMsg = `Erro ao importar conta ${account.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            const errorMsg = `Erro ao importar conta ${account.name || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
@@ -122,6 +130,12 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.creditCards.length} cartões de crédito...`);
         for (const card of data.creditCards) {
           try {
+            // Validar campos obrigatórios
+            if (!card.name || typeof card.name !== 'string') {
+              results.errors.push(`Erro ao importar cartão undefined: Argument 'name' is missing`);
+              continue;
+            }
+            
             // Gerar número de cartão único
             const cardNumber = card.cardNumber || `****-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
             
@@ -134,11 +148,13 @@ export async function POST(request: NextRequest) {
                 currentBalance: parseFloat(card.currentBalance) || 0,
                 dueDay: parseInt(card.dueDay) || 10,
                 closingDay: parseInt(card.closingDay) || 5,
+                logoKey: card.logoKey || null,
+                photoUrl: card.photoUrl || null,
               },
             });
             results.creditCards++;
           } catch (err) {
-            const errorMsg = `Erro ao importar cartão ${card.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            const errorMsg = `Erro ao importar cartão ${card.name || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
@@ -295,19 +311,27 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.vehicles.length} veículos...`);
         for (const vehicle of data.vehicles) {
           try {
+            // Validar campos obrigatórios
+            if (!vehicle.name || typeof vehicle.name !== 'string') {
+              results.errors.push(`Erro ao importar veículo undefined: Argument 'name' is missing`);
+              continue;
+            }
+            
             await tx.vehicle.create({
               data: {
                 userId,
                 name: vehicle.name,
-                brand: vehicle.brand,
-                model: vehicle.model,
-                year: vehicle.year,
+                brand: vehicle.brand || 'Não especificado',
+                model: vehicle.model || 'Não especificado',
+                year: vehicle.year || new Date().getFullYear(),
                 licensePlate: vehicle.licensePlate || `IMPORT-${Date.now()}`,
+                logoKey: vehicle.logoKey || null,
+                photoUrl: vehicle.photoUrl || null,
               },
             });
             results.vehicles++;
           } catch (err) {
-            const errorMsg = `Erro ao importar veículo ${vehicle.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            const errorMsg = `Erro ao importar veículo ${vehicle.name || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
