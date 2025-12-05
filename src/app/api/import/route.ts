@@ -74,17 +74,16 @@ export async function POST(request: NextRequest) {
       errors: [] as string[],
     };
 
-    // Importar em uma transação com timeout maior (60 segundos)
-    await prisma.$transaction(async (tx) => {
-      console.log('Iniciando importação...');
-      
-      // Importar categorias (se existirem) - suportar tanto 'categories' quanto 'customCategories'
-      const categories = data.categories || data.customCategories || [];
-      if (categories && Array.isArray(categories) && categories.length > 0) {
-        console.log(`Importando ${categories.length} categorias...`);
-        for (const cat of categories) {
-          try {
-            await tx.category.upsert({
+    // Importar sem transação para permitir importação parcial
+    console.log('Iniciando importação...');
+    
+    // Importar categorias (se existirem) - suportar tanto 'categories' quanto 'customCategories'
+    const categories = data.categories || data.customCategories || [];
+    if (categories && Array.isArray(categories) && categories.length > 0) {
+      console.log(`Importando ${categories.length} categorias...`);
+      for (const cat of categories) {
+        try {
+          await prisma.category.upsert({
               where: { 
                 userId_name: { 
                   userId, 
@@ -134,11 +133,24 @@ export async function POST(request: NextRequest) {
             if (accountType === 'savings') accountType = 'poupança';
             if (accountType === 'investment') accountType = 'investimento';
             
-            await tx.bankAccount.create({
-              data: {
+            await prisma.bankAccount.upsert({
+              where: {
+                userId_accountNumber: {
+                  userId,
+                  accountNumber,
+                },
+              },
+              create: {
                 userId,
                 name: accountName,
                 accountNumber,
+                balance: parseFloat(account.balance) || 0,
+                accountType,
+                logoKey: account.logoKey || null,
+                photoUrl: account.photoUrl || null,
+              },
+              update: {
+                name: accountName,
                 balance: parseFloat(account.balance) || 0,
                 accountType,
                 logoKey: account.logoKey || null,
@@ -178,11 +190,26 @@ export async function POST(request: NextRequest) {
             // Suportar tanto limit quanto creditLimit
             const limit = parseFloat(card.limit || card.creditLimit) || 0;
             
-            await tx.creditCard.create({
-              data: {
+            await prisma.creditCard.upsert({
+              where: {
+                userId_cardNumber: {
+                  userId,
+                  cardNumber,
+                },
+              },
+              create: {
                 userId,
                 name: cardName,
                 cardNumber,
+                limit,
+                currentBalance: parseFloat(card.currentBalance) || 0,
+                dueDay,
+                closingDay,
+                logoKey: card.logoKey || null,
+                photoUrl: card.photoUrl || null,
+              },
+              update: {
+                name: cardName,
                 limit,
                 currentBalance: parseFloat(card.currentBalance) || 0,
                 dueDay,
@@ -205,7 +232,7 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.transactions.length} transações...`);
         
         // Buscar todas as categorias de uma vez
-        const categories = await tx.category.findMany({
+        const categories = await prisma.category.findMany({
           where: { userId },
         });
         
@@ -245,7 +272,7 @@ export async function POST(request: NextRequest) {
             // Buscar categoria
             const categoryId = transaction.category ? categoryMap.get(transaction.category) : null;
 
-            await tx.transaction.create({
+            await prisma.transaction.create({
               data: {
                 userId,
                 description: transaction.description,
@@ -271,38 +298,18 @@ export async function POST(request: NextRequest) {
         console.log(`Total de transações importadas: ${results.transactions}/${data.transactions.length}`);
       }
 
-      // Importar previsões (forecastItems)
-      if (data.forecastItems && Array.isArray(data.forecastItems)) {
-        console.log(`Importando ${data.forecastItems.length} previsões...`);
-        for (const forecast of data.forecastItems) {
-          try {
-            await tx.forecastItem.create({
-              data: {
-                userId,
-                description: forecast.description,
-                amount: parseFloat(forecast.amount) || 0,
-                type: forecast.type,
-                frequency: forecast.frequency || 'monthly',
-                startDate: forecast.startDate ? new Date(forecast.startDate) : new Date(),
-                endDate: forecast.endDate ? new Date(forecast.endDate) : null,
-                isActive: forecast.isActive !== undefined ? forecast.isActive : true,
-              },
-            });
-            results.forecastItems++;
-          } catch (err) {
-            const errorMsg = `Erro ao importar previsão ${forecast.description}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
-            console.error(errorMsg);
-            results.errors.push(errorMsg);
-          }
-        }
-      }
+      // Importar previsões (forecastItems) - DESABILITADO: modelo não existe no schema atual
+      // if (data.forecastItems && Array.isArray(data.forecastItems)) {
+      //   console.log(`Importando ${data.forecastItems.length} previsões...`);
+      //   results.errors.push(`Previsões não podem ser importadas: modelo não existe no schema`);
+      // }
 
       // Importar metas financeiras
       if (data.financialGoals && Array.isArray(data.financialGoals)) {
         console.log(`Importando ${data.financialGoals.length} metas financeiras...`);
         for (const goal of data.financialGoals) {
           try {
-            await tx.financialGoal.create({
+            await prisma.financialGoal.create({
               data: {
                 userId,
                 name: goal.name,
@@ -326,7 +333,7 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.investments.length} investimentos...`);
         for (const investment of data.investments) {
           try {
-            await tx.investment.create({
+            await prisma.investment.create({
               data: {
                 userId,
                 name: investment.name,
@@ -359,16 +366,26 @@ export async function POST(request: NextRequest) {
             // Suportar tanto licensePlate quanto plate
             const licensePlate = vehicle.licensePlate || vehicle.plate || `IMPORT-${Date.now()}`;
             
-            await tx.vehicle.create({
-              data: {
+            await prisma.vehicle.upsert({
+              where: {
+                userId_licensePlate: {
+                  userId,
+                  licensePlate,
+                },
+              },
+              create: {
                 userId,
                 name: vehicle.name,
                 brand: vehicle.brand || 'Não especificado',
                 model: vehicle.model || 'Não especificado',
                 year: vehicle.year || new Date().getFullYear(),
                 licensePlate,
-                logoKey: vehicle.logoKey || null,
-                photoUrl: vehicle.photoUrl || null,
+              },
+              update: {
+                name: vehicle.name,
+                brand: vehicle.brand || 'Não especificado',
+                model: vehicle.model || 'Não especificado',
+                year: vehicle.year || new Date().getFullYear(),
               },
             });
             results.vehicles++;
@@ -380,51 +397,18 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      // Importar despesas de veículos
-      if (data.vehicleExpenses && Array.isArray(data.vehicleExpenses)) {
-        console.log(`Importando ${data.vehicleExpenses.length} despesas de veículos...`);
-        
-        // Buscar todos os veículos do usuário
-        const vehicles = await tx.vehicle.findMany({
-          where: { userId },
-        });
-        
-        const vehicleMap = new Map(vehicles.map(v => [v.name, v.id]));
-        
-        for (const expense of data.vehicleExpenses) {
-          try {
-            const vehicleId = expense.vehicleName ? vehicleMap.get(expense.vehicleName) : expense.vehicleId;
-            
-            if (!vehicleId) {
-              results.errors.push(`Despesa de veículo ignorada: veículo "${expense.vehicleName || expense.vehicleId}" não encontrado`);
-              continue;
-            }
-            
-            await tx.vehicleExpense.create({
-              data: {
-                vehicleId,
-                description: expense.description,
-                amount: parseFloat(expense.amount) || 0,
-                date: new Date(expense.date),
-                category: expense.category || 'maintenance',
-                mileage: expense.mileage ? parseInt(expense.mileage) : null,
-              },
-            });
-            results.vehicleExpenses++;
-          } catch (err) {
-            const errorMsg = `Erro ao importar despesa de veículo: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
-            console.error(errorMsg);
-            results.errors.push(errorMsg);
-          }
-        }
-      }
+      // Importar despesas de veículos - DESABILITADO: modelo não existe no schema atual
+      // if (data.vehicleExpenses && Array.isArray(data.vehicleExpenses)) {
+      //   console.log(`Importando ${data.vehicleExpenses.length} despesas de veículos...`);
+      //   results.errors.push(`Despesas de veículos não podem ser importadas: modelo não existe no schema`);
+      // }
 
       // Importar reformas
       if (data.renovations && Array.isArray(data.renovations)) {
         console.log(`Importando ${data.renovations.length} reformas...`);
         for (const renovation of data.renovations) {
           try {
-            await tx.renovation.create({
+            await prisma.renovation.create({
               data: {
                 userId,
                 name: renovation.name,
@@ -450,7 +434,7 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.travels.length} viagens...`);
         for (const travel of data.travels) {
           try {
-            await tx.travel.create({
+            await prisma.travel.create({
               data: {
                 userId,
                 name: travel.name,
@@ -471,10 +455,6 @@ export async function POST(request: NextRequest) {
       }
       
       console.log('Importação concluída!', results);
-    }, {
-      maxWait: 60000, // 60 segundos
-      timeout: 60000, // 60 segundos
-    });
 
     return NextResponse.json({
       success: true,
