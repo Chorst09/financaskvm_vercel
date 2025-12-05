@@ -59,10 +59,11 @@ export async function POST(request: NextRequest) {
     await prisma.$transaction(async (tx) => {
       console.log('Iniciando importação...');
       
-      // Importar categorias (se existirem)
-      if (data.categories && Array.isArray(data.categories)) {
-        console.log(`Importando ${data.categories.length} categorias...`);
-        for (const cat of data.categories) {
+      // Importar categorias (se existirem) - suportar tanto 'categories' quanto 'customCategories'
+      const categories = data.categories || data.customCategories || [];
+      if (categories && Array.isArray(categories) && categories.length > 0) {
+        console.log(`Importando ${categories.length} categorias...`);
+        for (const cat of categories) {
           try {
             await tx.category.upsert({
               where: { 
@@ -96,29 +97,38 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.bankAccounts.length} contas bancárias...`);
         for (const account of data.bankAccounts) {
           try {
+            // Suportar tanto 'name' quanto 'bankName'
+            const accountName = account.name || account.bankName;
+            
             // Validar campos obrigatórios
-            if (!account.name || typeof account.name !== 'string') {
+            if (!accountName || typeof accountName !== 'string') {
               results.errors.push(`Erro ao importar conta undefined: Argument 'name' is missing`);
               continue;
             }
             
             // Gerar número de conta único
-            const accountNumber = account.accountNumber || `imported-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            const accountNumber = account.accountNumber || account.id || `imported-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            
+            // Mapear accountType
+            let accountType = account.accountType || 'corrente';
+            if (accountType === 'checking') accountType = 'corrente';
+            if (accountType === 'savings') accountType = 'poupança';
+            if (accountType === 'investment') accountType = 'investimento';
             
             await tx.bankAccount.create({
               data: {
                 userId,
-                name: account.name,
+                name: accountName,
                 accountNumber,
                 balance: parseFloat(account.balance) || 0,
-                accountType: account.accountType || 'corrente',
+                accountType,
                 logoKey: account.logoKey || null,
                 photoUrl: account.photoUrl || null,
               },
             });
             results.bankAccounts++;
           } catch (err) {
-            const errorMsg = `Erro ao importar conta ${account.name || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            const errorMsg = `Erro ao importar conta ${account.name || account.bankName || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
@@ -130,31 +140,41 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.creditCards.length} cartões de crédito...`);
         for (const card of data.creditCards) {
           try {
+            // Suportar tanto 'name' quanto 'bankName'
+            const cardName = card.name || card.bankName;
+            
             // Validar campos obrigatórios
-            if (!card.name || typeof card.name !== 'string') {
+            if (!cardName || typeof cardName !== 'string') {
               results.errors.push(`Erro ao importar cartão undefined: Argument 'name' is missing`);
               continue;
             }
             
-            // Gerar número de cartão único
-            const cardNumber = card.cardNumber || `****-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
+            // Gerar número de cartão único - suportar cardFlag também
+            const cardNumber = card.cardNumber || card.cardFlag || card.id || `****-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
+            
+            // Suportar tanto dueDay quanto dueDateDay
+            const dueDay = parseInt(card.dueDay || card.dueDateDay) || 10;
+            const closingDay = parseInt(card.closingDay) || (dueDay - 5 > 0 ? dueDay - 5 : 1);
+            
+            // Suportar tanto limit quanto creditLimit
+            const limit = parseFloat(card.limit || card.creditLimit) || 0;
             
             await tx.creditCard.create({
               data: {
                 userId,
-                name: card.name,
+                name: cardName,
                 cardNumber,
-                limit: parseFloat(card.limit) || 0,
+                limit,
                 currentBalance: parseFloat(card.currentBalance) || 0,
-                dueDay: parseInt(card.dueDay) || 10,
-                closingDay: parseInt(card.closingDay) || 5,
+                dueDay,
+                closingDay,
                 logoKey: card.logoKey || null,
                 photoUrl: card.photoUrl || null,
               },
             });
             results.creditCards++;
           } catch (err) {
-            const errorMsg = `Erro ao importar cartão ${card.name || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            const errorMsg = `Erro ao importar cartão ${card.name || card.bankName || 'undefined'}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
@@ -317,6 +337,9 @@ export async function POST(request: NextRequest) {
               continue;
             }
             
+            // Suportar tanto licensePlate quanto plate
+            const licensePlate = vehicle.licensePlate || vehicle.plate || `IMPORT-${Date.now()}`;
+            
             await tx.vehicle.create({
               data: {
                 userId,
@@ -324,7 +347,7 @@ export async function POST(request: NextRequest) {
                 brand: vehicle.brand || 'Não especificado',
                 model: vehicle.model || 'Não especificado',
                 year: vehicle.year || new Date().getFullYear(),
-                licensePlate: vehicle.licensePlate || `IMPORT-${Date.now()}`,
+                licensePlate,
                 logoKey: vehicle.logoKey || null,
                 photoUrl: vehicle.photoUrl || null,
               },
