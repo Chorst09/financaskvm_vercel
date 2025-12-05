@@ -50,7 +50,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
+    console.log('📥 Dados recebidos:', JSON.stringify(body, null, 2));
+    
     const validatedData = creditCardSchema.parse(body);
+    console.log('✅ Dados validados:', JSON.stringify(validatedData, null, 2));
 
     // Verificar se já existe cartão com este número
     const existingCard = await prisma.creditCard.findFirst({
@@ -61,37 +64,45 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingCard) {
+      console.log('⚠️ Cartão já existe:', existingCard.id);
       return NextResponse.json(
         { error: 'Já existe um cartão com este número' },
         { status: 400 }
       );
     }
 
+    const cardData = {
+      userId: session.user.id,
+      name: validatedData.name,
+      cardNumber: validatedData.cardNumber,
+      limit: validatedData.limit || 0,
+      dueDay: validatedData.dueDay,
+      closingDay: validatedData.closingDay,
+      logoKey: validatedData.logoKey || null,
+      photoUrl: validatedData.photoUrl || null,
+    };
+    
+    console.log('💾 Criando cartão com dados:', JSON.stringify(cardData, null, 2));
+
     const card = await prisma.creditCard.create({
-      data: {
-        userId: session.user.id,
-        name: validatedData.name,
-        cardNumber: validatedData.cardNumber,
-        limit: validatedData.limit || 0,
-        dueDay: validatedData.dueDay,
-        closingDay: validatedData.closingDay,
-        logoKey: validatedData.logoKey,
-        photoUrl: validatedData.photoUrl,
-      },
+      data: cardData,
     });
 
+    console.log('✅ Cartão criado com sucesso:', card.id);
     return NextResponse.json(card, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
+      console.error('❌ Erro de validação:', error.errors);
       return NextResponse.json(
         { error: 'Dados inválidos', details: error.errors },
         { status: 400 }
       );
     }
 
-    console.error('Erro ao criar cartão:', error);
+    console.error('❌ Erro ao criar cartão:', error);
+    console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
     return NextResponse.json(
-      { error: 'Erro ao criar cartão' },
+      { error: 'Erro ao criar cartão', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }
     );
   }
