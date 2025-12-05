@@ -30,19 +30,22 @@ export function useCreditCards() {
   }, [fetchCards]);
 
   const addCard = useCallback(
-    async (
-      name: string,
-      cardNumber: string,
-      limit: number,
-      dueDay: number,
-      closingDay: number
-    ) => {
+    async (cardData: {
+      bankName: string;
+      cardFlag: string;
+      dueDateDay: number;
+      creditLimit?: number;
+      logoKey?: string;
+      photoUrl?: string;
+    }) => {
       const result = await createCreditCard(
-        name,
-        cardNumber,
-        limit,
-        dueDay,
-        closingDay
+        cardData.bankName,
+        cardData.cardFlag,
+        cardData.creditLimit || 0,
+        cardData.dueDateDay,
+        cardData.dueDateDay, // closingDay - usando o mesmo dia por enquanto
+        cardData.logoKey,
+        cardData.photoUrl
       );
 
       if (result.error) {

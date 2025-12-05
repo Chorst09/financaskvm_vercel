@@ -6,10 +6,12 @@ import { z } from 'zod';
 
 const creditCardSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
-  cardNumber: z.string().min(4, 'Número do cartão inválido'),
-  limit: z.number().positive('Limite deve ser positivo'),
+  cardNumber: z.string().min(1, 'Bandeira é obrigatória'),
+  limit: z.number().nonnegative('Limite deve ser positivo').optional(),
   dueDay: z.number().min(1).max(31),
   closingDay: z.number().min(1).max(31),
+  logoKey: z.string().optional(),
+  photoUrl: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {

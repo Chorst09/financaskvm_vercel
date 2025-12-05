@@ -174,20 +174,24 @@ export async function getCreditCards() {
 }
 
 export async function createCreditCard(
-  name: string,
-  cardNumber: string,
+  bankName: string,
+  cardFlag: string,
   limit: number,
   dueDay: number,
-  closingDay: number
+  closingDay: number,
+  logoKey?: string,
+  photoUrl?: string
 ) {
   return apiCall<CreditCard>('/api/credit-cards', {
     method: 'POST',
     body: JSON.stringify({
-      name,
-      cardNumber,
+      name: bankName,
+      cardNumber: cardFlag, // Usando cardFlag como identificador
       limit,
       dueDay,
       closingDay,
+      logoKey,
+      photoUrl,
     }),
   });
 }
