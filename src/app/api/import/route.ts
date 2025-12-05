@@ -15,6 +15,25 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = (session.user as any).id;
+    
+    console.log('🔍 Session user ID:', userId);
+    
+    // Verificar se o usuário existe no banco
+    const userExists = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true }
+    });
+    
+    console.log('👤 Usuário encontrado:', userExists);
+    
+    if (!userExists) {
+      console.error('❌ Usuário não existe no banco:', userId);
+      return NextResponse.json(
+        { error: 'Usuário não encontrado. Por favor, faça logout e login novamente para atualizar sua sessão.' },
+        { status: 400 }
+      );
+    }
+    
     const data = await request.json();
 
     // Validar estrutura do backup
