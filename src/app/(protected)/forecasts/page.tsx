@@ -69,7 +69,7 @@ export default function ForecastsPage() {
     updateForecastItem,
     deleteForecastItem,
   } = useForecasts();
-  const { getCreditCardById } = useCreditCards();
+  const { cards: creditCards = [], getCreditCardById } = useCreditCards();
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingForecastItem, setEditingForecastItem] = React.useState<ForecastItem | null>(null);
@@ -578,6 +578,7 @@ export default function ForecastsPage() {
                   initialData={editingForecastItem}
                   onAddForecastItem={addForecastItem}
                   onUpdateForecastItem={updateForecastItem}
+                  creditCards={creditCards}
                 />
               </DialogContent>
             </Dialog>

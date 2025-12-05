@@ -111,6 +111,13 @@ export function useCreditCards() {
     return true;
   }, []);
 
+  const getCreditCardById = useCallback(
+    (id: string) => {
+      return cards.find((card) => card.id === id);
+    },
+    [cards]
+  );
+
   return {
     cards,
     loading,
@@ -118,6 +125,7 @@ export function useCreditCards() {
     addCard,
     updateCard,
     deleteCard,
+    getCreditCardById,
     refetch: fetchCards,
   };
 }
