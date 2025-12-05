@@ -112,7 +112,7 @@ model CreditCard {
   userId        String
   name          String
   cardNumber    String    // Last 4 digits or masked
-  limit         Float
+  limit         Float     @default(0)
   currentBalance Float    @default(0)
   dueDay        Int
   closingDay    Int

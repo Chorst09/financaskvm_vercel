@@ -70,7 +70,13 @@ export async function POST(request: NextRequest) {
     const card = await prisma.creditCard.create({
       data: {
         userId: session.user.id,
-        ...validatedData,
+        name: validatedData.name,
+        cardNumber: validatedData.cardNumber,
+        limit: validatedData.limit || 0,
+        dueDay: validatedData.dueDay,
+        closingDay: validatedData.closingDay,
+        logoKey: validatedData.logoKey,
+        photoUrl: validatedData.photoUrl,
       },
     });
 
