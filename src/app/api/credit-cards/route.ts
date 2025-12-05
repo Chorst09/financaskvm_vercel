@@ -40,6 +40,8 @@ export async function GET(request: NextRequest) {
       dueDateDay: card.dueDay,
     }));
 
+    console.log('📤 Retornando cartões transformados:', JSON.stringify(transformedCards, null, 2));
+
     return NextResponse.json(transformedCards);
   } catch (error) {
     console.error('Erro ao buscar cartões:', error);
