@@ -56,6 +56,20 @@ export default function CreditCardsPage() {
   const [editingCreditCard, setEditingCreditCard] = React.useState<CreditCard | null>(null);
   const { toast } = useToast();
 
+  // Debug: verificar dados dos cartões
+  React.useEffect(() => {
+    if (creditCards.length > 0) {
+      console.log('🔍 Cartões carregados:', creditCards);
+      creditCards.forEach(card => {
+        console.log(`Cartão ${card.bankName}:`, {
+          creditLimit: card.creditLimit,
+          limit: (card as any).limit,
+          tipo: typeof card.creditLimit
+        });
+      });
+    }
+  }, [creditCards]);
+
   // Calcular gastos previstos por cartão
   const cardForecasts = React.useMemo(() => {
     const forecasts: Record<string, number> = {};
@@ -181,12 +195,12 @@ export default function CreditCardsPage() {
                           {forecastedAmount > 0 ? `R$ ${forecastedAmount.toFixed(2)}` : '-'}
                         </TableCell>
                         <TableCell className="text-right">
-                          {availableLimit !== undefined ? (
+                          {typeof card.creditLimit === 'number' ? (
                             <div className="space-y-1">
-                              <div className={`font-medium ${availableLimit < 0 ? 'text-destructive' : 'text-accent-foreground'}`}>
-                                R$ {availableLimit.toFixed(2)}
+                              <div className={`font-medium ${availableLimit !== undefined && availableLimit < 0 ? 'text-destructive' : 'text-accent-foreground'}`}>
+                                R$ {(availableLimit ?? card.creditLimit).toFixed(2)}
                               </div>
-                              {card.creditLimit !== undefined && card.creditLimit > 0 && (
+                              {card.creditLimit > 0 && (
                                 <Progress 
                                   value={Math.min(usagePercentage, 100)} 
                                   className="h-1.5"
@@ -194,7 +208,9 @@ export default function CreditCardsPage() {
                                 />
                               )}
                             </div>
-                          ) : '-'}
+                          ) : (
+                            <span className="text-muted-foreground">Sem limite definido</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-center pr-6">
                           <Button variant="ghost" size="icon" onClick={() => handleOpenFormForEdit(card)} className="mr-2">

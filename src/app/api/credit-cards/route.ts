@@ -32,13 +32,22 @@ export async function GET(request: NextRequest) {
     });
 
     // Transformar dados para corresponder ao formato esperado pela página
-    const transformedCards = cards.map(card => ({
-      ...card,
-      bankName: card.name,
-      cardFlag: card.cardNumber,
-      creditLimit: card.limit,
-      dueDateDay: card.dueDay,
-    }));
+    const transformedCards = cards.map(card => {
+      console.log(`🔍 Cartão original do banco:`, {
+        id: card.id,
+        name: card.name,
+        limit: card.limit,
+        tipo_limit: typeof card.limit
+      });
+      
+      return {
+        ...card,
+        bankName: card.name,
+        cardFlag: card.cardNumber,
+        creditLimit: card.limit ?? 0, // Garantir que não seja null/undefined
+        dueDateDay: card.dueDay,
+      };
+    });
 
     console.log('📤 Retornando cartões transformados:', JSON.stringify(transformedCards, null, 2));
 
