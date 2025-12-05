@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getCreditCards,
   createCreditCard,
+  updateCreditCard as apiUpdateCreditCard,
+  deleteCreditCard as apiDeleteCreditCard,
   CreditCard,
 } from '@/lib/api-client';
 
@@ -62,11 +64,60 @@ export function useCreditCards() {
     []
   );
 
+  const updateCard = useCallback(
+    async (id: string, cardData: Partial<{
+      bankName: string;
+      cardFlag: string;
+      dueDateDay: number;
+      creditLimit?: number;
+      logoKey?: string;
+      photoUrl?: string;
+    }>) => {
+      const result = await apiUpdateCreditCard(id, {
+        name: cardData.bankName,
+        cardNumber: cardData.cardFlag,
+        limit: cardData.creditLimit,
+        dueDay: cardData.dueDateDay,
+        closingDay: cardData.dueDateDay,
+        logoKey: cardData.logoKey,
+        photoUrl: cardData.photoUrl,
+      });
+
+      if (result.error) {
+        setError(result.error);
+        return false;
+      }
+
+      if (result.data) {
+        setCards((prev) =>
+          prev.map((card) => (card.id === id ? result.data! : card))
+        );
+      }
+
+      return true;
+    },
+    []
+  );
+
+  const deleteCard = useCallback(async (id: string) => {
+    const result = await apiDeleteCreditCard(id);
+
+    if (result.error) {
+      setError(result.error);
+      return false;
+    }
+
+    setCards((prev) => prev.filter((card) => card.id !== id));
+    return true;
+  }, []);
+
   return {
     cards,
     loading,
     error,
     addCard,
+    updateCard,
+    deleteCard,
     refetch: fetchCards,
   };
 }

@@ -46,21 +46,12 @@ export default function CreditCardsPage() {
   const {
     cards: creditCards = [],
     addCard: addCreditCard,
+    updateCard: updateCreditCard,
+    deleteCard: deleteCreditCard,
     loading,
     error,
   } = useCreditCards() || {};
   const { forecastItems = [] } = useForecasts() || {};
-  
-  // Funções placeholder até serem implementadas no hook
-  const updateCreditCard = async (id: string, data: Partial<CreditCard>) => {
-    console.log('Update credit card:', id, data);
-    // TODO: Implementar atualização
-  };
-  
-  const deleteCreditCard = async (id: string) => {
-    console.log('Delete credit card:', id);
-    // TODO: Implementar exclusão
-  };
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingCreditCard, setEditingCreditCard] = React.useState<CreditCard | null>(null);
   const { toast } = useToast();
@@ -96,9 +87,13 @@ export default function CreditCardsPage() {
     setEditingCreditCard(null);
   };
 
-  const handleDeleteCreditCard = (id: string) => {
-    deleteCreditCard(id);
-    toast({ title: "Cartão excluído", description: "O cartão de crédito foi removido com sucesso." });
+  const handleDeleteCreditCard = async (id: string) => {
+    const success = await deleteCreditCard(id);
+    if (success) {
+      toast({ title: "Cartão excluído", description: "O cartão de crédito foi removido com sucesso." });
+    } else {
+      toast({ variant: "destructive", title: "Erro", description: "Não foi possível excluir o cartão." });
+    }
   };
 
   return (

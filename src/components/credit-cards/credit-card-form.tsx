@@ -41,8 +41,8 @@ const creditCardFormSchema = z.object({
 interface CreditCardFormProps {
   onSubmitSuccess?: () => void;
   initialData?: CreditCard | null;
-  onAddCreditCard: (data: CreditCardFormData) => void;
-  onUpdateCreditCard: (data: CreditCard) => void;
+  onAddCreditCard: (data: CreditCardFormData) => Promise<boolean>;
+  onUpdateCreditCard: (id: string, data: Partial<CreditCardFormData>) => Promise<boolean>;
 }
 
 export function CreditCardForm({
@@ -111,7 +111,7 @@ export function CreditCardForm({
   }, [photoUrl, setValue]);
 
 
-  function onSubmit(values: z.infer<typeof creditCardFormSchema>) {
+  async function onSubmit(values: z.infer<typeof creditCardFormSchema>) {
     const cardFormData: CreditCardFormData = {
       bankName: values.bankName,
       cardFlag: values.cardFlag,
@@ -122,23 +122,34 @@ export function CreditCardForm({
     };
 
     try {
+      let success = false;
+      
       if (initialData) {
-        onUpdateCreditCard({ ...cardFormData, id: initialData.id });
-        toast({ title: "Sucesso!", description: "Cartão atualizado." });
+        success = await onUpdateCreditCard(initialData.id, cardFormData);
+        if (success) {
+          toast({ title: "Sucesso!", description: "Cartão atualizado." });
+        }
       } else {
-        onAddCreditCard(cardFormData);
-        toast({ title: "Sucesso!", description: "Cartão adicionado." });
+        success = await onAddCreditCard(cardFormData);
+        if (success) {
+          toast({ title: "Sucesso!", description: "Cartão adicionado." });
+        }
       }
-      form.reset({
-        bankName: '',
-        cardFlag: '',
-        dueDateDay: 1,
-        creditLimit: '',
-        logoKey: undefined,
-        photoUrl: undefined,
-      });
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
+      
+      if (success) {
+        form.reset({
+          bankName: '',
+          cardFlag: '',
+          dueDateDay: 1,
+          creditLimit: '',
+          logoKey: undefined,
+          photoUrl: undefined,
+        });
+        if (onSubmitSuccess) {
+          onSubmitSuccess();
+        }
+      } else {
+        toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar o cartão." });
       }
     } catch (error) {
       toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar o cartão." });

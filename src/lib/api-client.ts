@@ -158,11 +158,17 @@ export async function createBankAccount(
 export interface CreditCard {
   id: string;
   name: string;
+  bankName: string; // Alias para name
   cardNumber: string;
+  cardFlag: string; // Alias para cardNumber
   limit: number;
+  creditLimit: number; // Alias para limit
   currentBalance: number;
   dueDay: number;
+  dueDateDay: number; // Alias para dueDay
   closingDay: number;
+  logoKey?: string;
+  photoUrl?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -193,6 +199,30 @@ export async function createCreditCard(
       logoKey,
       photoUrl,
     }),
+  });
+}
+
+export async function updateCreditCard(
+  id: string,
+  data: {
+    name?: string;
+    cardNumber?: string;
+    limit?: number;
+    dueDay?: number;
+    closingDay?: number;
+    logoKey?: string;
+    photoUrl?: string;
+  }
+) {
+  return apiCall<CreditCard>(`/api/credit-cards/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteCreditCard(id: string) {
+  return apiCall<{ success: boolean; message: string }>(`/api/credit-cards/${id}`, {
+    method: 'DELETE',
   });
 }
 

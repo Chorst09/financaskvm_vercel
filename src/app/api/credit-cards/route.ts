@@ -31,7 +31,16 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(cards);
+    // Transformar dados para corresponder ao formato esperado pela página
+    const transformedCards = cards.map(card => ({
+      ...card,
+      bankName: card.name,
+      cardFlag: card.cardNumber,
+      creditLimit: card.limit,
+      dueDateDay: card.dueDay,
+    }));
+
+    return NextResponse.json(transformedCards);
   } catch (error) {
     console.error('Erro ao buscar cartões:', error);
     return NextResponse.json(
@@ -54,22 +63,6 @@ export async function POST(request: NextRequest) {
     
     const validatedData = creditCardSchema.parse(body);
     console.log('✅ Dados validados:', JSON.stringify(validatedData, null, 2));
-
-    // Verificar se já existe cartão com este número
-    const existingCard = await prisma.creditCard.findFirst({
-      where: {
-        userId: session.user.id,
-        cardNumber: validatedData.cardNumber,
-      },
-    });
-
-    if (existingCard) {
-      console.log('⚠️ Cartão já existe:', existingCard.id);
-      return NextResponse.json(
-        { error: 'Já existe um cartão com este número' },
-        { status: 400 }
-      );
-    }
 
     const cardData = {
       userId: session.user.id,
