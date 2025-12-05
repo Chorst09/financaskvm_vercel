@@ -578,7 +578,6 @@ export default function ForecastsPage() {
                   initialData={editingForecastItem}
                   onAddForecastItem={addForecastItem}
                   onUpdateForecastItem={updateForecastItem}
-                  creditCards={creditCards}
                 />
               </DialogContent>
             </Dialog>

@@ -83,7 +83,7 @@ export function ForecastForm({
   onUpdateForecastItem 
 }: ForecastItemFormProps) {
   const { toast } = useToast();
-  const { creditCards } = useCreditCards();
+  const { cards: creditCards = [] } = useCreditCards();
   const { getCategoriesByType, getCategoryByName } = useAllCategories();
   const { travelEvents, addTravelEvent } = useTravelEvents();
   const isEditingInstallment = !!initialData?.installmentId;
