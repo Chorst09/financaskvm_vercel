@@ -1,45 +1,20 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../src/lib/prisma';
 
-const prisma = new PrismaClient();
-
-async function checkUser() {
-  const email = 'admin@example.com';
-
-  try {
-    const user = await prisma.user.findUnique({
-      where: { email },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        googleDriveConnected: true,
-        createdAt: true,
-      },
-    });
-
-    if (user) {
-      console.log('✅ Usuário encontrado:');
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-      console.log('ID:', user.id);
-      console.log('Email:', user.email);
-      console.log('Nome:', user.name);
-      console.log('Google Drive Conectado:', user.googleDriveConnected);
-      console.log('Criado em:', user.createdAt);
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-      
-      if (!user.googleDriveConnected) {
-        console.log('✅ Modal de boas-vindas DEVE aparecer');
-      } else {
-        console.log('❌ Modal de boas-vindas NÃO vai aparecer');
-      }
-    } else {
-      console.log('❌ Usuário não encontrado');
+async function main() {
+  const users = await prisma.user.findMany({
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      status: true,
     }
-  } catch (error) {
-    console.error('❌ Erro:', error);
-  } finally {
-    await prisma.$disconnect();
-  }
+  });
+  
+  console.log('👥 Usuários no banco de dados:');
+  console.log(JSON.stringify(users, null, 2));
 }
 
-checkUser();
+main()
+  .catch(console.error)
+  .finally(() => prisma.$disconnect());

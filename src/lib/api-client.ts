@@ -124,6 +124,8 @@ export interface BankAccount {
   accountNumber: string;
   accountType: 'corrente' | 'poupança' | 'investimento';
   balance: number;
+  logoKey?: string;
+  photoUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

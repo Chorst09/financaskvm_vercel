@@ -27,6 +27,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
+import { BankLogo } from '@/components/layout/BankLogo';
+import { getBankColors, detectBankLogoKey } from '@/lib/bank-colors';
+import { cn } from '@/lib/utils';
 
 interface BankAccount {
   id: string;
@@ -35,6 +38,8 @@ interface BankAccount {
   accountType: string;
   balance: number;
   updatedAt: string;
+  logoKey?: string;
+  photoUrl?: string;
 }
 
 export default function BankAccounts() {
@@ -269,73 +274,93 @@ export default function BankAccounts() {
           </CardContent>
         </Card>
 
-        {accounts.map((account) => (
-          <Card key={account.id} className="hover:shadow-xl transition-all duration-200 border-2 hover:border-primary/50">
-            <CardHeader className="pb-2 sm:pb-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <CardTitle className="text-base sm:text-lg font-semibold truncate">{account.name}</CardTitle>
-                  <CardDescription className="text-xs sm:text-sm capitalize mt-1">{account.accountType}</CardDescription>
+        {accounts.map((account) => {
+          const logoKey = account.logoKey || detectBankLogoKey(account.name);
+          const colors = getBankColors(account.name);
+          
+          return (
+            <Card 
+              key={account.id} 
+              className={cn(
+                "hover:shadow-xl transition-all duration-200 border-2 overflow-hidden",
+                colors.border,
+                "hover:border-primary/50"
+              )}
+            >
+              <div className={cn("h-2 bg-gradient-to-r", colors.from, colors.to)} />
+              <CardHeader className="pb-2 sm:pb-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0 flex items-center gap-2">
+                    <BankLogo 
+                      logoKey={logoKey} 
+                      photoUrl={account.photoUrl}
+                      className="w-6 h-6 flex-shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-base sm:text-lg font-semibold truncate">{account.name}</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm capitalize mt-1">{account.accountType}</CardDescription>
+                    </div>
+                  </div>
+                  <Wallet className={cn("w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0", colors.text)} />
                 </div>
-                <Wallet className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 flex-shrink-0" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 sm:space-y-3">
-                <div>
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Número</p>
-                  <p className="font-mono text-sm sm:text-base mt-1 break-all">{account.accountNumber}</p>
-                </div>
-                <div className="pt-2 border-t">
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Saldo</p>
-                  <p className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400 mt-1 break-words">
-                    R$ {account.balance.toFixed(2)}
-                  </p>
-                  {account.updatedAt && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Atualizado em {formatDate(account.updatedAt)}
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 sm:space-y-3">
+                  <div>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Número</p>
+                    <p className="font-mono text-sm sm:text-base mt-1 break-all">{account.accountNumber}</p>
+                  </div>
+                  <div className="pt-2 border-t">
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Saldo</p>
+                    <p className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400 mt-1 break-words">
+                      R$ {account.balance.toFixed(2)}
                     </p>
-                  )}
+                    {account.updatedAt && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Atualizado em {formatDate(account.updatedAt)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex gap-2 pt-2 border-t">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenFormForEdit(account as any)}
+                      className="flex-1"
+                    >
+                      <Edit className="w-3 h-3 mr-1" />
+                      Editar
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Tem certeza que deseja excluir a conta "{account.name}"? Esta ação não pode ser desfeita.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDeleteAccount(account.id)}
+                            className="bg-destructive hover:bg-destructive/90"
+                          >
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
                 </div>
-                <div className="flex gap-2 pt-2 border-t">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleOpenFormForEdit(account as any)}
-                    className="flex-1"
-                  >
-                    <Edit className="w-3 h-3 mr-1" />
-                    Editar
-                  </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Tem certeza que deseja excluir a conta "{account.name}"? Esta ação não pode ser desfeita.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => handleDeleteAccount(account.id)}
-                          className="bg-destructive hover:bg-destructive/90"
-                        >
-                          Excluir
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {accounts.length === 0 && !showForm && (
