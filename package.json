@@ -19,7 +19,14 @@
     "create-admin": "tsx scripts/create-admin.ts",
     "reset-admin": "tsx scripts/reset-admin.ts",
     "reset-first-login": "tsx scripts/reset-first-login.ts",
-    "test-google-oauth": "tsx scripts/test-google-oauth.ts"
+    "test-google-oauth": "tsx scripts/test-google-oauth.ts",
+    "import-backup": "tsx scripts/import-backup.ts",
+    "list-users": "tsx scripts/list-users.ts",
+    "validate-import": "tsx scripts/validate-import.ts",
+    "check-imported": "tsx scripts/check-imported-data.ts",
+    "reset-password": "tsx scripts/reset-password.ts",
+    "reset-user-password": "tsx scripts/reset-user-password.ts",
+    "seed-plans": "tsx scripts/seed-license-plans.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -309,14 +309,34 @@ export async function POST(request: NextRequest) {
         console.log(`Importando ${data.financialGoals.length} metas financeiras...`);
         for (const goal of data.financialGoals) {
           try {
+            // Validar campos obrigatórios
+            if (!goal.name || typeof goal.name !== 'string') {
+              results.errors.push(`Erro ao importar meta undefined: Argument 'name' is missing`);
+              continue;
+            }
+            
+            // Suportar tanto deadline quanto endDate
+            const deadlineValue = goal.deadline || goal.endDate;
+            if (!deadlineValue) {
+              results.errors.push(`Erro ao importar meta ${goal.name}: deadline é obrigatório`);
+              continue;
+            }
+            
+            // Validar data
+            const deadline = new Date(deadlineValue);
+            if (isNaN(deadline.getTime())) {
+              results.errors.push(`Erro ao importar meta ${goal.name}: Invalid Date '${deadlineValue}'`);
+              continue;
+            }
+            
             await prisma.financialGoal.create({
               data: {
                 userId,
                 name: goal.name,
-                targetAmount: goal.targetAmount,
-                currentAmount: goal.currentAmount || 0,
-                deadline: new Date(goal.deadline),
-                category: goal.category,
+                targetAmount: parseFloat(goal.targetAmount) || 0,
+                currentAmount: parseFloat(goal.currentAmount) || 0,
+                deadline,
+                category: goal.category || null,
               },
             });
             results.financialGoals++;

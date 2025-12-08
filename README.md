@@ -97,25 +97,58 @@ FinancasNeon/
 
 ## 📚 Documentação
 
-Toda a documentação está na pasta `README/`:
-
+### 🚀 Início Rápido
+- **[QUICK_REFERENCE.md](./QUICK_REFERENCE.md)** - ⚡ Referência rápida de comandos
 - **[START_HERE.md](./README/START_HERE.md)** - Comece aqui
-- **[SETUP_INSTRUCTIONS.md](./README/SETUP_INSTRUCTIONS.md)** - Setup rápido
-- **[DATABASE_MIGRATION_GUIDE.md](./README/DATABASE_MIGRATION_GUIDE.md)** - Guia completo
+- **[COMO_INICIAR.md](./README/COMO_INICIAR.md)** - Guia de início
+
+### 🛠️ Configuração
+- **[SETUP_INSTRUCTIONS.md](./README/SETUP_INSTRUCTIONS.md)** - Setup completo
+- **[CONFIGURAR_EMAIL.md](./README/CONFIGURAR_EMAIL.md)** - Configurar envio de emails
+- **[GOOGLE_OAUTH_SETUP.md](./README/GOOGLE_OAUTH_SETUP.md)** - Configurar Google OAuth
+
+### 📥 Importação de Dados
+- **[COMO_IMPORTAR_BACKUP.md](./README/COMO_IMPORTAR_BACKUP.md)** - 📥 Importar backup JSON
+- **[SCRIPTS_DISPONIVEIS.md](./README/SCRIPTS_DISPONIVEIS.md)** - 🛠️ Todos os scripts disponíveis
+
+### 🗄️ Banco de Dados
+- **[DATABASE_MIGRATION_GUIDE.md](./README/DATABASE_MIGRATION_GUIDE.md)** - Guia de migrations
 - **[PRISMA_QUERIES_EXAMPLES.md](./README/PRISMA_QUERIES_EXAMPLES.md)** - Exemplos de queries
+- **[RESET_DATABASE_INFO.md](./README/RESET_DATABASE_INFO.md)** - Como resetar o banco
+
+### 🎫 Sistema de Licenças
+- **[README_SISTEMA_LICENCAS.md](./README/README_SISTEMA_LICENCAS.md)** - Sistema completo de licenças
+
+### 🚀 Deploy
+- **[DEPLOY_VERCEL.md](./README/DEPLOY_VERCEL.md)** - Deploy na Vercel
+- **[DEPLOY_NETLIFY.md](./README/DEPLOY_NETLIFY.md)** - Deploy na Netlify
+- **[DEPLOY_CLOUDFLARE.md](./README/DEPLOY_CLOUDFLARE.md)** - Deploy na Cloudflare
+
+### 📋 Outros
 - **[IMPLEMENTATION_CHECKLIST.md](./README/IMPLEMENTATION_CHECKLIST.md)** - Checklist de implementação
+- **[TROUBLESHOOTING_IMPORTACAO.md](./README/TROUBLESHOOTING_IMPORTACAO.md)** - Solução de problemas
 
 ## 🛠️ Comandos Úteis
 
 ```bash
 # Desenvolvimento
-npm run dev                 # Iniciar servidor
+npm run dev                 # Iniciar servidor (porta 3003)
 npm run db:studio          # Abrir Prisma Studio
 
 # Banco de Dados
 npm run db:push            # Criar/atualizar banco
 npm run db:migrate         # Criar nova migration
 npm run db:seed            # Popular com dados de teste
+
+# Administração
+npm run create-admin       # Criar usuário admin
+npm run list-users         # Listar todos os usuários
+npm run reset-admin        # Resetar senha do admin
+
+# Importação de Dados
+npm run import-backup <arquivo> <userId>  # Importar backup
+npm run validate-import <userId>          # Validar importação
+./scripts/full-import.sh <userId>         # Importação completa
 
 # Validação
 npm run lint               # Executar linter
@@ -125,6 +158,8 @@ npm run typecheck          # Verificar tipos TypeScript
 npm run build              # Build para produção
 npm start                  # Iniciar em produção
 ```
+
+📖 **Ver todos os scripts:** [SCRIPTS_DISPONIVEIS.md](./README/SCRIPTS_DISPONIVEIS.md)
 
 ## 📊 Entidades do Banco de Dados
 

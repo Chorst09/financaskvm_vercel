@@ -9,19 +9,33 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Cloud, Shield, Zap, Sparkles, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Cloud, Shield, Zap, Sparkles, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
+import { signIn } from 'next-auth/react';
 
 interface WelcomeModalProps {
   open: boolean;
   onClose: () => void;
-  onConnectDrive: () => void;
 }
 
 export function WelcomeModal({ 
   open, 
-  onClose, 
-  onConnectDrive 
+  onClose,
 }: WelcomeModalProps) {
+  const [isConnecting, setIsConnecting] = React.useState(false);
+
+  const handleConnectGoogle = async () => {
+    setIsConnecting(true);
+    try {
+      // Usar NextAuth para fazer login com Google
+      await signIn('google', { 
+        callbackUrl: '/home',
+        redirect: true 
+      });
+    } catch (error) {
+      console.error('Erro ao conectar com Google:', error);
+      setIsConnecting(false);
+    }
+  };
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg overflow-hidden p-0">
@@ -52,7 +66,7 @@ export function WelcomeModal({
               Quer fazer backup dos seus dados?
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Configure o Google Drive para ter backup automático de todas as suas informações financeiras
+              Conecte sua conta Google para ter backup automático de todas as suas informações financeiras no Google Drive
             </p>
           </div>
 
@@ -107,17 +121,28 @@ export function WelcomeModal({
           {/* Botões */}
           <div className="flex flex-col gap-3 pt-2">
             <Button 
-              onClick={onConnectDrive} 
-              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all"
+              onClick={handleConnectGoogle} 
+              disabled={isConnecting}
+              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all disabled:opacity-50"
               size="lg"
             >
-              <Cloud className="h-5 w-5 mr-2" />
-              Ir para Configurações
-              <ArrowRight className="h-5 w-5 ml-2" />
+              {isConnecting ? (
+                <>
+                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                  Conectando com Google...
+                </>
+              ) : (
+                <>
+                  <Cloud className="h-5 w-5 mr-2" />
+                  Conectar com Google
+                  <ArrowRight className="h-5 w-5 ml-2" />
+                </>
+              )}
             </Button>
             <Button 
               onClick={onClose} 
               variant="ghost" 
+              disabled={isConnecting}
               className="w-full h-11 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
             >
               Agora não, ir para o sistema

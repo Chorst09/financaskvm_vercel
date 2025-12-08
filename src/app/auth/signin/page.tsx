@@ -69,13 +69,6 @@ export default function SignIn() {
     }
   };
 
-  const handleConnectDrive = async () => {
-    setShowWelcomeModal(false);
-    
-    // Redirecionar para settings onde o usuário pode conectar o Google Drive
-    router.push('/settings');
-  };
-
   const handleSkipDrive = async () => {
     setShowWelcomeModal(false);
     
@@ -140,7 +133,6 @@ export default function SignIn() {
       <WelcomeModal
         open={showWelcomeModal}
         onClose={handleSkipDrive}
-        onConnectDrive={handleConnectDrive}
       />
     </div>
   );

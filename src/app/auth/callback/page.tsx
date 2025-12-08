@@ -46,24 +46,6 @@ export default function AuthCallback() {
     checkFirstLogin();
   }, [status, session, router]);
 
-  const handleConnectDrive = async () => {
-    setShowWelcomeModal(false);
-
-    try {
-      await fetch('/api/user/mark-google-connected', {
-        method: 'POST',
-      });
-      
-      // Forçar atualização da sessão
-      await fetch('/api/auth/session?update=true');
-    } catch (error) {
-      console.error('Erro ao marcar Google Drive como conectado:', error);
-    }
-
-    router.push('/settings');
-    router.refresh();
-  };
-
   const handleSkipDrive = async () => {
     setShowWelcomeModal(false);
 
@@ -105,7 +87,6 @@ export default function AuthCallback() {
       <WelcomeModal
         open={showWelcomeModal}
         onClose={handleSkipDrive}
-        onConnectDrive={handleConnectDrive}
       />
     </>
   );
