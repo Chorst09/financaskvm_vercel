@@ -48,8 +48,10 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
   const [directionsResponse, setDirectionsResponse] = React.useState<google.maps.DirectionsResult | null>(null);
   const [autoFuelData, setAutoFuelData] = React.useState<{ avgConsumption: number; lastPrice: number } | null>(null);
 
-  const { isLoaded } = useJsApiLoader({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
+  const googleMapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  
+  const { isLoaded, loadError } = useJsApiLoader({
+    googleMapsApiKey: googleMapsApiKey || '',
     libraries,
   });
 
@@ -223,6 +225,78 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
     const minutes = Math.floor((seconds % 3600) / 60);
     return hours > 0 ? `${hours}h ${minutes}min` : `${minutes}min`;
   };
+
+  // Verificar se a chave da API está configurada
+  if (!googleMapsApiKey || googleMapsApiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-orange-600">
+            <MapPin className="h-5 w-5" />
+            Configuração Necessária
+          </CardTitle>
+          <CardDescription>
+            Google Maps API não configurada
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="p-4 bg-orange-50 dark:bg-orange-950 rounded-lg border border-orange-200 dark:border-orange-800">
+            <h4 className="font-semibold text-orange-800 dark:text-orange-200 mb-2">
+              🗺️ Chave da API do Google Maps necessária
+            </h4>
+            <p className="text-sm text-orange-700 dark:text-orange-300 mb-3">
+              Para usar o simulador de viagem, você precisa configurar uma chave da API do Google Maps.
+            </p>
+            <div className="space-y-2 text-sm text-orange-700 dark:text-orange-300">
+              <p><strong>1.</strong> Acesse o <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer" className="underline">Google Cloud Console</a></p>
+              <p><strong>2.</strong> Crie um projeto ou selecione um existente</p>
+              <p><strong>3.</strong> Ative as APIs: Maps JavaScript API e Directions API</p>
+              <p><strong>4.</strong> Crie uma chave de API em "Credenciais"</p>
+              <p><strong>5.</strong> Adicione a chave no arquivo <code className="bg-orange-100 dark:bg-orange-900 px-1 rounded">.env.local</code>:</p>
+              <code className="block bg-orange-100 dark:bg-orange-900 p-2 rounded mt-1">
+                NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=sua_chave_aqui
+              </code>
+            </div>
+          </div>
+          
+          <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+            <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-2">
+              💡 Alternativa Simples
+            </h4>
+            <p className="text-sm text-blue-700 dark:text-blue-300">
+              Você pode calcular custos manualmente inserindo a distância em km nos campos de veículo.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-600">
+            <MapPin className="h-5 w-5" />
+            Erro ao Carregar Maps
+          </CardTitle>
+          <CardDescription>
+            Problema com a API do Google Maps
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg border border-red-200 dark:border-red-800">
+            <p className="text-sm text-red-700 dark:text-red-300">
+              Erro: {loadError.message}
+            </p>
+            <p className="text-sm text-red-600 dark:text-red-400 mt-2">
+              Verifique se a chave da API está correta e se as APIs necessárias estão ativadas.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!isLoaded) {
     return (

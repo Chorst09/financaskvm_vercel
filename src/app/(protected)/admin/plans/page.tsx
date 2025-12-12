@@ -128,18 +128,58 @@ export default function AdminPlansPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
-        {plans.map((plan) => {
+        {plans.map((plan, index) => {
           const isEditing = editingId === plan.id;
           const currentPlan = isEditing && editedPlan ? editedPlan : plan;
 
+          // Definir cores diferentes para cada plano
+          const getCardStyling = (planIndex: number, isEditing: boolean) => {
+            const colors = [
+              'border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20',
+              'border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20',
+              'border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20',
+              'border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20'
+            ];
+            
+            const baseStyle = `border-l-4 shadow-lg hover:shadow-xl transition-all ${colors[planIndex % colors.length]}`;
+            
+            if (isEditing) {
+              return `${baseStyle} ring-2 ring-blue-500 ring-opacity-50`;
+            }
+            
+            return baseStyle;
+          };
+
+          const getHeaderColors = (planIndex: number) => {
+            const headerColors = [
+              'text-emerald-800 dark:text-emerald-200',
+              'text-blue-800 dark:text-blue-200', 
+              'text-purple-800 dark:text-purple-200',
+              'text-orange-800 dark:text-orange-200'
+            ];
+            
+            return headerColors[planIndex % headerColors.length];
+          };
+
+          const getPriceColors = (planIndex: number) => {
+            const priceColors = [
+              'text-emerald-600 dark:text-emerald-400',
+              'text-blue-600 dark:text-blue-400',
+              'text-purple-600 dark:text-purple-400', 
+              'text-orange-600 dark:text-orange-400'
+            ];
+            
+            return priceColors[planIndex % priceColors.length];
+          };
+
           return (
-            <Card key={plan.id} className={isEditing ? 'border-blue-500 border-2' : ''}>
+            <Card key={plan.id} className={getCardStyling(index, isEditing)}>
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     {isEditing ? (
                       <div className="space-y-2">
-                        <Label>Nome de Exibição</Label>
+                        <Label className={getHeaderColors(index)}>Nome de Exibição</Label>
                         <Input
                           value={currentPlan.displayName}
                           onChange={(e) =>
@@ -150,8 +190,8 @@ export default function AdminPlansPage() {
                       </div>
                     ) : (
                       <>
-                        <CardTitle className="text-xl">{plan.displayName}</CardTitle>
-                        <CardDescription>{plan.durationDays} dias</CardDescription>
+                        <CardTitle className={`text-xl ${getHeaderColors(index)}`}>{plan.displayName}</CardTitle>
+                        <CardDescription className={getPriceColors(index)}>{plan.durationDays} dias</CardDescription>
                       </>
                     )}
                   </div>
@@ -160,6 +200,7 @@ export default function AdminPlansPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleEdit(plan)}
+                      className="hover:bg-white/50 dark:hover:bg-gray-800/50"
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -169,7 +210,7 @@ export default function AdminPlansPage() {
               <CardContent className="space-y-4">
                 {/* Preço */}
                 <div className="space-y-2">
-                  <Label>Preço (R$)</Label>
+                  <Label className={getHeaderColors(index)}>Preço (R$)</Label>
                   {isEditing ? (
                     <Input
                       type="number"
@@ -180,7 +221,7 @@ export default function AdminPlansPage() {
                       }
                     />
                   ) : (
-                    <div className="text-3xl font-bold text-blue-600">
+                    <div className={`text-3xl font-bold ${getPriceColors(index)}`}>
                       R$ {plan.price.toFixed(2)}
                     </div>
                   )}
@@ -188,7 +229,7 @@ export default function AdminPlansPage() {
 
                 {/* Duração */}
                 <div className="space-y-2">
-                  <Label>Duração (dias)</Label>
+                  <Label className={getHeaderColors(index)}>Duração (dias)</Label>
                   {isEditing ? (
                     <Input
                       type="number"
@@ -198,26 +239,27 @@ export default function AdminPlansPage() {
                       }
                     />
                   ) : (
-                    <div className="text-sm text-gray-600">{plan.durationDays} dias</div>
+                    <div className={`text-sm font-medium ${getPriceColors(index)}`}>{plan.durationDays} dias</div>
                   )}
                 </div>
 
                 {/* Features */}
                 <div className="space-y-2">
-                  <Label>Recursos</Label>
+                  <Label className={getHeaderColors(index)}>Recursos</Label>
                   {isEditing ? (
                     <div className="space-y-2">
-                      {currentPlan.features.map((feature, index) => (
-                        <div key={index} className="flex gap-2">
+                      {currentPlan.features.map((featureItem, featureIndex) => (
+                        <div key={featureIndex} className="flex gap-2">
                           <Input
-                            value={feature}
-                            onChange={(e) => handleFeatureChange(index, e.target.value)}
+                            value={featureItem}
+                            onChange={(e) => handleFeatureChange(featureIndex, e.target.value)}
                             placeholder="Ex: Acesso completo ao sistema"
                           />
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => removeFeature(index)}
+                            onClick={() => removeFeature(featureIndex)}
+                            className="hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/20"
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -227,16 +269,27 @@ export default function AdminPlansPage() {
                         variant="outline"
                         size="sm"
                         onClick={addFeature}
-                        className="w-full"
+                        className={`w-full border-2 ${
+                          index % 4 === 0 ? 'border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-900/20' :
+                          index % 4 === 1 ? 'border-blue-300 hover:bg-blue-50 dark:border-blue-700 dark:hover:bg-blue-900/20' :
+                          index % 4 === 2 ? 'border-purple-300 hover:bg-purple-50 dark:border-purple-700 dark:hover:bg-purple-900/20' :
+                          'border-orange-300 hover:bg-orange-50 dark:border-orange-700 dark:hover:bg-orange-900/20'
+                        }`}
                       >
                         + Adicionar Recurso
                       </Button>
                     </div>
                   ) : (
-                    <ul className="space-y-1">
-                      {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-center text-sm text-gray-700">
-                          <Check className="w-4 h-4 text-green-600 mr-2 flex-shrink-0" />
+                    <ul className="space-y-2">
+                      {plan.features.map((feature, featureIndex) => (
+                        <li key={featureIndex} className="flex items-center text-sm text-gray-700 dark:text-gray-300">
+                          <div className={`w-4 h-4 rounded-full mr-3 flex items-center justify-center ${
+                            index % 4 === 0 ? 'bg-emerald-500' :
+                            index % 4 === 1 ? 'bg-blue-500' :
+                            index % 4 === 2 ? 'bg-purple-500' : 'bg-orange-500'
+                          }`}>
+                            <Check className="w-3 h-3 text-white" />
+                          </div>
                           {feature}
                         </li>
                       ))}
@@ -250,7 +303,12 @@ export default function AdminPlansPage() {
                     <Button
                       onClick={handleSave}
                       disabled={saving}
-                      className="flex-1"
+                      className={`flex-1 ${
+                        index % 4 === 0 ? 'bg-emerald-600 hover:bg-emerald-700' :
+                        index % 4 === 1 ? 'bg-blue-600 hover:bg-blue-700' :
+                        index % 4 === 2 ? 'bg-purple-600 hover:bg-purple-700' :
+                        'bg-orange-600 hover:bg-orange-700'
+                      } text-white shadow-sm`}
                     >
                       {saving ? (
                         <>
@@ -268,6 +326,7 @@ export default function AdminPlansPage() {
                       variant="outline"
                       onClick={handleCancel}
                       disabled={saving}
+                      className="hover:bg-gray-100 dark:hover:bg-gray-800 shadow-sm"
                     >
                       <X className="h-4 w-4 mr-2" />
                       Cancelar

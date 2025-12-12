@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Check, X, Loader2, Users, UserCheck, UserX, AlertTriangle, Clock } from 'lucide-react';
+import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
 interface User {
@@ -166,53 +166,61 @@ export default function AdminUsersPage() {
 
       {/* Cards de Estatísticas */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Usuários Ativos</CardTitle>
-            <UserCheck className="h-4 w-4 text-green-600" />
+            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Usuários Ativos</CardTitle>
+            <div className="p-2 bg-green-500 rounded-full">
+              <UserCheck className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">{stats.active}</div>
+            <p className="text-xs text-green-600 dark:text-green-400">
               {((stats.active / stats.total) * 100 || 0).toFixed(1)}% do total
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Usuários Suspensos</CardTitle>
-            <UserX className="h-4 w-4 text-red-600" />
+            <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Usuários Suspensos</CardTitle>
+            <div className="p-2 bg-red-500 rounded-full">
+              <UserX className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.suspended}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-red-700 dark:text-red-300">{stats.suspended}</div>
+            <p className="text-xs text-red-600 dark:text-red-400">
               {((stats.suspended / stats.total) * 100 || 0).toFixed(1)}% do total
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Licenças Expiradas</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-orange-600" />
+            <CardTitle className="text-sm font-medium text-orange-800 dark:text-orange-200">Licenças Expiradas</CardTitle>
+            <div className="p-2 bg-orange-500 rounded-full">
+              <AlertTriangle className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.expiredLicense}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">{stats.expiredLicense}</div>
+            <p className="text-xs text-orange-600 dark:text-orange-400">
               Requerem renovação
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-yellow-500 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Aguardando Aprovação</CardTitle>
-            <Clock className="h-4 w-4 text-yellow-600" />
+            <CardTitle className="text-sm font-medium text-yellow-800 dark:text-yellow-200">Aguardando Aprovação</CardTitle>
+            <div className="p-2 bg-yellow-500 rounded-full">
+              <Clock className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">{stats.pending}</div>
+            <p className="text-xs text-yellow-600 dark:text-yellow-400">
               Pendentes de aprovação
             </p>
           </CardContent>
@@ -221,10 +229,15 @@ export default function AdminUsersPage() {
 
       {/* Gráficos */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-shadow">
           <CardHeader>
-            <CardTitle>Status dos Usuários</CardTitle>
-            <CardDescription>Distribuição por status de conta</CardDescription>
+            <CardTitle className="text-blue-800 dark:text-blue-200 flex items-center gap-2">
+              <div className="p-2 bg-blue-500 rounded-full">
+                <UserCheck className="h-4 w-4 text-white" />
+              </div>
+              Status dos Usuários
+            </CardTitle>
+            <CardDescription className="text-blue-600 dark:text-blue-400">Distribuição por status de conta</CardDescription>
           </CardHeader>
           <CardContent>
             {pieDataStatus.length > 0 ? (
@@ -249,17 +262,22 @@ export default function AdminUsersPage() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+              <div className="flex items-center justify-center h-[300px] text-blue-600 dark:text-blue-400">
                 Nenhum usuário para exibir
               </div>
             )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-shadow">
           <CardHeader>
-            <CardTitle>Status das Licenças</CardTitle>
-            <CardDescription>Distribuição por tipo de licença</CardDescription>
+            <CardTitle className="text-purple-800 dark:text-purple-200 flex items-center gap-2">
+              <div className="p-2 bg-purple-500 rounded-full">
+                <AlertTriangle className="h-4 w-4 text-white" />
+              </div>
+              Status das Licenças
+            </CardTitle>
+            <CardDescription className="text-purple-600 dark:text-purple-400">Distribuição por tipo de licença</CardDescription>
           </CardHeader>
           <CardContent>
             {pieDataLicense.length > 0 ? (
@@ -284,7 +302,7 @@ export default function AdminUsersPage() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+              <div className="flex items-center justify-center h-[300px] text-purple-600 dark:text-purple-400">
                 Nenhum usuário para exibir
               </div>
             )}
@@ -293,19 +311,30 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Gráfico de Barras Comparativo */}
-      <Card>
+      <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-shadow">
         <CardHeader>
-          <CardTitle>Comparativo Geral</CardTitle>
-          <CardDescription>Visão consolidada de todos os status</CardDescription>
+          <CardTitle className="text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
+            <div className="p-2 bg-indigo-500 rounded-full">
+              <UserX className="h-4 w-4 text-white" />
+            </div>
+            Comparativo Geral
+          </CardTitle>
+          <CardDescription className="text-indigo-600 dark:text-indigo-400">Visão consolidada de todos os status</CardDescription>
         </CardHeader>
         <CardContent>
           {stats.total > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={barData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
+                <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                <XAxis dataKey="name" className="text-indigo-700 dark:text-indigo-300" />
+                <YAxis className="text-indigo-700 dark:text-indigo-300" />
+                <Tooltip 
+                  contentStyle={{
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    border: '1px solid rgba(99, 102, 241, 0.3)',
+                    borderRadius: '8px'
+                  }}
+                />
                 <Bar dataKey="value" radius={[8, 8, 0, 0]}>
                   {barData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -314,77 +343,110 @@ export default function AdminUsersPage() {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+            <div className="flex items-center justify-center h-[300px] text-indigo-600 dark:text-indigo-400">
               Nenhum usuário para exibir
             </div>
           )}
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-l-4 border-l-teal-500 bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 shadow-lg hover:shadow-xl transition-shadow">
         <CardHeader>
-          <CardTitle>Usuários Cadastrados</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-teal-800 dark:text-teal-200 flex items-center gap-2">
+            <div className="p-2 bg-teal-500 rounded-full">
+              <Clock className="h-4 w-4 text-white" />
+            </div>
+            Usuários Cadastrados
+          </CardTitle>
+          <CardDescription className="text-teal-600 dark:text-teal-400">
             Total de {users.length} usuário(s)
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             {users.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-center text-teal-600 dark:text-teal-400 py-8">
                 Nenhum usuário encontrado
               </p>
             ) : (
-              users.map((user) => (
-                <div
-                  key={user.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold">{user.name}</h3>
-                      {getStatusBadge(user.status)}
-                      <Badge variant="secondary">{user.role}</Badge>
+              users.map((user) => {
+                // Definir cores baseadas no status
+                const getCardStyling = (status: string) => {
+                  switch (status) {
+                    case 'active':
+                      return 'border-l-4 border-l-green-500 bg-gradient-to-r from-green-50 to-white dark:from-green-900/10 dark:to-gray-900/50';
+                    case 'suspended':
+                      return 'border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white dark:from-red-900/10 dark:to-gray-900/50';
+                    case 'pending':
+                      return 'border-l-4 border-l-yellow-500 bg-gradient-to-r from-yellow-50 to-white dark:from-yellow-900/10 dark:to-gray-900/50';
+                    default:
+                      return 'border-l-4 border-l-gray-500 bg-gradient-to-r from-gray-50 to-white dark:from-gray-900/10 dark:to-gray-900/50';
+                  }
+                };
+
+                return (
+                  <div
+                    key={user.id}
+                    className={`flex items-center justify-between p-4 border rounded-lg transition-all hover:shadow-md ${getCardStyling(user.status)}`}
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-semibold text-gray-900 dark:text-gray-100">{user.name}</h3>
+                        {getStatusBadge(user.status)}
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                          {user.role}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{user.email}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <span className="inline-flex items-center gap-1">
+                          <span className={`w-2 h-2 rounded-full ${
+                            user.licenseStatus === 'active' ? 'bg-green-500' :
+                            user.licenseStatus === 'trial' ? 'bg-blue-500' :
+                            user.licenseStatus === 'expired' ? 'bg-red-500' : 'bg-gray-500'
+                          }`}></span>
+                          Licença: {user.licenseStatus}
+                        </span>
+                        {' • '}
+                        Cadastrado em: {new Date(user.createdAt).toLocaleDateString('pt-BR')}
+                      </p>
                     </div>
-                    <p className="text-sm text-muted-foreground">{user.email}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Licença: {user.licenseStatus} • Cadastrado em:{' '}
-                      {new Date(user.createdAt).toLocaleDateString('pt-BR')}
-                    </p>
+                    <div className="flex gap-2">
+                      {user.status === 'pending' && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleApprove(user.id)}
+                          className="bg-green-600 hover:bg-green-700 text-white shadow-sm"
+                        >
+                          <Check className="h-4 w-4 mr-1" />
+                          Aprovar
+                        </Button>
+                      )}
+                      {user.status === 'active' && (
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => handleSuspend(user.id)}
+                          className="shadow-sm"
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Suspender
+                        </Button>
+                      )}
+                      {user.status === 'suspended' && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleApprove(user.id)}
+                          className="bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                        >
+                          <Check className="h-4 w-4 mr-1" />
+                          Reativar
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-2">
-                    {user.status === 'pending' && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleApprove(user.id)}
-                        className="bg-green-600 hover:bg-green-700"
-                      >
-                        <Check className="h-4 w-4 mr-1" />
-                        Aprovar
-                      </Button>
-                    )}
-                    {user.status === 'active' && (
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => handleSuspend(user.id)}
-                      >
-                        <X className="h-4 w-4 mr-1" />
-                        Suspender
-                      </Button>
-                    )}
-                    {user.status === 'suspended' && (
-                      <Button
-                        size="sm"
-                        onClick={() => handleApprove(user.id)}
-                      >
-                        <Check className="h-4 w-4 mr-1" />
-                        Reativar
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </CardContent>

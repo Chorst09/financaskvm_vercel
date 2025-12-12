@@ -266,53 +266,61 @@ export default function AdminLicensesPage() {
 
       {/* Cards de Estatísticas */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Licenças Ativas</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-600" />
+            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Licenças Ativas</CardTitle>
+            <div className="p-2 bg-green-500 rounded-full">
+              <CheckCircle className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">{stats.active}</div>
+            <p className="text-xs text-green-600 dark:text-green-400">
               {((stats.active / stats.total) * 100 || 0).toFixed(1)}% do total
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">A Vencer (30 dias)</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-orange-600" />
+            <CardTitle className="text-sm font-medium text-orange-800 dark:text-orange-200">A Vencer (30 dias)</CardTitle>
+            <div className="p-2 bg-orange-500 rounded-full">
+              <AlertTriangle className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.expiringSoon}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">{stats.expiringSoon}</div>
+            <p className="text-xs text-orange-600 dark:text-orange-400">
               Requerem atenção em breve
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Licenças Expiradas</CardTitle>
-            <XCircle className="h-4 w-4 text-red-600" />
+            <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Licenças Expiradas</CardTitle>
+            <div className="p-2 bg-red-500 rounded-full">
+              <XCircle className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.expired}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-red-700 dark:text-red-300">{stats.expired}</div>
+            <p className="text-xs text-red-600 dark:text-red-400">
               {((stats.expired / stats.total) * 100 || 0).toFixed(1)}% do total
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de Licenças</CardTitle>
-            <Key className="h-4 w-4 text-blue-600" />
+            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total de Licenças</CardTitle>
+            <div className="p-2 bg-blue-500 rounded-full">
+              <Key className="h-4 w-4 text-white" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats.total}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{stats.total}</div>
+            <p className="text-xs text-blue-600 dark:text-blue-400">
               Todas as licenças cadastradas
             </p>
           </CardContent>
@@ -321,10 +329,15 @@ export default function AdminLicensesPage() {
 
       {/* Gráficos */}
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-shadow">
           <CardHeader>
-            <CardTitle>Distribuição de Licenças</CardTitle>
-            <CardDescription>Visão geral por status</CardDescription>
+            <CardTitle className="text-purple-800 dark:text-purple-200 flex items-center gap-2">
+              <div className="p-2 bg-purple-500 rounded-full">
+                <Key className="h-4 w-4 text-white" />
+              </div>
+              Distribuição de Licenças
+            </CardTitle>
+            <CardDescription className="text-purple-600 dark:text-purple-400">Visão geral por status</CardDescription>
           </CardHeader>
           <CardContent>
             {pieData.length > 0 ? (
@@ -349,26 +362,37 @@ export default function AdminLicensesPage() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+              <div className="flex items-center justify-center h-[300px] text-purple-600 dark:text-purple-400">
                 Nenhuma licença para exibir
               </div>
             )}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-shadow">
           <CardHeader>
-            <CardTitle>Comparativo de Status</CardTitle>
-            <CardDescription>Quantidade por categoria</CardDescription>
+            <CardTitle className="text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
+              <div className="p-2 bg-indigo-500 rounded-full">
+                <CheckCircle className="h-4 w-4 text-white" />
+              </div>
+              Comparativo de Status
+            </CardTitle>
+            <CardDescription className="text-indigo-600 dark:text-indigo-400">Quantidade por categoria</CardDescription>
           </CardHeader>
           <CardContent>
             {stats.total > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={barData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
+                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                  <XAxis dataKey="name" className="text-indigo-700 dark:text-indigo-300" />
+                  <YAxis className="text-indigo-700 dark:text-indigo-300" />
+                  <Tooltip 
+                    contentStyle={{
+                      backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                      border: '1px solid rgba(99, 102, 241, 0.3)',
+                      borderRadius: '8px'
+                    }}
+                  />
                   <Bar dataKey="value" radius={[8, 8, 0, 0]}>
                     {barData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -377,7 +401,7 @@ export default function AdminLicensesPage() {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+              <div className="flex items-center justify-center h-[300px] text-indigo-600 dark:text-indigo-400">
                 Nenhuma licença para exibir
               </div>
             )}
@@ -385,47 +409,79 @@ export default function AdminLicensesPage() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="border-l-4 border-l-teal-500 bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 shadow-lg hover:shadow-xl transition-shadow">
         <CardHeader>
-          <CardTitle>Licenças Ativas</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-teal-800 dark:text-teal-200 flex items-center gap-2">
+            <div className="p-2 bg-teal-500 rounded-full">
+              <Clock className="h-4 w-4 text-white" />
+            </div>
+            Licenças Cadastradas
+          </CardTitle>
+          <CardDescription className="text-teal-600 dark:text-teal-400">
             Total de {licenses.length} licença(s)
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             {licenses.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
+              <p className="text-center text-teal-600 dark:text-teal-400 py-8">
                 Nenhuma licença encontrada
               </p>
             ) : (
-              licenses.map((license) => (
-                <div
-                  key={license.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Key className="h-4 w-4 text-muted-foreground" />
-                      <code className="text-sm font-mono bg-muted px-2 py-1 rounded">
-                        {license.licenseKey}
-                      </code>
-                      {getStatusBadge(license.status)}
+              licenses.map((license) => {
+                // Definir cores baseadas no status
+                const getCardStyling = (status: string) => {
+                  switch (status) {
+                    case 'active':
+                      return 'border-l-4 border-l-green-500 bg-gradient-to-r from-green-50 to-white dark:from-green-900/10 dark:to-gray-900/50';
+                    case 'expired':
+                      return 'border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white dark:from-red-900/10 dark:to-gray-900/50';
+                    case 'pending':
+                      return 'border-l-4 border-l-yellow-500 bg-gradient-to-r from-yellow-50 to-white dark:from-yellow-900/10 dark:to-gray-900/50';
+                    default:
+                      return 'border-l-4 border-l-gray-500 bg-gradient-to-r from-gray-50 to-white dark:from-gray-900/10 dark:to-gray-900/50';
+                  }
+                };
+
+                return (
+                  <div
+                    key={license.id}
+                    className={`flex items-center justify-between p-4 border rounded-lg transition-all hover:shadow-md ${getCardStyling(license.status)}`}
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Key className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+                        <code className="text-sm font-mono bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-gray-800 dark:text-gray-200">
+                          {license.licenseKey}
+                        </code>
+                        {getStatusBadge(license.status)}
+                      </div>
+                      <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{license.user.name}</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300">{license.user.email}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                        <span className="inline-flex items-center gap-1">
+                          <span className={`w-2 h-2 rounded-full ${
+                            license.status === 'active' ? 'bg-green-500' :
+                            license.status === 'pending' ? 'bg-yellow-500' :
+                            license.status === 'expired' ? 'bg-red-500' : 'bg-gray-500'
+                          }`}></span>
+                          Plano: {license.plan.displayName}
+                        </span>
+                        {' • '}
+                        Expira em: {new Date(license.expiryDate).toLocaleDateString('pt-BR')}
+                      </p>
                     </div>
-                    <p className="text-sm font-semibold">{license.user.name}</p>
-                    <p className="text-sm text-muted-foreground">{license.user.email}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Plano: {license.plan.displayName} • Expira em:{' '}
-                      {new Date(license.expiryDate).toLocaleDateString('pt-BR')}
-                    </p>
+                    <div className="text-right">
+                      <Badge 
+                        variant={license.paymentStatus === 'paid' ? 'default' : 'outline'}
+                        className={license.paymentStatus === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : ''}
+                      >
+                        {license.paymentStatus}
+                      </Badge>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <Badge variant={license.paymentStatus === 'paid' ? 'default' : 'outline'}>
-                      {license.paymentStatus}
-                    </Badge>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </CardContent>
