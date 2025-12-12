@@ -88,23 +88,23 @@ export function ForecastedCardSpendingChart({ forecastItems }: ForecastedCardSpe
 
   if (forecastedCardSpendingData.length === 0) {
     return (
-      <Card>
+      <Card className="bg-gradient-to-br from-purple-600/70 to-indigo-700/70 border-l-4 border-l-purple-400 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader>
-          <CardTitle className="font-headline">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
-          <CardDescription>Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
+          <CardTitle className="font-headline text-white">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
+          <CardDescription className="text-white/80">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-64">
-          <p className="text-muted-foreground">Nenhuma previsão de despesa com cartão para visualizar.</p>
+          <p className="text-white/70">Nenhuma previsão de despesa com cartão para visualizar.</p>
         </CardContent>
       </Card>
     );
   }
   
   return (
-    <Card>
+    <Card className="bg-gradient-to-br from-purple-600/70 to-indigo-700/70 border-l-4 border-l-purple-400 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader>
-        <CardTitle className="font-headline">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
-        <CardDescription>Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
+        <CardTitle className="font-headline text-white">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
+        <CardDescription className="text-white/80">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px] sm:max-h-[350px]">

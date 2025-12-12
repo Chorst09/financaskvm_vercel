@@ -151,11 +151,11 @@ export function PredictionsCard() {
     ];
 
     return (
-        <Card className="w-full">
+        <Card className="w-full bg-gradient-to-br from-orange-600/70 to-red-700/70 border-l-4 border-l-orange-400 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-2 pt-3 px-3 sm:px-4">
                 <div className="flex items-center justify-between">
-                    <CardTitle className="font-headline flex items-center gap-1.5 text-sm sm:text-base">
-                        <TrendingUp className="h-3.5 w-3.5 text-primary" />
+                    <CardTitle className="font-headline flex items-center gap-1.5 text-sm sm:text-base text-white">
+                        <TrendingUp className="h-3.5 w-3.5 text-white" />
                         Previsões de Gastos
                     </CardTitle>
                     <div className="flex gap-1">
@@ -184,11 +184,11 @@ export function PredictionsCard() {
                     {predictionItems.map((item, index) => {
                         const Icon = item.icon;
                         return (
-                            <div key={index} className={`p-1.5 sm:p-2 rounded border ${item.bgColor}`}>
+                            <div key={index} className="p-1.5 sm:p-2 rounded border bg-white/10 border-white/20">
                                 <div className="flex items-center justify-between gap-1">
                                     <div className="flex items-center gap-1">
-                                        <Icon className={`h-3 w-3 ${item.color}`} />
-                                        <Label className={`font-semibold text-xs ${item.color}`}>{item.label}</Label>
+                                        <Icon className="h-3 w-3 text-white" />
+                                        <Label className="font-semibold text-xs text-white">{item.label}</Label>
                                     </div>
                                     {isEditing ? (
                                         <div className="relative">
@@ -226,7 +226,7 @@ export function PredictionsCard() {
                                             />
                                         </div>
                                     ) : (
-                                        <Badge variant="secondary" className="font-mono font-semibold bg-background text-foreground border px-1 py-0 text-xs h-5">
+                                        <Badge variant="secondary" className="font-mono font-semibold bg-white/20 text-white border-white/30 px-1 py-0 text-xs h-5">
                                             R$ {item.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </Badge>
                                     )}
@@ -236,18 +236,18 @@ export function PredictionsCard() {
                     })}
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t">
+                <div className="flex items-center justify-between pt-1 border-t border-white/20">
                     <div className="flex items-center gap-1">
-                        <Calculator className="h-3 w-3 text-primary" />
-                        <span className="font-semibold text-xs">Total Mensal:</span>
+                        <Calculator className="h-3 w-3 text-white" />
+                        <span className="font-semibold text-xs text-white">Total Mensal:</span>
                     </div>
-                    <Badge variant="destructive" className="text-xs px-1.5 py-0 font-mono h-5">
+                    <Badge variant="destructive" className="text-xs px-1.5 py-0 font-mono h-5 bg-white/20 text-white border-white/30">
                         R$ {totalMonthlyPrediction.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </Badge>
                 </div>
 
                 {isEditing && (
-                    <div className="p-1.5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded text-xs text-blue-700 dark:text-blue-300">
+                    <div className="p-1.5 bg-white/10 border border-white/20 rounded text-xs text-white">
                         ⌨️ Use vírgula (,) • Enter salva • Esc cancela
                     </div>
                 )}

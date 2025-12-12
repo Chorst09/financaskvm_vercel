@@ -69,23 +69,23 @@ export function ForecastedCategorySpendingChart({ forecastItems }: ForecastedCat
 
   if (forecastedSpendingData.length === 0) {
     return (
-      <Card>
+      <Card className="bg-gradient-to-br from-emerald-600/70 to-teal-700/70 border-l-4 border-l-emerald-400 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader>
-          <CardTitle className="font-headline">Previsão de Gastos por Categoria</CardTitle>
-          <CardDescription>Distribuição das suas despesas previstas por categoria.</CardDescription>
+          <CardTitle className="font-headline text-white">Previsão de Gastos por Categoria</CardTitle>
+          <CardDescription className="text-white/80">Distribuição das suas despesas previstas por categoria.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-64">
-          <p className="text-muted-foreground">Nenhuma previsão de despesa para visualizar.</p>
+          <p className="text-white/70">Nenhuma previsão de despesa para visualizar.</p>
         </CardContent>
       </Card>
     );
   }
   
   return (
-    <Card>
+    <Card className="bg-gradient-to-br from-emerald-600/70 to-teal-700/70 border-l-4 border-l-emerald-400 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader>
-        <CardTitle className="font-headline">Previsão de Gastos por Categoria</CardTitle>
-        <CardDescription>Distribuição das suas despesas previstas por categoria.</CardDescription>
+        <CardTitle className="font-headline text-white">Previsão de Gastos por Categoria</CardTitle>
+        <CardDescription className="text-white/80">Distribuição das suas despesas previstas por categoria.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px] sm:max-h-[350px]">

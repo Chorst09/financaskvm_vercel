@@ -12,7 +12,7 @@ import {
   isWithinInterval,
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, RefreshCw, DollarSign, Scale } from 'lucide-react';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useForecasts } from '@/hooks/useForecasts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,7 +62,17 @@ export default function PlannedVsActualPage() {
 
     // Process forecasts
     periodForecasts.forEach(item => {
-      const key = item.category;
+      let key = 'Categoria desconhecida';
+      try {
+        if (typeof item.category === 'string') {
+          key = item.category;
+        } else if (item.category && typeof item.category === 'object' && (item.category as any).name) {
+          key = (item.category as any).name;
+        }
+      } catch (e) {
+        key = 'Categoria desconhecida';
+      }
+      
       if (!comparisonMap.has(key)) {
         comparisonMap.set(key, { forecasted: 0, realized: 0, type: item.type });
       }
@@ -73,7 +83,17 @@ export default function PlannedVsActualPage() {
 
     // Process transactions
     periodTransactions.forEach(item => {
-      const key = item.category;
+      let key = 'Categoria desconhecida';
+      try {
+        if (typeof item.category === 'string') {
+          key = item.category;
+        } else if (item.category && typeof item.category === 'object' && (item.category as any).name) {
+          key = (item.category as any).name;
+        }
+      } catch (e) {
+        key = 'Categoria desconhecida';
+      }
+      
       if (!comparisonMap.has(key)) {
         comparisonMap.set(key, { forecasted: 0, realized: 0, type: item.type });
       }
@@ -160,40 +180,57 @@ export default function PlannedVsActualPage() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
+        <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
           <CardHeader>
-            <CardTitle className="font-headline text-lg flex items-center gap-2"><TrendingUp /> Receitas</CardTitle>
+            <CardTitle className="font-headline text-lg flex items-center gap-2 text-green-800 dark:text-green-200">
+              <div className="p-2 bg-green-500 rounded-full">
+                <TrendingUp className="h-4 w-4 text-white" />
+              </div>
+              Receitas
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span>Previsto:</span> <span className="font-medium">{formatCurrency(analysisData.totalForecastedIncome)}</span></div>
-            <div className="flex justify-between"><span>Realizado:</span> <span className="font-medium">{formatCurrency(analysisData.totalRealizedIncome)}</span></div>
-            <div className={cn("flex justify-between font-bold", (analysisData.totalRealizedIncome < analysisData.totalForecastedIncome) ? 'text-destructive' : 'text-green-600')}>
+            <div className="flex justify-between text-green-700 dark:text-green-300"><span>Previsto:</span> <span className="font-medium">{formatCurrency(analysisData.totalForecastedIncome)}</span></div>
+            <div className="flex justify-between text-green-700 dark:text-green-300"><span>Realizado:</span> <span className="font-medium">{formatCurrency(analysisData.totalRealizedIncome)}</span></div>
+            <div className={cn("flex justify-between font-bold", (analysisData.totalRealizedIncome < analysisData.totalForecastedIncome) ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400')}>
               <span>Diferença:</span>
               <span>{formatCurrency(analysisData.totalRealizedIncome - analysisData.totalForecastedIncome)}</span>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        
+        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20">
           <CardHeader>
-            <CardTitle className="font-headline text-lg flex items-center gap-2"><TrendingDown /> Despesas</CardTitle>
+            <CardTitle className="font-headline text-lg flex items-center gap-2 text-red-800 dark:text-red-200">
+              <div className="p-2 bg-red-500 rounded-full">
+                <TrendingDown className="h-4 w-4 text-white" />
+              </div>
+              Despesas
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span>Previsto:</span> <span className="font-medium">{formatCurrency(analysisData.totalForecastedExpense)}</span></div>
-            <div className="flex justify-between"><span>Realizado:</span> <span className="font-medium">{formatCurrency(analysisData.totalRealizedExpense)}</span></div>
-            <div className={cn("flex justify-between font-bold", (analysisData.totalRealizedExpense > analysisData.totalForecastedExpense) ? 'text-destructive' : 'text-green-600')}>
+            <div className="flex justify-between text-red-700 dark:text-red-300"><span>Previsto:</span> <span className="font-medium">{formatCurrency(analysisData.totalForecastedExpense)}</span></div>
+            <div className="flex justify-between text-red-700 dark:text-red-300"><span>Realizado:</span> <span className="font-medium">{formatCurrency(analysisData.totalRealizedExpense)}</span></div>
+            <div className={cn("flex justify-between font-bold", (analysisData.totalRealizedExpense > analysisData.totalForecastedExpense) ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400')}>
               <span>Diferença:</span>
               <span>{formatCurrency(analysisData.totalForecastedExpense - analysisData.totalRealizedExpense)}</span>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        
+        <Card className={`border-l-4 ${analysisData.totalRealizedBalance >= 0 ? 'border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20' : 'border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20'}`}>
           <CardHeader>
-            <CardTitle className="font-headline text-lg flex items-center gap-2">Saldo Final</CardTitle>
+            <CardTitle className={`font-headline text-lg flex items-center gap-2 ${analysisData.totalRealizedBalance >= 0 ? 'text-blue-800 dark:text-blue-200' : 'text-orange-800 dark:text-orange-200'}`}>
+              <div className={`p-2 rounded-full ${analysisData.totalRealizedBalance >= 0 ? 'bg-blue-500' : 'bg-orange-500'}`}>
+                <DollarSign className="h-4 w-4 text-white" />
+              </div>
+              Saldo Final
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between"><span>Previsto:</span> <span className="font-medium">{formatCurrency(analysisData.totalForecastedBalance)}</span></div>
-            <div className="flex justify-between"><span>Realizado:</span> <span className="font-medium">{formatCurrency(analysisData.totalRealizedBalance)}</span></div>
-            <div className={cn("flex justify-between font-bold", (analysisData.totalRealizedBalance < analysisData.totalForecastedBalance) ? 'text-destructive' : 'text-green-600')}>
+            <div className={`flex justify-between ${analysisData.totalRealizedBalance >= 0 ? 'text-blue-700 dark:text-blue-300' : 'text-orange-700 dark:text-orange-300'}`}><span>Previsto:</span> <span className="font-medium">{formatCurrency(analysisData.totalForecastedBalance)}</span></div>
+            <div className={`flex justify-between ${analysisData.totalRealizedBalance >= 0 ? 'text-blue-700 dark:text-blue-300' : 'text-orange-700 dark:text-orange-300'}`}><span>Realizado:</span> <span className="font-medium">{formatCurrency(analysisData.totalRealizedBalance)}</span></div>
+            <div className={cn("flex justify-between font-bold", (analysisData.totalRealizedBalance < analysisData.totalForecastedBalance) ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400')}>
               <span>Diferença:</span>
               <span>{formatCurrency(analysisData.totalRealizedBalance - analysisData.totalForecastedBalance)}</span>
             </div>
@@ -202,10 +239,15 @@ export default function PlannedVsActualPage() {
       </div>
 
       {/* Detailed Table */}
-      <Card>
+      <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-shadow">
         <CardHeader>
-          <CardTitle className="font-headline">Detalhamento por Categoria</CardTitle>
-          <CardDescription>Compare suas previsões com os gastos e receitas reais em cada categoria.</CardDescription>
+          <CardTitle className="font-headline text-purple-800 dark:text-purple-200 flex items-center gap-2">
+            <div className="p-2 bg-purple-500 rounded-full">
+              <Scale className="h-4 w-4 text-white" />
+            </div>
+            Detalhamento por Categoria
+          </CardTitle>
+          <CardDescription className="text-purple-600 dark:text-purple-400">Compare suas previsões com os gastos e receitas reais em cada categoria.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -232,12 +274,22 @@ export default function PlannedVsActualPage() {
                     <TableCell colSpan={5} className="font-bold text-green-700">Receitas</TableCell>
                   </TableRow>
                 )}
-                {analysisData.detailedComparison.filter(d => d.type === 'income').map(item => {
-                  const Icon = getCategoryIcon(item.category);
+                {analysisData.detailedComparison.filter(d => d.type === 'income').map((item, index) => {
+                  let categoryName = 'Categoria desconhecida';
+                  try {
+                    if (typeof item.category === 'string') {
+                      categoryName = item.category;
+                    } else if (item.category && typeof item.category === 'object' && (item.category as any).name) {
+                      categoryName = (item.category as any).name;
+                    }
+                  } catch (e) {
+                    categoryName = 'Categoria desconhecida';
+                  }
+                  const Icon = getCategoryIcon(categoryName);
                   const progress = item.forecasted > 0 ? (item.realized / item.forecasted) * 100 : item.realized > 0 ? 100 : 0;
                   return (
-                    <TableRow key={`income-${item.category}`}>
-                      <TableCell className="font-medium flex items-center gap-2"><Icon size={16} /> {item.category}</TableCell>
+                    <TableRow key={`income-${index}-${categoryName}`}>
+                      <TableCell className="font-medium flex items-center gap-2"><Icon size={16} /> {categoryName}</TableCell>
                       <TableCell className="text-right">{formatCurrency(item.forecasted)}</TableCell>
                       <TableCell className="text-right">{formatCurrency(item.realized)}</TableCell>
                       <TableCell className={cn("text-right font-semibold", item.difference < 0 ? "text-green-600" : item.difference > 0 ? "text-destructive" : "")}>
@@ -257,12 +309,22 @@ export default function PlannedVsActualPage() {
                     <TableCell colSpan={5} className="font-bold text-destructive">Despesas</TableCell>
                   </TableRow>
                 )}
-                {analysisData.detailedComparison.filter(d => d.type === 'expense').map(item => {
-                  const Icon = getCategoryIcon(item.category);
+                {analysisData.detailedComparison.filter(d => d.type === 'expense').map((item, index) => {
+                  let categoryName = 'Categoria desconhecida';
+                  try {
+                    if (typeof item.category === 'string') {
+                      categoryName = item.category;
+                    } else if (item.category && typeof item.category === 'object' && (item.category as any).name) {
+                      categoryName = (item.category as any).name;
+                    }
+                  } catch (e) {
+                    categoryName = 'Categoria desconhecida';
+                  }
+                  const Icon = getCategoryIcon(categoryName);
                   const progress = item.forecasted > 0 ? (item.realized / item.forecasted) * 100 : item.realized > 0 ? 100 : 0;
                   return (
-                    <TableRow key={`expense-${item.category}`}>
-                      <TableCell className="font-medium flex items-center gap-2"><Icon size={16} /> {item.category}</TableCell>
+                    <TableRow key={`expense-${index}-${categoryName}`}>
+                      <TableCell className="font-medium flex items-center gap-2"><Icon size={16} /> {categoryName}</TableCell>
                       <TableCell className="text-right">{formatCurrency(item.forecasted)}</TableCell>
                       <TableCell className="text-right">{formatCurrency(item.realized)}</TableCell>
                       <TableCell className={cn("text-right font-semibold", item.difference > 0 ? "text-green-600" : item.difference < 0 ? "text-destructive" : "")}>

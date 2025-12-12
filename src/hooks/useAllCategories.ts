@@ -26,7 +26,13 @@ export function useAllCategories() {
         
         // Filter out predefined categories that have the same name as a custom one.
         const filteredPredefined = predefined.filter(p => 
-            !customCategoryConfigs.some(c => c.name.toLowerCase() === p.name.toLowerCase())
+            !customCategoryConfigs.some(c => 
+                c.name && 
+                p.name && 
+                typeof c.name === 'string' && 
+                typeof p.name === 'string' && 
+                c.name.toLowerCase() === p.name.toLowerCase()
+            )
         );
         
         return [...filteredPredefined, ...customCategoryConfigs].sort((a,b) => a.name.localeCompare(b.name));
@@ -37,11 +43,12 @@ export function useAllCategories() {
     }, [allCategories]);
     
     const getCategoryByName = useCallback((name?: string): CombinedCategory | undefined => {
-        if (!name) return undefined;
-        return allCategories.find(c => c.name.toLowerCase() === name.toLowerCase());
+        if (!name || typeof name !== 'string') return undefined;
+        return allCategories.find(c => c.name && typeof c.name === 'string' && c.name.toLowerCase() === name.toLowerCase());
     }, [allCategories]);
 
     const getCategoryIcon = useCallback((name?: string): LucideIcon => {
+        if (!name || typeof name !== 'string') return HelpCircle;
         return getCategoryByName(name)?.icon || HelpCircle;
     }, [getCategoryByName]);
 

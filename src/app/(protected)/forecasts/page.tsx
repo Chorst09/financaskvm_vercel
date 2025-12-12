@@ -473,10 +473,10 @@ export default function ForecastsPage() {
         </div>
 
         <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2">
-          <Card className="lg:col-span-2">
+          <Card className="lg:col-span-2 bg-gradient-to-br from-slate-700/70 to-slate-800/70 border-l-4 border-l-slate-400 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader>
-              <CardTitle className="font-headline text-lg sm:text-xl">Comparativo: Receitas vs. Despesas</CardTitle>
-              <CardDescription className="text-sm">
+              <CardTitle className="font-headline text-lg sm:text-xl text-white">Comparativo: Receitas vs. Despesas</CardTitle>
+              <CardDescription className="text-sm text-white/80">
                 {hasFilters ? `Visualização das previsões para o período/filtros selecionados.` : 'Visualização geral das suas previsões.'}
               </CardDescription>
             </CardHeader>
@@ -525,7 +525,7 @@ export default function ForecastsPage() {
                   </ResponsiveContainer>
                 </ChartContainer>
               ) : (
-                <p className="text-center text-muted-foreground py-8">
+                <p className="text-center text-white/70 py-8">
                   {hasFilters ? 'Nenhuma previsão no período/filtros para exibir gráfico.' : 'Nenhuma previsão registrada para exibir o gráfico.'}
                 </p>
               )}

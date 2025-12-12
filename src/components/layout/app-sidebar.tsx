@@ -68,18 +68,18 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
         <div className="px-2 py-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-orange-500">
             <Shield className="h-4 w-4" />
-            <span className={cn(!open && "hidden", isMobile && "inline-block")}>Administração</span>
+            <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>Administração</span>
           </div>
         </div>
         {adminItems.map((item) => (
           <Link key={item.href} href={item.href} onClick={onLinkClick}>
             <Button
               variant={pathname === item.href ? "secondary" : "ghost"}
-              className={cn("w-full justify-start gap-2", !open && "justify-center", isMobile && "justify-start")}
+              className={cn("w-full justify-start gap-2 min-w-0", !open && "justify-center", isMobile && "justify-start")}
               size="sm"
             >
               <item.icon className="h-4 w-4" />
-              <span className={cn(!open && "hidden", isMobile && "inline-block")}>{item.label}</span>
+              <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>{item.label}</span>
             </Button>
           </Link>
         ))}
@@ -122,10 +122,10 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   isActive={pathname === item.href}
                   tooltip={item.label}
-                  className="justify-start"
+                  className="justify-start w-full min-w-0"
                 >
                   <item.icon className="h-5 w-5" />
-                  <span className={cn(!open && "hidden", isMobile && "inline-block")}>{item.label}</span>
+                  <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>{item.label}</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
@@ -137,9 +137,9 @@ export function AppSidebar() {
         {/* Menu Administração - Só para admins */}
         <AdminMenu onLinkClick={handleLinkClick} />
         <Link href="/settings" onClick={handleLinkClick}>
-          <Button variant="ghost" className={cn("w-full justify-start gap-2", !open && "justify-center", isMobile && "justify-start")}>
+          <Button variant="ghost" className={cn("w-full justify-start gap-2 min-w-0", !open && "justify-center", isMobile && "justify-start")}>
             <Settings className="h-5 w-5" />
-            <span className={cn(!open && "hidden", isMobile && "inline-block")}>Configurações</span>
+            <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>Configurações</span>
           </Button>
         </Link>
 

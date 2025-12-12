@@ -84,9 +84,57 @@ export default function InvestmentsPage() {
       <h1 className="text-2xl font-headline font-semibold">Meus Investimentos</h1>
 
       <div className="w-full grid gap-4 md:grid-cols-3">
-        <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Total Investido</CardTitle><Wallet /></CardHeader><CardContent><div className="text-2xl font-bold">R$ {totals.totalInvested.toFixed(2)}</div></CardContent></Card>
-        <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Posição Atual</CardTitle><LineChart /></CardHeader><CardContent><div className="text-2xl font-bold">R$ {totals.totalCurrentValue.toFixed(2)}</div></CardContent></Card>
-        <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Lucro/Prejuízo</CardTitle>{totals.totalProfitLoss >= 0 ? <TrendingUp /> : <TrendingDown />}</CardHeader><CardContent><div className={cn("text-2xl font-bold", totals.totalProfitLoss >= 0 ? 'text-green-600' : 'text-destructive')}>R$ {totals.totalProfitLoss.toFixed(2)}</div></CardContent></Card>
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total Investido</CardTitle>
+            <div className="p-2 bg-blue-500 rounded-full">
+              <Wallet className="h-4 w-4 text-white" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ {totals.totalInvested.toFixed(2)}</div>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+              Capital total aplicado
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Posição Atual</CardTitle>
+            <div className="p-2 bg-purple-500 rounded-full">
+              <LineChart className="h-4 w-4 text-white" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">R$ {totals.totalCurrentValue.toFixed(2)}</div>
+            <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
+              Valor atual da carteira
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className={`border-l-4 ${totals.totalProfitLoss >= 0 ? 'border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20' : 'border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20'}`}>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className={`text-sm font-medium ${totals.totalProfitLoss >= 0 ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
+              Lucro/Prejuízo
+            </CardTitle>
+            <div className={`p-2 rounded-full ${totals.totalProfitLoss >= 0 ? 'bg-green-500' : 'bg-red-500'}`}>
+              {totals.totalProfitLoss >= 0 ? 
+                <TrendingUp className="h-4 w-4 text-white" /> : 
+                <TrendingDown className="h-4 w-4 text-white" />
+              }
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${totals.totalProfitLoss >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}>
+              R$ {totals.totalProfitLoss.toFixed(2)}
+            </div>
+            <p className={`text-xs mt-1 ${totals.totalProfitLoss >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+              {totals.totalProfitLoss >= 0 ? 'Ganho total' : 'Perda total'}
+            </p>
+          </CardContent>
+        </Card>
       </div>
       
       <Tabs defaultValue="fixed-income">
@@ -95,11 +143,28 @@ export default function InvestmentsPage() {
           <TabsTrigger value="variable-income">Renda Variável</TabsTrigger>
         </TabsList>
         <TabsContent value="fixed-income">
-          <Card>
-            <CardHeader><div className="flex justify-between items-center"><CardTitle>Ativos de Renda Fixa</CardTitle><Button size="sm" onClick={() => handleOpenFixedForm(null)}><PlusCircle className="mr-2 h-4 w-4" />Adicionar</Button></div></CardHeader>
+          <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-shadow">
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                  <div className="p-2 bg-emerald-500 rounded-full">
+                    <Wallet className="h-4 w-4 text-white" />
+                  </div>
+                  Ativos de Renda Fixa
+                </CardTitle>
+                <Button 
+                  size="sm" 
+                  onClick={() => handleOpenFixedForm(null)}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                >
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Adicionar
+                </Button>
+              </div>
+            </CardHeader>
             <CardContent><Table><TableHeader><TableRow><TableHead>Ativo</TableHead><TableHead>Tipo</TableHead><TableHead>Vencimento</TableHead><TableHead className="text-right">Valor Investido</TableHead><TableHead className="text-right">Valor Atual</TableHead><TableHead className="text-right">Rentabilidade</TableHead><TableHead className="text-center">Ações</TableHead></TableRow></TableHeader>
             <TableBody>
-              {fixedIncomeAssets.length === 0 ? <TableRow><TableCell colSpan={7} className="h-24 text-center">Nenhum ativo de renda fixa cadastrado.</TableCell></TableRow> :
+              {fixedIncomeAssets.length === 0 ? <TableRow><TableCell colSpan={7} className="h-24 text-center text-emerald-600 dark:text-emerald-400">Nenhum ativo de renda fixa cadastrado.</TableCell></TableRow> :
                fixedIncomeAssets.map(asset => {
                 const profit = asset.currentValue - asset.investedAmount;
                 const percentage = asset.investedAmount > 0 ? (profit / asset.investedAmount) * 100 : 0;
@@ -124,11 +189,28 @@ export default function InvestmentsPage() {
           </Card>
         </TabsContent>
         <TabsContent value="variable-income">
-          <Card>
-            <CardHeader><div className="flex justify-between items-center"><CardTitle>Ativos de Renda Variável</CardTitle><Button size="sm" onClick={() => handleOpenVariableForm(null)}><PlusCircle className="mr-2 h-4 w-4" />Adicionar</Button></div></CardHeader>
+          <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-shadow">
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
+                  <div className="p-2 bg-indigo-500 rounded-full">
+                    <TrendingUp className="h-4 w-4 text-white" />
+                  </div>
+                  Ativos de Renda Variável
+                </CardTitle>
+                <Button 
+                  size="sm" 
+                  onClick={() => handleOpenVariableForm(null)}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm"
+                >
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Adicionar
+                </Button>
+              </div>
+            </CardHeader>
             <CardContent><Table><TableHeader><TableRow><TableHead>Ativo</TableHead><TableHead>Tipo</TableHead><TableHead className="text-right">Quantidade</TableHead><TableHead className="text-right">Preço Médio</TableHead><TableHead className="text-right">Cotação Atual</TableHead><TableHead className="text-right">Posição Atual</TableHead><TableHead className="text-right">Resultado</TableHead><TableHead className="text-center">Ações</TableHead></TableRow></TableHeader>
             <TableBody>
-              {variableIncomeAssets.length === 0 ? <TableRow><TableCell colSpan={8} className="h-24 text-center">Nenhum ativo de renda variável cadastrado.</TableCell></TableRow> :
+              {variableIncomeAssets.length === 0 ? <TableRow><TableCell colSpan={8} className="h-24 text-center text-indigo-600 dark:text-indigo-400">Nenhum ativo de renda variável cadastrado.</TableCell></TableRow> :
                variableIncomeAssets.map(asset => {
                 const position = asset.quantity * asset.currentPrice;
                 const cost = asset.quantity * asset.averagePrice;

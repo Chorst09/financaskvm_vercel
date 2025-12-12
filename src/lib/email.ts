@@ -7,11 +7,12 @@ interface EmailOptions {
   html: string;
 }
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Inicializar Resend apenas se a chave estiver configurada
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 export async function sendEmail({ to, subject, html }: EmailOptions) {
   // Se não houver API key configurada, apenas loga
-  if (!process.env.RESEND_API_KEY) {
+  if (!process.env.RESEND_API_KEY || !resend) {
     console.log('⚠️ RESEND_API_KEY não configurada. Email não enviado:', { to, subject });
     console.log('📧 Configure a variável RESEND_API_KEY no .env.local para enviar emails reais');
     return;
