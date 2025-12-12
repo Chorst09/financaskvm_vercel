@@ -10,6 +10,7 @@ import { TripSimulatorForm } from '@/components/vehicles/trip-simulator-form';
 import { TripSimulatorResults } from '@/components/vehicles/trip-simulator-results';
 import { SavedRoutesList } from '@/components/vehicles/saved-routes-list';
 import { GoogleMapsTest } from '@/components/vehicles/google-maps-test';
+import { SimpleTripCalculator } from '@/components/vehicles/simple-trip-calculator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function TripSimulatorPage() {
@@ -65,21 +66,38 @@ export default function TripSimulatorPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="simulator" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="simulator">
+      <Tabs defaultValue="simple" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="simple">
             <Calculator className="h-4 w-4 mr-2" />
-            Simulador
+            Calculadora
+          </TabsTrigger>
+          <TabsTrigger value="simulator">
+            <Navigation className="h-4 w-4 mr-2" />
+            Com Mapa
           </TabsTrigger>
           <TabsTrigger value="saved">
             <BookmarkIcon className="h-4 w-4 mr-2" />
             Rotas Salvas
           </TabsTrigger>
           <TabsTrigger value="test">
-            <Navigation className="h-4 w-4 mr-2" />
+            <Fuel className="h-4 w-4 mr-2" />
             Teste API
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="simple" className="mt-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <SimpleTripCalculator
+              vehicles={vehicles}
+              onSimulate={setSimulationResult}
+            />
+
+            {simulationResult && (
+              <TripSimulatorResults result={simulationResult} />
+            )}
+          </div>
+        </TabsContent>
 
         <TabsContent value="simulator" className="mt-6">
           <div className="grid gap-6 lg:grid-cols-2">

@@ -50,6 +50,11 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
 
   const googleMapsApiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   
+  // Debug: Log da chave para verificar se está sendo carregada
+  React.useEffect(() => {
+    console.log('Google Maps API Key:', googleMapsApiKey ? `${googleMapsApiKey.substring(0, 10)}...` : 'Não encontrada');
+  }, [googleMapsApiKey]);
+  
   const { isLoaded, loadError } = useJsApiLoader({
     googleMapsApiKey: googleMapsApiKey || '',
     libraries,

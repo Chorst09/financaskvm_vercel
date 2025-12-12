@@ -1,36 +1,25 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function DebugEnv() {
-  const [mounted, setMounted] = useState(false);
-  
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  
-  if (!mounted) return null;
-  
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   
   return (
-    <div style={{ 
-      position: 'fixed', 
-      bottom: 10, 
-      right: 10, 
-      background: 'black', 
-      color: 'white', 
-      padding: '10px',
-      fontSize: '12px',
-      zIndex: 9999,
-      maxWidth: '400px',
-      wordBreak: 'break-all'
-    }}>
-      <div><strong>Debug ENV:</strong></div>
-      <div>API Key: {apiKey ? `${apiKey.substring(0, 20)}...` : '❌ NÃO DEFINIDA'}</div>
-      <div>Client ID: {clientId ? `${clientId.substring(0, 30)}...` : '❌ NÃO DEFINIDA'}</div>
-      <div>NODE_ENV: {process.env.NODE_ENV}</div>
-    </div>
+    <Card className="mb-4">
+      <CardHeader>
+        <CardTitle>Debug - Variáveis de Ambiente</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-2 text-sm">
+          <p><strong>NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:</strong></p>
+          <p className="font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded">
+            {apiKey || 'undefined'}
+          </p>
+          <p><strong>Comprimento:</strong> {apiKey?.length || 0}</p>
+          <p><strong>Primeiros 10 chars:</strong> {apiKey?.substring(0, 10) || 'N/A'}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
