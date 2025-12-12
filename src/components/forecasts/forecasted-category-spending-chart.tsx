@@ -13,6 +13,7 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import type { ForecastItem } from '@/lib/types';
 import { useAllCategories } from '@/hooks/useAllCategories';
+import { BarChart3 } from 'lucide-react';
 
 const CHART_COLORS = [
   'hsl(var(--chart-1))', 
@@ -69,23 +70,33 @@ export function ForecastedCategorySpendingChart({ forecastItems }: ForecastedCat
 
   if (forecastedSpendingData.length === 0) {
     return (
-      <Card className="bg-gradient-to-br from-emerald-600/70 to-teal-700/70 border-l-4 border-l-emerald-400 shadow-lg hover:shadow-xl transition-all duration-300">
+      <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader>
-          <CardTitle className="font-headline text-white">Previsão de Gastos por Categoria</CardTitle>
-          <CardDescription className="text-white/80">Distribuição das suas despesas previstas por categoria.</CardDescription>
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-2 rounded-full bg-emerald-500">
+              <BarChart3 className="h-5 w-5 text-white" />
+            </div>
+            <CardTitle className="font-headline text-emerald-800 dark:text-emerald-200">Previsão de Gastos por Categoria</CardTitle>
+          </div>
+          <CardDescription className="text-emerald-600 dark:text-emerald-400">Distribuição das suas despesas previstas por categoria.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-64">
-          <p className="text-white/70">Nenhuma previsão de despesa para visualizar.</p>
+          <p className="text-emerald-600 dark:text-emerald-400">Nenhuma previsão de despesa para visualizar.</p>
         </CardContent>
       </Card>
     );
   }
   
   return (
-    <Card className="bg-gradient-to-br from-emerald-600/70 to-teal-700/70 border-l-4 border-l-emerald-400 shadow-lg hover:shadow-xl transition-all duration-300">
+    <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader>
-        <CardTitle className="font-headline text-white">Previsão de Gastos por Categoria</CardTitle>
-        <CardDescription className="text-white/80">Distribuição das suas despesas previstas por categoria.</CardDescription>
+        <div className="flex items-center gap-2 mb-2">
+          <div className="p-2 rounded-full bg-emerald-500">
+            <BarChart3 className="h-5 w-5 text-white" />
+          </div>
+          <CardTitle className="font-headline text-emerald-800 dark:text-emerald-200">Previsão de Gastos por Categoria</CardTitle>
+        </div>
+        <CardDescription className="text-emerald-600 dark:text-emerald-400">Distribuição das suas despesas previstas por categoria.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px] sm:max-h-[350px]">

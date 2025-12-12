@@ -31,7 +31,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { FinancialGoal, GoalContribution } from '@/lib/types';
+import type { FinancialGoal } from '@/lib/types';
 import { GoalForm } from '@/components/financial-goals/goal-form';
 import { ContributionForm } from '@/components/financial-goals/contribution-form';
 import { GoalProgressChart } from '@/components/financial-goals/goal-progress-chart';
@@ -173,15 +173,17 @@ export default function FinancialGoalsPage() {
       </div>
       
       {!selectedGoal ? (
-        <Card className="text-center py-12">
+        <Card className="text-center py-12 border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader>
-                <Target className="mx-auto h-12 w-12 text-muted-foreground" />
-                <CardTitle className="mt-4 font-headline">
+                <div className="p-4 rounded-full bg-slate-500 w-fit mx-auto">
+                  <Target className="h-12 w-12 text-white" />
+                </div>
+                <CardTitle className="mt-4 font-headline text-slate-800 dark:text-slate-200">
                   {goals.length === 0 ? 'Nenhuma meta financeira criada' : 'Selecione uma meta'}
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <CardDescription>
+                <CardDescription className="text-slate-600 dark:text-slate-400">
                   {goals.length === 0 
                     ? 'Comece adicionando sua primeira meta para acompanhar seu progresso.'
                     : 'Escolha uma meta no seletor acima para ver os detalhes.'}
@@ -195,11 +197,11 @@ export default function FinancialGoalsPage() {
         </Card>
       ) : (
         <div className="w-full p-8 space-y-6">
-            <Card>
+            <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
                 <CardHeader className="flex-row items-start justify-between">
                     <div>
-                        <CardTitle className="font-headline text-2xl">{selectedGoal.name}</CardTitle>
-                        <CardDescription>De {format(new Date(selectedGoal.startDate), 'dd/MM/yyyy', { locale: ptBR })} até {format(new Date(selectedGoal.endDate), 'dd/MM/yyyy', { locale: ptBR })}</CardDescription>
+                        <CardTitle className="font-headline text-2xl text-blue-800 dark:text-blue-200">{selectedGoal.name}</CardTitle>
+                        <CardDescription className="text-blue-600 dark:text-blue-400">De {format(new Date(selectedGoal.startDate), 'dd/MM/yyyy', { locale: ptBR })} até {format(new Date(selectedGoal.endDate), 'dd/MM/yyyy', { locale: ptBR })}</CardDescription>
                     </div>
                     <div className="flex items-center">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenGoalForm(selectedGoal)} className="mr-1">
@@ -223,38 +225,73 @@ export default function FinancialGoalsPage() {
                         </AlertDialog>
                     </div>
                 </CardHeader>
-                <CardContent className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <GoalProgressChart progress={progress.percentage} />
-                     <div className="lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <Card>
-                            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Valor Desejado</CardTitle></CardHeader>
-                            <CardContent><p className="text-2xl font-bold">R$ {progress.target.toFixed(2)}</p></CardContent>
+                <CardContent className="w-full space-y-6">
+                    <div className="flex justify-center">
+                        <GoalProgressChart progress={progress.percentage} />
+                    </div>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+                            <CardHeader className="pb-2">
+                              <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-full bg-purple-500">
+                                  <Target className="h-4 w-4 text-white" />
+                                </div>
+                                <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Valor Desejado</CardTitle>
+                              </div>
+                            </CardHeader>
+                            <CardContent><p className="text-2xl font-bold text-purple-700 dark:text-purple-300">R$ {progress.target.toFixed(2)}</p></CardContent>
                         </Card>
-                         <Card>
-                            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Valor Alcançado</CardTitle></CardHeader>
-                            <CardContent><p className="text-2xl font-bold text-green-600">R$ {progress.current.toFixed(2)}</p></CardContent>
+                         <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+                            <CardHeader className="pb-2">
+                              <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-full bg-green-500">
+                                  <TrendingUp className="h-4 w-4 text-white" />
+                                </div>
+                                <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Valor Alcançado</CardTitle>
+                              </div>
+                            </CardHeader>
+                            <CardContent><p className="text-2xl font-bold text-green-700 dark:text-green-300">R$ {progress.current.toFixed(2)}</p></CardContent>
                         </Card>
-                        <Card>
-                            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Valor Pendente</CardTitle></CardHeader>
-                            <CardContent><p className="text-2xl font-bold text-destructive">R$ {progress.pending.toFixed(2)}</p></CardContent>
+                        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+                            <CardHeader className="pb-2">
+                              <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-full bg-red-500">
+                                  <TrendingDown className="h-4 w-4 text-white" />
+                                </div>
+                                <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Valor Pendente</CardTitle>
+                              </div>
+                            </CardHeader>
+                            <CardContent><p className="text-2xl font-bold text-red-700 dark:text-red-300">R$ {progress.pending.toFixed(2)}</p></CardContent>
                         </Card>
-                        <Card className="sm:col-span-2 lg:col-span-3">
-                            <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Valor Mensal Necessário</CardTitle></CardHeader>
+                        <Card className="sm:col-span-2 lg:col-span-3 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+                            <CardHeader className="pb-2">
+                              <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-full bg-orange-500">
+                                  <Target className="h-4 w-4 text-white" />
+                                </div>
+                                <CardTitle className="text-sm font-medium text-orange-800 dark:text-orange-200">Valor Mensal Necessário</CardTitle>
+                              </div>
+                            </CardHeader>
                             <CardContent>
-                                <p className="text-2xl font-bold">R$ {progress.monthlyNeeded > 0 ? progress.monthlyNeeded.toFixed(2) : '0.00'}</p>
-                                <p className="text-xs text-muted-foreground">Valor necessário por mês para atingir a meta no prazo.</p>
+                                <p className="text-2xl font-bold text-orange-700 dark:text-orange-300">R$ {progress.monthlyNeeded > 0 ? progress.monthlyNeeded.toFixed(2) : '0.00'}</p>
+                                <p className="text-xs text-orange-600 dark:text-orange-400">Valor necessário por mês para atingir a meta no prazo.</p>
                             </CardContent>
                         </Card>
                      </div>
                 </CardContent>
             </Card>
 
-            <Card>
+            <Card className="border-l-4 border-l-teal-500 bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900/20 dark:to-teal-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
                 <CardHeader>
                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                          <div>
-                            <CardTitle className="font-headline">Transferências</CardTitle>
-                            <CardDescription>Histórico de contribuições e retiradas da meta.</CardDescription>
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="p-2 rounded-full bg-teal-500">
+                                <TrendingUp className="h-5 w-5 text-white" />
+                              </div>
+                              <CardTitle className="font-headline text-teal-800 dark:text-teal-200">Transferências</CardTitle>
+                            </div>
+                            <CardDescription className="text-teal-600 dark:text-teal-400">Histórico de contribuições e retiradas da meta.</CardDescription>
                          </div>
                         <Button onClick={() => setContributionFormOpen(true)}>
                             <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Transferência

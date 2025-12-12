@@ -110,21 +110,25 @@ export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCa
 
   if (cardUsageData.length === 0) {
     return (
-      <Card>
+      <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
-            <CreditCardIcon className="h-5 w-5" />
-            Limites dos Cartões de Crédito
-          </CardTitle>
-          <CardDescription>
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-2 rounded-full bg-emerald-500">
+              <CreditCardIcon className="h-5 w-5 text-white" />
+            </div>
+            <CardTitle className="font-headline text-emerald-800 dark:text-emerald-200">
+              Limites dos Cartões de Crédito
+            </CardTitle>
+          </div>
+          <CardDescription className="text-emerald-600 dark:text-emerald-400">
             Acompanhe a utilização dos limites dos seus cartões de crédito.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center h-32">
-          <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
-            <CreditCardIcon className="h-8 w-8 text-slate-400" />
+          <div className="p-4 bg-emerald-200 dark:bg-emerald-700 rounded-full mb-4">
+            <CreditCardIcon className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <p className="text-slate-500 dark:text-slate-400 text-center max-w-sm">
+          <p className="text-emerald-600 dark:text-emerald-400 text-center max-w-sm">
             Nenhum cartão com limite definido encontrado.<br />
             <span className="text-sm">Configure os limites dos seus cartões para visualizar este resumo.</span>
           </p>
@@ -167,17 +171,19 @@ export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCa
   };
 
   return (
-    <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg hover:shadow-xl transition-all duration-300">
+    <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader className="pb-4">
-        <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
-          <div className="p-2 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-lg shadow-sm">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="p-2 rounded-full bg-emerald-500">
             <CreditCardIcon className="h-5 w-5 text-white" />
           </div>
-          Limites dos Cartões
-        </CardTitle>
-        <CardDescription className="text-slate-600 dark:text-slate-400 text-base">
+          <CardTitle className="font-headline text-xl text-emerald-800 dark:text-emerald-200">
+            Limites dos Cartões
+          </CardTitle>
+        </div>
+        <CardDescription className="text-emerald-600 dark:text-emerald-400 text-base">
           {format(currentMonth, 'MMMM yyyy', { locale: ptBR })} • 
-          <span className="font-semibold text-emerald-600 dark:text-emerald-400"> Média: {summary.averageUsage.toFixed(1)}%</span>
+          <span className="font-semibold text-emerald-700 dark:text-emerald-300"> Média: {summary.averageUsage.toFixed(1)}%</span>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

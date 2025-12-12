@@ -62,16 +62,18 @@ export function AiTips() {
   }, [fetchTips]);
 
   return (
-    <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg hover:shadow-xl transition-all duration-300">
+    <Card className="border-l-4 border-l-yellow-500 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader className="flex flex-row items-center justify-between pb-4">
         <div>
-          <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
-            <div className="p-2 bg-gradient-to-br from-yellow-500 to-yellow-600 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-2 rounded-full bg-yellow-500">
               <Lightbulb className="h-5 w-5 text-white" />
             </div>
-            Dicas e Alertas IA
-          </CardTitle>
-          <CardDescription className="text-slate-600 dark:text-slate-400 text-base">
+            <CardTitle className="font-headline text-xl text-yellow-800 dark:text-yellow-200">
+              Dicas e Alertas IA
+            </CardTitle>
+          </div>
+          <CardDescription className="text-yellow-600 dark:text-yellow-400 text-base">
             Sugestões personalizadas para sua saúde financeira
           </CardDescription>
         </div>
@@ -79,7 +81,7 @@ export function AiTips() {
           onClick={fetchTips} 
           disabled={loading} 
           size="sm"
-          className="bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 shadow-sm"
+          className="bg-yellow-600 hover:bg-yellow-700 text-white shadow-sm"
         >
           {loading ? 'Atualizando...' : 'Atualizar Dicas'}
         </Button>
@@ -87,17 +89,17 @@ export function AiTips() {
       <CardContent className="space-y-4">
         {loading && (
           <div className="flex items-center justify-center py-8">
-            <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full animate-pulse">
-              <Lightbulb className="h-8 w-8 text-slate-400" />
+            <div className="p-4 bg-yellow-200 dark:bg-yellow-700 rounded-full animate-pulse">
+              <Lightbulb className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
             </div>
           </div>
         )}
         {!loading && tips.length === 0 && alerts.length === 0 && (
           <div className="flex flex-col items-center justify-center py-8">
-            <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
-              <Lightbulb className="h-8 w-8 text-slate-400" />
+            <div className="p-4 bg-yellow-200 dark:bg-yellow-700 rounded-full mb-4">
+              <Lightbulb className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
             </div>
-            <p className="text-slate-500 dark:text-slate-400 text-center">
+            <p className="text-yellow-600 dark:text-yellow-400 text-center">
               Nenhuma dica ou alerta disponível no momento.
             </p>
           </div>

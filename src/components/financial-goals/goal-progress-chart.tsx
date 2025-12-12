@@ -16,46 +16,48 @@ interface GoalProgressChartProps {
 
 export function GoalProgressChart({ progress }: GoalProgressChartProps) {
   const chartData = [
-    { name: 'achieved', value: progress, fill: 'hsl(var(--accent))' },
-    { name: 'pending', value: 100 - progress, fill: 'hsl(var(--muted))' }
+    { name: 'achieved', value: progress, fill: '#10b981' }, // Verde vibrante
+    { name: 'pending', value: 100 - progress, fill: '#374151' } // Cinza escuro
   ];
 
   const chartConfig = {
-    achieved: { label: "Alcançado", color: "hsl(var(--accent))" },
-    pending: { label: "Pendente", color: "hsl(var(--muted))" },
+    achieved: { label: "Alcançado", color: "#10b981" },
+    pending: { label: "Pendente", color: "#374151" },
   }
 
   return (
-    <ChartContainer
-      config={chartConfig}
-      className="mx-auto aspect-square h-full max-h-[250px] relative"
-    >
-      <PieChart>
-        <Pie
-          data={chartData}
-          dataKey="value"
-          nameKey="name"
-          cx="50%"
-          cy="50%"
-          innerRadius="60%"
-          outerRadius="80%"
-          startAngle={90}
-          endAngle={450}
-          cornerRadius={50}
-        >
-          {chartData.map((entry) => (
-            <Cell key={entry.name} fill={entry.fill} />
-          ))}
-        </Pie>
-      </PieChart>
-       <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-                <p className="text-3xl font-bold font-headline">
-                    {progress.toFixed(0)}%
-                </p>
-                <p className="text-sm text-muted-foreground">Alcançado</p>
-            </div>
-        </div>
-    </ChartContainer>
+    <div className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-all duration-300 rounded-lg p-6 w-80 max-w-sm">
+      <ChartContainer
+        config={chartConfig}
+        className="mx-auto aspect-square w-full h-64 relative"
+      >
+        <PieChart>
+          <Pie
+            data={chartData}
+            dataKey="value"
+            nameKey="name"
+            cx="50%"
+            cy="50%"
+            innerRadius="60%"
+            outerRadius="80%"
+            startAngle={90}
+            endAngle={450}
+            cornerRadius={8}
+          >
+            {chartData.map((entry) => (
+              <Cell key={entry.name} fill={entry.fill} />
+            ))}
+          </Pie>
+        </PieChart>
+         <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center">
+                  <p className="text-4xl font-bold font-headline text-indigo-800 dark:text-indigo-200">
+                      {progress.toFixed(0)}%
+                  </p>
+                  <p className="text-sm text-indigo-600 dark:text-indigo-400">Alcançado</p>
+              </div>
+          </div>
+      </ChartContainer>
+    </div>
   )
 }

@@ -131,21 +131,25 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
 
   if (billsData.length === 0) {
     return (
-      <Card>
+      <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Próximas Faturas de Cartão
-          </CardTitle>
-          <CardDescription>
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-2 rounded-full bg-orange-500">
+              <Calendar className="h-5 w-5 text-white" />
+            </div>
+            <CardTitle className="font-headline text-orange-800 dark:text-orange-200">
+              Próximas Faturas de Cartão
+            </CardTitle>
+          </div>
+          <CardDescription className="text-orange-600 dark:text-orange-400">
             Acompanhe as próximas faturas dos seus cartões de crédito.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center h-32">
-          <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
-            <Calendar className="h-8 w-8 text-slate-400" />
+          <div className="p-4 bg-orange-200 dark:bg-orange-700 rounded-full mb-4">
+            <Calendar className="h-8 w-8 text-orange-600 dark:text-orange-400" />
           </div>
-          <p className="text-slate-500 dark:text-slate-400 text-center max-w-sm">
+          <p className="text-orange-600 dark:text-orange-400 text-center max-w-sm">
             Nenhuma fatura prevista encontrada.<br />
             <span className="text-sm">Adicione previsões ou transações com cartões para visualizar as próximas faturas.</span>
           </p>
@@ -179,16 +183,18 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
   };
 
   return (
-    <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg hover:shadow-xl transition-all duration-300">
+    <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader className="pb-4">
-        <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
-          <div className="p-2 bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg shadow-sm">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="p-2 rounded-full bg-orange-500">
             <Calendar className="h-5 w-5 text-white" />
           </div>
-          Próximas Faturas
-        </CardTitle>
-        <CardDescription className="flex flex-wrap items-center gap-2 text-base text-slate-600 dark:text-slate-400">
-          <span className="font-semibold text-orange-600 dark:text-orange-400">R$ {summary.totalUpcoming.toFixed(2)} total</span>
+          <CardTitle className="font-headline text-xl text-orange-800 dark:text-orange-200">
+            Próximas Faturas
+          </CardTitle>
+        </div>
+        <CardDescription className="flex flex-wrap items-center gap-2 text-base text-orange-600 dark:text-orange-400">
+          <span className="font-semibold text-orange-700 dark:text-orange-300">R$ {summary.totalUpcoming.toFixed(2)} total</span>
           {summary.overdueBills > 0 && (
             <Badge variant="destructive" className="text-xs">
               {summary.overdueBills} vencida{summary.overdueBills > 1 ? 's' : ''}

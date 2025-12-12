@@ -204,18 +204,20 @@ export function PredictionsSummaryCard() {
     ];
 
     return (
-        <Card className="w-full bg-gradient-to-br from-blue-600/70 to-cyan-700/70 border-l-4 border-l-blue-400 shadow-lg hover:shadow-xl transition-all duration-300">
+        <Card className="w-full border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-2 pt-3 px-3 sm:px-4">
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                        <BarChart3 className="h-3.5 w-3.5 text-white" />
-                        <CardTitle className="font-headline text-sm sm:text-base text-white">
+                    <div className="flex items-center gap-2">
+                        <div className="p-2 rounded-full bg-blue-500">
+                            <BarChart3 className="h-3.5 w-3.5 text-white" />
+                        </div>
+                        <CardTitle className="font-headline text-sm sm:text-base text-blue-800 dark:text-blue-200">
                             Resumo Mensal
                         </CardTitle>
                         {summary.status === 'positive' ? (
-                            <CheckCircle className="h-3.5 w-3.5 text-white" />
+                            <CheckCircle className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
                         ) : (
-                            <AlertTriangle className="h-3.5 w-3.5 text-white" />
+                            <AlertTriangle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
                         )}
                     </div>
 
@@ -242,12 +244,12 @@ export function PredictionsSummaryCard() {
                     {summaryItems.map((item, index) => {
                         const Icon = item.icon;
                         return (
-                            <div key={index} className="p-1.5 rounded border bg-white/10 border-white/20">
+                            <div key={index} className="p-1.5 rounded border bg-blue-100/50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700">
                                 <div className="flex items-center gap-1 mb-0.5">
-                                    <Icon className="h-3 w-3 text-white" />
-                                    <span className="text-xs font-semibold text-white truncate">{item.label}</span>
+                                    <Icon className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                                    <span className="text-xs font-semibold text-blue-800 dark:text-blue-200 truncate">{item.label}</span>
                                 </div>
-                                <div className="text-xs font-bold font-mono text-white">
+                                <div className="text-xs font-bold font-mono text-blue-800 dark:text-blue-200">
                                     R$ {item.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </div>
                             </div>
@@ -261,12 +263,12 @@ export function PredictionsSummaryCard() {
                         {customBreakdown.map((item, index) => {
                             const Icon = item.icon;
                             return (
-                                <div key={index} className="flex items-center justify-between p-1 bg-white/5 rounded">
+                                <div key={index} className="flex items-center justify-between p-1 bg-blue-100/30 dark:bg-blue-900/20 rounded">
                                     <div className="flex items-center gap-1">
-                                        <Icon className="h-3 w-3 text-white" />
-                                        <span className="text-xs font-medium text-white truncate">{item.label}</span>
+                                        <Icon className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                                        <span className="text-xs font-medium text-blue-800 dark:text-blue-200 truncate">{item.label}</span>
                                     </div>
-                                    <span className="font-mono text-xs font-semibold text-white">
+                                    <span className="font-mono text-xs font-semibold text-blue-800 dark:text-blue-200">
                                         R$ {item.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                     </span>
                                 </div>
@@ -276,11 +278,11 @@ export function PredictionsSummaryCard() {
                 )}
 
                 {/* Saldo Final - Compacto */}
-                <div className={`flex items-center justify-between p-1.5 rounded border ${summary.status === 'positive' ? 'bg-white/20 border-white/30' : 'bg-white/10 border-white/20'}`}>
-                    <span className="text-xs font-semibold text-white">
+                <div className={`flex items-center justify-between p-1.5 rounded border ${summary.status === 'positive' ? 'bg-green-100/50 dark:bg-green-900/30 border-green-200 dark:border-green-700' : 'bg-red-100/50 dark:bg-red-900/30 border-red-200 dark:border-red-700'}`}>
+                    <span className={`text-xs font-semibold ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
                         Saldo: {summary.status === 'positive' ? 'Positivo' : 'Negativo'}
                     </span>
-                    <span className="text-xs font-bold font-mono text-white">
+                    <span className={`text-xs font-bold font-mono ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
                         R$ {Math.abs(summary.balance).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                     </span>
                 </div>

@@ -14,6 +14,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import type { ForecastItem } from '@/lib/types';
 import { TRANSACTION_CATEGORIES, getCategoryByName } from '@/components/transactions/categories';
 import { useCreditCards } from '@/hooks/useCreditCards';
+import { CreditCard as CreditCardIconLucide } from 'lucide-react';
 
 const CHART_COLORS = [
   'hsl(var(--chart-1))', 
@@ -88,23 +89,33 @@ export function ForecastedCardSpendingChart({ forecastItems }: ForecastedCardSpe
 
   if (forecastedCardSpendingData.length === 0) {
     return (
-      <Card className="bg-gradient-to-br from-purple-600/70 to-indigo-700/70 border-l-4 border-l-purple-400 shadow-lg hover:shadow-xl transition-all duration-300">
+      <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader>
-          <CardTitle className="font-headline text-white">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
-          <CardDescription className="text-white/80">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-2 rounded-full bg-purple-500">
+              <CreditCardIconLucide className="h-5 w-5 text-white" />
+            </div>
+            <CardTitle className="font-headline text-purple-800 dark:text-purple-200">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
+          </div>
+          <CardDescription className="text-purple-600 dark:text-purple-400">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-64">
-          <p className="text-white/70">Nenhuma previsão de despesa com cartão para visualizar.</p>
+          <p className="text-purple-600 dark:text-purple-400">Nenhuma previsão de despesa com cartão para visualizar.</p>
         </CardContent>
       </Card>
     );
   }
   
   return (
-    <Card className="bg-gradient-to-br from-purple-600/70 to-indigo-700/70 border-l-4 border-l-purple-400 shadow-lg hover:shadow-xl transition-all duration-300">
+    <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
       <CardHeader>
-        <CardTitle className="font-headline text-white">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
-        <CardDescription className="text-white/80">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
+        <div className="flex items-center gap-2 mb-2">
+          <div className="p-2 rounded-full bg-purple-500">
+            <CreditCardIconLucide className="h-5 w-5 text-white" />
+          </div>
+          <CardTitle className="font-headline text-purple-800 dark:text-purple-200">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
+        </div>
+        <CardDescription className="text-purple-600 dark:text-purple-400">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px] sm:max-h-[350px]">

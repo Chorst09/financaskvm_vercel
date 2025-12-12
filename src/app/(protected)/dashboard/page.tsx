@@ -71,78 +71,96 @@ export default function Dashboard() {
 
       {/* Cards de Resumo */}
       <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+        <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-700 flex items-center gap-2">
-              <TrendingUp className="h-4 w-4" />
-              Receita do Mês
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-full bg-green-500">
+                <TrendingUp className="h-4 w-4 text-white" />
+              </div>
+              <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">
+                Receita do Mês
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-700">R$ 16.015,27</div>
-            <p className="text-xs text-green-600 mt-1">Total em novembro</p>
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">R$ 16.015,27</div>
+            <p className="text-xs text-green-600 dark:text-green-400 mt-1">Total em novembro</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-red-50 to-red-100 border-red-200">
+        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-red-700 flex items-center gap-2">
-              <TrendingDown className="h-4 w-4" />
-              Despesa do Mês
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-full bg-red-500">
+                <TrendingDown className="h-4 w-4 text-white" />
+              </div>
+              <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">
+                Despesa do Mês
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-700">R$ 14.202,44</div>
-            <p className="text-xs text-red-600 mt-1">Total em novembro</p>
+            <div className="text-2xl font-bold text-red-700 dark:text-red-300">R$ 14.202,44</div>
+            <p className="text-xs text-red-600 dark:text-red-400 mt-1">Total em novembro</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-700 flex items-center gap-2">
-              <Scale className="h-4 w-4" />
-              Balanço do Mês
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-full bg-blue-500">
+                <Scale className="h-4 w-4 text-white" />
+              </div>
+              <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                Balanço do Mês
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-700">R$ 1.812,83</div>
-            <p className="text-xs text-blue-600 mt-1">Receitas - Despesas no período</p>
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ 1.812,83</div>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">Receitas - Despesas no período</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-purple-700 flex items-center gap-2">
-              <Wallet className="h-4 w-4" />
-              Saldo Acumulado
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <div className="p-2 rounded-full bg-purple-500">
+                <Wallet className="h-4 w-4 text-white" />
+              </div>
+              <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">
+                Saldo Acumulado
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-700">R$ 2.586,76</div>
-            <p className="text-xs text-purple-600 mt-1">Saldo anterior + balanço atual</p>
+            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">R$ 2.586,76</div>
+            <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">Saldo anterior + balanço atual</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Transações Recentes */}
-      <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
+      <Card className="border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
         <CardHeader className="pb-4">
-          <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-sm">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="p-2 rounded-full bg-slate-500">
               <Wallet className="h-5 w-5 text-white" />
             </div>
-            Transações Recentes
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
+            <CardTitle className="font-headline text-xl text-slate-800 dark:text-slate-200">
+              Transações Recentes
+            </CardTitle>
+          </div>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Suas últimas 5 movimentações no mês selecionado
           </p>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col items-center justify-center py-12">
-            <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
-              <Wallet className="h-8 w-8 text-slate-400" />
+            <div className="p-4 bg-slate-200 dark:bg-slate-700 rounded-full mb-4">
+              <Wallet className="h-8 w-8 text-slate-600 dark:text-slate-400" />
             </div>
-            <p className="text-slate-500 dark:text-slate-400 text-center">
+            <p className="text-slate-600 dark:text-slate-400 text-center">
               Nenhuma transação encontrada para o mês selecionado
             </p>
           </div>
@@ -157,48 +175,52 @@ export default function Dashboard() {
 
       {/* Gráficos de Veículos */}
       <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
+        <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
           <CardHeader className="pb-4">
-            <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
-              <div className="p-2 bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="p-2 rounded-full bg-green-500">
                 <TrendingDown className="h-5 w-5 text-white" />
               </div>
-              Despesas por Tipo
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
+              <CardTitle className="font-headline text-xl text-green-800 dark:text-green-200">
+                Despesas por Tipo
+              </CardTitle>
+            </div>
+            <p className="text-sm text-green-600 dark:text-green-400">
               Distribuição dos gastos com veículo • R$ 348.42 total
             </p>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
-                <TrendingDown className="h-8 w-8 text-slate-400" />
+              <div className="p-4 bg-green-200 dark:bg-green-700 rounded-full mb-4">
+                <TrendingDown className="h-8 w-8 text-green-600 dark:text-green-400" />
               </div>
-              <p className="text-slate-500 dark:text-slate-400 text-center">
+              <p className="text-green-600 dark:text-green-400 text-center">
                 Nenhuma despesa de manutenção com categoria registrada.
               </p>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800 shadow-lg">
+        <Card className="border-l-4 border-l-cyan-500 bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-900/20 dark:to-cyan-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
           <CardHeader className="pb-4">
-            <CardTitle className="font-headline flex items-center gap-3 text-xl text-slate-800 dark:text-slate-200">
-              <div className="p-2 bg-gradient-to-br from-cyan-500 to-cyan-600 rounded-lg shadow-sm">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="p-2 rounded-full bg-cyan-500">
                 <Scale className="h-5 w-5 text-white" />
               </div>
-              Manutenção por Categoria
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
+              <CardTitle className="font-headline text-xl text-cyan-800 dark:text-cyan-200">
+                Manutenção por Categoria
+              </CardTitle>
+            </div>
+            <p className="text-sm text-cyan-600 dark:text-cyan-400">
               Detalhamento dos custos de manutenção
             </p>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-full mb-4">
-                <Scale className="h-8 w-8 text-slate-400" />
+              <div className="p-4 bg-cyan-200 dark:bg-cyan-700 rounded-full mb-4">
+                <Scale className="h-8 w-8 text-cyan-600 dark:text-cyan-400" />
               </div>
-              <p className="text-slate-500 dark:text-slate-400 text-center">
+              <p className="text-cyan-600 dark:text-cyan-400 text-center">
                 Nenhuma despesa de manutenção com categoria registrada.
               </p>
             </div>

@@ -473,10 +473,15 @@ export default function ForecastsPage() {
         </div>
 
         <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2">
-          <Card className="lg:col-span-2 bg-gradient-to-br from-slate-700/70 to-slate-800/70 border-l-4 border-l-slate-400 shadow-lg hover:shadow-xl transition-all duration-300">
+          <Card className="lg:col-span-2 border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader>
-              <CardTitle className="font-headline text-lg sm:text-xl text-white">Comparativo: Receitas vs. Despesas</CardTitle>
-              <CardDescription className="text-sm text-white/80">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="p-2 rounded-full bg-slate-500">
+                  <Scale className="h-5 w-5 text-white" />
+                </div>
+                <CardTitle className="font-headline text-lg sm:text-xl text-slate-800 dark:text-slate-200">Comparativo: Receitas vs. Despesas</CardTitle>
+              </div>
+              <CardDescription className="text-sm text-slate-600 dark:text-slate-400">
                 {hasFilters ? `Visualização das previsões para o período/filtros selecionados.` : 'Visualização geral das suas previsões.'}
               </CardDescription>
             </CardHeader>
@@ -525,7 +530,7 @@ export default function ForecastsPage() {
                   </ResponsiveContainer>
                 </ChartContainer>
               ) : (
-                <p className="text-center text-white/70 py-8">
+                <p className="text-center text-slate-600 dark:text-slate-400 py-8">
                   {hasFilters ? 'Nenhuma previsão no período/filtros para exibir gráfico.' : 'Nenhuma previsão registrada para exibir o gráfico.'}
                 </p>
               )}
@@ -587,13 +592,17 @@ export default function ForecastsPage() {
         {/* Cards de Gerenciamento - Empilhados Verticalmente */}
         <div className="space-y-3 sm:space-y-4">
           {/* Seção 1: Receitas Previstas */}
-          <Card className="border-l-4 border-l-green-500">
+          <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="font-headline flex items-center gap-2 text-base sm:text-lg">
-                <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-green-600" />
-                Receitas Previstas
-              </CardTitle>
-              <CardDescription className="text-xs sm:text-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="p-2 rounded-full bg-green-500">
+                  <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                </div>
+                <CardTitle className="font-headline text-base sm:text-lg text-green-800 dark:text-green-200">
+                  Receitas Previstas
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs sm:text-sm text-green-600 dark:text-green-400">
                 Visualize e gerencie suas previsões de receitas e entradas financeiras.
               </CardDescription>
             </CardHeader>
@@ -658,13 +667,17 @@ export default function ForecastsPage() {
           </Card>
 
           {/* Seção 2: Outras Despesas (Moradia, Financiamento, etc.) */}
-          <Card className="border-l-4 border-l-blue-500">
+          <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="font-headline flex items-center gap-2 text-base sm:text-lg">
-                <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600" />
-                Outras Despesas
-              </CardTitle>
-              <CardDescription className="text-xs sm:text-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="p-2 rounded-full bg-blue-500">
+                  <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                </div>
+                <CardTitle className="font-headline text-base sm:text-lg text-blue-800 dark:text-blue-200">
+                  Outras Despesas
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs sm:text-sm text-blue-600 dark:text-blue-400">
                 Despesas gerais como moradia, financiamento, contas fixas e outras categorias.
               </CardDescription>
             </CardHeader>
@@ -678,13 +691,17 @@ export default function ForecastsPage() {
           </Card>
 
           {/* Seção 3: Compras Parceladas no Cartão */}
-          <Card className="border-l-4 border-l-purple-500">
+          <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
-              <CardTitle className="font-headline flex items-center gap-2 text-base sm:text-lg">
-                <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600" />
-                Compras Parceladas no Cartão
-              </CardTitle>
-              <CardDescription className="text-xs sm:text-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="p-2 rounded-full bg-purple-500">
+                  <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                </div>
+                <CardTitle className="font-headline text-base sm:text-lg text-purple-800 dark:text-purple-200">
+                  Compras Parceladas no Cartão
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs sm:text-sm text-purple-600 dark:text-purple-400">
                 Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
               </CardDescription>
             </CardHeader>
