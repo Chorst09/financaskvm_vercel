@@ -53,6 +53,7 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
   const { isLoaded, loadError } = useJsApiLoader({
     googleMapsApiKey: googleMapsApiKey || '',
     libraries,
+    preventGoogleFontsLoading: true,
   });
 
   const onLoad = React.useCallback((map: google.maps.Map) => {
@@ -153,71 +154,103 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
 
     const directionsService = new google.maps.DirectionsService();
 
-    directionsService.route(
-      {
-        origin,
-        destination,
-        travelMode: google.maps.TravelMode.DRIVING,
-      },
-      (result, status) => {
-        if (status === 'OK' && result) {
-          setDirectionsResponse(result);
-
-          const route = result.routes[0];
-          const leg = route.legs[0];
+    try {
+      directionsService.route(
+        {
+          origin,
+          destination,
+          travelMode: google.maps.TravelMode.DRIVING,
+        },
+        (result, status) => {
+          console.log('Directions API Status:', status);
           
-          let distanceKm = (leg.distance?.value || 0) / 1000;
-          let durationSeconds = leg.duration?.value || 0;
-          const consumption = parseFloat(fuelConsumption);
-          const price = parseFloat(fuelPrice);
+          if (status === 'OK' && result) {
+            setDirectionsResponse(result);
 
-          // Se for ida e volta, dobrar distância e tempo
-          const tripMultiplier = isRoundTrip ? 2 : 1;
-          distanceKm = distanceKm * tripMultiplier;
-          durationSeconds = durationSeconds * tripMultiplier;
+            const route = result.routes[0];
+            const leg = route.legs[0];
+            
+            let distanceKm = (leg.distance?.value || 0) / 1000;
+            let durationSeconds = leg.duration?.value || 0;
+            const consumption = parseFloat(fuelConsumption);
+            const price = parseFloat(fuelPrice);
 
-          // Calcular combustível
-          const litersNeeded = distanceKm / consumption;
-          const fuelCost = litersNeeded * price;
+            // Se for ida e volta, dobrar distância e tempo
+            const tripMultiplier = isRoundTrip ? 2 : 1;
+            distanceKm = distanceKm * tripMultiplier;
+            durationSeconds = durationSeconds * tripMultiplier;
 
-          // Calcular pedágios baseado na rota real traçada
-          const tollData = calculateTollsFromRoute(route, 'car');
-          const tollCost = tollData.total * tripMultiplier;
+            // Calcular combustível
+            const litersNeeded = distanceKm / consumption;
+            const fuelCost = litersNeeded * price;
 
-          const simulationResult = {
-            vehicle: vehicles.find(v => v.id === selectedVehicle),
-            origin: leg.start_address,
-            destination: leg.end_address,
-            distance: distanceKm.toFixed(1),
-            duration: formatDuration(durationSeconds),
-            fuelLiters: litersNeeded.toFixed(2),
-            fuelCost: fuelCost.toFixed(2),
-            tollCost: tollCost.toFixed(2),
-            totalCost: (fuelCost + tollCost).toFixed(2),
-            route: result,
-            isRoundTrip,
-            tollPlazas: tollData.plazas.map(p => ({
-              ...p,
-              concessionaire: p.concessionaire
-            })),
-          };
+            // Calcular pedágios baseado na rota real traçada
+            const tollData = calculateTollsFromRoute(route, 'car');
+            const tollCost = tollData.total * tripMultiplier;
 
-          onSimulate(simulationResult);
-          
-          const tollCount = tollData.plazas.length;
-          toast({
-            title: "Rota calculada!",
-            description: `${distanceKm.toFixed(0)} km${isRoundTrip ? ' (ida e volta)' : ''} • ${tollCount} pedágio${tollCount !== 1 ? 's' : ''} • R$ ${(fuelCost + tollCost).toFixed(2)}`,
-          });
-        } else {
-          toast({
-            variant: "destructive",
-            title: "Erro ao calcular rota",
-            description: "Verifique os endereços informados",
-          });
+            const simulationResult = {
+              vehicle: vehicles.find(v => v.id === selectedVehicle),
+              origin: leg.start_address,
+              destination: leg.end_address,
+              distance: distanceKm.toFixed(1),
+              duration: formatDuration(durationSeconds),
+              fuelLiters: litersNeeded.toFixed(2),
+              fuelCost: fuelCost.toFixed(2),
+              tollCost: tollCost.toFixed(2),
+              totalCost: (fuelCost + tollCost).toFixed(2),
+              route: result,
+              isRoundTrip,
+              tollPlazas: tollData.plazas.map(p => ({
+                ...p,
+                concessionaire: p.concessionaire
+              })),
+            };
+
+            onSimulate(simulationResult);
+            
+            const tollCount = tollData.plazas.length;
+            toast({
+              title: "Rota calculada!",
+              description: `${distanceKm.toFixed(0)} km${isRoundTrip ? ' (ida e volta)' : ''} • ${tollCount} pedágio${tollCount !== 1 ? 's' : ''} • R$ ${(fuelCost + tollCost).toFixed(2)}`,
+            });
+          } else {
+            console.error('Directions API Error:', status);
+            let errorMessage = "Verifique os endereços informados";
+            
+            switch (status) {
+              case 'ZERO_RESULTS':
+                errorMessage = "Nenhuma rota encontrada entre os endereços";
+                break;
+              case 'OVER_QUERY_LIMIT':
+                errorMessage = "Limite de consultas da API excedido";
+                break;
+              case 'REQUEST_DENIED':
+                errorMessage = "Acesso negado à API do Google Maps";
+                break;
+              case 'INVALID_REQUEST':
+                errorMessage = "Requisição inválida - verifique os endereços";
+                break;
+              case 'UNKNOWN_ERROR':
+                errorMessage = "Erro desconhecido - tente novamente";
+                break;
+            }
+            
+            toast({
+              variant: "destructive",
+              title: "Erro ao calcular rota",
+              description: errorMessage,
+            });
+          }
         }
-      }
-    );
+      );
+    } catch (error) {
+      console.error('Error calling Directions API:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro no simulador",
+        description: "Falha ao conectar com o serviço de mapas",
+      });
+    }
   };
 
   const formatDuration = (seconds: number): string => {
@@ -286,12 +319,23 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
         </CardHeader>
         <CardContent>
           <div className="p-4 bg-red-50 dark:bg-red-950 rounded-lg border border-red-200 dark:border-red-800">
-            <p className="text-sm text-red-700 dark:text-red-300">
-              Erro: {loadError.message}
+            <p className="text-sm text-red-700 dark:text-red-300 mb-3">
+              <strong>Erro:</strong> {loadError.message}
             </p>
-            <p className="text-sm text-red-600 dark:text-red-400 mt-2">
-              Verifique se a chave da API está correta e se as APIs necessárias estão ativadas.
-            </p>
+            
+            <div className="space-y-2 text-sm text-red-600 dark:text-red-400">
+              <p><strong>Possíveis causas:</strong></p>
+              <ul className="list-disc list-inside space-y-1 ml-2">
+                <li>Chave da API inválida ou expirada</li>
+                <li>APIs não ativadas no Google Cloud Console</li>
+                <li>Restrições de domínio muito restritivas</li>
+                <li>Cota da API excedida</li>
+              </ul>
+              
+              <div className="mt-3 p-2 bg-red-100 dark:bg-red-900 rounded">
+                <p><strong>Chave atual:</strong> {googleMapsApiKey ? `${googleMapsApiKey.substring(0, 10)}...` : 'Não configurada'}</p>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -417,16 +461,43 @@ export function TripSimulatorForm({ vehicles, onSimulate }: TripSimulatorFormPro
           />
         </div>
 
-        <GoogleMap
-          mapContainerStyle={mapContainerStyle}
-          center={center}
-          zoom={4}
-          onLoad={onLoad}
-        >
-          {directionsResponse && (
-            <DirectionsRenderer directions={directionsResponse} />
-          )}
-        </GoogleMap>
+        <div className="relative">
+          <GoogleMap
+            mapContainerStyle={mapContainerStyle}
+            center={center}
+            zoom={4}
+            onLoad={onLoad}
+            options={{
+              zoomControl: true,
+              streetViewControl: false,
+              mapTypeControl: false,
+              fullscreenControl: false,
+            }}
+          >
+            {directionsResponse && (
+              <DirectionsRenderer 
+                directions={directionsResponse}
+                options={{
+                  suppressMarkers: false,
+                  polylineOptions: {
+                    strokeColor: '#2563eb',
+                    strokeWeight: 4,
+                  }
+                }}
+              />
+            )}
+          </GoogleMap>
+          
+          {/* Overlay de erro se o mapa não carregar */}
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-lg opacity-0 pointer-events-none" id="map-error-overlay">
+            <div className="text-center p-4">
+              <MapPin className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                Erro ao carregar o mapa
+              </p>
+            </div>
+          </div>
+        </div>
 
         <Button onClick={calculateRoute} className="w-full">
           <Calculator className="mr-2 h-4 w-4" />

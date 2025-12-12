@@ -9,6 +9,7 @@ import { ArrowLeft, Calculator, Fuel, DollarSign, Clock, Navigation, BookmarkIco
 import { TripSimulatorForm } from '@/components/vehicles/trip-simulator-form';
 import { TripSimulatorResults } from '@/components/vehicles/trip-simulator-results';
 import { SavedRoutesList } from '@/components/vehicles/saved-routes-list';
+import { GoogleMapsTest } from '@/components/vehicles/google-maps-test';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function TripSimulatorPage() {
@@ -65,7 +66,7 @@ export default function TripSimulatorPage() {
       </div>
 
       <Tabs defaultValue="simulator" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="simulator">
             <Calculator className="h-4 w-4 mr-2" />
             Simulador
@@ -73,6 +74,10 @@ export default function TripSimulatorPage() {
           <TabsTrigger value="saved">
             <BookmarkIcon className="h-4 w-4 mr-2" />
             Rotas Salvas
+          </TabsTrigger>
+          <TabsTrigger value="test">
+            <Navigation className="h-4 w-4 mr-2" />
+            Teste API
           </TabsTrigger>
         </TabsList>
 
@@ -91,6 +96,10 @@ export default function TripSimulatorPage() {
 
         <TabsContent value="saved" className="mt-6">
           <SavedRoutesList />
+        </TabsContent>
+
+        <TabsContent value="test" className="mt-6">
+          <GoogleMapsTest />
         </TabsContent>
       </Tabs>
     </div>
