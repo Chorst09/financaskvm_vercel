@@ -1,20 +1,31 @@
 import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 
-if (!process.env.MERCADOPAGO_ACCESS_TOKEN) {
-  throw new Error('MERCADOPAGO_ACCESS_TOKEN is not defined in environment variables');
+// Verificar se as variáveis estão definidas (não quebrar o build se não estiverem)
+const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+
+if (!accessToken) {
+  console.warn('MERCADOPAGO_ACCESS_TOKEN não está definido. Funcionalidades de pagamento não estarão disponíveis.');
 }
 
-// Configurar cliente do Mercado Pago
-const client = new MercadoPagoConfig({
-  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN,
-  options: {
-    timeout: 5000,
-    idempotencyKey: 'abc'
-  }
-});
+// Configurar cliente do Mercado Pago (apenas se o token estiver disponível)
+let client: MercadoPagoConfig | null = null;
+let preference: Preference | null = null;
+let payment: Payment | null = null;
 
-export const preference = new Preference(client);
-export const payment = new Payment(client);
+if (accessToken) {
+  client = new MercadoPagoConfig({
+    accessToken: accessToken,
+    options: {
+      timeout: 5000,
+      idempotencyKey: 'abc'
+    }
+  });
+  
+  preference = new Preference(client);
+  payment = new Payment(client);
+}
+
+export { preference, payment };
 
 // Configurações para o Brasil
 export const MERCADOPAGO_CONFIG = {
