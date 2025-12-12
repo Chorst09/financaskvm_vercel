@@ -123,8 +123,18 @@ export default function AdminPlansPage() {
   return (
     <div className="w-full p-8 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Gestão de Planos</h1>
-        <p className="text-muted-foreground">Edite os planos de licença disponíveis</p>
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold">Gestão de Planos</h1>
+            <p className="text-muted-foreground">Edite os planos de licença disponíveis</p>
+          </div>
+          <Button 
+            onClick={() => window.open('/purchase', '_blank')}
+            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
+          >
+            🛒 Comprar Licença
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">

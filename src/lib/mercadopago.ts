@@ -1,0 +1,224 @@
+import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
+
+if (!process.env.MERCADOPAGO_ACCESS_TOKEN) {
+  throw new Error('MERCADOPAGO_ACCESS_TOKEN is not defined in environment variables');
+}
+
+// Configurar cliente do Mercado Pago
+const client = new MercadoPagoConfig({
+  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN,
+  options: {
+    timeout: 5000,
+    idempotencyKey: 'abc'
+  }
+});
+
+export const preference = new Preference(client);
+export const payment = new Payment(client);
+
+// Configurações para o Brasil
+export const MERCADOPAGO_CONFIG = {
+  currency: 'BRL',
+  country: 'BR',
+  locale: 'pt-BR',
+  paymentMethods: {
+    excluded_payment_methods: [], // Não excluir nenhum método
+    excluded_payment_types: [], // Não excluir nenhum tipo
+    installments: 12, // Até 12 parcelas
+  },
+};
+
+// Função para criar preferência de pagamento
+export async function createPaymentPreference(
+  title: string,
+  amount: number,
+  quantity: number = 1,
+  metadata?: Record<string, any>
+) {
+  try {
+    const preferenceData = {
+      items: [
+        {
+          id: metadata?.planId || 'license',
+          title,
+          quantity,
+          unit_price: amount,
+          currency_id: 'BRL',
+        }
+      ],
+      payer: {
+        email: metadata?.userEmail,
+        name: metadata?.userName,
+      },
+      payment_methods: {
+        excluded_payment_methods: [],
+        excluded_payment_types: [],
+        installments: 12,
+      },
+      back_urls: {
+        success: `${process.env.NEXTAUTH_URL}/payment/success`,
+        failure: `${process.env.NEXTAUTH_URL}/payment/failure`,
+        pending: `${process.env.NEXTAUTH_URL}/payment/pending`,
+      },
+      auto_return: 'approved',
+      notification_url: `${process.env.NEXTAUTH_URL}/api/webhooks/mercadopago`,
+      external_reference: metadata?.orderId || `order_${Date.now()}`,
+      metadata: {
+        ...metadata,
+        created_at: new Date().toISOString(),
+      },
+    };
+
+    const result = await preference.create({ body: preferenceData });
+    return result;
+  } catch (error) {
+    console.error('Erro ao criar preferência de pagamento:', error);
+    throw error;
+  }
+}
+
+// Função para buscar informações de um pagamento
+export async function getPaymentInfo(paymentId: string) {
+  try {
+    const result = await payment.get({ id: paymentId });
+    return result;
+  } catch (error) {
+    console.error('Erro ao buscar informações do pagamento:', error);
+    throw error;
+  }
+}
+
+// Função para criar pagamento direto (Checkout API)
+export async function createDirectPayment(
+  token: string,
+  amount: number,
+  installments: number,
+  payerInfo: {
+    email: string;
+    firstName: string;
+    lastName: string;
+    identification: {
+      type: string;
+      number: string;
+    };
+  },
+  metadata?: Record<string, any>
+) {
+  try {
+    const paymentData = {
+      transaction_amount: amount,
+      token,
+      installments,
+      payment_method_id: metadata?.paymentMethodId || 'visa',
+      payer: {
+        email: payerInfo.email,
+        first_name: payerInfo.firstName,
+        last_name: payerInfo.lastName,
+        identification: {
+          type: payerInfo.identification.type,
+          number: payerInfo.identification.number,
+        },
+      },
+      external_reference: metadata?.orderId || `order_${Date.now()}`,
+      metadata: {
+        ...metadata,
+        created_at: new Date().toISOString(),
+      },
+    };
+
+    const result = await payment.create({ body: paymentData });
+    return result;
+  } catch (error) {
+    console.error('Erro ao criar pagamento direto:', error);
+    throw error;
+  }
+}
+
+// Função para criar pagamento PIX
+export async function createPixPayment(
+  amount: number,
+  payerEmail: string,
+  description: string,
+  metadata?: Record<string, any>
+) {
+  try {
+    const paymentData = {
+      transaction_amount: amount,
+      description,
+      payment_method_id: 'pix',
+      payer: {
+        email: payerEmail,
+      },
+      external_reference: metadata?.orderId || `order_${Date.now()}`,
+      metadata: {
+        ...metadata,
+        created_at: new Date().toISOString(),
+      },
+    };
+
+    const result = await payment.create({ body: paymentData });
+    return result;
+  } catch (error) {
+    console.error('Erro ao criar pagamento PIX:', error);
+    throw error;
+  }
+}
+
+// Função para verificar webhook do Mercado Pago
+export function verifyMercadoPagoWebhook(
+  xSignature: string,
+  xRequestId: string,
+  dataId: string,
+  secret: string
+): boolean {
+  try {
+    // Implementar verificação de assinatura do MP
+    // Por enquanto, retorna true (implementar validação real em produção)
+    return true;
+  } catch (error) {
+    console.error('Erro ao verificar webhook do Mercado Pago:', error);
+    return false;
+  }
+}
+
+// Função para formatar valor para exibição
+export function formatCurrency(amount: number, currency: string = 'BRL'): string {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency,
+  }).format(amount);
+}
+
+// Função para validar status de pagamento
+export function isPaymentApproved(status: string): boolean {
+  return status === 'approved';
+}
+
+export function isPaymentPending(status: string): boolean {
+  return ['pending', 'in_process', 'in_mediation'].includes(status);
+}
+
+export function isPaymentRejected(status: string): boolean {
+  return ['rejected', 'cancelled'].includes(status);
+}
+
+// Tipos para TypeScript
+export interface PaymentStatus {
+  id: string;
+  status: string;
+  status_detail: string;
+  external_reference: string;
+  transaction_amount: number;
+  date_created: string;
+  date_approved?: string;
+  payer: {
+    email: string;
+    identification?: {
+      type: string;
+      number: string;
+    };
+  };
+  payment_method_id: string;
+  payment_type_id: string;
+  metadata?: Record<string, any>;
+}
