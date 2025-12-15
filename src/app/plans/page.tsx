@@ -31,11 +31,18 @@ export default function PlansPage() {
 
   const fetchPlans = async () => {
     try {
-      const response = await fetch('/api/license-plans');
+      console.log('🔍 Frontend: Carregando planos...');
+      const response = await fetch('/api/license-plans', {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      });
       const data = await response.json();
+      console.log('📋 Frontend: Planos recebidos:', data);
       setPlans(data || []);
     } catch (error) {
-      console.error('Erro ao carregar planos:', error);
+      console.error('❌ Erro ao carregar planos:', error);
     } finally {
       setLoading(false);
     }

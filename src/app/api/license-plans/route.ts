@@ -3,14 +3,27 @@ import { prisma } from '@/lib/prisma';
 
 export async function GET() {
   try {
+    console.log('🔍 API: Buscando planos ativos...');
+    
     const plans = await prisma.licensePlan.findMany({
       where: { isActive: true },
       orderBy: { durationDays: 'asc' },
     });
 
-    return NextResponse.json(plans);
+    console.log(`📋 API: ${plans.length} planos encontrados`);
+    plans.forEach(plan => {
+      console.log(`   - ${plan.displayName}: R$ ${plan.price.toFixed(2)} (${plan.durationDays} dias)`);
+    });
+
+    // Adicionar headers para evitar cache
+    const response = NextResponse.json(plans);
+    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+    
+    return response;
   } catch (error) {
-    console.error('Erro ao buscar planos:', error);
+    console.error('❌ Erro ao buscar planos:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }

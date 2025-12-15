@@ -94,13 +94,20 @@ export default function HomePage() {
   useEffect(() => {
     const fetchPlans = async () => {
       try {
-        const response = await fetch('/api/license-plans');
+        console.log('🔍 Home: Carregando planos...');
+        const response = await fetch('/api/license-plans', {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache'
+          }
+        });
         if (response.ok) {
           const plansData = await response.json();
+          console.log('📋 Home: Planos recebidos:', plansData);
           setPlans(plansData);
         }
       } catch (error) {
-        console.error('Erro ao carregar planos:', error);
+        console.error('❌ Erro ao carregar planos:', error);
       } finally {
         setLoadingPlans(false);
       }
