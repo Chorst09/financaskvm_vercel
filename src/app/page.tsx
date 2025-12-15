@@ -105,9 +105,135 @@ export default function HomePage() {
           const plansData = await response.json();
           console.log('📋 Home: Planos recebidos:', plansData);
           setPlans(plansData);
+        } else {
+          // Fallback com valores corretos se a API falhar
+          console.log('⚠️ API falhou, usando valores hardcoded corretos');
+          setPlans([
+            {
+              id: '1',
+              name: '30_days',
+              displayName: '30 Dias',
+              durationDays: 30,
+              price: 29.90,
+              features: [
+                'Acesso completo por 30 dias',
+                'Backup automático no Google Drive',
+                'Suporte por email',
+                'Todas as funcionalidades'
+              ],
+              isActive: true
+            },
+            {
+              id: '2',
+              name: '12_months',
+              displayName: '12 Meses',
+              durationDays: 365,
+              price: 299.90,
+              features: [
+                'Acesso completo por 12 meses',
+                'Backup automático no Google Drive',
+                'Suporte prioritário',
+                'Todas as funcionalidades',
+                '2 meses grátis'
+              ],
+              isActive: true
+            },
+            {
+              id: '3',
+              name: '24_months',
+              displayName: '24 Meses',
+              durationDays: 730,
+              price: 499.90,
+              features: [
+                'Acesso completo por 24 meses',
+                'Backup automático no Google Drive',
+                'Suporte prioritário',
+                'Todas as funcionalidades',
+                '6 meses grátis'
+              ],
+              isActive: true
+            },
+            {
+              id: '4',
+              name: '36_months',
+              displayName: '36 Meses',
+              durationDays: 1095,
+              price: 699.90,
+              features: [
+                'Acesso completo por 36 meses',
+                'Backup automático no Google Drive',
+                'Suporte VIP',
+                'Todas as funcionalidades',
+                '12 meses grátis'
+              ],
+              isActive: true
+            }
+          ]);
         }
       } catch (error) {
         console.error('❌ Erro ao carregar planos:', error);
+        // Fallback com valores corretos em caso de erro
+        setPlans([
+          {
+            id: '1',
+            name: '30_days',
+            displayName: '30 Dias',
+            durationDays: 30,
+            price: 29.90,
+            features: [
+              'Acesso completo por 30 dias',
+              'Backup automático no Google Drive',
+              'Suporte por email',
+              'Todas as funcionalidades'
+            ],
+            isActive: true
+          },
+          {
+            id: '2',
+            name: '12_months',
+            displayName: '12 Meses',
+            durationDays: 365,
+            price: 299.90,
+            features: [
+              'Acesso completo por 12 meses',
+              'Backup automático no Google Drive',
+              'Suporte prioritário',
+              'Todas as funcionalidades',
+              '2 meses grátis'
+            ],
+            isActive: true
+          },
+          {
+            id: '3',
+            name: '24_months',
+            displayName: '24 Meses',
+            durationDays: 730,
+            price: 499.90,
+            features: [
+              'Acesso completo por 24 meses',
+              'Backup automático no Google Drive',
+              'Suporte prioritário',
+              'Todas as funcionalidades',
+              '6 meses grátis'
+            ],
+            isActive: true
+          },
+          {
+            id: '4',
+            name: '36_months',
+            displayName: '36 Meses',
+            durationDays: 1095,
+            price: 699.90,
+            features: [
+              'Acesso completo por 36 meses',
+              'Backup automático no Google Drive',
+              'Suporte VIP',
+              'Todas as funcionalidades',
+              '12 meses grátis'
+            ],
+            isActive: true
+          }
+        ]);
       } finally {
         setLoadingPlans(false);
       }
