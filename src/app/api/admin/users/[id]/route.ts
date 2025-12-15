@@ -48,9 +48,18 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
+    console.log('🔍 PATCH /api/admin/users/[id] - Iniciando...');
     const session = await getServerSession(authOptions);
     
+    console.log('📋 Sessão:', {
+      hasSession: !!session,
+      hasUser: !!session?.user,
+      userRole: session?.user ? (session.user as any).role : 'N/A',
+      userId: session?.user ? (session.user as any).id : 'N/A',
+    });
+    
     if (!session?.user || (session.user as any).role !== 'admin') {
+      console.log('❌ Acesso negado - Sessão inválida ou não é admin');
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
@@ -115,9 +124,18 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    console.log('🔍 DELETE /api/admin/users/[id] - Iniciando...');
     const session = await getServerSession(authOptions);
     
+    console.log('📋 Sessão:', {
+      hasSession: !!session,
+      hasUser: !!session?.user,
+      userRole: session?.user ? (session.user as any).role : 'N/A',
+      userId: session?.user ? (session.user as any).id : 'N/A',
+    });
+    
     if (!session?.user || (session.user as any).role !== 'admin') {
+      console.log('❌ Acesso negado - Sessão inválida ou não é admin');
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
