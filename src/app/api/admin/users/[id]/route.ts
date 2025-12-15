@@ -3,12 +3,55 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
+// Função auxiliar para verificar autenticação
+async function checkAuth() {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    console.log('📋 Verificação de autenticação:', {
+      hasSession: !!session,
+      hasUser: !!session?.user,
+      userEmail: session?.user?.email,
+      userRole: session?.user ? (session.user as any).role : 'N/A',
+      userId: session?.user ? (session.user as any).id : 'N/A',
+    });
+    
+    if (!session?.user) {
+      return { error: 'Não autenticado', status: 401 };
+    }
+
+    if ((session.user as any).role !== 'admin') {
+      return { 
+        error: 'Acesso negado - apenas admins', 
+        status: 403,
+        userRole: (session.user as any).role 
+      };
+    }
+
+    return { 
+      success: true, 
+      user: session.user,
+      userId: (session.user as any).id 
+    };
+  } catch (error) {
+    console.error('❌ Erro na verificação de autenticação:', error);
+    return { 
+      error: 'Erro na autenticação', 
+      status: 500,
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
+    };
+  }
+}
+
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     console.log('🔍 GET /api/admin/users/[id] - Iniciando...');
+    
+    // Aguardar params se necessário (Next.js 13+ pode ser async)
+    const params = await Promise.resolve(context.params);
     
     // Verificar se o params existe
     if (!params?.id) {
@@ -16,22 +59,14 @@ export async function GET(
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
 
-    const session = await getServerSession(authOptions);
+    const authResult = await checkAuth();
     
-    console.log('📋 Sessão:', {
-      hasSession: !!session,
-      hasUser: !!session?.user,
-      userRole: session?.user ? (session.user as any).role : 'N/A',
-    });
-    
-    if (!session?.user) {
-      console.log('❌ Nenhuma sessão encontrada');
-      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-    }
-
-    if ((session.user as any).role !== 'admin') {
-      console.log('❌ Usuário não é admin');
-      return NextResponse.json({ error: 'Acesso negado - apenas admins' }, { status: 403 });
+    if (!authResult.success) {
+      console.log('❌ Falha na autenticação:', authResult.error);
+      return NextResponse.json({ 
+        error: authResult.error,
+        details: authResult.details 
+      }, { status: authResult.status });
     }
 
     const userId = params.id;
@@ -75,10 +110,13 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     console.log('🔍 PATCH /api/admin/users/[id] - Iniciando...');
+    
+    // Aguardar params se necessário (Next.js 13+ pode ser async)
+    const params = await Promise.resolve(context.params);
     
     // Verificar se o params existe
     if (!params?.id) {
@@ -86,23 +124,14 @@ export async function PATCH(
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
 
-    const session = await getServerSession(authOptions);
+    const authResult = await checkAuth();
     
-    console.log('📋 Sessão:', {
-      hasSession: !!session,
-      hasUser: !!session?.user,
-      userRole: session?.user ? (session.user as any).role : 'N/A',
-      userId: session?.user ? (session.user as any).id : 'N/A',
-    });
-    
-    if (!session?.user) {
-      console.log('❌ Nenhuma sessão encontrada');
-      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-    }
-
-    if ((session.user as any).role !== 'admin') {
-      console.log('❌ Usuário não é admin');
-      return NextResponse.json({ error: 'Acesso negado - apenas admins' }, { status: 403 });
+    if (!authResult.success) {
+      console.log('❌ Falha na autenticação:', authResult.error);
+      return NextResponse.json({ 
+        error: authResult.error,
+        details: authResult.details 
+      }, { status: authResult.status });
     }
 
     let data;
@@ -117,7 +146,7 @@ export async function PATCH(
     const userId = params.id;
 
     // Não permitir alterar o próprio status
-    if (userId === (session.user as any).id) {
+    if (userId === authResult.userId) {
       console.log('❌ Tentativa de alterar própria conta');
       return NextResponse.json(
         { error: 'Não é possível alterar seu próprio status' },
@@ -191,10 +220,13 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     console.log('🔍 DELETE /api/admin/users/[id] - Iniciando...');
+    
+    // Aguardar params se necessário (Next.js 13+ pode ser async)
+    const params = await Promise.resolve(context.params);
     
     // Verificar se o params existe
     if (!params?.id) {
@@ -202,29 +234,20 @@ export async function DELETE(
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
 
-    const session = await getServerSession(authOptions);
+    const authResult = await checkAuth();
     
-    console.log('📋 Sessão:', {
-      hasSession: !!session,
-      hasUser: !!session?.user,
-      userRole: session?.user ? (session.user as any).role : 'N/A',
-      userId: session?.user ? (session.user as any).id : 'N/A',
-    });
-    
-    if (!session?.user) {
-      console.log('❌ Nenhuma sessão encontrada');
-      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
-    }
-
-    if ((session.user as any).role !== 'admin') {
-      console.log('❌ Usuário não é admin');
-      return NextResponse.json({ error: 'Acesso negado - apenas admins' }, { status: 403 });
+    if (!authResult.success) {
+      console.log('❌ Falha na autenticação:', authResult.error);
+      return NextResponse.json({ 
+        error: authResult.error,
+        details: authResult.details 
+      }, { status: authResult.status });
     }
 
     const userId = params.id;
 
     // Não permitir deletar o próprio usuário
-    if (userId === (session.user as any).id) {
+    if (userId === authResult.userId) {
       console.log('❌ Tentativa de deletar própria conta');
       return NextResponse.json(
         { error: 'Não é possível deletar sua própria conta' },
