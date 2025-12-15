@@ -32,7 +32,7 @@ export default function PlansPage() {
   const fetchPlans = async () => {
     try {
       console.log('🔍 Frontend: Carregando planos...');
-      const response = await fetch('/api/license-plans', {
+      const response = await fetch('/api/public/plans', {
         cache: 'no-store',
         headers: {
           'Cache-Control': 'no-cache'

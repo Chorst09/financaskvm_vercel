@@ -95,7 +95,7 @@ export default function HomePage() {
     const fetchPlans = async () => {
       try {
         console.log('🔍 Home: Carregando planos...');
-        const response = await fetch('/api/license-plans', {
+        const response = await fetch('/api/public/plans', {
           cache: 'no-store',
           headers: {
             'Cache-Control': 'no-cache'
