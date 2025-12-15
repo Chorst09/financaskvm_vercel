@@ -47,6 +47,8 @@ export async function createPaymentPreference(
   metadata?: Record<string, any>
 ) {
   try {
+    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3003';
+    
     const preferenceData = {
       items: [
         {
@@ -67,18 +69,19 @@ export async function createPaymentPreference(
         installments: 12,
       },
       back_urls: {
-        success: `${process.env.NEXTAUTH_URL}/payment/success`,
-        failure: `${process.env.NEXTAUTH_URL}/payment/failure`,
-        pending: `${process.env.NEXTAUTH_URL}/payment/pending`,
+        success: `${baseUrl}/checkout-result/success`,
+        failure: `${baseUrl}/checkout-result/failure`,
+        pending: `${baseUrl}/checkout-result/pending`,
       },
-      auto_return: 'approved',
-      notification_url: `${process.env.NEXTAUTH_URL}/api/webhooks/mercadopago`,
+      notification_url: `${baseUrl}/api/webhooks/mercadopago`,
       external_reference: metadata?.orderId || `order_${Date.now()}`,
       metadata: {
         ...metadata,
         created_at: new Date().toISOString(),
       },
     };
+
+
 
     const result = await preference.create({ body: preferenceData });
     return result;

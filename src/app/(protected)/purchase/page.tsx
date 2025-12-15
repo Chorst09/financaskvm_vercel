@@ -11,6 +11,23 @@ export default function PurchasePage() {
   const [plans, setPlans] = useState<LicensePlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<LicensePlan | null>(null);
+  const [autoStartCheckout, setAutoStartCheckout] = useState(false);
+  
+  // Verificar se há um plano pré-selecionado na URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const planId = urlParams.get('planId');
+    
+    if (planId && plans.length > 0) {
+      const plan = plans.find(p => p.id === planId);
+      if (plan) {
+        setSelectedPlan(plan);
+        // Se veio com planId, significa que veio do fluxo de cadastro/login
+        // Então deve iniciar o checkout automaticamente
+        setAutoStartCheckout(true);
+      }
+    }
+  }, [plans]);
 
   useEffect(() => {
     fetchPlans();
@@ -109,12 +126,26 @@ export default function PurchasePage() {
           <div className="text-center">
             <h1 className="text-3xl font-bold mb-2">Finalizar Compra</h1>
             <p className="text-muted-foreground">
-              Complete seu pagamento para ativar sua licença
+              {autoStartCheckout ? 
+                'Redirecionando para o pagamento...' : 
+                'Complete seu pagamento para ativar sua licença'
+              }
             </p>
           </div>
 
+          {autoStartCheckout && (
+            <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg text-center">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                <span className="font-medium">Iniciando checkout automaticamente...</span>
+              </div>
+              <p className="text-sm">Você será redirecionado para o Mercado Pago em instantes</p>
+            </div>
+          )}
+
           <MercadoPagoCheckout 
             plan={selectedPlan}
+            autoStart={autoStartCheckout}
             onSuccess={() => {
               // Redirecionar ou mostrar sucesso
               console.log('Pagamento iniciado com sucesso');

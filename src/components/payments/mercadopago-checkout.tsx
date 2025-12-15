@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,12 +11,27 @@ import type { LicensePlan } from '@/lib/types';
 interface MercadoPagoCheckoutProps {
   plan: LicensePlan;
   onSuccess?: () => void;
+  autoStart?: boolean;
 }
 
-export function MercadoPagoCheckout({ plan, onSuccess }: MercadoPagoCheckoutProps) {
+export function MercadoPagoCheckout({ plan, onSuccess, autoStart = false }: MercadoPagoCheckoutProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'preference' | 'pix'>('preference');
   const { toast } = useToast();
+  const hasAutoStarted = useRef(false);
+
+  // Auto-iniciar checkout se autoStart for true
+  useEffect(() => {
+    if (autoStart && !hasAutoStarted.current && !isLoading) {
+      hasAutoStarted.current = true;
+      // Aguardar um pouco para garantir que o componente foi montado
+      const timer = setTimeout(() => {
+        handlePayment('preference');
+      }, 1000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [autoStart]);
 
   const handlePayment = async (method: 'preference' | 'pix') => {
     setIsLoading(true);
@@ -39,12 +54,12 @@ export function MercadoPagoCheckout({ plan, onSuccess }: MercadoPagoCheckoutProp
           throw new Error(data.error || 'Erro ao criar pagamento');
         }
 
-        // Redirecionar para o checkout do Mercado Pago
-        window.open(data.initPoint, '_blank');
+        // Redirecionar para o checkout do Mercado Pago na mesma página
+        window.location.href = data.initPoint;
         
         toast({
           title: "Redirecionando...",
-          description: "Você será redirecionado para o Mercado Pago",
+          description: "Redirecionando para o Mercado Pago...",
         });
 
       } else if (method === 'pix') {
@@ -63,8 +78,8 @@ export function MercadoPagoCheckout({ plan, onSuccess }: MercadoPagoCheckoutProp
 
         // Mostrar QR Code do PIX
         if (data.qrCode) {
-          // Abrir modal com QR Code ou redirecionar para página de PIX
-          window.open(`/payment/pix?code=${encodeURIComponent(data.qrCode)}&id=${data.paymentId}`, '_blank');
+          // Redirecionar para página de PIX na mesma aba
+          window.location.href = `/payment/pix?code=${encodeURIComponent(data.qrCode)}&id=${data.paymentId}`;
         }
 
         toast({
@@ -185,6 +200,16 @@ export function MercadoPagoCheckout({ plan, onSuccess }: MercadoPagoCheckoutProp
             </div>
           </div>
         </div>
+
+        {/* Indicador de Auto-Start */}
+        {autoStart && (
+          <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-3 mt-4">
+            <div className="flex items-center gap-2 text-sm">
+              <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+              <span className="font-medium text-green-700">Iniciando checkout automaticamente...</span>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -31,9 +31,24 @@ export default function SignUp() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingPlans, setLoadingPlans] = useState(true);
+  const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPlans();
+    
+    // Capturar callbackUrl da URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const callback = urlParams.get('callbackUrl');
+    if (callback) {
+      setCallbackUrl(decodeURIComponent(callback));
+      
+      // Se há um plano específico no callback, extrair o planId
+      const planIdMatch = callback.match(/planId=([^&]+)/);
+      if (planIdMatch) {
+        const planId = planIdMatch[1];
+        setSelectedPlan(planId);
+      }
+    }
   }, []);
 
   const fetchPlans = async () => {
@@ -106,8 +121,20 @@ export default function SignUp() {
       if (!response.ok) {
         setError(result.error || 'Erro ao criar conta');
       } else {
-        // Redirecionar para página de aguardando aprovação
-        router.push('/pending-approval?newUser=true');
+        // Após cadastro bem-sucedido, redirecionar diretamente para pagamento
+        if (callbackUrl && callbackUrl.includes('planId=')) {
+          // Extrair planId do callbackUrl
+          const planIdMatch = callbackUrl.match(/planId=([^&]+)/);
+          if (planIdMatch) {
+            const planId = planIdMatch[1];
+            router.push(`/checkout?planId=${planId}&email=${encodeURIComponent(email)}`);
+          } else {
+            router.push('/plans');
+          }
+        } else {
+          // Se não há plano específico, vai para página de planos
+          router.push('/plans');
+        }
       }
     } catch (err) {
       setError('Erro ao criar conta');
@@ -121,7 +148,24 @@ export default function SignUp() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
           <CardTitle className="text-2xl">Criar Conta</CardTitle>
-          <CardDescription>Crie sua conta Finanças em Mãos</CardDescription>
+          <CardDescription>
+            {callbackUrl ? 
+              'Crie sua conta para continuar com a compra do plano selecionado' : 
+              'Crie sua conta Finanças em Mãos'
+            }
+          </CardDescription>
+          {callbackUrl && (
+            <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg text-sm">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                <span className="font-medium">Passo 1: Criar conta</span>
+                <div className="flex-1 h-px bg-gray-300"></div>
+                <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
+                <span className="text-gray-500">Passo 2: Pagamento</span>
+              </div>
+              <p className="text-xs">💳 Após criar sua conta, você será direcionado para finalizar a compra com segurança</p>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
