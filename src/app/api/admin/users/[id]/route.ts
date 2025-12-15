@@ -43,70 +43,6 @@ async function checkAuth() {
   }
 }
 
-export async function GET(
-  request: NextRequest,
-  context: { params: { id: string } }
-) {
-  try {
-    console.log('🔍 GET /api/admin/users/[id] - Iniciando...');
-    
-    // Aguardar params se necessário (Next.js 13+ pode ser async)
-    const params = await Promise.resolve(context.params);
-    
-    // Verificar se o params existe
-    if (!params?.id) {
-      console.log('❌ ID do usuário não fornecido');
-      return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
-    }
-
-    const authResult = await checkAuth();
-    
-    if (!authResult.success) {
-      console.log('❌ Falha na autenticação:', authResult.error);
-      return NextResponse.json({ 
-        error: authResult.error,
-        details: authResult.details 
-      }, { status: authResult.status });
-    }
-
-    const userId = params.id;
-    console.log('🔍 Buscando usuário:', userId);
-
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true,
-        licenseStatus: true,
-        licenseExpiry: true,
-        trialEndsAt: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    if (!user) {
-      console.log('❌ Usuário não encontrado:', userId);
-      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
-    }
-
-    console.log('✅ Usuário encontrado:', user.email);
-    return NextResponse.json(user);
-  } catch (error) {
-    console.error('❌ Erro detalhado ao buscar usuário:', {
-      message: error instanceof Error ? error.message : 'Erro desconhecido',
-      stack: error instanceof Error ? error.stack : undefined,
-      error
-    });
-    return NextResponse.json({ 
-      error: 'Erro interno do servidor',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
-  }
-}
 
 export async function PATCH(
   request: NextRequest,
@@ -167,13 +103,7 @@ export async function PATCH(
 
     const updateData: any = {};
     
-    // Atualizar campos básicos
-    if (data.name !== undefined) updateData.name = data.name;
-    if (data.email !== undefined) updateData.email = data.email;
-    if (data.role !== undefined) updateData.role = data.role;
-    if (data.licenseStatus !== undefined) updateData.licenseStatus = data.licenseStatus;
-    if (data.licenseExpiry !== undefined) updateData.licenseExpiry = new Date(data.licenseExpiry);
-    
+    // Apenas permitir alteração de status
     if (data.status !== undefined) {
       updateData.status = data.status;
       
@@ -184,6 +114,8 @@ export async function PATCH(
         updateData.trialEndsAt = trialEndsAt;
         console.log('✅ Definindo trial para usuário aprovado');
       }
+    } else {
+      return NextResponse.json({ error: 'Nenhum status fornecido para atualização' }, { status: 400 });
     }
 
     console.log('🔄 Atualizando usuário com dados:', updateData);
@@ -195,10 +127,8 @@ export async function PATCH(
         id: true,
         name: true,
         email: true,
-        role: true,
         status: true,
         licenseStatus: true,
-        licenseExpiry: true,
         trialEndsAt: true,
       },
     });

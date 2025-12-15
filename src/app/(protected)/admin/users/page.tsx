@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock, Edit, Trash2 } from 'lucide-react';
+import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock, Trash2 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
 interface User {
@@ -134,11 +134,7 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleEdit = (userId: string) => {
-    console.log('Editando usuário:', userId);
-    // Redirecionar para página de edição ou abrir modal
-    window.location.href = `/admin/users/${userId}/edit`;
-  };
+
 
   const handleDelete = async (userId: string) => {
     console.log('Excluindo usuário:', userId);
@@ -507,17 +503,6 @@ export default function AdminUsersPage() {
                       </p>
                     </div>
                     <div className="flex gap-2 flex-wrap">
-                      {/* Botão Editar - sempre disponível */}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleEdit(user.id)}
-                        className="shadow-sm border-blue-300 text-blue-700 hover:bg-blue-50"
-                      >
-                        <Edit className="h-4 w-4 mr-1" />
-                        Editar
-                      </Button>
-
                       {/* Botões de Status */}
                       {user.status === 'pending' && (
                         <>
