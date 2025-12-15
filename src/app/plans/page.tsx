@@ -325,7 +325,7 @@ export default function PlansPage() {
                   {/* Preço */}
                   <div className="text-center">
                     <div className={`text-4xl font-bold ${colors.price}`}>
-                      R$ {plan.price.toFixed(0)}
+                      R$ {plan.price.toFixed(2).replace('.', ',')}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       R$ {monthlyPrice.toFixed(0)}/mês

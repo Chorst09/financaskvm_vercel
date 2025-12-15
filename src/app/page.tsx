@@ -412,7 +412,7 @@ export default function HomePage() {
                     <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
                       <div className="text-sm opacity-75 mb-2">A partir de</div>
                       <div className="text-4xl font-bold mb-2">
-                        R$ {Math.min(...plans.map(p => p.price)).toFixed(0)}
+                        R$ {Math.min(...plans.map(p => p.price)).toFixed(2).replace('.', ',')}
                       </div>
                       <div className="text-sm opacity-75 mb-4">
                         {plans.find(p => p.price === Math.min(...plans.map(pl => pl.price)))?.durationDays} dias de acesso
@@ -653,7 +653,7 @@ export default function HomePage() {
                       <div className="mt-4">
                         <div className="flex items-baseline justify-center gap-1">
                           <span className="text-4xl font-bold text-gray-900">
-                            R$ {plan.price.toFixed(0)}
+                            R$ {plan.price.toFixed(2).replace('.', ',')}
                           </span>
                           <span className="text-gray-600">
                             /{plan.durationDays} dias
