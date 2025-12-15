@@ -1,67 +1,65 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import { createPixPayment } from '@/lib/mercadopago';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: 'Não autorizado' },
-        { status: 401 }
-      );
-    }
+    const { planId, userEmail } = await request.json();
 
-    const { planId } = await request.json();
-
-    if (!planId) {
+    if (!planId || !userEmail) {
       return NextResponse.json(
-        { error: 'planId é obrigatório' },
+        { error: 'planId e userEmail são obrigatórios' },
         { status: 400 }
       );
     }
 
-    // Verificar se o plano existe
+    // Buscar o plano
     const plan = await prisma.licensePlan.findUnique({
-      where: { id: planId }
+      where: { id: planId },
     });
 
-    if (!plan) {
+    if (!plan || !plan.isActive) {
       return NextResponse.json(
-        { error: 'Plano não encontrado' },
+        { error: 'Plano não encontrado ou inativo' },
+        { status: 404 }
+      );
+    }
+
+    // Verificar se o usuário existe
+    const user = await prisma.user.findUnique({
+      where: { email: userEmail },
+    });
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Usuário não encontrado' },
         { status: 404 }
       );
     }
 
     // Gerar ID único para o pedido
-    const orderId = `pix_${session.user.id}_${planId}_${Date.now()}`;
+    const orderId = `pix_${Date.now()}_${user.id}`;
 
-    // Criar pagamento PIX no Mercado Pago
+    // Criar pagamento PIX
     const pixPayment = await createPixPayment(
       plan.price,
-      session.user.email,
-      `Licença ${plan.displayName} - Finanças Neon`,
+      user.email,
+      `${plan.displayName} - Finanças em Mãos`,
       {
-        userId: session.user.id!,
-        userEmail: session.user.email,
-        userName: session.user.name || 'Usuário',
         planId: plan.id,
-        planName: plan.name,
+        userId: user.id,
+        userEmail: user.email,
+        userName: user.name,
         orderId,
       }
     );
 
     return NextResponse.json({
       paymentId: pixPayment.id,
-      status: pixPayment.status,
       qrCode: pixPayment.point_of_interaction?.transaction_data?.qr_code,
       qrCodeBase64: pixPayment.point_of_interaction?.transaction_data?.qr_code_base64,
       ticketUrl: pixPayment.point_of_interaction?.transaction_data?.ticket_url,
       orderId,
-      expirationDate: pixPayment.date_of_expiration,
     });
 
   } catch (error) {

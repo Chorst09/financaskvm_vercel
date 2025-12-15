@@ -115,6 +115,45 @@ export default function CheckoutPage() {
     }
   };
 
+  const handlePixPayment = async () => {
+    if (!plan) return;
+    
+    setIsProcessing(true);
+    
+    try {
+      // Criar pagamento PIX direto
+      const response = await fetch('/api/payments/create-pix', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          planId: plan.id,
+          userEmail: userEmail,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Erro ao criar PIX');
+      }
+
+      // Redirecionar para página de PIX com QR Code
+      if (data.qrCode) {
+        window.location.href = `/checkout-result/pix?code=${encodeURIComponent(data.qrCode)}&id=${data.paymentId}`;
+      }
+      
+    } catch (error) {
+      console.error('Erro no PIX:', error);
+      toast({
+        title: "Erro no PIX",
+        description: error instanceof Error ? error.message : "Tente novamente",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
@@ -208,8 +247,9 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            {/* Botão de Pagamento */}
-            <div className="pt-4">
+            {/* Botões de Pagamento */}
+            <div className="pt-4 space-y-3">
+              {/* Checkout Completo */}
               <Button
                 onClick={handlePayment}
                 disabled={isProcessing}
@@ -224,7 +264,29 @@ export default function CheckoutPage() {
                 ) : (
                   <>
                     <CreditCard className="w-5 h-5 mr-2" />
-                    Pagar Agora
+                    Cartão, PIX ou Boleto
+                    <ArrowRight className="w-5 h-5 ml-2" />
+                  </>
+                )}
+              </Button>
+
+              {/* PIX Direto */}
+              <Button
+                onClick={handlePixPayment}
+                disabled={isProcessing}
+                variant="outline"
+                className="w-full border-2 border-green-500 text-green-700 hover:bg-green-50 transition-all transform hover:scale-105"
+                size="lg"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Gerando PIX...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-5 h-5 mr-2" />
+                    PIX Instantâneo
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </>
                 )}

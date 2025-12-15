@@ -68,6 +68,7 @@ export async function createPaymentPreference(
         excluded_payment_types: [],
         installments: 12,
       },
+      purpose: 'wallet_purchase',
       back_urls: {
         success: `${baseUrl}/checkout-result/success`,
         failure: `${baseUrl}/checkout-result/failure`,
@@ -155,6 +156,10 @@ export async function createPixPayment(
   description: string,
   metadata?: Record<string, any>
 ) {
+  if (!payment) {
+    throw new Error('Mercado Pago não configurado');
+  }
+
   try {
     const paymentData = {
       transaction_amount: amount,
@@ -162,6 +167,8 @@ export async function createPixPayment(
       payment_method_id: 'pix',
       payer: {
         email: payerEmail,
+        first_name: metadata?.userName?.split(' ')[0] || 'Cliente',
+        last_name: metadata?.userName?.split(' ').slice(1).join(' ') || 'Mercado Pago',
       },
       external_reference: metadata?.orderId || `order_${Date.now()}`,
       metadata: {
