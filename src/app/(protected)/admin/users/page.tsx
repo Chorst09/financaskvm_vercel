@@ -97,16 +97,21 @@ export default function AdminUsersPage() {
   };
 
   const handleReject = async (userId: string) => {
+    console.log('Reprovando usuário:', userId);
+    
     if (!confirm('Tem certeza que deseja reprovar este usuário? Esta ação não pode ser desfeita.')) {
       return;
     }
 
     try {
+      console.log('Fazendo requisição para reprovar usuário...');
       const response = await fetch(`/api/admin/users/${userId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'rejected' }),
       });
+
+      console.log('Resposta da API:', response.status);
 
       if (response.ok) {
         toast({
@@ -115,31 +120,40 @@ export default function AdminUsersPage() {
         });
         fetchUsers();
       } else {
-        throw new Error('Erro ao reprovar usuário');
+        const errorData = await response.json();
+        console.error('Erro da API:', errorData);
+        throw new Error(errorData.error || 'Erro ao reprovar usuário');
       }
     } catch (error) {
+      console.error('Erro ao reprovar:', error);
       toast({
         variant: 'destructive',
         title: 'Erro',
-        description: 'Não foi possível reprovar o usuário',
+        description: error instanceof Error ? error.message : 'Não foi possível reprovar o usuário',
       });
     }
   };
 
   const handleEdit = (userId: string) => {
+    console.log('Editando usuário:', userId);
     // Redirecionar para página de edição ou abrir modal
     window.location.href = `/admin/users/${userId}/edit`;
   };
 
   const handleDelete = async (userId: string) => {
+    console.log('Excluindo usuário:', userId);
+    
     if (!confirm('Tem certeza que deseja excluir este usuário? Esta ação não pode ser desfeita e todos os dados do usuário serão perdidos.')) {
       return;
     }
 
     try {
+      console.log('Fazendo requisição para excluir usuário...');
       const response = await fetch(`/api/admin/users/${userId}`, {
         method: 'DELETE',
       });
+
+      console.log('Resposta da API:', response.status);
 
       if (response.ok) {
         toast({
@@ -149,9 +163,11 @@ export default function AdminUsersPage() {
         fetchUsers();
       } else {
         const errorData = await response.json();
+        console.error('Erro da API:', errorData);
         throw new Error(errorData.error || 'Erro ao excluir usuário');
       }
     } catch (error) {
+      console.error('Erro ao excluir:', error);
       toast({
         variant: 'destructive',
         title: 'Erro',
