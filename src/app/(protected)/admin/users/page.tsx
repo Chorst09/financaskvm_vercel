@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock } from 'lucide-react';
+import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock, Edit, Trash2 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
 interface User {
@@ -96,13 +96,86 @@ export default function AdminUsersPage() {
     }
   };
 
+  const handleReject = async (userId: string) => {
+    if (!confirm('Tem certeza que deseja reprovar este usuário? Esta ação não pode ser desfeita.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'rejected' }),
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Sucesso',
+          description: 'Usuário reprovado com sucesso',
+        });
+        fetchUsers();
+      } else {
+        throw new Error('Erro ao reprovar usuário');
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: 'Não foi possível reprovar o usuário',
+      });
+    }
+  };
+
+  const handleEdit = (userId: string) => {
+    // Redirecionar para página de edição ou abrir modal
+    window.location.href = `/admin/users/${userId}/edit`;
+  };
+
+  const handleDelete = async (userId: string) => {
+    if (!confirm('Tem certeza que deseja excluir este usuário? Esta ação não pode ser desfeita e todos os dados do usuário serão perdidos.')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/users/${userId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Sucesso',
+          description: 'Usuário excluído com sucesso',
+        });
+        fetchUsers();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Erro ao excluir usuário');
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: error instanceof Error ? error.message : 'Não foi possível excluir o usuário',
+      });
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
       pending: 'outline',
       active: 'default',
       suspended: 'destructive',
+      rejected: 'destructive',
     };
-    return <Badge variant={variants[status] || 'secondary'}>{status}</Badge>;
+    
+    const labels: Record<string, string> = {
+      pending: 'Pendente',
+      active: 'Ativo',
+      suspended: 'Suspenso',
+      rejected: 'Reprovado',
+    };
+    
+    return <Badge variant={variants[status] || 'secondary'}>{labels[status] || status}</Badge>;
   };
 
   // Calcular estatísticas
@@ -110,6 +183,7 @@ export default function AdminUsersPage() {
     const active = users.filter(u => u.status === 'active').length;
     const suspended = users.filter(u => u.status === 'suspended').length;
     const pending = users.filter(u => u.status === 'pending').length;
+    const rejected = users.filter(u => u.status === 'rejected').length;
     const expiredLicense = users.filter(u => u.licenseStatus === 'expired').length;
     const trialUsers = users.filter(u => u.licenseStatus === 'trial').length;
     const activeLicense = users.filter(u => u.licenseStatus === 'active').length;
@@ -118,6 +192,7 @@ export default function AdminUsersPage() {
       active, 
       suspended, 
       pending, 
+      rejected,
       expiredLicense, 
       trialUsers,
       activeLicense,
@@ -132,6 +207,7 @@ export default function AdminUsersPage() {
     { name: 'Ativos', value: stats.active, color: '#22c55e' },
     { name: 'Suspensos', value: stats.suspended, color: '#ef4444' },
     { name: 'Pendentes', value: stats.pending, color: '#f59e0b' },
+    { name: 'Reprovados', value: stats.rejected, color: '#dc2626' },
   ].filter(item => item.value > 0);
 
   // Dados para o gráfico de pizza - Status das Licenças
@@ -146,7 +222,8 @@ export default function AdminUsersPage() {
     { name: 'Ativos', value: stats.active, fill: '#22c55e' },
     { name: 'Suspensos', value: stats.suspended, fill: '#ef4444' },
     { name: 'Pendentes', value: stats.pending, fill: '#f59e0b' },
-    { name: 'Lic. Expirada', value: stats.expiredLicense, fill: '#dc2626' },
+    { name: 'Reprovados', value: stats.rejected, fill: '#dc2626' },
+    { name: 'Lic. Expirada', value: stats.expiredLicense, fill: '#991b1b' },
   ];
 
   if (loading) {
@@ -379,6 +456,8 @@ export default function AdminUsersPage() {
                       return 'border-l-4 border-l-red-500 bg-gradient-to-r from-red-50 to-white dark:from-red-900/10 dark:to-gray-900/50';
                     case 'pending':
                       return 'border-l-4 border-l-yellow-500 bg-gradient-to-r from-yellow-50 to-white dark:from-yellow-900/10 dark:to-gray-900/50';
+                    case 'rejected':
+                      return 'border-l-4 border-l-red-700 bg-gradient-to-r from-red-100 to-white dark:from-red-900/20 dark:to-gray-900/50';
                     default:
                       return 'border-l-4 border-l-gray-500 bg-gradient-to-r from-gray-50 to-white dark:from-gray-900/10 dark:to-gray-900/50';
                   }
@@ -411,16 +490,39 @@ export default function AdminUsersPage() {
                         Cadastrado em: {new Date(user.createdAt).toLocaleDateString('pt-BR')}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-wrap">
+                      {/* Botão Editar - sempre disponível */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEdit(user.id)}
+                        className="shadow-sm border-blue-300 text-blue-700 hover:bg-blue-50"
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Editar
+                      </Button>
+
+                      {/* Botões de Status */}
                       {user.status === 'pending' && (
-                        <Button
-                          size="sm"
-                          onClick={() => handleApprove(user.id)}
-                          className="bg-green-600 hover:bg-green-700 text-white shadow-sm"
-                        >
-                          <Check className="h-4 w-4 mr-1" />
-                          Aprovar
-                        </Button>
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => handleApprove(user.id)}
+                            className="bg-green-600 hover:bg-green-700 text-white shadow-sm"
+                          >
+                            <Check className="h-4 w-4 mr-1" />
+                            Aprovar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleReject(user.id)}
+                            className="shadow-sm bg-orange-600 hover:bg-orange-700"
+                          >
+                            <X className="h-4 w-4 mr-1" />
+                            Reprovar
+                          </Button>
+                        </>
                       )}
                       {user.status === 'active' && (
                         <Button
@@ -443,6 +545,27 @@ export default function AdminUsersPage() {
                           Reativar
                         </Button>
                       )}
+                      {user.status === 'rejected' && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleApprove(user.id)}
+                          className="bg-green-600 hover:bg-green-700 text-white shadow-sm"
+                        >
+                          <Check className="h-4 w-4 mr-1" />
+                          Aprovar
+                        </Button>
+                      )}
+
+                      {/* Botão Excluir - sempre disponível */}
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleDelete(user.id)}
+                        className="shadow-sm bg-red-700 hover:bg-red-800"
+                      >
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Excluir
+                      </Button>
                     </div>
                   </div>
                 );

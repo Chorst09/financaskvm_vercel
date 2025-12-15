@@ -3,6 +3,46 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user || (session.user as any).role !== 'admin') {
+      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+    }
+
+    const userId = params.id;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        licenseStatus: true,
+        licenseExpiry: true,
+        trialEndsAt: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
+    }
+
+    return NextResponse.json(user);
+  } catch (error) {
+    console.error('Erro ao buscar usuário:', error);
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
+  }
+}
+
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
@@ -27,6 +67,13 @@ export async function PATCH(
 
     const updateData: any = {};
     
+    // Atualizar campos básicos
+    if (data.name) updateData.name = data.name;
+    if (data.email) updateData.email = data.email;
+    if (data.role) updateData.role = data.role;
+    if (data.licenseStatus) updateData.licenseStatus = data.licenseStatus;
+    if (data.licenseExpiry) updateData.licenseExpiry = new Date(data.licenseExpiry);
+    
     if (data.status) {
       updateData.status = data.status;
       
@@ -40,10 +87,6 @@ export async function PATCH(
         }
       }
     }
-    
-    if (data.role) updateData.role = data.role;
-    if (data.licenseStatus) updateData.licenseStatus = data.licenseStatus;
-    if (data.licenseExpiry) updateData.licenseExpiry = new Date(data.licenseExpiry);
 
     const user = await prisma.user.update({
       where: { id: userId },
