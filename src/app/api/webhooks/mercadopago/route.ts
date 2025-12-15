@@ -109,8 +109,23 @@ export async function POST(request: NextRequest) {
           planId,
         });
 
-        // TODO: Enviar email de confirmação
-        // await sendLicenseActivationEmail(user.email, license);
+        // Enviar notificação para o admin
+        try {
+          const { sendAdminPaymentNotification } = await import('@/lib/email');
+          await sendAdminPaymentNotification(
+            user.name || user.email,
+            user.email,
+            plan.displayName,
+            paymentInfo.transaction_amount,
+            paymentInfo.id.toString(),
+            license.licenseKey,
+            license.expiryDate
+          );
+          console.log('✅ Notificação de pagamento enviada para o admin');
+        } catch (emailError) {
+          console.error('❌ Erro ao enviar notificação para o admin:', emailError);
+          // Não falhar o webhook por causa do email
+        }
 
       } catch (dbError) {
         console.error('Erro ao criar licença no banco:', dbError);

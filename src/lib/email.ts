@@ -316,3 +316,147 @@ export function getAdminNewUserNotificationTemplate(userName: string, userEmail:
     </html>
   `;
 }
+export function getAdminPaymentNotificationTemplate(
+  userName: string, 
+  userEmail: string, 
+  planName: string, 
+  paymentAmount: number, 
+  paymentId: string,
+  licenseKey: string,
+  expiryDate: Date
+) {
+  // Usar a URL de produção ou fallback para localhost
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app';
+  const licensesUrl = `${baseUrl}/admin/licenses`;
+  
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .payment-box { background: white; border: 2px solid #10b981; padding: 20px; border-radius: 8px; margin: 20px 0; }
+          .info-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+          .info-label { font-weight: bold; color: #6b7280; }
+          .info-value { color: #111827; }
+          .amount { font-size: 24px; font-weight: bold; color: #10b981; }
+          .button { display: inline-block; background: #10b981; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+          .success-badge { background: #d1fae5; color: #065f46; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>💰 Pagamento Aprovado!</h1>
+            <div class="success-badge">✅ CONFIRMADO</div>
+          </div>
+          <div class="content">
+            <p><strong>Excelente notícia!</strong></p>
+            <p>Um pagamento foi aprovado pelo Mercado Pago e uma nova licença foi ativada automaticamente.</p>
+            
+            <div class="payment-box">
+              <h3 style="margin-top: 0; color: #10b981;">💳 Detalhes do Pagamento</h3>
+              <div class="info-row">
+                <span class="info-label">Cliente:</span>
+                <span class="info-value">${userName}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Email:</span>
+                <span class="info-value">${userEmail}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Plano:</span>
+                <span class="info-value">${planName}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Valor Pago:</span>
+                <span class="info-value amount">R$ ${paymentAmount.toFixed(2).replace('.', ',')}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">ID do Pagamento:</span>
+                <span class="info-value">${paymentId}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Chave da Licença:</span>
+                <span class="info-value" style="font-family: monospace; background: #f3f4f6; padding: 4px 8px; border-radius: 4px;">${licenseKey}</span>
+              </div>
+              <div class="info-row" style="border-bottom: none;">
+                <span class="info-label">Válida até:</span>
+                <span class="info-value">${expiryDate.toLocaleDateString('pt-BR')}</span>
+              </div>
+            </div>
+
+            <div style="background: #d1fae5; border: 1px solid #10b981; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h4 style="margin-top: 0; color: #065f46;">🎉 Ações Automáticas Realizadas:</h4>
+              <ul style="color: #065f46; margin: 0;">
+                <li>✅ Licença criada e ativada automaticamente</li>
+                <li>✅ Status do usuário atualizado para "Ativo"</li>
+                <li>✅ Data de expiração definida</li>
+                <li>✅ Pagamento registrado no sistema</li>
+              </ul>
+            </div>
+
+            <p>Você pode visualizar todos os detalhes no painel administrativo:</p>
+            
+            <div style="text-align: center;">
+              <a href="${licensesUrl}" class="button">Ver Licenças Ativas</a>
+            </div>
+
+            <p style="margin-top: 30px; font-size: 14px; color: #6b7280;">
+              <strong>Data/Hora:</strong> ${new Date().toLocaleString('pt-BR')}<br>
+              <strong>Gateway:</strong> Mercado Pago<br>
+              <strong>Status:</strong> Processado automaticamente
+            </p>
+
+            <p>Atenciosamente,<br>Sistema Finanças em Mãos</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças em Mãos. Todos os direitos reservados.</p>
+            <p style="font-size: 12px; color: #9ca3af;">Este é um email automático. Não responda.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+// Função auxiliar para enviar notificação de pagamento ao admin
+export async function sendAdminPaymentNotification(
+  userName: string,
+  userEmail: string,
+  planName: string,
+  paymentAmount: number,
+  paymentId: string,
+  licenseKey: string,
+  expiryDate: Date
+) {
+  const adminEmail = 'chorstconsult@gmail.com';
+  const subject = `💰 Pagamento Aprovado - ${userName} - R$ ${paymentAmount.toFixed(2).replace('.', ',')}`;
+  
+  const html = getAdminPaymentNotificationTemplate(
+    userName,
+    userEmail,
+    planName,
+    paymentAmount,
+    paymentId,
+    licenseKey,
+    expiryDate
+  );
+
+  try {
+    await sendEmail({
+      to: adminEmail,
+      subject,
+      html
+    });
+    
+    console.log('✅ Notificação de pagamento enviada para o admin:', adminEmail);
+  } catch (error) {
+    console.error('❌ Erro ao enviar notificação de pagamento para o admin:', error);
+    throw error;
+  }
+}
