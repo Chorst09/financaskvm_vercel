@@ -79,11 +79,29 @@ export default function CheckoutPage() {
   };
 
   const handlePayment = async () => {
-    if (!plan) return;
+    if (!plan) {
+      toast({
+        title: "Erro",
+        description: "Plano não selecionado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!userEmail) {
+      toast({
+        title: "Erro",
+        description: "Email do usuário não encontrado",
+        variant: "destructive",
+      });
+      return;
+    }
     
     setIsProcessing(true);
     
     try {
+      console.log('Iniciando pagamento completo para:', { planId: plan.id, userEmail });
+      
       // Criar preferência de pagamento sem necessidade de login
       const response = await fetch('/api/payments/create-public-intent', {
         method: 'POST',
@@ -94,13 +112,21 @@ export default function CheckoutPage() {
         }),
       });
 
+      console.log('Resposta da API pagamento:', response.status);
+
       const data = await response.json();
+      console.log('Dados retornados:', data);
 
       if (!response.ok) {
         throw new Error(data.error || 'Erro ao criar pagamento');
       }
 
+      if (!data.initPoint) {
+        throw new Error('Link de pagamento não foi gerado');
+      }
+
       // Redirecionar para o checkout do Mercado Pago na mesma página
+      console.log('Redirecionando para Mercado Pago:', data.initPoint);
       window.location.href = data.initPoint;
       
     } catch (error) {
@@ -116,11 +142,29 @@ export default function CheckoutPage() {
   };
 
   const handlePixPayment = async () => {
-    if (!plan) return;
+    if (!plan) {
+      toast({
+        title: "Erro",
+        description: "Plano não selecionado",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!userEmail) {
+      toast({
+        title: "Erro",
+        description: "Email do usuário não encontrado",
+        variant: "destructive",
+      });
+      return;
+    }
     
     setIsProcessing(true);
     
     try {
+      console.log('Iniciando pagamento PIX para:', { planId: plan.id, userEmail });
+      
       // Criar pagamento PIX direto
       const response = await fetch('/api/payments/create-pix', {
         method: 'POST',
@@ -131,7 +175,10 @@ export default function CheckoutPage() {
         }),
       });
 
+      console.log('Resposta da API PIX:', response.status);
+
       const data = await response.json();
+      console.log('Dados retornados:', data);
 
       if (!response.ok) {
         throw new Error(data.error || 'Erro ao criar PIX');
@@ -139,7 +186,11 @@ export default function CheckoutPage() {
 
       // Redirecionar para página de PIX com QR Code
       if (data.qrCode) {
-        window.location.href = `/checkout-result/pix?code=${encodeURIComponent(data.qrCode)}&id=${data.paymentId}`;
+        const pixUrl = `/checkout-result/pix?code=${encodeURIComponent(data.qrCode)}&id=${data.paymentId}`;
+        console.log('Redirecionando para:', pixUrl);
+        window.location.href = pixUrl;
+      } else {
+        throw new Error('QR Code não foi gerado');
       }
       
     } catch (error) {
