@@ -1,49 +1,56 @@
-# 🔧 CORREÇÃO URGENTE: Google OAuth - redirect_uri_mismatch
+# 🔧 CORREÇÃO URGENTE: Google OAuth - invalid_client
 
 ## ❌ PROBLEMA IDENTIFICADO
-**Erro:** `redirect_uri_mismatch` - A URL de callback não está autorizada no Google Console
+**Erro:** `invalid_client (Unauthorized)` - Client Secret não corresponde ao Client ID
 
 **Detalhes do erro:**
-- URL tentada: `https://financas-neon.vercel.app/api/auth/callback/google`
-- Status: Não autorizada no Google Cloud Console
+- Client ID: `207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com`
+- Client Secret: Não corresponde ao Client ID atual
+- Status: Credenciais inválidas
 
-## ✅ SOLUÇÃO PASSO A PASSO:
+## ✅ SOLUÇÃO: REGENERAR CREDENCIAIS
 
 ### 1️⃣ Acessar Google Cloud Console
 ```
-https://console.cloud.google.com/
+https://console.cloud.google.com/apis/credentials
 ```
 
-### 2️⃣ Navegar para Credenciais
-1. No menu lateral: **APIs & Services** → **Credentials**
-2. Procurar por: **OAuth 2.0 Client IDs**
-3. Encontrar o Client ID: `207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com`
-4. Clicar no ícone ✏️ **Edit** (Editar)
+### 2️⃣ Regenerar Client Secret
+1. Encontrar o Client ID: `207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com`
+2. Clicar no ícone ✏️ **Edit** (Editar)
+3. Na seção **Client secrets**, clicar em **ADD SECRET**
+4. **COPIAR** o novo Client Secret gerado
+5. **DELETAR** o Client Secret antigo (opcional, mas recomendado)
 
-### 3️⃣ Configurar URLs Autorizadas
+### 3️⃣ Configurar URLs Autorizadas (se ainda não feito)
 
 #### 📍 **Authorized JavaScript origins:**
-Adicionar estas URLs (uma por linha):
 ```
 https://financas-neon.vercel.app
-https://financas-neon-gt424lfbq-chorstconsult-6872s-projects.vercel.app
 ```
 
 #### 🔄 **Authorized redirect URIs:**
-Adicionar estas URLs (uma por linha):
 ```
 https://financas-neon.vercel.app/api/auth/callback/google
-https://financas-neon-gt424lfbq-chorstconsult-6872s-projects.vercel.app/api/auth/callback/google
 ```
 
-### 4️⃣ Salvar e Aguardar
-1. Clicar em **SAVE** no Google Console
-2. ⏰ **Aguardar 5-10 minutos** para propagação das configurações
-3. As mudanças podem demorar para fazer efeito
+### 4️⃣ Atualizar Variáveis no Vercel
+1. Acessar: https://vercel.com/chorstconsult-6872s-projects/financas-neon/settings/environment-variables
+2. Encontrar `GOOGLE_CLIENT_SECRET`
+3. Clicar em **Edit**
+4. **COLAR** o novo Client Secret
+5. Clicar em **Save**
+6. **IMPORTANTE**: Fazer um novo deploy após salvar
 
-### 5️⃣ Verificar Configuração Atual
-**Client ID:** `207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com`
-**Client Secret:** Configurado ✅
+### 5️⃣ Fazer Deploy
+```bash
+npx vercel --prod
+```
+**OU** no painel do Vercel: **Deployments** → **Redeploy**
+
+### 6️⃣ Verificar Configuração
+**Client ID:** `207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com` ✅
+**Client Secret:** ⚠️ **PRECISA SER REGENERADO**
 **NEXTAUTH_URL:** `https://financas-neon.vercel.app` ✅
 
 ## 🧪 TESTE APÓS CONFIGURAÇÃO:
