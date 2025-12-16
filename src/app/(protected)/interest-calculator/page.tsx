@@ -5,7 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Calculator, DollarSign, Percent, Calendar, TrendingUp, Info } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Calculator, DollarSign, Percent, Calendar, TrendingUp, Info, Settings } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface CalculationResult {
@@ -19,12 +20,32 @@ interface CalculationResult {
   downPayment: number;
 }
 
+interface CustomCalculationResult {
+  originalValue: number;
+  monthlyRate: number;
+  annualRate: number;
+  installments: number;
+  downPayment: number;
+  financedValue: number;
+  installmentValue: number;
+  totalToPay: number;
+  totalInterest: number;
+}
+
 export default function InterestCalculatorPage() {
+  // Estados para o modo "Descobrir Taxa"
   const [originalValue, setOriginalValue] = useState<string>('3590');
   const [installmentValue, setInstallmentValue] = useState<string>('450');
   const [installments, setInstallments] = useState<string>('10');
   const [downPayment, setDownPayment] = useState<string>('0');
   const [result, setResult] = useState<CalculationResult | null>(null);
+
+  // Estados para o modo "Taxa Personalizada"
+  const [customOriginalValue, setCustomOriginalValue] = useState<string>('10000');
+  const [customMonthlyRate, setCustomMonthlyRate] = useState<string>('2.5');
+  const [customInstallments, setCustomInstallments] = useState<string>('12');
+  const [customDownPayment, setCustomDownPayment] = useState<string>('0');
+  const [customResult, setCustomResult] = useState<CustomCalculationResult | null>(null);
 
   // Função para calcular juros usando o método de equivalência de fluxos de caixa
   const calculateInterest = () => {
@@ -88,10 +109,68 @@ export default function InterestCalculatorPage() {
     });
   };
 
+  // Função para calcular com taxa personalizada
+  const calculateCustomInterest = () => {
+    const original = parseFloat(customOriginalValue) || 0;
+    const monthlyRate = parseFloat(customMonthlyRate) / 100 || 0;
+    const numInstallments = parseInt(customInstallments) || 0;
+    const down = parseFloat(customDownPayment) || 0;
+
+    if (original <= 0 || monthlyRate < 0 || numInstallments <= 0) {
+      setCustomResult(null);
+      return;
+    }
+
+    // Valor financiado (valor original - entrada)
+    const financedValue = original - down;
+    
+    if (financedValue <= 0) {
+      setCustomResult(null);
+      return;
+    }
+
+    // Cálculo da parcela usando a fórmula do sistema francês (Price)
+    // PMT = PV * [i * (1 + i)^n] / [(1 + i)^n - 1]
+    let installmentValue = 0;
+    
+    if (monthlyRate === 0) {
+      // Se não há juros, divide igualmente
+      installmentValue = financedValue / numInstallments;
+    } else {
+      const factor = Math.pow(1 + monthlyRate, numInstallments);
+      installmentValue = financedValue * (monthlyRate * factor) / (factor - 1);
+    }
+    
+    // Total a pagar
+    const totalToPay = installmentValue * numInstallments;
+    
+    // Juros totais
+    const totalInterest = totalToPay - financedValue;
+    
+    // Taxa anual equivalente
+    const annualRate = Math.pow(1 + monthlyRate, 12) - 1;
+
+    setCustomResult({
+      originalValue: original,
+      monthlyRate: monthlyRate * 100,
+      annualRate: annualRate * 100,
+      installments: numInstallments,
+      downPayment: down,
+      financedValue: financedValue,
+      installmentValue: installmentValue,
+      totalToPay: totalToPay,
+      totalInterest: totalInterest
+    });
+  };
+
   // Recalcular automaticamente quando os valores mudarem
   useEffect(() => {
     calculateInterest();
   }, [originalValue, installmentValue, installments, downPayment]);
+
+  useEffect(() => {
+    calculateCustomInterest();
+  }, [customOriginalValue, customMonthlyRate, customInstallments, customDownPayment]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -110,14 +189,33 @@ export default function InterestCalculatorPage() {
       <div className="text-center space-y-2">
         <div className="flex items-center justify-center gap-2 mb-4">
           <Calculator className="h-8 w-8 text-blue-600" />
-          <h1 className="text-3xl font-bold">Calculadora de Juros Reais</h1>
+          <h1 className="text-3xl font-bold">Calculadora de Juros</h1>
         </div>
         <p className="text-muted-foreground text-lg">
-          Descubra a taxa de juros escondida no parcelamento
+          Calcule juros reais ou simule financiamentos com taxa personalizada
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <Tabs defaultValue="discover" className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="discover" className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4" />
+            Descobrir Taxa
+          </TabsTrigger>
+          <TabsTrigger value="custom" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Taxa Personalizada
+          </TabsTrigger>
+        </TabsList>
+
+        {/* Aba 1: Descobrir Taxa de Juros */}
+        <TabsContent value="discover" className="space-y-6">
+          <div className="text-center mb-4">
+            <h2 className="text-xl font-semibold text-blue-600">Descubra a Taxa de Juros Real</h2>
+            <p className="text-muted-foreground">Informe o valor à vista e das parcelas para descobrir os juros</p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Formulário de Entrada */}
         <Card>
           <CardHeader>
@@ -268,6 +366,190 @@ export default function InterestCalculatorPage() {
           </CardContent>
         </Card>
       )}
+        </TabsContent>
+
+        {/* Aba 2: Taxa Personalizada */}
+        <TabsContent value="custom" className="space-y-6">
+          <div className="text-center mb-4">
+            <h2 className="text-xl font-semibold text-green-600">Calcular com Taxa Personalizada</h2>
+            <p className="text-muted-foreground">Defina a taxa de juros e veja o valor das parcelas</p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Formulário de Entrada - Taxa Personalizada */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-green-600">
+                  <Settings className="h-5 w-5" />
+                  Configurar Financiamento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="customOriginalValue">Valor Total (R$)</Label>
+                  <Input
+                    id="customOriginalValue"
+                    type="number"
+                    value={customOriginalValue}
+                    onChange={(e) => setCustomOriginalValue(e.target.value)}
+                    placeholder="10000"
+                    className="text-lg"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="customMonthlyRate">Taxa de Juros Mensal (%)</Label>
+                  <Input
+                    id="customMonthlyRate"
+                    type="number"
+                    step="0.01"
+                    value={customMonthlyRate}
+                    onChange={(e) => setCustomMonthlyRate(e.target.value)}
+                    placeholder="2.5"
+                    className="text-lg"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="customInstallments">Nº Parcelas</Label>
+                    <Input
+                      id="customInstallments"
+                      type="number"
+                      value={customInstallments}
+                      onChange={(e) => setCustomInstallments(e.target.value)}
+                      placeholder="12"
+                      className="text-lg"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="customDownPayment">Entrada (Opcional)</Label>
+                    <Input
+                      id="customDownPayment"
+                      type="number"
+                      value={customDownPayment}
+                      onChange={(e) => setCustomDownPayment(e.target.value)}
+                      placeholder="0"
+                      className="text-lg"
+                    />
+                  </div>
+                </div>
+
+                <Alert>
+                  <Info className="h-4 w-4" />
+                  <AlertDescription>
+                    O cálculo usa o sistema francês (Price) - parcelas fixas.
+                  </AlertDescription>
+                </Alert>
+              </CardContent>
+            </Card>
+
+            {/* Resultado da Simulação */}
+            {customResult && (
+              <Card className="bg-gradient-to-br from-green-900 to-emerald-800 text-white">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-green-300">
+                    <Calculator className="h-5 w-5" />
+                    Resultado da Simulação
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Valor da Parcela em Destaque */}
+                  <div className="bg-green-800 p-6 rounded-lg text-center">
+                    <div className="text-sm text-green-300 mb-2">VALOR DA PARCELA</div>
+                    <div className="text-4xl font-bold text-white">
+                      {formatCurrency(customResult.installmentValue)}
+                    </div>
+                    <div className="text-sm text-green-300 mt-1">
+                      {customResult.installments}x sem entrada
+                    </div>
+                  </div>
+
+                  {/* Taxas */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="bg-green-800 p-4 rounded-lg text-center">
+                      <div className="text-sm text-green-300 mb-1">TAXA MENSAL</div>
+                      <div className="text-xl font-bold text-green-200">
+                        {formatPercentage(customResult.monthlyRate)}
+                      </div>
+                    </div>
+                    <div className="bg-green-800 p-4 rounded-lg text-center">
+                      <div className="text-sm text-green-300 mb-1">TAXA ANUAL</div>
+                      <div className="text-xl font-bold text-blue-300">
+                        {formatPercentage(customResult.annualRate)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Valores Detalhados */}
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-green-300">Valor total:</span>
+                      <span className="font-semibold">{formatCurrency(customResult.originalValue)}</span>
+                    </div>
+                    {customResult.downPayment > 0 && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-green-300">Entrada:</span>
+                        <span className="font-semibold">{formatCurrency(customResult.downPayment)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center">
+                      <span className="text-green-300">Valor financiado:</span>
+                      <span className="font-semibold">{formatCurrency(customResult.financedValue)}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-green-300">Total das parcelas:</span>
+                      <span className="font-semibold">{formatCurrency(customResult.totalToPay)}</span>
+                    </div>
+                    <div className="flex justify-between items-center bg-orange-900/30 p-3 rounded-lg">
+                      <span className="text-orange-300 font-medium">Juros totais:</span>
+                      <span className="font-bold text-orange-400 text-lg">{formatCurrency(customResult.totalInterest)}</span>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-green-400 mt-4">
+                    *Sistema Francês (Price) - Parcelas fixas com juros compostos.
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Resumo da Simulação */}
+          {customResult && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Resumo da Simulação</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                  <div>
+                    <div className="text-3xl font-bold text-green-600">
+                      {formatCurrency(customResult.installmentValue)}
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-1">Valor da Parcela</div>
+                  </div>
+                  
+                  <div>
+                    <div className="text-2xl font-bold text-orange-600">
+                      {formatPercentage(customResult.monthlyRate)} a.m.
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-1">Taxa Mensal</div>
+                  </div>
+                  
+                  <div>
+                    <div className="text-2xl font-bold text-blue-600">
+                      {formatCurrency(customResult.totalInterest)}
+                    </div>
+                    <div className="text-sm text-muted-foreground mt-1">Juros Totais</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
