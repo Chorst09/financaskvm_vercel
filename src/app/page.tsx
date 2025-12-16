@@ -25,7 +25,8 @@ import {
   Crown,
   Star,
   Check,
-  Smartphone
+  Smartphone,
+  Calculator
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -56,6 +57,15 @@ const features = [
     gradient: 'from-purple-500 to-pink-500',
     iconBg: 'bg-gradient-to-br from-purple-100 to-pink-100',
     iconColor: 'text-purple-600',
+  },
+  {
+    title: 'Cálculos de Juros',
+    description: 'Descubra a taxa de juros real em parcelamentos. Calcule quanto você realmente paga de juros em compras.',
+    href: '/interest-calculator',
+    icon: Calculator,
+    gradient: 'from-cyan-500 to-blue-500',
+    iconBg: 'bg-gradient-to-br from-cyan-100 to-blue-100',
+    iconColor: 'text-cyan-600',
   },
   {
     title: 'Metas Financeiras',
