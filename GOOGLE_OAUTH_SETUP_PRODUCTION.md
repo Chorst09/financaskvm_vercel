@@ -17,12 +17,12 @@ O login com Google não está funcionando em produção porque a URL do Vercel n
 
 **JavaScript origins:**
 ```
-https://financas-neon-7zj3jbtdo-chorstconsult-6872s-projects.vercel.app
+https://financas-neon-1ebs42xcn-chorstconsult-6872s-projects.vercel.app
 ```
 
 **Authorized redirect URIs:**
 ```
-https://financas-neon-7zj3jbtdo-chorstconsult-6872s-projects.vercel.app/api/auth/callback/google
+https://financas-neon-1ebs42xcn-chorstconsult-6872s-projects.vercel.app/api/auth/callback/google
 ```
 
 ### 4. Variáveis de ambiente no Vercel:
