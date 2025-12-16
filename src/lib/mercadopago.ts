@@ -55,9 +55,42 @@ export async function createPaymentPreference(
   }
 
   try {
-    const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3003';
-    console.log('[MP] Base URL:', baseUrl);
+    // Determinar URL base correta para produção
+    let baseUrl = process.env.NEXTAUTH_URL;
     
+    // Verificar se estamos em produção no Vercel
+    const isProduction = process.env.NODE_ENV === 'production';
+    const isVercel = process.env.VERCEL === '1';
+    
+    if (isProduction && isVercel) {
+      // Em produção no Vercel, sempre usar a URL de produção
+      baseUrl = 'https://financas-neon.vercel.app';
+    } else if (!baseUrl || baseUrl.includes('localhost')) {
+      // Fallback para desenvolvimento ou se NEXTAUTH_URL não estiver definida
+      baseUrl = isProduction ? 'https://financas-neon.vercel.app' : 'http://localhost:3003';
+    }
+    
+    console.log('[MP] Ambiente:', { NODE_ENV: process.env.NODE_ENV, VERCEL: process.env.VERCEL });
+    console.log('[MP] Base URL determinada:', baseUrl);
+    console.log('[MP] NEXTAUTH_URL original:', process.env.NEXTAUTH_URL);
+    
+    // Validar se a URL base está no formato correto
+    if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
+      throw new Error(`URL base inválida: ${baseUrl}. Deve começar com http:// ou https://`);
+    }
+
+    // Construir URLs de retorno
+    const backUrls = {
+      success: `${baseUrl}/checkout-result/success`,
+      failure: `${baseUrl}/checkout-result/failure`,
+      pending: `${baseUrl}/checkout-result/pending`,
+    };
+    
+    const notificationUrl = `${baseUrl}/api/webhooks/mercadopago`;
+    
+    console.log('[MP] URLs de retorno:', backUrls);
+    console.log('[MP] URL de notificação:', notificationUrl);
+
     const preferenceData = {
       items: [
         {
@@ -70,20 +103,15 @@ export async function createPaymentPreference(
       ],
       payer: {
         email: metadata?.userEmail,
-        name: metadata?.userName,
+        name: metadata?.userName || 'Cliente',
       },
       payment_methods: {
         excluded_payment_methods: [],
         excluded_payment_types: [],
         installments: 12,
       },
-      purpose: 'wallet_purchase',
-      back_urls: {
-        success: `${baseUrl}/checkout-result/success`,
-        failure: `${baseUrl}/checkout-result/failure`,
-        pending: `${baseUrl}/checkout-result/pending`,
-      },
-      notification_url: `${baseUrl}/api/webhooks/mercadopago`,
+      back_urls: backUrls,
+      notification_url: notificationUrl,
       external_reference: metadata?.orderId || `order_${Date.now()}`,
       metadata: {
         ...metadata,
