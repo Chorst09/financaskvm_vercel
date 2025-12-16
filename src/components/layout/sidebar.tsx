@@ -18,6 +18,7 @@ import {
   Users,
   Key,
   BookOpen,
+  Calculator,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ const menuItems = [
   { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Target },
   { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
   { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Wallet },
+  { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
   { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
   { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: Users },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
