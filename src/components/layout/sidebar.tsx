@@ -20,7 +20,7 @@ import {
   BookOpen,
   Calculator,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 
 const menuItems = [
@@ -58,7 +58,7 @@ export default function Sidebar() {
   const [isMobile, setIsMobile] = useState(false);
 
   // Detectar se é mobile
-  useState(() => {
+  useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
       if (window.innerWidth >= 768) {
@@ -71,7 +71,7 @@ export default function Sidebar() {
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
-  });
+  }, []);
 
   return (
     <>
