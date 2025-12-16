@@ -49,8 +49,8 @@ npx vercel --prod
 **OU** no painel do Vercel: **Deployments** → **Redeploy**
 
 ### 6️⃣ Verificar Configuração
-**Client ID:** `207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com` ✅
-**Client Secret:** ⚠️ **PRECISA SER REGENERADO**
+**Client ID:** `207042846897-fjn2at00nh2kduv7d4dm83elmevu9qor.apps.googleusercontent.com` ✅
+**Client Secret:** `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` ✅
 **NEXTAUTH_URL:** `https://financas-neon.vercel.app` ✅
 
 ## 🧪 TESTE APÓS CONFIGURAÇÃO:
