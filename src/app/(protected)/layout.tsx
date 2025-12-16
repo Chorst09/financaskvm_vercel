@@ -9,10 +9,12 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return (
     <ProtectedRoute>
       <ClientProviders>
-        <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950" style={{ width: '100vw', overflow: 'hidden' }}>
+        <div className="flex min-h-screen bg-gray-50 dark:bg-gray-950 w-full overflow-hidden">
           <Sidebar />
-          <main style={{ flex: '1 1 0%', width: 0, minWidth: 0 }}>
-            {children}
+          <main className="flex-1 min-w-0 overflow-auto">
+            <div className="w-full h-full">
+              {children}
+            </div>
           </main>
         </div>
       </ClientProviders>

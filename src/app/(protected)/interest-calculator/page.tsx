@@ -184,93 +184,95 @@ export default function InterestCalculatorPage() {
   };
 
   return (
-    <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
       {/* Header */}
       <div className="text-center space-y-2">
-        <div className="flex items-center justify-center gap-2 mb-4">
-          <Calculator className="h-8 w-8 text-blue-600" />
-          <h1 className="text-3xl font-bold">Calculadora de Juros</h1>
+        <div className="flex items-center justify-center gap-2 mb-3 sm:mb-4">
+          <Calculator className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
+          <h1 className="text-2xl sm:text-3xl font-bold">Calculadora de Juros</h1>
         </div>
-        <p className="text-muted-foreground text-lg">
+        <p className="text-muted-foreground text-sm sm:text-base lg:text-lg px-2">
           Calcule juros reais ou simule financiamentos com taxa personalizada
         </p>
       </div>
 
       <Tabs defaultValue="discover" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="discover" className="flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" />
-            Descobrir Taxa
+        <TabsList className="grid w-full grid-cols-2 h-auto">
+          <TabsTrigger value="discover" className="flex items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+            <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Descobrir Taxa</span>
+            <span className="xs:hidden">Taxa Real</span>
           </TabsTrigger>
-          <TabsTrigger value="custom" className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            Taxa Personalizada
+          <TabsTrigger value="custom" className="flex items-center gap-1 sm:gap-2 p-2 sm:p-3 text-xs sm:text-sm">
+            <Settings className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden xs:inline">Taxa Personalizada</span>
+            <span className="xs:hidden">Simular</span>
           </TabsTrigger>
         </TabsList>
 
         {/* Aba 1: Descobrir Taxa de Juros */}
-        <TabsContent value="discover" className="space-y-6">
-          <div className="text-center mb-4">
-            <h2 className="text-xl font-semibold text-blue-600">Descubra a Taxa de Juros Real</h2>
-            <p className="text-muted-foreground">Informe o valor à vista e das parcelas para descobrir os juros</p>
+        <TabsContent value="discover" className="space-y-4 sm:space-y-6">
+          <div className="text-center mb-3 sm:mb-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-blue-600">Descubra a Taxa de Juros Real</h2>
+            <p className="text-muted-foreground text-sm sm:text-base px-2">Informe o valor à vista e das parcelas para descobrir os juros</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         {/* Formulário de Entrada */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-green-600">
-              <DollarSign className="h-5 w-5" />
+          <CardHeader className="pb-3 sm:pb-6">
+            <CardTitle className="flex items-center gap-2 text-green-600 text-base sm:text-lg">
+              <DollarSign className="h-4 w-4 sm:h-5 sm:w-5" />
               Dados da Compra
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="originalValue">Valor à Vista (R$)</Label>
+          <CardContent className="space-y-3 sm:space-y-4">
+            <div className="space-y-1 sm:space-y-2">
+              <Label htmlFor="originalValue" className="text-sm sm:text-base">Valor à Vista (R$)</Label>
               <Input
                 id="originalValue"
                 type="number"
                 value={originalValue}
                 onChange={(e) => setOriginalValue(e.target.value)}
                 placeholder="3590"
-                className="text-lg"
+                className="text-base sm:text-lg h-10 sm:h-12"
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="installmentValue">Valor da Parcela (R$)</Label>
+            <div className="space-y-1 sm:space-y-2">
+              <Label htmlFor="installmentValue" className="text-sm sm:text-base">Valor da Parcela (R$)</Label>
               <Input
                 id="installmentValue"
                 type="number"
                 value={installmentValue}
                 onChange={(e) => setInstallmentValue(e.target.value)}
                 placeholder="450"
-                className="text-lg"
+                className="text-base sm:text-lg h-10 sm:h-12"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="installments">Nº Parcelas</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1 sm:space-y-2">
+                <Label htmlFor="installments" className="text-sm sm:text-base">Nº Parcelas</Label>
                 <Input
                   id="installments"
                   type="number"
                   value={installments}
                   onChange={(e) => setInstallments(e.target.value)}
                   placeholder="10"
-                  className="text-lg"
+                  className="text-base sm:text-lg h-10 sm:h-12"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="downPayment">Entrada (Opcional)</Label>
+              <div className="space-y-1 sm:space-y-2">
+                <Label htmlFor="downPayment" className="text-sm sm:text-base">Entrada (Opcional)</Label>
                 <Input
                   id="downPayment"
                   type="number"
                   value={downPayment}
                   onChange={(e) => setDownPayment(e.target.value)}
                   placeholder="0"
-                  className="text-lg"
+                  className="text-base sm:text-lg h-10 sm:h-12"
                 />
               </div>
             </div>
@@ -287,42 +289,42 @@ export default function InterestCalculatorPage() {
         {/* Resultado da Análise */}
         {result && (
           <Card className="bg-gradient-to-br from-slate-900 to-slate-800 text-white">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-blue-300">
-                <TrendingUp className="h-5 w-5" />
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-blue-300 text-base sm:text-lg">
+                <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
                 Resultado da Análise
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3 sm:space-y-4">
               {/* Taxas */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-800 p-4 rounded-lg text-center">
-                  <div className="text-sm text-slate-400 mb-1">TAXA MENSAL</div>
-                  <div className="text-2xl font-bold text-green-400">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="bg-slate-800 p-3 sm:p-4 rounded-lg text-center">
+                  <div className="text-xs sm:text-sm text-slate-400 mb-1">TAXA MENSAL</div>
+                  <div className="text-xl sm:text-2xl font-bold text-green-400">
                     {formatPercentage(result.monthlyRate)}
                   </div>
                 </div>
-                <div className="bg-slate-800 p-4 rounded-lg text-center">
-                  <div className="text-sm text-slate-400 mb-1">TAXA ANUAL</div>
-                  <div className="text-2xl font-bold text-blue-400">
+                <div className="bg-slate-800 p-3 sm:p-4 rounded-lg text-center">
+                  <div className="text-xs sm:text-sm text-slate-400 mb-1">TAXA ANUAL</div>
+                  <div className="text-xl sm:text-2xl font-bold text-blue-400">
                     {formatPercentage(result.annualRate)}
                   </div>
                 </div>
               </div>
 
               {/* Valores */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-300">Valor à vista:</span>
-                  <span className="font-semibold">{formatCurrency(result.originalValue)}</span>
+                  <span className="text-slate-300 text-sm sm:text-base">Valor à vista:</span>
+                  <span className="font-semibold text-sm sm:text-base">{formatCurrency(result.originalValue)}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-300">Total a pagar (parcelado):</span>
-                  <span className="font-semibold">{formatCurrency(result.totalToPay)}</span>
+                  <span className="text-slate-300 text-sm sm:text-base">Total a pagar (parcelado):</span>
+                  <span className="font-semibold text-sm sm:text-base">{formatCurrency(result.totalToPay)}</span>
                 </div>
-                <div className="flex justify-between items-center bg-red-900/30 p-3 rounded-lg">
-                  <span className="text-red-300 font-medium">Juros pagos (Custo extra):</span>
-                  <span className="font-bold text-red-400 text-lg">{formatCurrency(result.totalInterest)}</span>
+                <div className="flex justify-between items-center bg-red-900/30 p-2 sm:p-3 rounded-lg">
+                  <span className="text-red-300 font-medium text-sm sm:text-base">Juros pagos (Custo extra):</span>
+                  <span className="font-bold text-red-400 text-base sm:text-lg">{formatCurrency(result.totalInterest)}</span>
                 </div>
               </div>
 
@@ -369,13 +371,13 @@ export default function InterestCalculatorPage() {
         </TabsContent>
 
         {/* Aba 2: Taxa Personalizada */}
-        <TabsContent value="custom" className="space-y-6">
-          <div className="text-center mb-4">
-            <h2 className="text-xl font-semibold text-green-600">Calcular com Taxa Personalizada</h2>
-            <p className="text-muted-foreground">Defina a taxa de juros e veja o valor das parcelas</p>
+        <TabsContent value="custom" className="space-y-4 sm:space-y-6">
+          <div className="text-center mb-3 sm:mb-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-green-600">Calcular com Taxa Personalizada</h2>
+            <p className="text-muted-foreground text-sm sm:text-base px-2">Defina a taxa de juros e veja o valor das parcelas</p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
             {/* Formulário de Entrada - Taxa Personalizada */}
             <Card>
               <CardHeader>

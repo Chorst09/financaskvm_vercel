@@ -42,12 +42,12 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="w-full p-8 space-y-6">
+    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-green-600">Dashboard</h1>
-          <p className="text-muted-foreground">Visão geral das suas finanças</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-green-600">Dashboard</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">Visão geral das suas finanças</p>
         </div>
         
         <div className="flex items-center gap-4">

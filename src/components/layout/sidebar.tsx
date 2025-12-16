@@ -54,42 +54,78 @@ export default function Sidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
   const { theme, setTheme } = useTheme();
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false); // Fechado por padrão no mobile
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detectar se é mobile
+  useState(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+      if (window.innerWidth >= 768) {
+        setIsOpen(true); // Aberto por padrão no desktop
+      } else {
+        setIsOpen(false); // Fechado por padrão no mobile
+      }
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  });
 
   return (
-    <aside
-      className={`${
-        isOpen ? 'w-80' : 'w-20'
-      } h-screen sticky top-0 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-300 flex flex-col`}
-    >
-      {/* Header */}
-      <div className="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-        {isOpen && <h1 className="text-xl font-bold text-blue-600 dark:text-blue-400">Finanças em Mãos</h1>}
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
-        >
-          <Menu className="w-5 h-5 text-gray-700 dark:text-gray-300" />
-        </button>
-      </div>
+    <>
+      {/* Overlay para mobile */}
+      {isMobile && isOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+      
+      <aside
+        className={`${
+          isMobile 
+            ? `fixed left-0 top-0 z-50 h-full w-80 transform transition-transform duration-300 ${
+                isOpen ? 'translate-x-0' : '-translate-x-full'
+              }`
+            : `${isOpen ? 'w-80' : 'w-16'} sticky top-0 h-screen`
+        } bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-300 flex flex-col`}
+      >
+        {/* Header */}
+        <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+          {(isOpen || !isMobile) && (
+            <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate">
+              Finanças em Mãos
+            </h1>
+          )}
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg flex-shrink-0"
+          >
+            <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700 dark:text-gray-300" />
+          </button>
+        </div>
 
-      {/* Menu Items */}
-      <nav className="flex-1 p-4 space-y-2 overflow-y-auto overflow-x-hidden">
+        {/* Menu Items */}
+        <nav className="flex-1 p-2 sm:p-4 space-y-1 sm:space-y-2 overflow-y-auto overflow-x-hidden">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
 
           return (
-            <Link key={item.id} href={item.href}>
+            <Link key={item.id} href={item.href} onClick={() => isMobile && setIsOpen(false)}>
               <div
-                className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-colors min-w-0 ${
+                className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg transition-colors min-w-0 ${
                   isActive
                     ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
                 }`}
               >
-                <Icon className="w-5 h-5 flex-shrink-0" />
-                {isOpen && <span className="text-sm whitespace-nowrap">{item.label}</span>}
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                {(isOpen || isMobile) && (
+                  <span className="text-xs sm:text-sm whitespace-nowrap truncate">{item.label}</span>
+                )}
               </div>
             </Link>
           );
