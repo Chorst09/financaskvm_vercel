@@ -25,16 +25,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se o usuário existe
-    const user = await prisma.user.findUnique({
+    // Verificar se o usuário existe, se não existir, criar um temporário
+    let user = await prisma.user.findUnique({
       where: { email: userEmail },
     });
 
     if (!user) {
-      return NextResponse.json(
-        { error: 'Usuário não encontrado' },
-        { status: 404 }
-      );
+      // Criar usuário temporário para o pagamento
+      user = await prisma.user.create({
+        data: {
+          email: userEmail,
+          name: userEmail.split('@')[0], // Nome temporário baseado no email
+          status: 'pending',
+          licenseStatus: 'inactive',
+        },
+      });
     }
 
     // Gerar ID único para o pedido
