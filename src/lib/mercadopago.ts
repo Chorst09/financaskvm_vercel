@@ -46,8 +46,17 @@ export async function createPaymentPreference(
   quantity: number = 1,
   metadata?: Record<string, any>
 ) {
+  console.log('[MP] Iniciando criação de preferência de pagamento');
+  console.log('[MP] Parâmetros:', { title, amount, quantity, metadata });
+  
+  if (!preference) {
+    console.error('[MP] Preference client não está configurado');
+    throw new Error('Mercado Pago não configurado - preference client não disponível');
+  }
+
   try {
     const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3003';
+    console.log('[MP] Base URL:', baseUrl);
     
     const preferenceData = {
       items: [
@@ -82,12 +91,16 @@ export async function createPaymentPreference(
       },
     };
 
-
+    console.log('[MP] Dados da preferência:', JSON.stringify(preferenceData, null, 2));
 
     const result = await preference.create({ body: preferenceData });
+    console.log('[MP] Preferência criada com sucesso:', result.id);
     return result;
   } catch (error) {
-    console.error('Erro ao criar preferência de pagamento:', error);
+    console.error('[MP] Erro ao criar preferência de pagamento:', error);
+    if (error instanceof Error) {
+      console.error('[MP] Stack trace:', error.stack);
+    }
     throw error;
   }
 }
@@ -156,8 +169,12 @@ export async function createPixPayment(
   description: string,
   metadata?: Record<string, any>
 ) {
+  console.log('[MP-PIX] Iniciando criação de pagamento PIX');
+  console.log('[MP-PIX] Parâmetros:', { amount, payerEmail, description, metadata });
+  
   if (!payment) {
-    throw new Error('Mercado Pago não configurado');
+    console.error('[MP-PIX] Payment client não está configurado');
+    throw new Error('Mercado Pago não configurado - payment client não disponível');
   }
 
   try {
@@ -177,10 +194,16 @@ export async function createPixPayment(
       },
     };
 
+    console.log('[MP-PIX] Dados do pagamento:', JSON.stringify(paymentData, null, 2));
+
     const result = await payment.create({ body: paymentData });
+    console.log('[MP-PIX] Pagamento PIX criado com sucesso:', result.id);
     return result;
   } catch (error) {
-    console.error('Erro ao criar pagamento PIX:', error);
+    console.error('[MP-PIX] Erro ao criar pagamento PIX:', error);
+    if (error instanceof Error) {
+      console.error('[MP-PIX] Stack trace:', error.stack);
+    }
     throw error;
   }
 }

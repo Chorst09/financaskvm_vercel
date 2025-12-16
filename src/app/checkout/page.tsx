@@ -38,22 +38,29 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     let planId: string | null = null;
     let email: string | null = null;
 
+    console.log('[CHECKOUT] Ambiente:', process.env.NODE_ENV);
+    console.log('[CHECKOUT] searchParams recebidos:', searchParams);
+
     if (searchParams?.planId && searchParams?.email) {
       // Usar searchParams do Next.js se disponível
       planId = searchParams.planId;
       email = searchParams.email;
+      console.log('[CHECKOUT] Usando searchParams do Next.js');
     } else {
       // Fallback para window.location.search
       try {
-        const urlParams = new URLSearchParams(window.location.search);
-        planId = urlParams.get('planId');
-        email = urlParams.get('email');
+        if (typeof window !== 'undefined') {
+          const urlParams = new URLSearchParams(window.location.search);
+          planId = urlParams.get('planId');
+          email = urlParams.get('email');
+          console.log('[CHECKOUT] Usando window.location.search');
+        }
       } catch (error) {
-        console.error('Erro ao capturar parâmetros da URL:', error);
+        console.error('[CHECKOUT] Erro ao capturar parâmetros da URL:', error);
       }
     }
     
-    console.log('Parâmetros capturados:', { planId, email });
+    console.log('[CHECKOUT] Parâmetros capturados:', { planId, email });
     
     if (email) {
       setUserEmail(email);
@@ -62,7 +69,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     if (planId) {
       fetchPlan(planId);
     } else {
-      console.warn('planId não encontrado nos parâmetros');
+      console.warn('[CHECKOUT] planId não encontrado nos parâmetros');
       setLoading(false);
     }
   }, [searchParams]);
@@ -113,7 +120,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
 
   const handlePayment = async () => {
     if (!plan) {
-      console.error('Erro: Plano não selecionado');
+      console.error('[PAYMENT] Erro: Plano não selecionado');
       toast({
         title: "Erro",
         description: "Plano não selecionado",
@@ -123,7 +130,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     }
 
     if (!userEmail) {
-      console.error('Erro: Email do usuário não encontrado');
+      console.error('[PAYMENT] Erro: Email do usuário não encontrado');
       toast({
         title: "Erro",
         description: "Email do usuário não encontrado",
@@ -135,7 +142,8 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     setIsProcessing(true);
     
     try {
-      console.log('Iniciando pagamento completo para:', { planId: plan.id, userEmail });
+      console.log('[PAYMENT] Iniciando pagamento completo para:', { planId: plan.id, userEmail });
+      console.log('[PAYMENT] URL base:', window.location.origin);
       
       // Criar preferência de pagamento sem necessidade de login
       const response = await fetch('/api/payments/create-public-intent', {
@@ -150,39 +158,46 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
         }),
       });
 
-      console.log('Resposta da API pagamento:', {
+      console.log('[PAYMENT] Resposta da API pagamento:', {
         status: response.status,
         statusText: response.statusText,
-        ok: response.ok
+        ok: response.ok,
+        url: response.url
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Erro na resposta da API:', errorText);
+        console.error('[PAYMENT] Erro na resposta da API:', errorText);
         throw new Error(`Erro ${response.status}: ${errorText}`);
       }
 
       const data = await response.json();
-      console.log('Dados retornados:', data);
+      console.log('[PAYMENT] Dados retornados:', data);
 
       if (!data.initPoint) {
-        console.error('initPoint não encontrado na resposta:', data);
+        console.error('[PAYMENT] initPoint não encontrado na resposta:', data);
         throw new Error('Link de pagamento não foi gerado');
       }
 
       // Redirecionar para o checkout do Mercado Pago na mesma página
-      console.log('Redirecionando para Mercado Pago:', data.initPoint);
+      console.log('[PAYMENT] Redirecionando para Mercado Pago:', data.initPoint);
       
       // Usar window.open como fallback se window.location.href falhar
       try {
         window.location.href = data.initPoint;
       } catch (redirectError) {
-        console.error('Erro no redirecionamento:', redirectError);
+        console.error('[PAYMENT] Erro no redirecionamento:', redirectError);
         window.open(data.initPoint, '_self');
       }
       
     } catch (error) {
-      console.error('Erro completo no pagamento:', error);
+      console.error('[PAYMENT] Erro completo no pagamento:', error);
+      
+      // Log adicional para debug em produção
+      if (error instanceof Error) {
+        console.error('[PAYMENT] Stack trace:', error.stack);
+      }
+      
       toast({
         title: "Erro no pagamento",
         description: error instanceof Error ? error.message : "Erro desconhecido. Tente novamente.",
@@ -195,7 +210,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
 
   const handlePixPayment = async () => {
     if (!plan) {
-      console.error('Erro: Plano não selecionado para PIX');
+      console.error('[PIX] Erro: Plano não selecionado para PIX');
       toast({
         title: "Erro",
         description: "Plano não selecionado",
@@ -205,7 +220,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     }
 
     if (!userEmail) {
-      console.error('Erro: Email do usuário não encontrado para PIX');
+      console.error('[PIX] Erro: Email do usuário não encontrado para PIX');
       toast({
         title: "Erro",
         description: "Email do usuário não encontrado",
@@ -217,7 +232,8 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     setIsProcessing(true);
     
     try {
-      console.log('Iniciando pagamento PIX para:', { planId: plan.id, userEmail });
+      console.log('[PIX] Iniciando pagamento PIX para:', { planId: plan.id, userEmail });
+      console.log('[PIX] URL base:', window.location.origin);
       
       // Criar pagamento PIX direto
       const response = await fetch('/api/payments/create-pix', {
@@ -232,40 +248,47 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
         }),
       });
 
-      console.log('Resposta da API PIX:', {
+      console.log('[PIX] Resposta da API PIX:', {
         status: response.status,
         statusText: response.statusText,
-        ok: response.ok
+        ok: response.ok,
+        url: response.url
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Erro na resposta da API PIX:', errorText);
+        console.error('[PIX] Erro na resposta da API PIX:', errorText);
         throw new Error(`Erro ${response.status}: ${errorText}`);
       }
 
       const data = await response.json();
-      console.log('Dados PIX retornados:', data);
+      console.log('[PIX] Dados PIX retornados:', data);
 
       // Redirecionar para página de PIX com QR Code
       if (data.qrCode && data.paymentId) {
         const pixUrl = `/checkout-result/pix?code=${encodeURIComponent(data.qrCode)}&id=${data.paymentId}`;
-        console.log('Redirecionando para PIX:', pixUrl);
+        console.log('[PIX] Redirecionando para PIX:', pixUrl);
         
         // Usar router.push do Next.js em vez de window.location.href
         try {
           router.push(pixUrl);
         } catch (routerError) {
-          console.error('Erro no router.push, usando window.location:', routerError);
+          console.error('[PIX] Erro no router.push, usando window.location:', routerError);
           window.location.href = pixUrl;
         }
       } else {
-        console.error('QR Code ou paymentId não encontrado na resposta:', data);
+        console.error('[PIX] QR Code ou paymentId não encontrado na resposta:', data);
         throw new Error('QR Code não foi gerado corretamente');
       }
       
     } catch (error) {
-      console.error('Erro completo no PIX:', error);
+      console.error('[PIX] Erro completo no PIX:', error);
+      
+      // Log adicional para debug em produção
+      if (error instanceof Error) {
+        console.error('[PIX] Stack trace:', error.stack);
+      }
+      
       toast({
         title: "Erro no PIX",
         description: error instanceof Error ? error.message : "Erro desconhecido. Tente novamente.",
