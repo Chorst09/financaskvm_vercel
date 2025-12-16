@@ -70,6 +70,9 @@ export async function createPaymentPreference(
       baseUrl = isProduction ? 'https://financas-neon.vercel.app' : 'http://localhost:3003';
     }
     
+    // Limpar quebras de linha e espaços extras
+    baseUrl = baseUrl.trim();
+    
     console.log('[MP] Ambiente:', { NODE_ENV: process.env.NODE_ENV, VERCEL: process.env.VERCEL });
     console.log('[MP] Base URL determinada:', baseUrl);
     console.log('[MP] NEXTAUTH_URL original:', process.env.NEXTAUTH_URL);

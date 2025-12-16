@@ -5,7 +5,7 @@ export async function GET(request: NextRequest) {
     // Verificar variáveis de ambiente do Google OAuth
     const googleClientId = process.env.GOOGLE_CLIENT_ID;
     const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const nextAuthUrl = process.env.NEXTAUTH_URL;
+    const nextAuthUrl = process.env.NEXTAUTH_URL?.trim(); // Limpar quebras de linha
     const nextAuthSecret = process.env.NEXTAUTH_SECRET;
 
     // Construir URL de callback esperada
