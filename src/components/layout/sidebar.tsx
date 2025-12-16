@@ -187,6 +187,7 @@ export default function Sidebar() {
           {isOpen && <span className="whitespace-nowrap">Sair</span>}
         </Button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
