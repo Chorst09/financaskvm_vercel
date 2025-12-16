@@ -1,50 +1,54 @@
-# Configuração Google OAuth para Produção
+# 🔧 CORREÇÃO URGENTE: Google OAuth
 
-## Problema Identificado
-O login com Google não está funcionando em produção porque a URL do Vercel não está autorizada no Google Console.
+## ❌ PROBLEMA ATUAL
+**Erro:** `redirect_uri_mismatch` - A URL não está autorizada no Google Console
 
-## URLs que precisam ser configuradas no Google Console:
+## ✅ SOLUÇÃO: Configurar URLs no Google Console
 
-### 1. Acessar Google Cloud Console
-- Ir para: https://console.cloud.google.com/
-- Selecionar o projeto: `financas-em-maos` (ou criar um novo)
+**IMPORTANTE:** Você precisa acessar o Google Cloud Console e adicionar as URLs corretas.
 
-### 2. Configurar OAuth 2.0
-- Ir para: APIs & Services > Credentials
-- Editar o OAuth 2.0 Client ID existente ou criar um novo
+## 🚀 PASSOS PARA CORRIGIR:
 
-### 3. Adicionar URLs autorizadas:
+### 1️⃣ Acessar Google Cloud Console
+```
+https://console.cloud.google.com/
+```
 
-**JavaScript origins:**
+### 2️⃣ Ir para Credenciais
+- Menu: **APIs & Services** > **Credentials**
+- Encontrar: **OAuth 2.0 Client IDs**
+- Clicar em ✏️ **Editar** no Client ID existente
+
+### 3️⃣ Adicionar URLs Autorizadas:
+
+#### 📍 **Authorized JavaScript origins:**
 ```
 https://financas-neon.vercel.app
 ```
 
-**Authorized redirect URIs:**
+#### 🔄 **Authorized redirect URIs:**
 ```
 https://financas-neon.vercel.app/api/auth/callback/google
 ```
 
-### 4. Variáveis de ambiente no Vercel:
+### 4️⃣ Salvar Configurações
+- Clicar em **SAVE** no Google Console
+- Aguardar alguns minutos para propagação
+
+## ✅ STATUS ATUAL:
+- ✅ Variáveis de ambiente configuradas no Vercel
+- ✅ NextAuth configurado corretamente  
+- ✅ Deploy realizado com URL estável
+- ⏳ **PENDENTE: Configurar URLs no Google Console**
+
+## 🧪 TESTE APÓS CONFIGURAÇÃO:
+1. Acessar: `https://financas-neon.vercel.app/auth/signin`
+2. Clicar em **"Continuar com Google"**
+3. Verificar se o login funciona
+
+## 📋 CREDENCIAIS ATUAIS:
 ```
-GOOGLE_CLIENT_ID=207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=USyQP2DICrL6N1B+Ruq1+9bAKZ/3n+jWg7mNxl4dhKU
-NEXTAUTH_URL=https://financas-neon-7zj3jbtdo-chorstconsult-6872s-projects.vercel.app
-NEXTAUTH_SECRET=f5SPbas+2lBHoCeaoQo/RgmkyN8KAyEkQQfnrTACtJM=
+Client ID: 207042846897-c611itcr6vpq7lk7oqu862ou4ienoubu.apps.googleusercontent.com
+URL Principal: https://financas-neon.vercel.app
+Callback: https://financas-neon.vercel.app/api/auth/callback/google
 ```
-
-### 5. Verificar se o domínio está verificado:
-- Ir para: APIs & Services > Domain verification
-- Adicionar o domínio do Vercel se necessário
-
-## Passos para corrigir:
-
-1. ✅ Adicionar botão Google na página de login (FEITO)
-2. ✅ Corrigir variáveis de ambiente (FEITO)
-3. ⏳ Configurar URLs no Google Console (PENDENTE)
-4. ⏳ Fazer deploy das correções (PENDENTE)
-
-## Teste após configuração:
-1. Acessar: https://financas-neon-7zj3jbtdo-chorstconsult-6872s-projects.vercel.app/auth/signin
-2. Clicar em "Continuar com Google"
-3. Verificar se o login funciona corretamente
