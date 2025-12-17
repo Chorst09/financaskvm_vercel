@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 export async function GET(request: NextRequest) {
   try {
     // Verificar variáveis de ambiente do Google OAuth
-    const googleClientId = process.env.GOOGLE_CLIENT_ID;
-    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
     const nextAuthUrl = process.env.NEXTAUTH_URL?.trim(); // Limpar quebras de linha
-    const nextAuthSecret = process.env.NEXTAUTH_SECRET;
+    const nextAuthSecret = process.env.NEXTAUTH_SECRET?.trim();
 
     // Construir URL de callback esperada
     const expectedCallbackUrl = `${nextAuthUrl}/api/auth/callback/google`;

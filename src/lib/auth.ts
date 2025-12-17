@@ -68,12 +68,15 @@ const providers = [
 ];
 
 // Adicionar Google Provider apenas se as credenciais estiverem configuradas
-if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && 
-    process.env.GOOGLE_CLIENT_SECRET !== 'your-google-client-secret') {
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+
+if (googleClientId && googleClientSecret && 
+    googleClientSecret !== 'your-google-client-secret') {
   providers.push(
     GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
       authorization: {
         params: {
           prompt: "consent",
