@@ -320,7 +320,7 @@ export default function HomePage() {
                   <Link href="/plans">
                     <Button size="lg" variant="outline" className="gap-2 border-2 border-purple-300 text-purple-700 hover:bg-purple-50 transition-all transform hover:scale-105 w-full sm:w-auto">
                       <Crown className="w-5 h-5" />
-                      Escolha um Plano
+                      Comprar
                     </Button>
                   </Link>
                 </div>
@@ -403,7 +403,7 @@ export default function HomePage() {
                       <Link href="/purchase">
                         <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
                           <Crown className="w-5 h-5 mr-2" />
-                          Escolha um Plano
+                          Comprar
                           <ArrowRight className="w-5 h-5 ml-2" />
                         </Button>
                       </Link>
@@ -411,7 +411,7 @@ export default function HomePage() {
                       <Link href="/plans">
                         <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
                           <Crown className="w-5 h-5 mr-2" />
-                          Escolha um Plano
+                          Comprar
                           <ArrowRight className="w-5 h-5 ml-2" />
                         </Button>
                       </Link>
@@ -704,7 +704,7 @@ export default function HomePage() {
                           size="lg"
                         >
                           <Crown className="w-4 h-4 mr-2" />
-                          Escolha um Plano
+                          Comprar
                           <ArrowRight className="w-4 h-4 ml-2" />
                         </Button>
                       </Link>
@@ -819,7 +819,7 @@ export default function HomePage() {
                 {plans.length > 0 && (
                   <Link href="/plans">
                     <Button size="lg" variant="outline" className="text-lg px-8 py-6 border-2 border-white/30 text-white hover:bg-white/10 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
-                      Escolha um Plano
+                      Comprar
                       <Crown className="w-5 h-5 ml-2" />
                     </Button>
                   </Link>
