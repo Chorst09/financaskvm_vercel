@@ -210,6 +210,20 @@ export const authOptions: NextAuthOptions = {
     async redirect({ url, baseUrl }) {
       console.log('[AUTH] Redirect callback:', { url, baseUrl });
       
+      // Se a URL contém callback do Google, redirecionar para dashboard
+      if (url.includes('/api/auth/callback/google')) {
+        const dashboardUrl = `${baseUrl}/dashboard`;
+        console.log('[AUTH] Login Google detectado, redirecionando para dashboard:', dashboardUrl);
+        return dashboardUrl;
+      }
+      
+      // Se a URL é de signin, redirecionar para dashboard após login
+      if (url.includes('/auth/signin')) {
+        const dashboardUrl = `${baseUrl}/dashboard`;
+        console.log('[AUTH] Signin detectado, redirecionando para dashboard:', dashboardUrl);
+        return dashboardUrl;
+      }
+      
       // Se a URL é relativa, usar baseUrl
       if (url.startsWith('/')) {
         const redirectUrl = `${baseUrl}${url}`;
