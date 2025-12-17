@@ -366,84 +366,95 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Featured Plan Section */}
-        {plans.length > 0 && (
-          <section className="mb-20">
-            <div className="bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 rounded-3xl p-8 md:p-12 text-white relative overflow-hidden shadow-2xl">
+        {/* Trial Offer Section */}
+        <section className="mb-20">
+          <div className="grid md:grid-cols-2 gap-8">
+            {/* Trial Card */}
+            <div className="bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600 rounded-3xl p-8 md:p-10 text-white relative overflow-hidden shadow-2xl">
               <div className="absolute inset-0 bg-black/10"></div>
               <div className="relative z-10">
-                <div className="grid md:grid-cols-2 gap-8 items-center">
-                  <div>
-                    <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full text-sm font-semibold mb-4">
-                      <Star className="w-4 h-4" />
-                      Oferta Especial
-                    </div>
-                    <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                      Transforme suas Finanças Hoje!
-                    </h2>
-                    <p className="text-xl mb-6 opacity-95">
-                      Acesso completo a todas as funcionalidades premium. 
-                      Comece a economizar e organize suas finanças de forma inteligente.
-                    </p>
-                    <div className="flex items-center gap-4 mb-6">
-                      <div className="flex items-center gap-2">
-                        <Check className="w-5 h-5" />
-                        <span>Backup Automático</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Check className="w-5 h-5" />
-                        <span>Suporte Prioritário</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Check className="w-5 h-5" />
-                        <span>Relatórios Avançados</span>
-                      </div>
-                    </div>
-                    {status === 'authenticated' ? (
-                      <Link href="/purchase">
-                        <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
-                          <Crown className="w-5 h-5 mr-2" />
-                          Comprar
-                          <ArrowRight className="w-5 h-5 ml-2" />
-                        </Button>
-                      </Link>
-                    ) : (
-                      <Link href="/plans">
-                        <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
-                          <Crown className="w-5 h-5 mr-2" />
-                          Comprar
-                          <ArrowRight className="w-5 h-5 ml-2" />
-                        </Button>
-                      </Link>
-                    )}
+                <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full text-sm font-semibold mb-4">
+                  <Zap className="w-4 h-4" />
+                  Teste Gratuito
+                </div>
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                  Experimente por 7 Dias
+                </h2>
+                <p className="text-xl mb-6 opacity-95">
+                  Teste todas as funcionalidades gratuitamente. 
+                  Sem compromisso, sem cartão de crédito.
+                </p>
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="flex items-center gap-2">
+                    <Check className="w-5 h-5" />
+                    <span>Acesso Completo</span>
                   </div>
-                  
-                  <div className="text-center">
-                    <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20">
-                      <div className="text-sm opacity-75 mb-2">A partir de</div>
-                      <div className="text-4xl font-bold mb-2">
-                        R$ {Math.min(...plans.map(p => p.price)).toFixed(2).replace('.', ',')}
-                      </div>
-                      <div className="text-sm opacity-75 mb-4">
-                        {plans.find(p => p.price === Math.min(...plans.map(pl => pl.price)))?.durationDays} dias de acesso
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex justify-center items-center gap-2 text-sm">
-                          <Shield className="w-4 h-4" />
-                          <span>Pagamento 100% Seguro</span>
-                        </div>
-                        <div className="flex justify-center items-center gap-2 text-xs opacity-75">
-                          <CreditCard className="w-3 h-3" />
-                          <span>Processado pelo Mercado Pago</span>
-                        </div>
-                      </div>
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <Check className="w-5 h-5" />
+                    <span>Sem Compromisso</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Check className="w-5 h-5" />
+                    <span>Suporte Incluído</span>
                   </div>
                 </div>
+                <Link href="/auth/signup?trial=true">
+                  <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
+                    <Zap className="w-5 h-5 mr-2" />
+                    Começar Teste Gratuito
+                    <ArrowRight className="w-5 h-5 ml-2" />
+                  </Button>
+                </Link>
               </div>
             </div>
-          </section>
-        )}
+
+            {/* Premium Plans Card */}
+            {plans.length > 0 && (
+              <div className="bg-gradient-to-br from-purple-600 via-pink-600 to-red-600 rounded-3xl p-8 md:p-10 text-white relative overflow-hidden shadow-2xl">
+                <div className="absolute inset-0 bg-black/10"></div>
+                <div className="relative z-10">
+                  <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full text-sm font-semibold mb-4">
+                    <Star className="w-4 h-4" />
+                    Planos Premium
+                  </div>
+                  <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                    Transforme suas Finanças
+                  </h2>
+                  <p className="text-xl mb-6 opacity-95">
+                    Acesso completo a todas as funcionalidades premium. 
+                    Comece a economizar e organize suas finanças de forma inteligente.
+                  </p>
+                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 mb-6">
+                    <div className="text-sm opacity-75 mb-2">A partir de</div>
+                    <div className="text-4xl font-bold mb-2">
+                      R$ {Math.min(...plans.map(p => p.price)).toFixed(2).replace('.', ',')}
+                    </div>
+                    <div className="text-sm opacity-75 mb-4">
+                      {plans.find(p => p.price === Math.min(...plans.map(pl => pl.price)))?.durationDays} dias de acesso
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-center items-center gap-2 text-sm">
+                        <Shield className="w-4 h-4" />
+                        <span>Pagamento 100% Seguro</span>
+                      </div>
+                      <div className="flex justify-center items-center gap-2 text-xs opacity-75">
+                        <CreditCard className="w-3 h-3" />
+                        <span>Processado pelo Mercado Pago</span>
+                      </div>
+                    </div>
+                  </div>
+                  <Link href="/plans">
+                    <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all w-full">
+                      <Crown className="w-5 h-5 mr-2" />
+                      Ver Todos os Planos
+                      <ArrowRight className="w-5 h-5 ml-2" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
 
         {/* Features Section */}
         <section className="mb-20">

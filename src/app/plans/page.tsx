@@ -272,7 +272,7 @@ export default function PlansPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-4 md:p-8">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
-        <div className="text-center space-y-4">
+        <div className="text-center space-y-4 mb-12">
           <div className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 px-4 py-2 rounded-full text-sm font-semibold mb-6">
             <Crown className="w-4 h-4" />
             Planos Premium
@@ -292,52 +292,63 @@ export default function PlansPage() {
           )}
         </div>
 
-        {/* Card de Teste Gratuito */}
-        <div className="max-w-md mx-auto mb-8">
-          <Card className="relative border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105">
-            <Badge className="absolute -top-2 -right-2 bg-gradient-to-r from-green-400 to-emerald-600 text-green-900 font-semibold">
-              🆓 Grátis
+        {/* Card de Teste Gratuito - Posição Destacada */}
+        <div className="max-w-lg mx-auto mb-16">
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 px-4 py-2 rounded-full text-sm font-semibold">
+              <Zap className="w-4 h-4" />
+              Experimente Grátis
+            </div>
+          </div>
+          
+          <Card className="relative border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20 shadow-2xl hover:shadow-3xl transition-all duration-300 cursor-pointer transform hover:scale-105 border-2 border-green-200">
+            <Badge className="absolute -top-3 -right-3 bg-gradient-to-r from-green-400 to-emerald-600 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-4 py-2 text-sm animate-pulse">
+              🆓 100% GRÁTIS
             </Badge>
             
             <CardHeader className="text-center pb-4">
-              <div className="w-16 h-16 rounded-full bg-green-500 mx-auto mb-4 flex items-center justify-center shadow-lg">
-                <Zap className="h-8 w-8 text-white" />
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 mx-auto mb-4 flex items-center justify-center shadow-xl">
+                <Zap className="h-10 w-10 text-white" />
               </div>
               
-              <CardTitle className="text-2xl font-bold text-green-800 dark:text-green-200">
+              <CardTitle className="text-3xl font-bold text-green-800 dark:text-green-200">
                 Teste por 7 Dias
               </CardTitle>
               
-              <CardDescription className="text-green-600 dark:text-green-400">
-                Experimente todas as funcionalidades
+              <CardDescription className="text-lg text-green-600 dark:text-green-400">
+                Experimente todas as funcionalidades sem compromisso
               </CardDescription>
             </CardHeader>
 
             <CardContent className="space-y-6">
               {/* Preço */}
-              <div className="text-center">
-                <div className="text-4xl font-bold text-green-600 dark:text-green-400">
+              <div className="text-center bg-white/50 rounded-xl p-4 border border-green-200">
+                <div className="text-5xl font-bold text-green-600 dark:text-green-400 mb-2">
                   GRÁTIS
                 </div>
-                <div className="text-sm text-gray-500 dark:text-gray-400">
+                <div className="text-lg text-gray-600 dark:text-gray-400">
                   Por 7 dias corridos
+                </div>
+                <div className="text-sm text-green-600 font-medium mt-2">
+                  Sem cartão de crédito • Sem compromisso
                 </div>
               </div>
 
               {/* Features */}
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {[
                   'Acesso completo por 7 dias',
-                  'Todas as funcionalidades',
+                  'Todas as funcionalidades premium',
                   'Backup automático no Google Drive',
                   'Suporte por email',
-                  'Sem compromisso'
+                  'Relatórios e análises',
+                  'Sem compromisso ou cobrança'
                 ].map((feature, featureIndex) => (
                   <div key={featureIndex} className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
-                      <Check className="w-3 h-3 text-white" />
+                    <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0 shadow-md">
+                      <Check className="w-4 h-4 text-white" />
                     </div>
-                    <span className="text-sm text-gray-600 dark:text-gray-300">
+                    <span className="text-base text-gray-700 dark:text-gray-300 font-medium">
                       {feature}
                     </span>
                   </div>
@@ -345,19 +356,31 @@ export default function PlansPage() {
               </div>
 
               {/* Botão */}
-              <div className="pt-4">
+              <div className="pt-6">
                 <Button
                   onClick={() => router.push('/auth/signup?trial=true')}
-                  className="w-full bg-green-500 hover:bg-green-600 text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
+                  className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 text-lg py-6"
                   size="lg"
                 >
-                  <Zap className="w-4 h-4 mr-2" />
-                  Começar Teste Gratuito
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  <Zap className="w-5 h-5 mr-2" />
+                  Começar Teste Gratuito Agora
+                  <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Divider */}
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center gap-4 mb-6">
+            <div className="flex-1 h-px bg-gradient-to-r from-transparent to-gray-300"></div>
+            <div className="bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 px-6 py-3 rounded-full text-sm font-semibold">
+              <Crown className="w-4 h-4 inline mr-2" />
+              Ou escolha um plano premium
+            </div>
+            <div className="flex-1 h-px bg-gradient-to-l from-transparent to-gray-300"></div>
+          </div>
         </div>
 
         {/* Planos Pagos */}
