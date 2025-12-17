@@ -179,8 +179,8 @@ export default function PlansPage() {
 
   const handlePlanSelect = (plan: LicensePlan) => {
     if (status === 'authenticated') {
-      // Se já logado, vai direto para a compra protegida
-      router.push(`/purchase?planId=${plan.id}`);
+      // Se já logado, vai direto para o checkout do Mercado Pago
+      router.push(`/purchase?planId=${plan.id}&autoStart=true`);
     } else {
       // Se não logado, vai para cadastro que redirecionará para checkout público
       router.push(`/auth/signup?callbackUrl=${encodeURIComponent(`/checkout?planId=${plan.id}`)}`);
@@ -356,7 +356,7 @@ export default function PlansPage() {
                       {status === 'authenticated' ? (
                         <>
                           <CreditCard className="w-4 h-4 mr-2" />
-                          Adquirir Plano
+                          Comprar
                         </>
                       ) : (
                         <>

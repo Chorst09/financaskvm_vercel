@@ -17,13 +17,13 @@ export default function PurchasePage() {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const planId = urlParams.get('planId');
+    const autoStart = urlParams.get('autoStart') === 'true';
     
     if (planId && plans.length > 0) {
       const plan = plans.find(p => p.id === planId);
       if (plan) {
         setSelectedPlan(plan);
-        // Se veio com planId, significa que veio do fluxo de cadastro/login
-        // Então deve iniciar o checkout automaticamente
+        // Se veio com autoStart=true ou planId, inicia checkout automaticamente
         setAutoStartCheckout(true);
       }
     }
