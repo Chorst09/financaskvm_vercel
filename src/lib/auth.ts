@@ -79,7 +79,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
           prompt: "consent",
           access_type: "offline",
           response_type: "code",
-          scope: "openid email profile"
+          scope: "openid email profile https://www.googleapis.com/auth/drive.appdata"
         }
       }
     })
@@ -89,6 +89,7 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET &&
 export const authOptions: NextAuthOptions = {
   adapter: process.env.SKIP_ENV_VALIDATION ? undefined : PrismaAdapter(prisma),
   providers,
+  debug: process.env.NODE_ENV === 'development',
   pages: {
     signIn: '/auth/signin',
   },
@@ -128,6 +129,19 @@ export const authOptions: NextAuthOptions = {
               return false;
             }
             
+            // Atualizar conexão do Google Drive se necessário
+            if (!dbUser.googleDriveConnected) {
+              try {
+                await prisma.user.update({
+                  where: { email: user.email },
+                  data: { googleDriveConnected: true }
+                });
+                console.log('[AUTH] Google Drive conectado para usuário existente');
+              } catch (updateError) {
+                console.error('[AUTH] Erro ao atualizar conexão Google Drive:', updateError);
+              }
+            }
+            
             console.log('[AUTH] Login autorizado para usuário existente');
             return true;
           } else {
@@ -136,7 +150,9 @@ export const authOptions: NextAuthOptions = {
           }
         } catch (error) {
           console.error('[AUTH] Error checking user status during sign in:', error);
-          return false; // Bloquear em caso de erro
+          // Não bloquear em caso de erro de banco - permitir login
+          console.log('[AUTH] Permitindo login apesar do erro de verificação');
+          return true;
         }
       }
       
@@ -217,10 +233,17 @@ export const authOptions: NextAuthOptions = {
         return dashboardUrl;
       }
       
-      // Se a URL é de signin, redirecionar para dashboard após login
-      if (url.includes('/auth/signin')) {
+      // Se a URL é de signin e não é callback, redirecionar para dashboard
+      if (url.includes('/auth/signin') && !url.includes('callback')) {
         const dashboardUrl = `${baseUrl}/dashboard`;
         console.log('[AUTH] Signin detectado, redirecionando para dashboard:', dashboardUrl);
+        return dashboardUrl;
+      }
+      
+      // Se a URL é relativa e aponta para dashboard, permitir
+      if (url.startsWith('/dashboard')) {
+        const dashboardUrl = `${baseUrl}/dashboard`;
+        console.log('[AUTH] Redirecionando para dashboard:', dashboardUrl);
         return dashboardUrl;
       }
       

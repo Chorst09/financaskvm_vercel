@@ -320,7 +320,7 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                 await new Promise<void>((resolve, reject) => {
                     const timeoutId = setTimeout(() => {
                         reject(new Error('timeout'));
-                    }, 3000); // Timeout de 3 segundos (reduzido)
+                    }, 5000); // Timeout de 5 segundos
                     
                     gapi.load('client', {
                         callback: async () => {
@@ -330,16 +330,20 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                                     discoveryDocs: [DISCOVERY_DOC],
                                 });
                                 clearTimeout(timeoutId);
-                                console.log('✅ Google Drive conectado');
+                                console.log('✅ Google Drive API conectada');
                                 resolve();
                             } catch (e: any) {
                                 clearTimeout(timeoutId);
-                                // Verificar se é erro de rede
+                                // Verificar se é erro de rede ou API não habilitada
                                 const errorMsg = e?.message || JSON.stringify(e);
                                 if (errorMsg.includes('502') || errorMsg.includes('503') || 
                                     errorMsg.includes('Bad Gateway') || errorMsg.includes('Failed to fetch') ||
                                     errorMsg.includes('NetworkError') || errorMsg.includes('Load failed')) {
                                     reject(new Error('NETWORK_ERROR'));
+                                } else if (errorMsg.includes('API has not been used') || 
+                                          errorMsg.includes('Enable the API') ||
+                                          errorMsg.includes('Drive API')) {
+                                    reject(new Error('API_NOT_ENABLED'));
                                 } else {
                                     reject(e);
                                 }
@@ -357,6 +361,13 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                     errorMsg.includes('502') || errorMsg.includes('503')) {
                     // Desabilitar silenciosamente e permitir que o app funcione
                     console.warn('⚠️ Google Drive temporariamente indisponível. Sistema funcionando com armazenamento local.');
+                    isGoogleDriveDisabled = true;
+                    onAuthChangeCallback(false, undefined, undefined, undefined);
+                    initPromise = null;
+                    return; // Sair silenciosamente
+                } else if (errorMsg.includes('API_NOT_ENABLED')) {
+                    // API não habilitada - desabilitar silenciosamente
+                    console.warn('⚠️ Google Drive API não está habilitada. Sistema funcionando com armazenamento local.');
                     isGoogleDriveDisabled = true;
                     onAuthChangeCallback(false, undefined, undefined, undefined);
                     initPromise = null;
