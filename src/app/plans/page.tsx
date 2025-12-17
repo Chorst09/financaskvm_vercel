@@ -195,36 +195,36 @@ export default function PlansPage() {
   const getPlanColors = (index: number) => {
     const colors = [
       {
-        card: 'border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20',
-        text: 'text-emerald-800 dark:text-emerald-200',
-        price: 'text-emerald-600 dark:text-emerald-400',
-        icon: 'bg-emerald-500',
-        badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200',
-        button: 'bg-emerald-600 hover:bg-emerald-700'
+        card: 'border-l-4 border-l-teal-500 bg-gradient-to-br from-teal-50 via-cyan-50 to-teal-100 dark:from-teal-900/30 dark:via-cyan-900/20 dark:to-teal-800/30 shadow-lg shadow-teal-200/50 dark:shadow-teal-900/30',
+        text: 'text-teal-900 dark:text-teal-100',
+        price: 'text-teal-600 dark:text-teal-400',
+        icon: 'bg-gradient-to-br from-teal-500 to-cyan-600 shadow-lg',
+        badge: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200 border border-teal-200 dark:border-teal-700',
+        button: 'bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 shadow-lg hover:shadow-xl'
       },
       {
-        card: 'border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20',
-        text: 'text-blue-800 dark:text-blue-200',
+        card: 'border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-100 dark:from-blue-900/30 dark:via-indigo-900/20 dark:to-blue-800/30 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/30',
+        text: 'text-blue-900 dark:text-blue-100',
         price: 'text-blue-600 dark:text-blue-400',
-        icon: 'bg-blue-500',
-        badge: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200',
-        button: 'bg-blue-600 hover:bg-blue-700'
+        icon: 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg',
+        badge: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 border border-blue-200 dark:border-blue-700',
+        button: 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
       },
       {
-        card: 'border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20',
-        text: 'text-purple-800 dark:text-purple-200',
+        card: 'border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 via-fuchsia-50 to-purple-100 dark:from-purple-900/30 dark:via-fuchsia-900/20 dark:to-purple-800/30 shadow-lg shadow-purple-200/50 dark:shadow-purple-900/30',
+        text: 'text-purple-900 dark:text-purple-100',
         price: 'text-purple-600 dark:text-purple-400',
-        icon: 'bg-purple-500',
-        badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-200',
-        button: 'bg-purple-600 hover:bg-purple-700'
+        icon: 'bg-gradient-to-br from-purple-500 to-fuchsia-600 shadow-lg',
+        badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 border border-purple-200 dark:border-purple-700',
+        button: 'bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 shadow-lg hover:shadow-xl'
       },
       {
-        card: 'border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20',
-        text: 'text-orange-800 dark:text-orange-200',
+        card: 'border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 dark:from-orange-900/30 dark:via-amber-900/20 dark:to-orange-800/30 shadow-lg shadow-orange-200/50 dark:shadow-orange-900/30',
+        text: 'text-orange-900 dark:text-orange-100',
         price: 'text-orange-600 dark:text-orange-400',
-        icon: 'bg-orange-500',
-        badge: 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-200',
-        button: 'bg-orange-600 hover:bg-orange-700'
+        icon: 'bg-gradient-to-br from-orange-500 to-amber-600 shadow-lg',
+        badge: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200 border border-orange-200 dark:border-orange-700',
+        button: 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 shadow-lg hover:shadow-xl'
       }
     ];
     return colors[index % colors.length];
@@ -234,7 +234,7 @@ export default function PlansPage() {
     // Marcar planos de 12 meses como populares
     if (plan.name === '12_months') {
       return (
-        <Badge className="absolute -top-2 -right-2 bg-gradient-to-r from-pink-500 to-purple-600 text-white font-semibold shadow-lg">
+        <Badge className="absolute -top-3 -right-3 bg-gradient-to-r from-pink-500 via-rose-500 to-red-500 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-3 py-1 text-xs animate-pulse">
           🔥 Mais Popular
         </Badge>
       );
@@ -246,7 +246,7 @@ export default function PlansPage() {
     // Marcar planos de 24+ meses como melhor valor
     if (plan.name === '24_months' || plan.name === '36_months') {
       return (
-        <Badge className="absolute -top-2 -left-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold shadow-lg">
+        <Badge className="absolute -top-3 -left-3 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-3 py-1 text-xs">
           💰 Melhor Valor
         </Badge>
       );
