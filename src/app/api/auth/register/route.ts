@@ -8,6 +8,7 @@ const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+  isTrial: z.boolean().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -15,6 +16,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
     const planId = body.planId;
+    const isTrial = validatedData.isTrial || false;
 
     // Verificar se usuário já existe
     const existingUser = await prisma.user.findUnique({
@@ -109,7 +111,9 @@ export async function POST(request: NextRequest) {
           name: user.name,
           imageUrl: user.imageUrl,
         },
-        message: 'Conta criada com sucesso! Aguarde a aprovação do administrador.',
+        message: isTrial 
+          ? 'Conta criada com sucesso! Aguarde a aprovação do administrador para iniciar seu teste gratuito de 7 dias.'
+          : 'Conta criada com sucesso! Aguarde a aprovação do administrador.',
       },
       { status: 201 }
     );

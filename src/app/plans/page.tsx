@@ -292,7 +292,75 @@ export default function PlansPage() {
           )}
         </div>
 
-        {/* Planos */}
+        {/* Card de Teste Gratuito */}
+        <div className="max-w-md mx-auto mb-8">
+          <Card className="relative border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105">
+            <Badge className="absolute -top-2 -right-2 bg-gradient-to-r from-green-400 to-emerald-600 text-green-900 font-semibold">
+              🆓 Grátis
+            </Badge>
+            
+            <CardHeader className="text-center pb-4">
+              <div className="w-16 h-16 rounded-full bg-green-500 mx-auto mb-4 flex items-center justify-center shadow-lg">
+                <Zap className="h-8 w-8 text-white" />
+              </div>
+              
+              <CardTitle className="text-2xl font-bold text-green-800 dark:text-green-200">
+                Teste por 7 Dias
+              </CardTitle>
+              
+              <CardDescription className="text-green-600 dark:text-green-400">
+                Experimente todas as funcionalidades
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="space-y-6">
+              {/* Preço */}
+              <div className="text-center">
+                <div className="text-4xl font-bold text-green-600 dark:text-green-400">
+                  GRÁTIS
+                </div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  Por 7 dias corridos
+                </div>
+              </div>
+
+              {/* Features */}
+              <div className="space-y-3">
+                {[
+                  'Acesso completo por 7 dias',
+                  'Todas as funcionalidades',
+                  'Backup automático no Google Drive',
+                  'Suporte por email',
+                  'Sem compromisso'
+                ].map((feature, featureIndex) => (
+                  <div key={featureIndex} className="flex items-center gap-3">
+                    <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0">
+                      <Check className="w-3 h-3 text-white" />
+                    </div>
+                    <span className="text-sm text-gray-600 dark:text-gray-300">
+                      {feature}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Botão */}
+              <div className="pt-4">
+                <Button
+                  onClick={() => router.push('/auth/signup?trial=true')}
+                  className="w-full bg-green-500 hover:bg-green-600 text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
+                  size="lg"
+                >
+                  <Zap className="w-4 h-4 mr-2" />
+                  Começar Teste Gratuito
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Planos Pagos */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan, index) => {
             const Icon = getPlanIcon(index);

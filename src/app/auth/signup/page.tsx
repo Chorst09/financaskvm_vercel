@@ -39,6 +39,8 @@ export default function SignUp() {
     // Capturar callbackUrl da URL
     const urlParams = new URLSearchParams(window.location.search);
     const callback = urlParams.get('callbackUrl');
+    const isTrial = urlParams.get('trial') === 'true';
+    
     if (callback) {
       setCallbackUrl(decodeURIComponent(callback));
       
@@ -48,6 +50,11 @@ export default function SignUp() {
         const planId = planIdMatch[1];
         setSelectedPlan(planId);
       }
+    }
+    
+    // Se é trial, não precisa selecionar plano
+    if (isTrial) {
+      setSelectedPlan('trial');
     }
   }, []);
 
@@ -96,7 +103,11 @@ export default function SignUp() {
       return;
     }
 
-    if (!selectedPlan) {
+    // Verificar se é trial ou se tem plano selecionado
+    const urlParams = new URLSearchParams(window.location.search);
+    const isTrial = urlParams.get('trial') === 'true';
+    
+    if (!isTrial && !selectedPlan) {
       setError('Por favor, selecione um plano');
       return;
     }
@@ -104,7 +115,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      // Registrar usuário com plano selecionado
+      // Registrar usuário com plano selecionado ou trial
       const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,7 +123,8 @@ export default function SignUp() {
           name,
           email,
           password,
-          planId: selectedPlan,
+          planId: isTrial ? null : selectedPlan,
+          isTrial: isTrial,
         }),
       });
 
