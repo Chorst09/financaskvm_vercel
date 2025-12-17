@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Cloud, Shield, Zap, Sparkles, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
-import { signIn } from 'next-auth/react';
 
 interface WelcomeModalProps {
   open: boolean;
@@ -21,20 +21,13 @@ export function WelcomeModal({
   open, 
   onClose,
 }: WelcomeModalProps) {
+  const router = useRouter();
   const [isConnecting, setIsConnecting] = React.useState(false);
 
-  const handleConnectGoogle = async () => {
+  const handleConnectGoogle = () => {
     setIsConnecting(true);
-    try {
-      // Usar NextAuth para fazer login com Google
-      await signIn('google', { 
-        callbackUrl: '/home',
-        redirect: true 
-      });
-    } catch (error) {
-      console.error('Erro ao conectar com Google:', error);
-      setIsConnecting(false);
-    }
+    // Redirecionar para a página de Configurações onde o usuário pode conectar o Google
+    router.push('/settings');
   };
   return (
     <Dialog open={open} onOpenChange={onClose}>
