@@ -4,53 +4,65 @@ import { authOptions } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
-    // Verificar sessão atual
     const session = await getServerSession(authOptions);
     
-    // Verificar configuração do NextAuth
+    // Verificar variáveis de ambiente
     const googleClientId = process.env.GOOGLE_CLIENT_ID;
     const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
     const nextAuthUrl = process.env.NEXTAUTH_URL;
     const nextAuthSecret = process.env.NEXTAUTH_SECRET;
     
-    // Verificar se o provider do Google está configurado
-    const hasGoogleProvider = authOptions.providers.some(
-      provider => provider.id === 'google'
-    );
+    // Verificar se há conflito entre sessão existente e OAuth
+    const hasActiveSession = !!session;
+    const isGoogleLogin = session ? (session.user as any)?.isGoogleLogin : false;
     
     return NextResponse.json({
+      status: 'debug',
+      environment: process.env.NODE_ENV,
+      timestamp: new Date().toISOString(),
+      
       session: {
-        exists: !!session,
-        user: session?.user ? {
-          id: (session.user as any).id,
-          email: session.user.email,
-          name: session.user.name,
-          role: (session.user as any).role,
-          status: (session.user as any).status,
-          googleDriveConnected: (session.user as any).googleDriveConnected
-        } : null
+        exists: hasActiveSession,
+        userId: session?.user ? (session.user as any).id : null,
+        email: session?.user?.email || null,
+        isGoogleLogin: isGoogleLogin,
+        expires: session?.expires || null
       },
-      nextAuth: {
-        hasGoogleProvider,
-        providersCount: authOptions.providers.length,
-        strategy: authOptions.session?.strategy,
-        adapter: !!authOptions.adapter
+      
+      oauth: {
+        googleClientId: {
+          configured: !!googleClientId,
+          value: googleClientId ? `${googleClientId.substring(0, 30)}...` : null,
+          length: googleClientId?.length || 0
+        },
+        googleClientSecret: {
+          configured: !!googleClientSecret,
+          length: googleClientSecret?.length || 0,
+          startsWithGOCSPX: googleClientSecret?.startsWith('GOCSPX-') || false
+        },
+        nextAuthUrl: {
+          configured: !!nextAuthUrl,
+          value: nextAuthUrl || null
+        },
+        nextAuthSecret: {
+          configured: !!nextAuthSecret,
+          length: nextAuthSecret?.length || 0
+        }
       },
-      environment: {
-        nodeEnv: process.env.NODE_ENV,
-        vercel: process.env.VERCEL === '1',
-        hasClientId: !!googleClientId,
-        hasClientSecret: !!googleClientSecret,
-        hasNextAuthUrl: !!nextAuthUrl,
-        hasNextAuthSecret: !!nextAuthSecret,
-        clientIdPrefix: googleClientId?.substring(0, 20) + '...',
-        nextAuthUrl: nextAuthUrl
-      },
+      
       urls: {
-        signInUrl: `${nextAuthUrl}/api/auth/signin/google`,
-        callbackUrl: `${nextAuthUrl}/api/auth/callback/google`
+        expectedCallback: `${nextAuthUrl}/api/auth/callback/google`,
+        currentHost: request.headers.get('host'),
+        userAgent: request.headers.get('user-agent')?.substring(0, 100) + '...',
+        referer: request.headers.get('referer')
       },
-      timestamp: new Date().toISOString()
+      
+      recommendations: {
+        sessionConflict: hasActiveSession && !isGoogleLogin ? 
+          'Usuário já logado com credenciais. Pode haver conflito ao tentar OAuth.' : null,
+        credentialsMismatch: googleClientSecret && !googleClientSecret.startsWith('GOCSPX-') ?
+          'Client Secret não parece ser válido (deve começar com GOCSPX-)' : null
+      }
     });
 
   } catch (error) {
