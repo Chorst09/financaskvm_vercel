@@ -263,7 +263,7 @@ export default function ProfilePage() {
                   Sua licença expira em breve. Renove agora para não perder o acesso ao
                   sistema.
                 </p>
-                <Link href="/license-expired">
+                <Link href="/plans">
                   <Button className="mt-3" size="sm" variant="outline">
                     <CreditCard className="w-4 h-4 mr-2" />
                     Renovar Licença
