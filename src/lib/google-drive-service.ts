@@ -23,6 +23,11 @@ const SCOPES = 'https://www.googleapis.com/auth/drive.appdata https://www.google
 const BACKUP_FILE_NAME = 'financas-zen-backup.json';
 const BACKUP_FILE_PREFIX = 'financas-zen-backup-';
 
+// CORS workaround: Use JSONP for discovery document in development
+const DISCOVERY_DOC_JSONP = process.env.NODE_ENV === 'development' 
+  ? 'https://content.googleapis.com/discovery/v1/apis/drive/v3/rest'
+  : DISCOVERY_DOC;
+
 // Module-level variables to hold the Google API clients and state.
 let tokenClient: any | null = null;
 let onAuthChangeCallback: (isAuthorized: boolean, profile?: UserProfile, data?: BackupData | null, error?: string) => void;
@@ -287,11 +292,12 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
             if (isApiKeyInvalid || isClientIdInvalid) {
                 const isProduction = process.env.NODE_ENV === 'production';
                 const configError = isProduction 
-                  ? "As credenciais do Google (API Key e Client ID) não foram configuradas para o ambiente de produção. O backup no Google Drive está desabilitado."
-                  : "Credenciais do Google não configuradas. O backup no Google Drive está desabilitado. Para habilitar, configure as variáveis NEXT_PUBLIC_GOOGLE_API_KEY e NEXT_PUBLIC_GOOGLE_CLIENT_ID no arquivo .env.local";
+                  ? "Google Drive não configurado para produção. Sistema funcionando com armazenamento local."
+                  : "Google Drive não configurado. Sistema funcionando com armazenamento local.";
                 
                 console.warn(configError);
-                onAuthChangeCallback(false, undefined, undefined, configError);
+                isGoogleDriveDisabled = true;
+                onAuthChangeCallback(false, undefined, undefined, undefined);
                 
                 // Não lançar erro, apenas avisar que o Google Drive está desabilitado
                 return;
@@ -327,18 +333,20 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                             try {
                                 await gapi.client.init({
                                     apiKey: API_KEY,
-                                    discoveryDocs: [DISCOVERY_DOC],
+                                    discoveryDocs: [DISCOVERY_DOC_JSONP],
                                 });
                                 clearTimeout(timeoutId);
                                 console.log('✅ Google Drive API conectada');
                                 resolve();
                             } catch (e: any) {
                                 clearTimeout(timeoutId);
-                                // Verificar se é erro de rede ou API não habilitada
+                                // Verificar se é erro de rede, CORS ou API não habilitada
                                 const errorMsg = e?.message || JSON.stringify(e);
                                 if (errorMsg.includes('502') || errorMsg.includes('503') || 
                                     errorMsg.includes('Bad Gateway') || errorMsg.includes('Failed to fetch') ||
-                                    errorMsg.includes('NetworkError') || errorMsg.includes('Load failed')) {
+                                    errorMsg.includes('NetworkError') || errorMsg.includes('Load failed') ||
+                                    errorMsg.includes('CORS') || errorMsg.includes('Access-Control-Allow-Origin') ||
+                                    errorMsg.includes('blocked by CORS policy')) {
                                     reject(new Error('NETWORK_ERROR'));
                                 } else if (errorMsg.includes('API has not been used') || 
                                           errorMsg.includes('Enable the API') ||
@@ -358,22 +366,28 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
             } catch (e: any) {
                 const errorMsg = e?.message || '';
                 if (errorMsg.includes('NETWORK_ERROR') || errorMsg.includes('timeout') || 
-                    errorMsg.includes('502') || errorMsg.includes('503')) {
+                    errorMsg.includes('502') || errorMsg.includes('503') || 
+                    errorMsg.includes('CORS') || errorMsg.includes('blocked by CORS policy')) {
                     // Desabilitar silenciosamente e permitir que o app funcione
-                    console.warn('⚠️ Google Drive temporariamente indisponível. Sistema funcionando com armazenamento local.');
+                    console.warn('⚠️ Google Drive indisponível (rede/CORS). Sistema funcionando com armazenamento local.');
                     isGoogleDriveDisabled = true;
                     onAuthChangeCallback(false, undefined, undefined, undefined);
                     initPromise = null;
                     return; // Sair silenciosamente
                 } else if (errorMsg.includes('API_NOT_ENABLED')) {
                     // API não habilitada - desabilitar silenciosamente
-                    console.warn('⚠️ Google Drive API não está habilitada. Sistema funcionando com armazenamento local.');
+                    console.warn('⚠️ Google Drive API não habilitada. Sistema funcionando com armazenamento local.');
                     isGoogleDriveDisabled = true;
                     onAuthChangeCallback(false, undefined, undefined, undefined);
                     initPromise = null;
                     return; // Sair silenciosamente
                 } else {
-                    throw new Error(`O cliente GAPI (Drive API) falhou ao carregar: ${errorMsg}`);
+                    // Para outros erros, também desabilitar silenciosamente
+                    console.warn('⚠️ Google Drive desabilitado devido a erro:', errorMsg);
+                    isGoogleDriveDisabled = true;
+                    onAuthChangeCallback(false, undefined, undefined, undefined);
+                    initPromise = null;
+                    return; // Sair silenciosamente
                 }
             }
 
@@ -428,25 +442,7 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
         } catch (error: any) {
             const errorMsg = error.message || 'Erro desconhecido';
             
-            // Se for erro de rede (502, 503, timeout, API discovery), desabilitar silenciosamente
-            if (errorMsg.includes('NETWORK_ERROR') || 
-                errorMsg.includes('502') || 
-                errorMsg.includes('503') || 
-                errorMsg.includes('Bad Gateway') ||
-                errorMsg.includes('API discovery') ||
-                errorMsg.includes('timeout') ||
-                errorMsg.includes('Failed to fetch') ||
-                errorMsg.includes('Load failed')) {
-                
-                console.warn('⚠️ Google Drive temporariamente indisponível:', errorMsg);
-                isGoogleDriveDisabled = true;
-                // Não passar erro para não mostrar alerta vermelho
-                onAuthChangeCallback(false, undefined, undefined, undefined);
-                initPromise = null;
-                return;
-            }
-            
-            // Para outros erros de configuração, também desabilitar silenciosamente
+            // Para qualquer erro, desabilitar silenciosamente o Google Drive
             console.warn('⚠️ Google Drive desabilitado:', errorMsg);
             isGoogleDriveDisabled = true;
             onAuthChangeCallback(false, undefined, undefined, undefined);
@@ -482,14 +478,15 @@ export function handleAuthClick(options: { prompt?: string } = {}) {
                 const errorMsg = error?.message || '';
                 let userMessage = "Não foi possível conectar ao Google Drive. ";
                 
-                if (errorMsg.includes('NETWORK_ERROR') || errorMsg.includes('502') || errorMsg.includes('503') || errorMsg.includes('timeout')) {
-                    userMessage += "O serviço está temporariamente indisponível.";
+                if (errorMsg.includes('NETWORK_ERROR') || errorMsg.includes('502') || errorMsg.includes('503') || 
+                    errorMsg.includes('timeout') || errorMsg.includes('CORS') || errorMsg.includes('blocked by CORS policy')) {
+                    userMessage += "Serviço temporariamente indisponível ou bloqueado pelo navegador.";
                 } else if (errorMsg.includes('API has not been used') || errorMsg.includes('Enable the API')) {
-                    userMessage += "A API do Google Drive não está habilitada no seu projeto.";
+                    userMessage += "A API do Google Drive não está habilitada no projeto.";
                 } else if (errorMsg.includes('Invalid Credentials') || errorMsg.includes('API Key')) {
-                    userMessage += "Suas credenciais estão incorretas.";
+                    userMessage += "Credenciais incorretas ou inválidas.";
                 } else {
-                    userMessage += "Verifique sua conexão com a internet.";
+                    userMessage += "Erro de configuração ou conectividade.";
                 }
                 
                 isGoogleDriveDisabled = true; // Marcar como desabilitado novamente

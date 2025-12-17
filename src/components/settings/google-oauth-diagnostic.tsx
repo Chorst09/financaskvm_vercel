@@ -98,27 +98,38 @@ export function GoogleOAuthDiagnostic() {
     // 3. Verificar conectividade com APIs do Google
     if (apiKey && !apiKey.includes('cole_sua')) {
       try {
-        const response = await fetch(`https://www.googleapis.com/discovery/v1/apis/drive/v3/rest?key=${apiKey}`);
+        // Usar endpoint do servidor para evitar CORS
+        const response = await fetch('/api/debug/google-drive-status');
         if (response.ok) {
-          results.push({
-            name: 'Google API Connectivity',
-            status: 'success',
-            message: 'Conectividade com Google APIs funcionando'
-          });
+          const data = await response.json();
+          if (data.driveApi.enabled) {
+            results.push({
+              name: 'Google Drive API',
+              status: 'success',
+              message: 'Google Drive API habilitada e funcionando'
+            });
+          } else {
+            results.push({
+              name: 'Google Drive API',
+              status: 'error',
+              message: 'Google Drive API não habilitada ou com erro',
+              details: data.driveApi.error || 'API não configurada corretamente'
+            });
+          }
         } else {
           results.push({
-            name: 'Google API Connectivity',
-            status: 'error',
-            message: 'Erro na conectividade com Google APIs',
-            details: `Status: ${response.status} - Verifique se a API Key está correta`
+            name: 'Google Drive API',
+            status: 'warning',
+            message: 'Não foi possível verificar status da API',
+            details: 'Erro interno do servidor'
           });
         }
       } catch (error) {
         results.push({
-          name: 'Google API Connectivity',
+          name: 'Google Drive API',
           status: 'warning',
-          message: 'Não foi possível testar conectividade',
-          details: 'Verifique sua conexão com a internet'
+          message: 'Teste de conectividade falhou',
+          details: error instanceof Error ? error.message : 'Erro de rede ou CORS'
         });
       }
     }
@@ -130,6 +141,16 @@ export function GoogleOAuthDiagnostic() {
       message: `Origem detectada: ${currentOrigin}`,
       details: 'Esta URL deve estar configurada no Google Cloud Console'
     });
+
+    // 5. Verificar se há problemas de CORS (desenvolvimento)
+    if (currentOrigin.includes('localhost')) {
+      results.push({
+        name: 'Ambiente de Desenvolvimento',
+        status: 'warning',
+        message: 'Executando em localhost - possíveis limitações de CORS',
+        details: 'Google Drive pode não funcionar completamente em desenvolvimento devido a restrições de CORS'
+      });
+    }
 
     setDiagnostics(results);
     setIsRunning(false);

@@ -13,20 +13,31 @@ export async function GET(request: NextRequest) {
     
     if (hasCredentials) {
       try {
-        // Testar se a API do Google Drive está habilitada
+        // Testar se a API do Google Drive está habilitada usando uma chamada simples
         const testUrl = `https://www.googleapis.com/drive/v3/about?fields=user&key=${googleApiKey}`;
-        const response = await fetch(testUrl);
+        const response = await fetch(testUrl, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+          }
+        });
         
         if (response.ok) {
           driveApiStatus = 'enabled';
         } else {
-          const errorData = await response.json();
+          const errorText = await response.text();
+          let errorData;
+          try {
+            errorData = JSON.parse(errorText);
+          } catch {
+            errorData = { error: { message: errorText } };
+          }
           driveApiStatus = 'disabled';
-          driveApiError = errorData.error?.message || 'API não habilitada';
+          driveApiError = errorData.error?.message || `HTTP ${response.status}: ${response.statusText}`;
         }
       } catch (error) {
         driveApiStatus = 'error';
-        driveApiError = error instanceof Error ? error.message : 'Erro desconhecido';
+        driveApiError = error instanceof Error ? error.message : 'Erro de conectividade';
       }
     }
     
