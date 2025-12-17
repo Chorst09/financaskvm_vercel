@@ -134,16 +134,28 @@ export default function PaymentsManagementPage() {
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      paid: { label: 'Pago', variant: 'default' as const, className: 'bg-green-100 text-green-800' },
-      pending: { label: 'Pendente', variant: 'secondary' as const, className: 'bg-yellow-100 text-yellow-800' },
-      failed: { label: 'Falhou', variant: 'destructive' as const, className: 'bg-red-100 text-red-800' },
-      refunded: { label: 'Reembolsado', variant: 'outline' as const, className: 'bg-gray-100 text-gray-800' },
+      paid: { 
+        label: 'Pago', 
+        className: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-800' 
+      },
+      pending: { 
+        label: 'Pendente', 
+        className: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800' 
+      },
+      failed: { 
+        label: 'Falhou', 
+        className: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-800' 
+      },
+      refunded: { 
+        label: 'Reembolsado', 
+        className: 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300 border-gray-200 dark:border-gray-700' 
+      },
     };
 
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
     
     return (
-      <Badge variant={config.variant} className={config.className}>
+      <Badge variant="outline" className={config.className}>
         {config.label}
       </Badge>
     );
@@ -162,12 +174,16 @@ export default function PaymentsManagementPage() {
 
   return (
     <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Gerenciar Pagamentos</h1>
-          <p className="text-gray-600 mt-1">Visualize e gerencie todos os pagamentos de licenças</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+            Gerenciar Pagamentos
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">
+            Visualize e gerencie todos os pagamentos de licenças
+          </p>
         </div>
-        <Button onClick={exportPayments} variant="outline">
+        <Button onClick={exportPayments} variant="outline" className="w-full sm:w-auto">
           <Download className="h-4 w-4 mr-2" />
           Exportar CSV
         </Button>
@@ -175,55 +191,77 @@ export default function PaymentsManagementPage() {
 
       {/* Cards de Estatísticas */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="border-l-4 border-l-green-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Receita Total</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-600" />
+            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Receita Total
+            </CardTitle>
+            <div className="h-8 w-8 rounded-full bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
+              <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
               R$ {stats.totalRevenue.toFixed(2)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Total arrecadado
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-blue-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de Pagamentos</CardTitle>
-            <CreditCard className="h-4 w-4 text-blue-600" />
+            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Total de Pagamentos
+            </CardTitle>
+            <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
+              <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalPayments}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+              {stats.totalPayments}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Pagamentos processados
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-yellow-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pagamentos Pendentes</CardTitle>
-            <Calendar className="h-4 w-4 text-yellow-600" />
+            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Pagamentos Pendentes
+            </CardTitle>
+            <div className="h-8 w-8 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center">
+              <Calendar className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.pendingPayments}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
+              {stats.pendingPayments}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Aguardando confirmação
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-l-4 border-l-purple-500">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Assinaturas Ativas</CardTitle>
-            <TrendingUp className="h-4 w-4 text-purple-600" />
+            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Assinaturas Ativas
+            </CardTitle>
+            <div className="h-8 w-8 rounded-full bg-purple-100 dark:bg-purple-900/20 flex items-center justify-center">
+              <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{stats.activeSubscriptions}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+              {stats.activeSubscriptions}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               Licenças ativas
             </p>
           </CardContent>
@@ -299,26 +337,34 @@ export default function PaymentsManagementPage() {
                 ) : (
                   filteredPayments.map((payment) => (
                     <TableRow key={payment.id}>
-                      <TableCell>
+                      <TableCell className="text-gray-900 dark:text-gray-100">
                         {new Date(payment.paymentDate).toLocaleDateString('pt-BR')}
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{payment.userName}</div>
-                          <div className="text-sm text-gray-500">{payment.userEmail}</div>
+                          <div className="font-medium text-gray-900 dark:text-gray-100">
+                            {payment.userName}
+                          </div>
+                          <div className="text-sm text-gray-500 dark:text-gray-400">
+                            {payment.userEmail}
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell>{payment.planName}</TableCell>
-                      <TableCell className="font-semibold text-green-600">
+                      <TableCell className="text-gray-900 dark:text-gray-100">
+                        {payment.planName}
+                      </TableCell>
+                      <TableCell className="font-semibold text-green-600 dark:text-green-400">
                         R$ {payment.amount.toFixed(2)}
                       </TableCell>
                       <TableCell>{getStatusBadge(payment.status)}</TableCell>
-                      <TableCell className="capitalize">{payment.paymentMethod}</TableCell>
-                      <TableCell>
+                      <TableCell className="capitalize text-gray-900 dark:text-gray-100">
+                        {payment.paymentMethod}
+                      </TableCell>
+                      <TableCell className="text-gray-900 dark:text-gray-100">
                         {new Date(payment.expiryDate).toLocaleDateString('pt-BR')}
                       </TableCell>
                       <TableCell>
-                        <code className="text-xs bg-gray-100 px-2 py-1 rounded">
+                        <code className="text-xs bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300 px-2 py-1 rounded">
                           {payment.transactionId.substring(0, 12)}...
                         </code>
                       </TableCell>
