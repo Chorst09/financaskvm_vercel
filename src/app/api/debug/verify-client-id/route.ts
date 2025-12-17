@@ -16,6 +16,11 @@ export async function GET(request: NextRequest) {
     
     try {
       const response = await fetch(testUrl);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+      
       const config = await response.json();
       
       // Testar se o client_id é válido usando o endpoint de autorização
