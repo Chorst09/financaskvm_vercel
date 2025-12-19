@@ -93,12 +93,48 @@ export default function HomePage() {
   const router = useRouter();
   const [plans, setPlans] = useState<LicensePlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Array de imagens financeiras para transição
+  const financialImages = [
+    {
+      src: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&h=600&fit=crop&q=80",
+      alt: "Gestão Financeira - Dashboard"
+    },
+    {
+      src: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=800&h=600&fit=crop&q=80",
+      alt: "Planejamento Financeiro"
+    },
+    {
+      src: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=600&fit=crop&q=80",
+      alt: "Análise de Investimentos"
+    },
+    {
+      src: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop&q=80",
+      alt: "Controle de Gastos"
+    },
+    {
+      src: "https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=800&h=600&fit=crop&q=80",
+      alt: "Economia e Poupança"
+    }
+  ];
 
   useEffect(() => {
     if (status === 'authenticated') {
       router.push('/dashboard');
     }
   }, [status, router]);
+
+  // Transição automática de imagens
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => 
+        (prevIndex + 1) % financialImages.length
+      );
+    }, 4000); // Troca a cada 4 segundos
+
+    return () => clearInterval(interval);
+  }, [financialImages.length]);
 
   // Carregar planos disponíveis
   useEffect(() => {
@@ -264,12 +300,18 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
-        <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-cyan-400/10 rounded-full blur-3xl animate-pulse delay-500"></div>
+        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-cyan-500/20 rounded-full blur-3xl animate-pulse delay-500"></div>
+        
+        {/* Estrelas animadas */}
+        <div className="absolute top-10 left-1/4 w-2 h-2 bg-white/30 rounded-full animate-twinkle"></div>
+        <div className="absolute top-32 right-1/4 w-1 h-1 bg-white/40 rounded-full animate-twinkle delay-1000"></div>
+        <div className="absolute bottom-32 left-1/3 w-1.5 h-1.5 bg-white/35 rounded-full animate-twinkle delay-500"></div>
+        <div className="absolute top-1/2 right-1/3 w-1 h-1 bg-white/30 rounded-full animate-twinkle delay-2000"></div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-12 relative z-10">
@@ -277,20 +319,20 @@ export default function HomePage() {
         <section className="mb-20 animate-fade-in">
           <div className="grid md:grid-cols-2 gap-6 md:gap-12 items-center">
             <div className="text-center md:text-left">
-              <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold mb-6 animate-bounce-slow">
+              <div className="inline-flex items-center gap-2 bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-4 py-2 rounded-full text-sm font-semibold mb-6 animate-bounce-slow">
                 <Sparkles className="w-4 h-4" />
                 Controle Financeiro Inteligente
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-6 animate-slide-up">
+              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up">
                 Finanças em Mãos
               </h1>
               
-              <p className="text-xl md:text-2xl text-gray-700 mb-4 animate-slide-up delay-100">
+              <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">
                 Transforme sua relação com o dinheiro
               </p>
               
-              <p className="text-lg text-gray-600 mb-10 animate-slide-up delay-200">
+              <p className="text-lg text-blue-100 mb-10 animate-slide-up delay-200">
                 Plataforma completa para gerenciar suas finanças pessoais com inteligência, 
                 simplicidade e segurança. Tome decisões financeiras mais inteligentes.
               </p>
@@ -304,7 +346,7 @@ export default function HomePage() {
                     </Button>
                   </Link>
                   <Link href="/auth/signup">
-                    <Button size="lg" variant="outline" className="border-2 hover:bg-white/50 transition-all transform hover:scale-105 w-full sm:w-auto">
+                    <Button size="lg" variant="outline" className="border-2 border-blue-400/50 text-blue-200 bg-blue-500/20 hover:bg-blue-500/30 hover:border-blue-300 backdrop-blur-sm transition-all transform hover:scale-105 w-full sm:w-auto">
                       Criar Conta Gratuita
                     </Button>
                   </Link>
@@ -318,7 +360,7 @@ export default function HomePage() {
                     </Button>
                   </Link>
                   <Link href="/plans">
-                    <Button size="lg" variant="outline" className="gap-2 border-2 border-purple-300 text-purple-700 hover:bg-purple-50 transition-all transform hover:scale-105 w-full sm:w-auto">
+                    <Button size="lg" variant="outline" className="gap-2 border-2 border-purple-400/50 text-purple-200 bg-purple-500/20 hover:bg-purple-500/30 hover:border-purple-300 backdrop-blur-sm transition-all transform hover:scale-105 w-full sm:w-auto">
                       <Crown className="w-5 h-5" />
                       Comprar
                     </Button>
@@ -327,38 +369,68 @@ export default function HomePage() {
               )}
             </div>
 
-            {/* Hero Image */}
+            {/* Hero Image com Transição */}
             <div className="relative animate-slide-up delay-400">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl transform hover:scale-105 transition-all duration-500">
-                <img
-                  src="https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&h=600&fit=crop&q=80"
-                  alt="Gestão Financeira"
-                  className="w-full h-auto"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-blue-900/50 to-transparent"></div>
-              </div>
-              
-              {/* Floating Stats Cards */}
-              <div className="absolute -bottom-6 -left-6 bg-white rounded-2xl shadow-xl p-4 animate-float">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-                    <TrendingUp className="w-6 h-6 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600">Economia</p>
-                    <p className="text-xl font-bold text-green-600">+32%</p>
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl transform hover:scale-105 transition-all duration-500 bg-gradient-to-br from-blue-600/20 to-purple-600/20 backdrop-blur-sm border border-white/10">
+                {/* Container de imagens com transição */}
+                <div className="relative w-full h-96 md:h-[500px] overflow-hidden">
+                  {financialImages.map((image, index) => (
+                    <div
+                      key={index}
+                      className={`absolute inset-0 transition-opacity duration-1000 ${
+                        index === currentImageIndex ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    >
+                      <img
+                        src={image.src}
+                        alt={image.alt}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-blue-900/70 via-blue-900/30 to-transparent"></div>
+                    </div>
+                  ))}
+                  
+                  {/* Overlay com informações */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"></div>
+                  
+                  {/* Indicadores de imagem */}
+                  <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
+                    {financialImages.map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setCurrentImageIndex(index)}
+                        className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                          index === currentImageIndex 
+                            ? 'bg-white w-8' 
+                            : 'bg-white/50 hover:bg-white/70'
+                        }`}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
               
-              <div className="absolute -top-6 -right-6 bg-white rounded-2xl shadow-xl p-4 animate-float delay-500">
+              {/* Floating Stats Cards */}
+              <div className="absolute -bottom-6 -left-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <PiggyBank className="w-6 h-6 text-blue-600" />
+                  <div className="w-12 h-12 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                    <TrendingUp className="w-6 h-6 text-green-400" />
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600">Metas</p>
-                    <p className="text-xl font-bold text-blue-600">8/10</p>
+                    <p className="text-sm text-white/70">Economia</p>
+                    <p className="text-xl font-bold text-green-400">+32%</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="absolute -top-6 -right-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float delay-500">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-blue-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                    <PiggyBank className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-white/70">Metas</p>
+                    <p className="text-xl font-bold text-blue-400">8/10</p>
                   </div>
                 </div>
               </div>
@@ -459,10 +531,10 @@ export default function HomePage() {
         {/* Features Section */}
         <section className="mb-20">
           <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+            <h2 className="text-4xl font-bold text-white mb-4">
               Funcionalidades Principais
             </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            <p className="text-lg text-blue-100 max-w-2xl mx-auto">
               Tudo que você precisa para ter controle total das suas finanças
             </p>
           </div>
@@ -477,15 +549,15 @@ export default function HomePage() {
                   className="group"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-transparent hover:border-blue-200 transform hover:-translate-y-2 animate-fade-in-up bg-white/80 backdrop-blur-sm">
+                  <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md">
                     <CardHeader className="space-y-4">
                       <div className={`w-16 h-16 rounded-2xl ${feature.iconBg} flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
                         <Icon className={`w-8 h-8 ${feature.iconColor}`} />
                       </div>
-                      <CardTitle className="text-xl group-hover:text-blue-600 transition-colors">
+                      <CardTitle className="text-xl text-white group-hover:text-blue-400 transition-colors">
                         {feature.title}
                       </CardTitle>
-                      <CardDescription className="text-base leading-relaxed">
+                      <CardDescription className="text-base leading-relaxed text-blue-100">
                         {feature.description}
                       </CardDescription>
                     </CardHeader>
@@ -542,13 +614,13 @@ export default function HomePage() {
         </section>
 
         {/* Why Choose Section */}
-        <section className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 md:p-12 mb-20 border border-gray-100">
+        <section className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-8 md:p-12 mb-20 border border-white/20">
           <div className="grid md:grid-cols-2 gap-12">
             <div>
-              <h2 className="text-3xl font-bold text-gray-900 mb-6">
+              <h2 className="text-3xl font-bold text-white mb-6">
                 Por que escolher Finanças em Mãos?
               </h2>
-              <p className="text-gray-600 text-lg mb-8">
+              <p className="text-blue-100 text-lg mb-8">
                 Uma plataforma completa e intuitiva que coloca você no controle total das suas finanças pessoais.
               </p>
               
@@ -562,53 +634,53 @@ export default function HomePage() {
                   { icon: Zap, text: 'Interface moderna, rápida e intuitiva', color: 'text-cyan-600' },
                 ].map((item, index) => (
                   <div key={index} className="flex items-start gap-4 group">
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center group-hover:scale-110 transition-transform`}>
+                    <div className={`flex-shrink-0 w-10 h-10 rounded-lg bg-white/10 backdrop-blur-sm flex items-center justify-center group-hover:scale-110 transition-transform`}>
                       <item.icon className={`w-5 h-5 ${item.color}`} />
                     </div>
-                    <p className="text-gray-700 text-lg pt-2">{item.text}</p>
+                    <p className="text-white text-lg pt-2">{item.text}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="space-y-6">
-              <Card className="border-2 border-blue-100 hover:border-blue-300 transition-colors">
+              <Card className="border-2 border-blue-500/30 hover:border-blue-400/50 transition-colors bg-white/5 backdrop-blur-sm">
                 <CardHeader>
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <FileText className="w-5 h-5 text-blue-600" />
+                    <div className="w-10 h-10 rounded-lg bg-blue-500/20 backdrop-blur-sm flex items-center justify-center">
+                      <FileText className="w-5 h-5 text-blue-400" />
                     </div>
-                    <CardTitle className="text-lg">Relatórios Completos</CardTitle>
+                    <CardTitle className="text-lg text-white">Relatórios Completos</CardTitle>
                   </div>
-                  <CardDescription className="text-base">
+                  <CardDescription className="text-base text-blue-100">
                     Gere relatórios detalhados de gastos por categoria, período e muito mais. Entenda para onde vai seu dinheiro.
                   </CardDescription>
                 </CardHeader>
               </Card>
 
-              <Card className="border-2 border-purple-100 hover:border-purple-300 transition-colors">
+              <Card className="border-2 border-purple-500/30 hover:border-purple-400/50 transition-colors bg-white/5 backdrop-blur-sm">
                 <CardHeader>
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
-                      <TrendingDown className="w-5 h-5 text-purple-600" />
+                    <div className="w-10 h-10 rounded-lg bg-purple-500/20 backdrop-blur-sm flex items-center justify-center">
+                      <TrendingDown className="w-5 h-5 text-purple-400" />
                     </div>
-                    <CardTitle className="text-lg">Controle de Dívidas</CardTitle>
+                    <CardTitle className="text-lg text-white">Controle de Dívidas</CardTitle>
                   </div>
-                  <CardDescription className="text-base">
+                  <CardDescription className="text-base text-blue-100">
                     Gerencie cartões de crédito, empréstimos e parcelas. Nunca mais perca o controle das suas dívidas.
                   </CardDescription>
                 </CardHeader>
               </Card>
 
-              <Card className="border-2 border-green-100 hover:border-green-300 transition-colors">
+              <Card className="border-2 border-green-500/30 hover:border-green-400/50 transition-colors bg-white/5 backdrop-blur-sm">
                 <CardHeader>
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-                      <Wallet className="w-5 h-5 text-green-600" />
+                    <div className="w-10 h-10 rounded-lg bg-green-500/20 backdrop-blur-sm flex items-center justify-center">
+                      <Wallet className="w-5 h-5 text-green-400" />
                     </div>
-                    <CardTitle className="text-lg">Múltiplas Contas</CardTitle>
+                    <CardTitle className="text-lg text-white">Múltiplas Contas</CardTitle>
                   </div>
-                  <CardDescription className="text-base">
+                  <CardDescription className="text-base text-blue-100">
                     Gerencie todas suas contas bancárias, carteiras digitais e investimentos em um único lugar.
                   </CardDescription>
                 </CardHeader>
@@ -624,10 +696,10 @@ export default function HomePage() {
               <Crown className="w-4 h-4" />
               Planos Premium
             </div>
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+            <h2 className="text-4xl font-bold text-white mb-4">
               Escolha o Plano Ideal
             </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            <p className="text-lg text-blue-100 max-w-2xl mx-auto">
               Desbloqueie todo o potencial da plataforma com recursos avançados e suporte prioritário
             </p>
           </div>
@@ -735,72 +807,72 @@ export default function HomePage() {
           )}
 
           {/* Benefits Section */}
-          <div className="mt-16 bg-gradient-to-r from-gray-50 to-blue-50 rounded-3xl p-8 md:p-12">
+          <div className="mt-16 bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-8 md:p-12">
             <div className="text-center mb-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-4">
+              <h3 className="text-2xl font-bold text-white mb-4">
                 Por que escolher um plano premium?
               </h3>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
               <div className="text-center">
-                <div className="w-12 h-12 mx-auto rounded-xl bg-blue-100 flex items-center justify-center mb-4">
-                  <Zap className="w-6 h-6 text-blue-600" />
+                <div className="w-12 h-12 mx-auto rounded-xl bg-blue-500/20 backdrop-blur-sm flex items-center justify-center mb-4">
+                  <Zap className="w-6 h-6 text-blue-400" />
                 </div>
-                <h4 className="font-semibold text-gray-900 mb-2">Recursos Avançados</h4>
-                <p className="text-gray-600 text-sm">
+                <h4 className="font-semibold text-white mb-2">Recursos Avançados</h4>
+                <p className="text-blue-100 text-sm">
                   Acesso completo a todas as funcionalidades premium da plataforma
                 </p>
               </div>
               
               <div className="text-center">
-                <div className="w-12 h-12 mx-auto rounded-xl bg-purple-100 flex items-center justify-center mb-4">
-                  <Shield className="w-6 h-6 text-purple-600" />
+                <div className="w-12 h-12 mx-auto rounded-xl bg-purple-500/20 backdrop-blur-sm flex items-center justify-center mb-4">
+                  <Shield className="w-6 h-6 text-purple-400" />
                 </div>
-                <h4 className="font-semibold text-gray-900 mb-2">Suporte Prioritário</h4>
-                <p className="text-gray-600 text-sm">
+                <h4 className="font-semibold text-white mb-2">Suporte Prioritário</h4>
+                <p className="text-blue-100 text-sm">
                   Atendimento especializado e suporte técnico prioritário
                 </p>
               </div>
               
               <div className="text-center">
-                <div className="w-12 h-12 mx-auto rounded-xl bg-green-100 flex items-center justify-center mb-4">
-                  <BarChart3 className="w-6 h-6 text-green-600" />
+                <div className="w-12 h-12 mx-auto rounded-xl bg-green-500/20 backdrop-blur-sm flex items-center justify-center mb-4">
+                  <BarChart3 className="w-6 h-6 text-green-400" />
                 </div>
-                <h4 className="font-semibold text-gray-900 mb-2">Relatórios Avançados</h4>
-                <p className="text-gray-600 text-sm">
+                <h4 className="font-semibold text-white mb-2">Relatórios Avançados</h4>
+                <p className="text-blue-100 text-sm">
                   Análises detalhadas e insights personalizados para suas finanças
                 </p>
               </div>
             </div>
 
             {/* Payment Methods */}
-            <div className="border-t border-gray-200 pt-8">
+            <div className="border-t border-white/20 pt-8">
               <div className="text-center mb-6">
-                <h4 className="text-lg font-semibold text-gray-900 mb-2">
+                <h4 className="text-lg font-semibold text-white mb-2">
                   Formas de Pagamento Aceitas
                 </h4>
-                <p className="text-gray-600 text-sm">
+                <p className="text-blue-100 text-sm">
                   Processamento seguro via Mercado Pago
                 </p>
               </div>
               
               <div className="flex justify-center items-center gap-6 flex-wrap">
-                <div className="flex items-center gap-2 bg-white rounded-lg px-4 py-2 shadow-sm border">
-                  <CreditCard className="w-5 h-5 text-blue-600" />
-                  <span className="text-sm font-medium">Cartão de Crédito</span>
+                <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg px-4 py-2 shadow-sm">
+                  <CreditCard className="w-5 h-5 text-blue-400" />
+                  <span className="text-sm font-medium text-white">Cartão de Crédito</span>
                 </div>
-                <div className="flex items-center gap-2 bg-white rounded-lg px-4 py-2 shadow-sm border">
-                  <Smartphone className="w-5 h-5 text-green-600" />
-                  <span className="text-sm font-medium">PIX</span>
+                <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg px-4 py-2 shadow-sm">
+                  <Smartphone className="w-5 h-5 text-green-400" />
+                  <span className="text-sm font-medium text-white">PIX</span>
                 </div>
-                <div className="flex items-center gap-2 bg-white rounded-lg px-4 py-2 shadow-sm border">
-                  <FileText className="w-5 h-5 text-orange-600" />
-                  <span className="text-sm font-medium">Boleto</span>
+                <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg px-4 py-2 shadow-sm">
+                  <FileText className="w-5 h-5 text-orange-400" />
+                  <span className="text-sm font-medium text-white">Boleto</span>
                 </div>
-                <div className="flex items-center gap-2 bg-white rounded-lg px-4 py-2 shadow-sm border">
-                  <Wallet className="w-5 h-5 text-purple-600" />
-                  <span className="text-sm font-medium">Saldo MP</span>
+                <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-lg px-4 py-2 shadow-sm">
+                  <Wallet className="w-5 h-5 text-purple-400" />
+                  <span className="text-sm font-medium text-white">Saldo MP</span>
                 </div>
               </div>
             </div>
@@ -822,16 +894,16 @@ export default function HomePage() {
               </p>
               <div className="flex gap-4 justify-center">
                 <Link href="/auth/signup">
-                  <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
+                  <Button size="lg" className="text-lg px-8 py-6 bg-white/20 backdrop-blur-sm border-2 border-white/30 text-white hover:bg-white/30 hover:border-white/50 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
                     Criar Conta Gratuita
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
                 {plans.length > 0 && (
                   <Link href="/plans">
-                    <Button size="lg" variant="outline" className="text-lg px-8 py-6 border-2 border-white/30 text-white hover:bg-white/10 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
+                    <Button size="lg" className="text-lg px-8 py-6 bg-gradient-to-r from-yellow-400/20 to-orange-400/20 backdrop-blur-sm border-2 border-yellow-400/50 text-yellow-100 hover:from-yellow-400/30 hover:to-orange-400/30 hover:border-yellow-300/70 hover:text-white shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
+                      <Crown className="w-5 h-5 mr-2" />
                       Comprar
-                      <Crown className="w-5 h-5 ml-2" />
                     </Button>
                   </Link>
                 )}
@@ -899,6 +971,15 @@ export default function HomePage() {
           animation: float 3s ease-in-out infinite;
         }
         
+        @keyframes twinkle {
+          0%, 100% { opacity: 0.3; transform: scale(1); }
+          50% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        .animate-twinkle {
+          animation: twinkle 2s ease-in-out infinite;
+        }
+        
         .delay-100 {
           animation-delay: 100ms;
         }
@@ -921,6 +1002,10 @@ export default function HomePage() {
         
         .delay-1000 {
           animation-delay: 1000ms;
+        }
+        
+        .delay-2000 {
+          animation-delay: 2000ms;
         }
       `}</style>
     </div>

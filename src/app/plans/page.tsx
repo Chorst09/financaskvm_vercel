@@ -256,35 +256,47 @@ export default function PlansPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-white" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Carregando planos...</h2>
-          <p className="text-gray-600">Aguarde enquanto buscamos os melhores planos para você</p>
+          <h2 className="text-xl font-semibold text-white mb-2">Carregando planos...</h2>
+          <p className="text-blue-100">Aguarde enquanto buscamos os melhores planos para você</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 p-4 md:p-8">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4 md:p-8 relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+        <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-cyan-500/20 rounded-full blur-3xl animate-pulse delay-500"></div>
+        
+        {/* Estrelas animadas */}
+        <div className="absolute top-10 left-1/4 w-2 h-2 bg-white/30 rounded-full animate-twinkle"></div>
+        <div className="absolute top-32 right-1/4 w-1 h-1 bg-white/40 rounded-full animate-twinkle delay-1000"></div>
+        <div className="absolute bottom-32 left-1/3 w-1.5 h-1.5 bg-white/35 rounded-full animate-twinkle delay-500"></div>
+        <div className="absolute top-1/2 right-1/3 w-1 h-1 bg-white/30 rounded-full animate-twinkle delay-2000"></div>
+      </div>
+      <div className="max-w-6xl mx-auto space-y-8 relative z-10">
         {/* Header */}
         <div className="text-center space-y-4 mb-12">
-          <div className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 px-4 py-2 rounded-full text-sm font-semibold mb-6">
+          <div className="inline-flex items-center gap-2 bg-purple-500/20 backdrop-blur-sm border border-purple-400/30 text-purple-200 px-4 py-2 rounded-full text-sm font-semibold mb-6">
             <Crown className="w-4 h-4" />
             Planos Premium
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
             Escolha o Plano Ideal
           </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto mb-4">
+          <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-4">
             Desbloqueie todo o potencial da plataforma com recursos avançados e suporte prioritário
           </p>
           {status !== 'authenticated' && (
-            <div className="bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg max-w-2xl mx-auto">
+            <div className="bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-4 py-3 rounded-lg max-w-2xl mx-auto">
               <p className="text-sm">
                 💡 <strong>Como funciona:</strong> Escolha seu plano → Crie sua conta → Pague com segurança → Acesso liberado!
               </p>
@@ -295,7 +307,7 @@ export default function PlansPage() {
         {/* Card de Teste Gratuito - Posição Destacada */}
         <div className="max-w-lg mx-auto mb-16">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 px-4 py-2 rounded-full text-sm font-semibold">
+            <div className="inline-flex items-center gap-2 bg-green-500/20 backdrop-blur-sm border border-green-400/30 text-green-200 px-4 py-2 rounded-full text-sm font-semibold">
               <Zap className="w-4 h-4" />
               Experimente Grátis
             </div>
@@ -374,12 +386,12 @@ export default function PlansPage() {
         {/* Divider */}
         <div className="text-center mb-12">
           <div className="flex items-center justify-center gap-4 mb-6">
-            <div className="flex-1 h-px bg-gradient-to-r from-transparent to-gray-300"></div>
-            <div className="bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 px-6 py-3 rounded-full text-sm font-semibold">
+            <div className="flex-1 h-px bg-gradient-to-r from-transparent to-white/30"></div>
+            <div className="bg-purple-500/20 backdrop-blur-sm border border-purple-400/30 text-purple-200 px-6 py-3 rounded-full text-sm font-semibold">
               <Crown className="w-4 h-4 inline mr-2" />
               Ou escolha um plano premium
             </div>
-            <div className="flex-1 h-px bg-gradient-to-l from-transparent to-gray-300"></div>
+            <div className="flex-1 h-px bg-gradient-to-l from-transparent to-white/30"></div>
           </div>
         </div>
 
@@ -465,8 +477,8 @@ export default function PlansPage() {
         </div>
 
         {/* Garantias e Informações */}
-        <div className="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 md:p-12 border border-gray-100">
-          <h3 className="text-2xl font-bold text-center mb-8 text-gray-900">
+        <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-8 md:p-12 border border-white/20">
+          <h3 className="text-2xl font-bold text-center mb-8 text-white">
             Por que escolher o Finanças em Mãos?
           </h3>
           
@@ -475,8 +487,8 @@ export default function PlansPage() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg">
                 <Shield className="h-8 w-8 text-white" />
               </div>
-              <h4 className="text-xl font-semibold text-gray-900">100% Seguro</h4>
-              <p className="text-gray-600">
+              <h4 className="text-xl font-semibold text-white">100% Seguro</h4>
+              <p className="text-blue-100">
                 Pagamentos processados pelo Mercado Pago com máxima segurança e criptografia
               </p>
             </div>
@@ -485,8 +497,8 @@ export default function PlansPage() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-lg">
                 <Zap className="h-8 w-8 text-white" />
               </div>
-              <h4 className="text-xl font-semibold text-gray-900">Ativação Instantânea</h4>
-              <p className="text-gray-600">
+              <h4 className="text-xl font-semibold text-white">Ativação Instantânea</h4>
+              <p className="text-blue-100">
                 Sua licença é ativada automaticamente após a confirmação do pagamento
               </p>
             </div>
@@ -495,36 +507,36 @@ export default function PlansPage() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-lg">
                 <Star className="h-8 w-8 text-white" />
               </div>
-              <h4 className="text-xl font-semibold text-gray-900">Suporte Completo</h4>
-              <p className="text-gray-600">
+              <h4 className="text-xl font-semibold text-white">Suporte Completo</h4>
+              <p className="text-blue-100">
                 Suporte técnico e atualizações incluídas durante toda a vigência
               </p>
             </div>
           </div>
 
           {/* Métodos de Pagamento */}
-          <div className="border-t border-gray-200 pt-8">
+          <div className="border-t border-white/20 pt-8">
             <div className="text-center mb-6">
-              <h4 className="text-lg font-semibold text-gray-900 mb-2">
+              <h4 className="text-lg font-semibold text-white mb-2">
                 Formas de Pagamento Aceitas
               </h4>
-              <p className="text-gray-600 text-sm">
+              <p className="text-blue-100 text-sm">
                 Processamento seguro via Mercado Pago
               </p>
             </div>
             
             <div className="flex justify-center items-center gap-6 flex-wrap">
-              <div className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg px-4 py-3 shadow-sm border border-blue-200">
-                <CreditCard className="w-5 h-5 text-blue-600" />
-                <span className="text-sm font-medium text-blue-800">Cartão de Crédito</span>
+              <div className="flex items-center gap-2 bg-blue-500/20 backdrop-blur-sm rounded-lg px-4 py-3 shadow-sm border border-blue-400/30">
+                <CreditCard className="w-5 h-5 text-blue-400" />
+                <span className="text-sm font-medium text-white">Cartão de Crédito</span>
               </div>
-              <div className="flex items-center gap-2 bg-gradient-to-r from-green-50 to-green-100 rounded-lg px-4 py-3 shadow-sm border border-green-200">
-                <Zap className="w-5 h-5 text-green-600" />
-                <span className="text-sm font-medium text-green-800">PIX</span>
+              <div className="flex items-center gap-2 bg-green-500/20 backdrop-blur-sm rounded-lg px-4 py-3 shadow-sm border border-green-400/30">
+                <Zap className="w-5 h-5 text-green-400" />
+                <span className="text-sm font-medium text-white">PIX</span>
               </div>
-              <div className="flex items-center gap-2 bg-gradient-to-r from-orange-50 to-orange-100 rounded-lg px-4 py-3 shadow-sm border border-orange-200">
-                <Shield className="w-5 h-5 text-orange-600" />
-                <span className="text-sm font-medium text-orange-800">Boleto</span>
+              <div className="flex items-center gap-2 bg-orange-500/20 backdrop-blur-sm rounded-lg px-4 py-3 shadow-sm border border-orange-400/30">
+                <Shield className="w-5 h-5 text-orange-400" />
+                <span className="text-sm font-medium text-white">Boleto</span>
               </div>
             </div>
           </div>
@@ -533,12 +545,34 @@ export default function PlansPage() {
         {/* Voltar */}
         <div className="text-center">
           <Link href="/">
-            <Button variant="outline" size="lg" className="gap-2">
+            <Button variant="outline" size="lg" className="gap-2 border-2 border-white/30 text-white bg-white/10 backdrop-blur-sm hover:bg-white/20 hover:border-white/50">
               ← Voltar ao Início
             </Button>
           </Link>
         </div>
       </div>
+      <style jsx global>{`
+        @keyframes twinkle {
+          0%, 100% { opacity: 0.3; transform: scale(1); }
+          50% { opacity: 1; transform: scale(1.2); }
+        }
+        
+        .animate-twinkle {
+          animation: twinkle 2s ease-in-out infinite;
+        }
+        
+        .delay-500 {
+          animation-delay: 500ms;
+        }
+        
+        .delay-1000 {
+          animation-delay: 1000ms;
+        }
+        
+        .delay-2000 {
+          animation-delay: 2000ms;
+        }
+      `}</style>
     </div>
   );
 }
