@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export async function middleware(request: NextRequest) {
-  // Pular middleware para rotas do NextAuth
-  if (request.nextUrl.pathname.startsWith('/api/auth/')) {
+  // Pular middleware para rotas do NextAuth e debug público
+  if (request.nextUrl.pathname.startsWith('/api/auth/') || 
+      request.nextUrl.pathname.startsWith('/api/public-debug')) {
     return NextResponse.next();
   }
 
