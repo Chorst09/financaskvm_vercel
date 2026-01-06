@@ -63,9 +63,15 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    console.log('🔍 POST /api/credit-cards - Iniciando...');
+    console.log('🌍 Ambiente:', process.env.NODE_ENV);
+    console.log('🔗 Database URL definida:', !!process.env.DATABASE_URL);
+    
     const session = await getServerSession(authOptions);
+    console.log('👤 Sessão encontrada:', !!session, 'User ID:', session?.user?.id);
 
     if (!session?.user?.id) {
+      console.log('❌ Sessão inválida');
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
@@ -75,6 +81,23 @@ export async function POST(request: NextRequest) {
     const validatedData = creditCardSchema.parse(body);
     console.log('✅ Dados validados:', JSON.stringify(validatedData, null, 2));
 
+    // Verificar se já existe cartão com o mesmo número
+    console.log('🔍 Verificando duplicatas...');
+    const existingCard = await prisma.creditCard.findFirst({
+      where: {
+        userId: session.user.id,
+        cardNumber: validatedData.cardNumber,
+      },
+    });
+
+    if (existingCard) {
+      console.log('❌ Cartão duplicado encontrado:', existingCard.id);
+      return NextResponse.json(
+        { error: `Já existe um cartão com a bandeira "${validatedData.cardNumber}" para este usuário` },
+        { status: 409 }
+      );
+    }
+    
     const cardData = {
       userId: session.user.id,
       name: validatedData.name,
@@ -105,6 +128,17 @@ export async function POST(request: NextRequest) {
 
     console.error('❌ Erro ao criar cartão:', error);
     console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
+    
+    // Verificar se é erro de constraint único do Prisma
+    if (error instanceof Error && error.message.includes('Unique constraint failed')) {
+      if (error.message.includes('userId_cardNumber')) {
+        return NextResponse.json(
+          { error: 'Já existe um cartão com esta bandeira para este usuário' },
+          { status: 409 }
+        );
+      }
+    }
+    
     return NextResponse.json(
       { error: 'Erro ao criar cartão', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }
