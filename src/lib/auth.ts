@@ -105,9 +105,14 @@ if (googleClientId && googleClientSecret &&
 export const authOptions: NextAuthOptions = {
   adapter: isBuildTime() ? undefined : PrismaAdapter(prisma),
   providers,
-  debug: false, // Desabilitar debug para evitar logs excessivos
+  debug: process.env.NODE_ENV === 'development',
   pages: {
     signIn: '/auth/signin',
+    error: '/auth/error',
+  },
+  session: {
+    strategy: 'jwt',
+    maxAge: 30 * 24 * 60 * 60, // 30 dias
   },
   callbacks: {
     async signIn({ user, account }) {

@@ -27,7 +27,8 @@
     "reset-password": "tsx scripts/reset-password.ts",
     "reset-user-password": "tsx scripts/reset-user-password.ts",
     "seed-plans": "tsx scripts/seed-license-plans.ts",
-    "activate-user": "tsx scripts/activate-user.ts"
+    "activate-user": "tsx scripts/activate-user.ts",
+    "activate-production-user": "tsx scripts/activate-production-user.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
