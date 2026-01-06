@@ -73,6 +73,12 @@ export function useCreditCards() {
       logoKey?: string;
       photoUrl?: string;
     }>) => {
+      // Validar ID antes de enviar
+      if (!id || typeof id !== 'string' || id.trim().length < 20) {
+        setError('ID do cartão inválido');
+        return false;
+      }
+
       const result = await apiUpdateCreditCard(id, {
         name: cardData.bankName,
         cardNumber: cardData.cardFlag,
@@ -100,6 +106,12 @@ export function useCreditCards() {
   );
 
   const deleteCard = useCallback(async (id: string) => {
+    // Validar ID antes de enviar
+    if (!id || typeof id !== 'string' || id.trim().length < 20) {
+      setError('ID do cartão inválido');
+      return false;
+    }
+
     const result = await apiDeleteCreditCard(id);
 
     if (result.error) {

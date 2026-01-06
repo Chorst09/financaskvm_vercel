@@ -65,9 +65,11 @@ export type CreditCardFormData = Omit<CreditCard, 'id'>;
 export interface BankAccount {
   id: string;
   bankName: string;
+  accountNumber: string;
+  agency?: string; // Agência do banco
   accountType: 'checking' | 'savings' | 'investment' | 'other'; // Tipo de conta
   balance: number; // Saldo atual
-  overdraftLimit?: number; // Limite do cheque especial (opcional)
+  accountLimit?: number; // Limite da conta (cheque especial)
   logoKey?: string;
   photoUrl?: string;
 }

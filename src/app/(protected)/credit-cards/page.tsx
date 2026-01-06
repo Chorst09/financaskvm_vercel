@@ -102,11 +102,26 @@ export default function CreditCardsPage() {
   };
 
   const handleDeleteCreditCard = async (id: string) => {
-    const success = await deleteCreditCard(id);
-    if (success) {
-      toast({ title: "Cartão excluído", description: "O cartão de crédito foi removido com sucesso." });
-    } else {
-      toast({ variant: "destructive", title: "Erro", description: "Não foi possível excluir o cartão." });
+    try {
+      const success = await deleteCreditCard(id);
+      if (success) {
+        toast({ title: "Cartão excluído", description: "O cartão de crédito foi removido com sucesso." });
+      } else {
+        const errorMessage = error || "Não foi possível excluir o cartão.";
+        toast({ 
+          variant: "destructive", 
+          title: "Erro", 
+          description: errorMessage.includes('conexão') ? 
+            "Erro de conexão. Tente novamente em alguns segundos." : 
+            errorMessage 
+        });
+      }
+    } catch (err) {
+      toast({ 
+        variant: "destructive", 
+        title: "Erro", 
+        description: "Erro inesperado ao excluir o cartão." 
+      });
     }
   };
 

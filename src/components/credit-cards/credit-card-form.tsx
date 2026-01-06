@@ -128,11 +128,24 @@ export function CreditCardForm({
         success = await onUpdateCreditCard(initialData.id, cardFormData);
         if (success) {
           toast({ title: "Sucesso!", description: "Cartão atualizado." });
+        } else {
+          const errorMessage = "Não foi possível atualizar o cartão.";
+          toast({ 
+            variant: "destructive", 
+            title: "Erro!", 
+            description: errorMessage 
+          });
         }
       } else {
         success = await onAddCreditCard(cardFormData);
         if (success) {
           toast({ title: "Sucesso!", description: "Cartão adicionado." });
+        } else {
+          toast({ 
+            variant: "destructive", 
+            title: "Erro!", 
+            description: "Não foi possível adicionar o cartão." 
+          });
         }
       }
       
@@ -148,11 +161,13 @@ export function CreditCardForm({
         if (onSubmitSuccess) {
           onSubmitSuccess();
         }
-      } else {
-        toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar o cartão." });
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar o cartão." });
+      toast({ 
+        variant: "destructive", 
+        title: "Erro!", 
+        description: "Erro inesperado ao salvar o cartão." 
+      });
       console.error("Failed to save credit card", error);
     }
   }

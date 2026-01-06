@@ -37,9 +37,11 @@ const accountTypeOptions = [
 
 const bankAccountFormSchema = z.object({
   bankName: z.string().min(2, { message: 'Nome do banco deve ter pelo menos 2 caracteres.' }).max(50, { message: 'Nome do banco não pode ter mais de 50 caracteres.' }),
+  accountNumber: z.string().min(1, { message: 'Número da conta é obrigatório.' }),
+  agency: z.string().optional(),
   accountType: z.enum(['checking', 'savings', 'investment', 'other'], { required_error: 'Tipo de conta é obrigatório.' }),
   balance: z.coerce.number({ invalid_type_error: 'Saldo deve ser um número.' }),
-  overdraftLimit: z.coerce.number().nonnegative({ message: 'Limite deve ser um número positivo ou zero.' }).optional().or(z.literal('')),
+  accountLimit: z.coerce.number().nonnegative({ message: 'Limite deve ser um número positivo ou zero.' }).optional().or(z.literal('')),
   logoKey: z.string().optional(),
   photoUrl: z.string().optional(),
 });
@@ -63,17 +65,21 @@ export function BankAccountForm({
     defaultValues: initialData
       ? {
           bankName: initialData.bankName,
+          accountNumber: initialData.accountNumber || '',
+          agency: initialData.agency || '',
           accountType: initialData.accountType,
           balance: initialData.balance,
-          overdraftLimit: initialData.overdraftLimit ?? '',
+          accountLimit: initialData.accountLimit ?? '',
           logoKey: initialData.logoKey ?? undefined,
           photoUrl: initialData.photoUrl ?? undefined,
         }
       : {
           bankName: '',
+          accountNumber: '',
+          agency: '',
           accountType: 'checking',
           balance: 0,
-          overdraftLimit: '',
+          accountLimit: '',
           logoKey: undefined,
           photoUrl: undefined,
         },
@@ -120,9 +126,11 @@ export function BankAccountForm({
   function onSubmit(values: z.infer<typeof bankAccountFormSchema>) {
     const accountFormData: BankAccountFormData = {
       bankName: values.bankName,
+      accountNumber: values.accountNumber,
+      agency: values.agency || undefined,
       accountType: values.accountType,
       balance: values.balance,
-      overdraftLimit: values.overdraftLimit !== '' ? Number(values.overdraftLimit) : undefined,
+      accountLimit: values.accountLimit !== '' ? Number(values.accountLimit) : undefined,
       logoKey: values.logoKey === 'none' ? undefined : values.logoKey,
       photoUrl: values.photoUrl || undefined,
     };
@@ -137,9 +145,11 @@ export function BankAccountForm({
       }
       form.reset({
         bankName: '',
+        accountNumber: '',
+        agency: '',
         accountType: 'checking',
         balance: 0,
-        overdraftLimit: '',
+        accountLimit: '',
         logoKey: undefined,
         photoUrl: undefined,
       });
@@ -169,6 +179,34 @@ export function BankAccountForm({
               <FormLabel>Nome do Banco/Instituição</FormLabel>
               <FormControl>
                 <Input placeholder="Ex: Banco do Brasil, NuConta, Corretora XP" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="accountNumber"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Número da Conta</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex: 12345-6" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="agency"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Agência (Opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex: 1234" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -253,10 +291,10 @@ export function BankAccountForm({
         />
         <FormField
           control={form.control}
-          name="overdraftLimit"
+          name="accountLimit"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Limite de Cheque Especial (R$) (Opcional)</FormLabel>
+              <FormLabel>Limite da Conta (R$) (Opcional)</FormLabel>
               <FormControl>
                 <Input type="number" step="0.01" placeholder="Ex: 500.00" {...field} onChange={e => field.onChange(e.target.value === '' ? '' : parseFloat(e.target.value))} />
               </FormControl>

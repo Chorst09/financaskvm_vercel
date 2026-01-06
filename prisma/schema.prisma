@@ -139,7 +139,9 @@ model BankAccount {
   userId        String
   name          String
   accountNumber String
+  agency        String? // Agência do banco
   balance       Float    @default(0)
+  accountLimit  Float?   @default(0) // Limite da conta (cheque especial)
   accountType   String // "corrente", "poupança", etc
   logoKey       String? // Chave do logo pré-definido
   photoUrl      String? // URL da foto customizada

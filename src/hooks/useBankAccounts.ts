@@ -34,13 +34,21 @@ export function useBankAccounts() {
       name: string,
       accountNumber: string,
       accountType: 'corrente' | 'poupança' | 'investimento',
-      balance?: number
+      balance?: number,
+      agency?: string,
+      accountLimit?: number,
+      logoKey?: string,
+      photoUrl?: string
     ) => {
       const result = await createBankAccount(
         name,
         accountNumber,
         accountType,
-        balance
+        balance,
+        agency,
+        accountLimit,
+        logoKey,
+        photoUrl
       );
 
       if (result.error) {

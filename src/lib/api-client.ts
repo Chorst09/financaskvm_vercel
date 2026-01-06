@@ -122,8 +122,10 @@ export interface BankAccount {
   id: string;
   name: string;
   accountNumber: string;
+  agency?: string;
   accountType: 'corrente' | 'poupança' | 'investimento';
   balance: number;
+  accountLimit?: number;
   logoKey?: string;
   photoUrl?: string;
   createdAt: string;
@@ -140,7 +142,11 @@ export async function createBankAccount(
   name: string,
   accountNumber: string,
   accountType: 'corrente' | 'poupança' | 'investimento',
-  balance: number = 0
+  balance: number = 0,
+  agency?: string,
+  accountLimit?: number,
+  logoKey?: string,
+  photoUrl?: string
 ) {
   return apiCall<BankAccount>('/api/bank-accounts', {
     method: 'POST',
@@ -149,6 +155,10 @@ export async function createBankAccount(
       accountNumber,
       accountType,
       balance,
+      agency,
+      accountLimit,
+      logoKey,
+      photoUrl,
     }),
   });
 }

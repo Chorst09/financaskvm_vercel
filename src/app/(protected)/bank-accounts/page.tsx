@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useBankAccounts } from '@/hooks/useBankAccounts';
+import { useLimitAlerts } from '@/hooks/useLimitAlerts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,8 +36,10 @@ interface BankAccount {
   id: string;
   name: string;
   accountNumber: string;
+  agency?: string;
   accountType: string;
   balance: number;
+  accountLimit?: number;
   updatedAt: string;
   logoKey?: string;
   photoUrl?: string;
@@ -46,14 +49,17 @@ export default function BankAccounts() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { accounts, loading, error, addAccount } = useBankAccounts();
+  const { criticalAccounts, accountsUsingLimit } = useLimitAlerts(accounts);
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editingAccount, setEditingAccount] = useState<BankAccount | null>(null);
   const [formData, setFormData] = useState({
     name: '',
     accountNumber: '',
+    agency: '',
     accountType: 'corrente' as 'corrente' | 'poupança' | 'investimento',
     balance: '',
+    accountLimit: '',
   });
 
   useEffect(() => {
@@ -75,8 +81,10 @@ export default function BankAccounts() {
     setFormData({
       name: '',
       accountNumber: '',
+      agency: '',
       accountType: 'corrente',
       balance: '',
+      accountLimit: '',
     });
     setShowForm(true);
   };
@@ -86,8 +94,10 @@ export default function BankAccounts() {
     setFormData({
       name: account.name,
       accountNumber: account.accountNumber,
+      agency: account.agency || '',
       accountType: account.accountType as any,
       balance: account.balance.toString(),
+      accountLimit: account.accountLimit?.toString() || '',
     });
     setShowForm(true);
   };
@@ -102,8 +112,11 @@ export default function BankAccounts() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: formData.name,
+          accountNumber: formData.accountNumber,
+          agency: formData.agency || undefined,
           accountType: formData.accountType,
           balance: parseFloat(formData.balance) || 0,
+          accountLimit: parseFloat(formData.accountLimit) || undefined,
         }),
       });
 
@@ -119,7 +132,9 @@ export default function BankAccounts() {
         formData.name,
         formData.accountNumber,
         formData.accountType,
-        parseFloat(formData.balance) || 0
+        parseFloat(formData.balance) || 0,
+        formData.agency || undefined,
+        parseFloat(formData.accountLimit) || undefined
       );
 
       if (success) {
@@ -130,8 +145,10 @@ export default function BankAccounts() {
     setFormData({
       name: '',
       accountNumber: '',
+      agency: '',
       accountType: 'corrente',
       balance: '',
+      accountLimit: '',
     });
     setShowForm(false);
     setEditingAccount(null);
@@ -162,6 +179,14 @@ export default function BankAccounts() {
   };
 
   const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+  
+  // Calcular estatísticas dos limites
+  const accountsWithLimit = accounts.filter(acc => acc.accountLimit && acc.accountLimit > 0);
+  const totalLimitUsed = accountsUsingLimit.reduce((sum, acc) => sum + Math.abs(acc.balance), 0);
+  const totalLimitAvailable = accountsWithLimit.reduce((sum, acc) => {
+    const limitUsed = acc.balance < 0 ? Math.abs(acc.balance) : 0;
+    return sum + Math.max(0, (acc.accountLimit || 0) - limitUsed);
+  }, 0);
 
   return (
     <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
@@ -179,6 +204,44 @@ export default function BankAccounts() {
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
           {error}
+        </div>
+      )}
+
+      {/* Alertas de limite */}
+      {criticalAccounts.length > 0 && (
+        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+            <h3 className="font-semibold">🚨 ATENÇÃO: Limites Críticos!</h3>
+          </div>
+          <p className="text-sm">
+            {criticalAccounts.length} conta(s) com limite quase esgotado ou esgotado:
+          </p>
+          <ul className="text-sm mt-2 space-y-1">
+            {criticalAccounts.map(acc => {
+              const limitUsed = Math.abs(acc.balance);
+              const limitUsagePercentage = acc.accountLimit ? (limitUsed / acc.accountLimit) * 100 : 0;
+              return (
+                <li key={acc.id} className="flex justify-between">
+                  <span>• {acc.name}</span>
+                  <span className="font-semibold">{limitUsagePercentage.toFixed(1)}% usado</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {accountsUsingLimit.length > 0 && criticalAccounts.length === 0 && (
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-700 dark:text-yellow-400 px-4 py-3 rounded-lg">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+            <h3 className="font-semibold">⚠️ Contas Usando Limite</h3>
+          </div>
+          <p className="text-sm">
+            {accountsUsingLimit.length} conta(s) estão usando o limite da conta.
+            Total usado: R$ {totalLimitUsed.toFixed(2)}
+          </p>
         </div>
       )}
 
@@ -220,6 +283,16 @@ export default function BankAccounts() {
               </div>
 
               <div>
+                <label className="block text-sm font-medium mb-2">Agência (Opcional)</label>
+                <Input
+                  type="text"
+                  placeholder="Ex: 1234"
+                  value={formData.agency}
+                  onChange={(e) => setFormData({ ...formData, agency: e.target.value })}
+                />
+              </div>
+
+              <div>
                 <label className="block text-sm font-medium mb-2">Tipo</label>
                 <select
                   value={formData.accountType}
@@ -242,6 +315,17 @@ export default function BankAccounts() {
                   step="0.01"
                   value={formData.balance}
                   onChange={(e) => setFormData({ ...formData, balance: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Limite da Conta (Opcional)</label>
+                <Input
+                  type="number"
+                  placeholder="0.00"
+                  step="0.01"
+                  value={formData.accountLimit}
+                  onChange={(e) => setFormData({ ...formData, accountLimit: e.target.value })}
                 />
               </div>
             </div>
@@ -274,9 +358,81 @@ export default function BankAccounts() {
           </CardContent>
         </Card>
 
+        {/* Card de informações sobre limites */}
+        {accountsWithLimit.length > 0 && (
+          <Card className={cn(
+            "bg-gradient-to-br border-2 shadow-md",
+            accountsUsingLimit.length > 0 
+              ? "from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 border-yellow-200 dark:border-yellow-800"
+              : "from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800"
+          )}>
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className={cn(
+                "text-sm sm:text-base font-semibold flex items-center gap-2",
+                accountsUsingLimit.length > 0 
+                  ? "text-yellow-700 dark:text-yellow-400"
+                  : "text-blue-700 dark:text-blue-400"
+              )}>
+                <div className={cn(
+                  "w-3 h-3 rounded-full",
+                  accountsUsingLimit.length > 0 ? "bg-yellow-500" : "bg-blue-500"
+                )}></div>
+                Limites
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Limite disponível</p>
+                  <p className={cn(
+                    "text-lg sm:text-xl font-bold break-words",
+                    accountsUsingLimit.length > 0 
+                      ? "text-yellow-700 dark:text-yellow-400"
+                      : "text-blue-700 dark:text-blue-400"
+                  )}>
+                    R$ {totalLimitAvailable.toFixed(2)}
+                  </p>
+                </div>
+                {accountsUsingLimit.length > 0 && (
+                  <div>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Em uso</p>
+                    <p className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
+                      R$ {totalLimitUsed.toFixed(2)}
+                    </p>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {accountsUsingLimit.length > 0 
+                    ? `${accountsUsingLimit.length} conta(s) usando limite`
+                    : `${accountsWithLimit.length} conta(s) com limite`
+                  }
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {accounts.map((account) => {
           const logoKey = account.logoKey || detectBankLogoKey(account.name);
           const colors = getBankColors(account.name);
+          
+          // Calcular uso do limite
+          const isNegative = account.balance < 0;
+          const limitUsed = isNegative ? Math.abs(account.balance) : 0;
+          const availableLimit = account.accountLimit ? account.accountLimit - limitUsed : 0;
+          const limitUsagePercentage = account.accountLimit && account.accountLimit > 0 
+            ? (limitUsed / account.accountLimit) * 100 
+            : 0;
+          
+          // Determinar cor do saldo baseado no status
+          const getBalanceColor = () => {
+            if (isNegative) {
+              if (limitUsagePercentage > 90) return 'text-red-600 dark:text-red-400';
+              if (limitUsagePercentage > 70) return 'text-orange-600 dark:text-orange-400';
+              return 'text-yellow-600 dark:text-yellow-400';
+            }
+            return 'text-green-600 dark:text-green-400';
+          };
           
           return (
             <Card 
@@ -284,7 +440,8 @@ export default function BankAccounts() {
               className={cn(
                 "hover:shadow-xl transition-all duration-200 border-2 overflow-hidden",
                 colors.border,
-                "hover:border-primary/50"
+                "hover:border-primary/50",
+                isNegative && limitUsagePercentage > 90 && "ring-2 ring-red-500/50"
               )}
             >
               <div className={cn("h-2 bg-gradient-to-r", colors.from, colors.to)} />
@@ -309,12 +466,94 @@ export default function BankAccounts() {
                   <div>
                     <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Número</p>
                     <p className="font-mono text-sm sm:text-base mt-1 break-all">{account.accountNumber}</p>
+                    {account.agency && (
+                      <>
+                        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium mt-2">Agência</p>
+                        <p className="font-mono text-sm sm:text-base mt-1">{account.agency}</p>
+                      </>
+                    )}
                   </div>
                   <div className="pt-2 border-t">
                     <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Saldo</p>
-                    <p className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400 mt-1 break-words">
+                    <p className={cn("text-2xl sm:text-3xl font-bold mt-1 break-words", getBalanceColor())}>
                       R$ {account.balance.toFixed(2)}
                     </p>
+                    
+                    {/* Informações do limite quando negativo */}
+                    {isNegative && account.accountLimit && account.accountLimit > 0 && (
+                      <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
+                          <p className="text-xs font-semibold text-yellow-700 dark:text-yellow-400">
+                            USANDO LIMITE DA CONTA
+                          </p>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-yellow-600 dark:text-yellow-400">Limite usado:</span>
+                            <span className="font-semibold text-yellow-700 dark:text-yellow-300">
+                              R$ {limitUsed.toFixed(2)}
+                            </span>
+                          </div>
+                          
+                          <div className="flex justify-between text-xs">
+                            <span className="text-yellow-600 dark:text-yellow-400">Limite disponível:</span>
+                            <span className={cn(
+                              "font-semibold",
+                              availableLimit <= 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"
+                            )}>
+                              R$ {Math.max(0, availableLimit).toFixed(2)}
+                            </span>
+                          </div>
+                          
+                          <div className="mt-2">
+                            <div className="flex justify-between text-xs mb-1">
+                              <span className="text-yellow-600 dark:text-yellow-400">Uso do limite:</span>
+                              <span className="font-semibold text-yellow-700 dark:text-yellow-300">
+                                {limitUsagePercentage.toFixed(1)}%
+                              </span>
+                            </div>
+                            <div className="w-full bg-yellow-200 dark:bg-yellow-800 rounded-full h-2">
+                              <div 
+                                className={cn(
+                                  "h-2 rounded-full transition-all duration-300",
+                                  limitUsagePercentage > 90 ? "bg-red-500" :
+                                  limitUsagePercentage > 70 ? "bg-orange-500" : "bg-yellow-500"
+                                )}
+                                style={{ width: `${Math.min(limitUsagePercentage, 100)}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                          
+                          {limitUsagePercentage > 90 && (
+                            <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 rounded border border-red-200 dark:border-red-800">
+                              <p className="text-xs text-red-700 dark:text-red-400 font-semibold">
+                                ⚠️ ATENÇÃO: Limite quase esgotado!
+                              </p>
+                            </div>
+                          )}
+                          
+                          {availableLimit <= 0 && (
+                            <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 rounded border border-red-200 dark:border-red-800">
+                              <p className="text-xs text-red-700 dark:text-red-400 font-semibold">
+                                🚨 LIMITE ESGOTADO!
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Mostrar limite total quando positivo */}
+                    {!isNegative && account.accountLimit && account.accountLimit > 0 && (
+                      <div className="mt-2">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Limite disponível: R$ {account.accountLimit.toFixed(2)}
+                        </p>
+                      </div>
+                    )}
+                    
                     {account.updatedAt && (
                       <p className="text-xs text-muted-foreground mt-1">
                         Atualizado em {formatDate(account.updatedAt)}

@@ -7,8 +7,12 @@ import { z } from 'zod';
 const bankAccountSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   accountNumber: z.string().min(1, 'Número da conta é obrigatório'),
+  agency: z.string().optional(),
   accountType: z.enum(['corrente', 'poupança', 'investimento']),
   balance: z.number().default(0),
+  accountLimit: z.number().optional(),
+  logoKey: z.string().optional(),
+  photoUrl: z.string().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -65,7 +69,10 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
+    console.log('📝 Dados recebidos no POST:', body);
+    
     const validatedData = bankAccountSchema.parse(body);
+    console.log('✅ Dados validados:', validatedData);
 
     // Verificar se já existe conta com este número
     const existingAccount = await prisma.bankAccount.findFirst({

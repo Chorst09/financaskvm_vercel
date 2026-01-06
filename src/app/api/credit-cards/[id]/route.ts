@@ -16,7 +16,7 @@ const creditCardUpdateSchema = z.object({
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -25,9 +25,29 @@ export async function GET(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
+    // Validar se o ID foi fornecido e tem formato válido
+    if (!id || typeof id !== 'string') {
+      return NextResponse.json(
+        { error: 'ID do cartão é obrigatório' },
+        { status: 400 }
+      );
+    }
+
+    const trimmedId = id.trim();
+    
+    // Validar formato básico do CUID
+    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
+      return NextResponse.json(
+        { error: 'ID do cartão tem formato inválido' },
+        { status: 400 }
+      );
+    }
+
     const card = await prisma.creditCard.findFirst({
       where: {
-        id: params.id,
+        id: trimmedId,
         userId: session.user.id,
       },
       include: {
@@ -65,7 +85,7 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -74,13 +94,34 @@ export async function PATCH(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
+    // Validar se o ID foi fornecido e tem formato válido
+    if (!id || typeof id !== 'string') {
+      return NextResponse.json(
+        { error: 'ID do cartão é obrigatório' },
+        { status: 400 }
+      );
+    }
+
+    const trimmedId = id.trim();
+    
+    // Validar formato básico do CUID (começa com 'c' e tem pelo menos 20 caracteres)
+    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
+      console.error('❌ ID do cartão com formato inválido:', trimmedId);
+      return NextResponse.json(
+        { error: 'ID do cartão tem formato inválido' },
+        { status: 400 }
+      );
+    }
+
     const body = await request.json();
     console.log('📝 Atualizando cartão:', params.id, 'Dados recebidos:', body);
     
     // Verificar se o cartão pertence ao usuário ANTES da validação
     const existingCard = await prisma.creditCard.findFirst({
       where: {
-        id: params.id,
+        id: trimmedId,
         userId: session.user.id,
       },
     });
@@ -115,7 +156,28 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      updateData.cardNumber = body.cardNumber.trim();
+      
+      const newCardNumber = body.cardNumber.trim();
+      
+      // Verificar se já existe outro cartão com o mesmo cardNumber para este usuário
+      if (newCardNumber !== existingCard.cardNumber) {
+        const duplicateCard = await prisma.creditCard.findFirst({
+          where: {
+            userId: session.user.id,
+            cardNumber: newCardNumber,
+            NOT: { id: trimmedId }, // Excluir o cartão atual da verificação
+          },
+        });
+
+        if (duplicateCard) {
+          return NextResponse.json(
+            { error: 'Já existe um cartão com esta bandeira/número' },
+            { status: 409 }
+          );
+        }
+      }
+      
+      updateData.cardNumber = newCardNumber;
     }
 
     if (body.limit !== undefined) {
@@ -160,11 +222,49 @@ export async function PATCH(
     }
 
     console.log('💾 Dados para atualização:', updateData);
+    console.log('🔑 ID do cartão para update:', trimmedId, 'Tipo:', typeof trimmedId, 'Válido:', !!trimmedId);
+    console.log('👤 ID do usuário:', session.user.id);
 
-    const card = await prisma.creditCard.update({
-      where: { id: params.id },
-      data: updateData,
-    });
+    // Verificar se o ID é válido antes de tentar o update
+    if (!trimmedId || trimmedId.trim() === '') {
+      console.error('❌ ID do cartão inválido:', trimmedId);
+      return NextResponse.json(
+        { error: 'ID do cartão inválido' },
+        { status: 400 }
+      );
+    }
+
+    let card;
+    try {
+      // Tentar update com ID simples primeiro
+      card = await prisma.creditCard.update({
+        where: { id: trimmedId },
+        data: updateData,
+      });
+    } catch (updateError) {
+      console.error('❌ Erro no update com ID simples:', updateError);
+      
+      // Se falhar, tentar com a chave composta userId + cardNumber
+      if (existingCard.cardNumber && updateData.cardNumber === undefined) {
+        console.log('🔄 Tentando update com chave composta...');
+        try {
+          card = await prisma.creditCard.update({
+            where: { 
+              userId_cardNumber: {
+                userId: session.user.id,
+                cardNumber: existingCard.cardNumber
+              }
+            },
+            data: updateData,
+          });
+        } catch (compoundError) {
+          console.error('❌ Erro no update com chave composta:', compoundError);
+          throw updateError; // Lançar o erro original
+        }
+      } else {
+        throw updateError; // Lançar o erro original
+      }
+    }
 
     console.log('✅ Cartão atualizado com sucesso:', card);
 
@@ -183,11 +283,30 @@ export async function PATCH(
     console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
     
     // Verificar se é erro de constraint do Prisma
-    if (error instanceof Error && error.message.includes('Unique constraint')) {
-      return NextResponse.json(
-        { error: 'Já existe um cartão com esses dados' },
-        { status: 409 }
-      );
+    if (error instanceof Error) {
+      if (error.message.includes('Unique constraint') || error.message.includes('unique constraint')) {
+        return NextResponse.json(
+          { error: 'Já existe um cartão com esses dados' },
+          { status: 409 }
+        );
+      }
+      
+      if (error.message.includes('CreditCardWhereUniqueInput')) {
+        console.error('❌ Erro de identificação única do cartão:', error.message);
+        return NextResponse.json(
+          { error: 'Erro na identificação do cartão. Tente novamente.' },
+          { status: 400 }
+        );
+      }
+      
+      // Erros de conexão com banco de dados
+      if (error.message.includes('connection') || error.message.includes('timeout') || error.message.includes('ECONNRESET')) {
+        console.error('❌ Erro de conexão com banco de dados:', error.message);
+        return NextResponse.json(
+          { error: 'Erro temporário de conexão. Tente novamente em alguns segundos.' },
+          { status: 503 }
+        );
+      }
     }
 
     return NextResponse.json(
@@ -199,7 +318,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -208,12 +327,33 @@ export async function DELETE(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    console.log('🗑️ Tentando excluir cartão:', params.id, 'para usuário:', session.user.id);
+    const { id } = await params;
+
+    // Validar se o ID foi fornecido
+    if (!id || typeof id !== 'string') {
+      return NextResponse.json(
+        { error: 'ID do cartão é obrigatório' },
+        { status: 400 }
+      );
+    }
+
+    const trimmedId = id.trim();
+    
+    // Validar formato básico do CUID
+    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
+      console.error('❌ ID do cartão com formato inválido:', trimmedId);
+      return NextResponse.json(
+        { error: 'ID do cartão tem formato inválido' },
+        { status: 400 }
+      );
+    }
+
+    console.log('🗑️ Tentando excluir cartão:', trimmedId, 'Tipo:', typeof trimmedId, 'Válido:', !!trimmedId, 'para usuário:', session.user.id);
 
     // Verificar se o cartão pertence ao usuário
     const existingCard = await prisma.creditCard.findFirst({
       where: {
-        id: params.id,
+        id: trimmedId,
         userId: session.user.id,
       },
       include: {
@@ -224,7 +364,7 @@ export async function DELETE(
     });
 
     if (!existingCard) {
-      console.log('❌ Cartão não encontrado:', params.id, 'para usuário:', session.user.id);
+      console.log('❌ Cartão não encontrado:', trimmedId, 'para usuário:', session.user.id);
       return NextResponse.json(
         { error: 'Cartão não encontrado' },
         { status: 404 }
@@ -239,7 +379,7 @@ export async function DELETE(
       
       // Remover referências do cartão nas transações (não excluir as transações)
       await prisma.transaction.updateMany({
-        where: { creditCardId: params.id },
+        where: { creditCardId: trimmedId },
         data: { creditCardId: null },
       });
       
@@ -247,11 +387,36 @@ export async function DELETE(
     }
 
     // Excluir o cartão
-    await prisma.creditCard.delete({
-      where: { id: params.id },
-    });
+    let deleteResult;
+    try {
+      deleteResult = await prisma.creditCard.delete({
+        where: { id: trimmedId },
+      });
+    } catch (deleteError) {
+      console.error('❌ Erro no delete com ID simples:', deleteError);
+      
+      // Se falhar, tentar com a chave composta userId + cardNumber
+      if (existingCard.cardNumber) {
+        console.log('🔄 Tentando delete com chave composta...');
+        try {
+          deleteResult = await prisma.creditCard.delete({
+            where: { 
+              userId_cardNumber: {
+                userId: session.user.id,
+                cardNumber: existingCard.cardNumber
+              }
+            },
+          });
+        } catch (compoundError) {
+          console.error('❌ Erro no delete com chave composta:', compoundError);
+          throw deleteError; // Lançar o erro original
+        }
+      } else {
+        throw deleteError; // Lançar o erro original
+      }
+    }
 
-    console.log('✅ Cartão excluído com sucesso:', params.id);
+    console.log('✅ Cartão excluído com sucesso:', trimmedId);
 
     return NextResponse.json({ 
       success: true, 
@@ -267,6 +432,15 @@ export async function DELETE(
       return NextResponse.json(
         { error: 'Não é possível excluir o cartão pois há dados relacionados' },
         { status: 409 }
+      );
+    }
+    
+    // Erros de conexão com banco de dados
+    if (error instanceof Error && (error.message.includes('connection') || error.message.includes('timeout') || error.message.includes('ECONNRESET'))) {
+      console.error('❌ Erro de conexão com banco de dados:', error.message);
+      return NextResponse.json(
+        { error: 'Erro temporário de conexão. Tente novamente em alguns segundos.' },
+        { status: 503 }
       );
     }
 

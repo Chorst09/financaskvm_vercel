@@ -4,19 +4,32 @@ import { authOptions } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('🔍 Testando sessão...');
+    
     const session = await getServerSession(authOptions);
     
-    return NextResponse.json({
+    console.log('📋 Sessão encontrada:', {
       hasSession: !!session,
-      user: session?.user ? {
-        id: (session.user as any).id,
-        email: session.user.email,
-        name: session.user.name,
-        role: (session.user as any).role,
-      } : null,
+      userId: session?.user?.id,
+      userEmail: session?.user?.email,
+      userName: session?.user?.name,
     });
+
+    return NextResponse.json({
+      message: 'Teste de sessão concluído',
+      session: session ? {
+        userId: session.user?.id,
+        userEmail: session.user?.email,
+        userName: session.user?.name,
+      } : null,
+      timestamp: new Date().toISOString(),
+    });
+
   } catch (error) {
-    console.error('Erro ao verificar sessão:', error);
-    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
+    console.error('❌ Erro no teste de sessão:', error);
+    return NextResponse.json(
+      { error: 'Erro no teste', details: error instanceof Error ? error.message : 'Erro desconhecido' },
+      { status: 500 }
+    );
   }
 }
