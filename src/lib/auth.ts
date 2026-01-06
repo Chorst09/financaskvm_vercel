@@ -114,6 +114,10 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 dias
   },
+  // Configuração automática de URL baseada no ambiente
+  ...(process.env.NEXTAUTH_URL && {
+    url: process.env.NEXTAUTH_URL
+  }),
   callbacks: {
     async signIn({ user, account }) {
       // Durante o build, permitir sempre
