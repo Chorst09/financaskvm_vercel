@@ -28,6 +28,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { GoogleOAuthDiagnostic } from '@/components/settings/google-oauth-diagnostic';
 import { BackupHistoryDialog } from '@/components/settings/backup-history-dialog';
+import { SelectiveBackupDialog } from '@/components/backup/selective-backup-dialog';
+import { QuickBackupButtons } from '@/components/backup/quick-backup-buttons';
 
 export default function SettingsPage() {
   const {
@@ -445,20 +447,42 @@ export default function SettingsPage() {
         <CardContent className="w-full p-8 space-y-6">
             <div>
                 <Label htmlFor="export-button">Exportar Dados</Label>
-                <p className="text-sm text-muted-foreground mb-2">
-                    Salve uma cópia de todos os seus dados em um arquivo JSON.
+                <p className="text-sm text-muted-foreground mb-4">
+                    Salve uma cópia dos seus dados em um arquivo JSON.
                 </p>
-                <Button id="export-button" onClick={handleExport} disabled={!isDataLoaded}>
-                    {!isDataLoaded ? (
-                        <>
-                            <Loader className="mr-2 h-4 w-4 animate-spin" /> Carregando Dados...
-                        </>
-                    ) : (
-                        <>
-                            <Download className="mr-2 h-4 w-4" /> Exportar para Arquivo
-                        </>
-                    )}
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                    <Button id="export-button" onClick={handleExport} disabled={!isDataLoaded}>
+                        {!isDataLoaded ? (
+                            <>
+                                <Loader className="mr-2 h-4 w-4 animate-spin" /> Carregando Dados...
+                            </>
+                        ) : (
+                            <>
+                                <Download className="mr-2 h-4 w-4" /> Backup Completo
+                            </>
+                        )}
+                    </Button>
+                    <SelectiveBackupDialog 
+                        getLatestBackupData={getLatestBackupData}
+                        isDataLoaded={isDataLoaded}
+                    />
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                    <strong>Backup Completo:</strong> Inclui todos os seus dados.
+                    <br />
+                    <strong>Backup Seletivo:</strong> Escolha quais tipos de dados incluir.
+                </p>
+                
+                <div className="mt-4">
+                    <Label className="text-sm font-medium">Backups Rápidos</Label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                        Crie backups das categorias mais comuns com um clique.
+                    </p>
+                    <QuickBackupButtons 
+                        getLatestBackupData={getLatestBackupData}
+                        isDataLoaded={isDataLoaded}
+                    />
+                </div>
             </div>
             
             <Separator />
