@@ -1,0 +1,475 @@
+"use client";
+
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Download, 
+  Upload, 
+  FileText, 
+  FileSpreadsheet, 
+  Loader,
+  AlertCircle,
+  CheckCircle
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { VehicleExpenseCSVTemplate } from './vehicle-expense-csv-template';
+
+interface VehicleExpenseExportImportProps {
+  vehicle: Vehicle;
+  expenses: VehicleExpense[];
+  onImportSuccess: () => void;
+  onAddExpense: (expense: Omit<VehicleExpense, 'id'>) => Promise<boolean>;
+}
+
+export function VehicleExpenseExportImport({ 
+  vehicle, 
+  expenses, 
+  onImportSuccess,
+  onAddExpense
+}: VehicleExpenseExportImportProps) {
+  const { toast } = useToast();
+  const [exportOpen, setExportOpen] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [importFile, setImportFile] = React.useState<File | null>(null);
+  const [isImporting, setIsImporting] = React.useState(false);
+  const [importPreview, setImportPreview] = React.useState<any[]>([]);
+  const [confirmImportOpen, setConfirmImportOpen] = React.useState(false);
+
+  const exportToCSV = () => {
+    if (expenses.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Nenhuma despesa",
+        description: "Não há despesas para exportar.",
+      });
+      return;
+    }
+
+    const headers = [
+      'Data',
+      'Descrição',
+      'Valor',
+      'Tipo',
+      'Quilometragem',
+      'Litros',
+      'Posto',
+      'Tipo Combustível',
+      'Tipo Manutenção',
+      'Quantidade'
+    ];
+
+    const csvData = expenses.map(expense => [
+      new Date(expense.date).toLocaleDateString('pt-BR'),
+      expense.description,
+      expense.amount.toFixed(2),
+      expense.expenseType,
+      expense.odometer,
+      expense.liters || '',
+      expense.station || '',
+      expense.fuelType || '',
+      expense.maintenanceType || '',
+      expense.quantity || ''
+    ]);
+
+    const csvContent = [headers, ...csvData]
+      .map(row => row.map(field => `"${field}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `despesas-${vehicle.name.replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: "Exportação Concluída",
+      description: `${expenses.length} despesas exportadas para CSV.`,
+    });
+
+    setExportOpen(false);
+  };
+
+  const exportToJSON = () => {
+    if (expenses.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Nenhuma despesa",
+        description: "Não há despesas para exportar.",
+      });
+      return;
+    }
+
+    const exportData = {
+      vehicle: {
+        id: vehicle.id,
+        name: vehicle.name,
+        brand: vehicle.brand,
+        model: vehicle.model,
+        year: vehicle.year
+      },
+      expenses: expenses,
+      exportDate: new Date().toISOString(),
+      totalExpenses: expenses.length,
+      totalAmount: expenses.reduce((sum, exp) => sum + exp.amount, 0)
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `despesas-${vehicle.name.replace(/\s+/g, '-')}-${new Date().toISOString().split('T')[0]}.json`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: "Exportação Concluída",
+      description: `${expenses.length} despesas exportadas para JSON.`,
+    });
+
+    setExportOpen(false);
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setImportFile(file);
+      previewImportFile(file);
+    } else {
+      setImportFile(null);
+      setImportPreview([]);
+    }
+  };
+
+  const previewImportFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      
+      if (file.name.endsWith('.json')) {
+        const data = JSON.parse(text);
+        const expensesToImport = data.expenses || data;
+        setImportPreview(Array.isArray(expensesToImport) ? expensesToImport.slice(0, 5) : []);
+      } else if (file.name.endsWith('.csv')) {
+        const lines = text.split('\n').filter(line => line.trim());
+        const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+        const preview = lines.slice(1, 6).map(line => {
+          const values = line.split(',').map(v => v.replace(/"/g, '').trim());
+          const obj: any = {};
+          headers.forEach((header, index) => {
+            obj[header] = values[index] || '';
+          });
+          return obj;
+        });
+        setImportPreview(preview);
+      }
+    } catch (error) {
+      console.error('Error previewing file:', error);
+      setImportPreview([]);
+    }
+  };
+
+  const handleImport = async () => {
+    if (!importFile) return;
+
+    setIsImporting(true);
+    let importedCount = 0;
+    let errorCount = 0;
+
+    try {
+      const text = await importFile.text();
+      let expensesToImport: any[] = [];
+
+      if (importFile.name.endsWith('.json')) {
+        const data = JSON.parse(text);
+        expensesToImport = data.expenses || data;
+      } else if (importFile.name.endsWith('.csv')) {
+        const lines = text.split('\n').filter(line => line.trim());
+        const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+        
+        expensesToImport = lines.slice(1).map(line => {
+          const values = line.split(',').map(v => v.replace(/"/g, '').trim());
+          const expense: any = {
+            vehicleId: vehicle.id,
+            date: new Date().toISOString(),
+            description: '',
+            amount: 0,
+            expenseType: 'other',
+            odometer: 0
+          };
+
+          headers.forEach((header, index) => {
+            const value = values[index] || '';
+            switch (header.toLowerCase()) {
+              case 'data':
+                const dateParts = value.split('/');
+                if (dateParts.length === 3) {
+                  expense.date = new Date(parseInt(dateParts[2]), parseInt(dateParts[1]) - 1, parseInt(dateParts[0])).toISOString();
+                }
+                break;
+              case 'descrição':
+              case 'descricao':
+                expense.description = value;
+                break;
+              case 'valor':
+                expense.amount = parseFloat(value.replace(',', '.')) || 0;
+                break;
+              case 'tipo':
+                if (['fuel', 'maintenance', 'documents', 'insurance', 'other'].includes(value)) {
+                  expense.expenseType = value;
+                }
+                break;
+              case 'quilometragem':
+                expense.odometer = parseInt(value) || 0;
+                break;
+              case 'litros':
+                if (value) expense.liters = parseFloat(value.replace(',', '.'));
+                break;
+              case 'posto':
+                if (value) expense.station = value;
+                break;
+              case 'tipo combustível':
+              case 'tipo combustivel':
+                if (value) expense.fuelType = value;
+                break;
+              case 'tipo manutenção':
+              case 'tipo manutencao':
+                if (value) expense.maintenanceType = value;
+                break;
+              case 'quantidade':
+                if (value) expense.quantity = parseInt(value) || undefined;
+                break;
+            }
+          });
+
+          return expense;
+        });
+      }
+
+      for (const expenseData of expensesToImport) {
+        try {
+          if (expenseData.description && expenseData.amount > 0) {
+            const success = await onAddExpense(expenseData);
+            if (success) {
+              importedCount++;
+            } else {
+              errorCount++;
+            }
+          } else {
+            errorCount++;
+          }
+        } catch (error) {
+          console.error('Error importing expense:', error);
+          errorCount++;
+        }
+      }
+
+      toast({
+        title: "Importação Concluída",
+        description: `${importedCount} despesas importadas com sucesso. ${errorCount > 0 ? `${errorCount} erros.` : ''}`,
+      });
+
+      onImportSuccess();
+      setImportOpen(false);
+      setConfirmImportOpen(false);
+      setImportFile(null);
+      setImportPreview([]);
+    } catch (error) {
+      console.error('Import failed:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro na Importação",
+        description: "Não foi possível importar o arquivo.",
+      });
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  return (
+    <div className="flex gap-2">
+      {/* Export Dialog */}
+      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm">
+            <Download className="mr-2 h-4 w-4" />
+            Exportar
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Exportar Despesas</DialogTitle>
+            <DialogDescription>
+              Exporte as despesas de {vehicle.name} em diferentes formatos.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <h4 className="font-medium">Total de Despesas</h4>
+                <p className="text-sm text-muted-foreground">{expenses.length} registros</p>
+              </div>
+              <Badge variant="secondary">
+                R$ {expenses.reduce((sum, exp) => sum + exp.amount, 0).toFixed(2)}
+              </Badge>
+            </div>
+
+            <Separator />
+
+            <div className="grid grid-cols-2 gap-4">
+              <Button onClick={exportToCSV} className="h-20 flex-col">
+                <FileSpreadsheet className="h-6 w-6 mb-2" />
+                <span>Exportar CSV</span>
+                <span className="text-xs opacity-70">Excel/Planilhas</span>
+              </Button>
+              
+              <Button onClick={exportToJSON} variant="outline" className="h-20 flex-col">
+                <FileText className="h-6 w-6 mb-2" />
+                <span>Exportar JSON</span>
+                <span className="text-xs opacity-70">Backup completo</span>
+              </Button>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExportOpen(false)}>
+              Cancelar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Dialog */}
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" size="sm">
+            <Upload className="mr-2 h-4 w-4" />
+            Importar
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Importar Despesas</DialogTitle>
+            <DialogDescription>
+              Importe despesas para {vehicle.name} de um arquivo CSV ou JSON.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="import-file">Selecionar Arquivo</Label>
+                <VehicleExpenseCSVTemplate />
+              </div>
+              <Input
+                id="import-file"
+                type="file"
+                accept=".csv,.json"
+                onChange={handleFileChange}
+                className="mt-2"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Formatos aceitos: CSV, JSON. Use o template CSV como exemplo.
+              </p>
+            </div>
+
+            {importPreview.length > 0 && (
+              <div className="border rounded-lg p-4">
+                <h4 className="font-medium mb-2">Prévia dos Dados</h4>
+                <div className="text-sm space-y-2 max-h-40 overflow-y-auto">
+                  {importPreview.map((item, index) => (
+                    <div key={index} className="p-2 bg-muted rounded text-xs">
+                      {JSON.stringify(item, null, 2)}
+                    </div>
+                  ))}
+                </div>
+                {importPreview.length >= 5 && (
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Mostrando apenas os primeiros 5 registros...
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImportOpen(false)}>
+              Cancelar
+            </Button>
+            <Button 
+              onClick={() => setConfirmImportOpen(true)}
+              disabled={!importFile || importPreview.length === 0}
+            >
+              Importar Dados
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Import Dialog */}
+      <AlertDialog open={confirmImportOpen} onOpenChange={setConfirmImportOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar Importação</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja importar as despesas? Esta ação irá adicionar novos registros ao veículo {vehicle.name}.
+              <div className="mt-4 p-3 bg-muted rounded-md">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4" />
+                  <span className="font-medium">Arquivo: {importFile?.name}</span>
+                </div>
+                <div className="text-sm mt-1">
+                  Registros detectados: {importPreview.length}+
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleImport} disabled={isImporting}>
+              {isImporting ? (
+                <>
+                  <Loader className="mr-2 h-4 w-4 animate-spin" />
+                  Importando...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  Confirmar Importação
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

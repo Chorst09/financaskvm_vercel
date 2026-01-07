@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { VehicleExpenseExportImport } from './vehicle-expense-export-import';
 
 interface ProcessedFuelData {
   id: string;
@@ -281,12 +282,27 @@ export function VehicleFuelDashboard({
             <h3 className="text-2xl font-headline font-bold text-white">
               Histórico de Despesas
             </h3>
-            <Button 
-              onClick={() => onOpenForm(null)}
-              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
-            >
-                <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Despesa
-            </Button>
+            <div className="flex gap-2">
+                <VehicleExpenseExportImport
+                    vehicle={vehicle}
+                    expenses={allExpenses}
+                    onImportSuccess={() => window.location.reload()}
+                    onAddExpense={async (expenseData) => {
+                        try {
+                            return await onAddExpense(expenseData);
+                        } catch (error) {
+                            console.error('Error adding expense:', error);
+                            return false;
+                        }
+                    }}
+                />
+                <Button 
+                  onClick={() => onOpenForm(null)}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg"
+                >
+                    <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Despesa
+                </Button>
+            </div>
         </div>
         
         <Card className="shadow-xl border-0 bg-gradient-to-br from-slate-800 to-slate-900">
