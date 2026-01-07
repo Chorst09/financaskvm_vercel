@@ -30,7 +30,8 @@
     "activate-user": "tsx scripts/activate-user.ts",
     "activate-production-user": "tsx scripts/activate-production-user.ts",
     "create-production-user": "tsx scripts/create-production-user.ts",
-    "check-production-schema": "tsx scripts/check-production-schema.ts"
+    "check-production-schema": "tsx scripts/check-production-schema.ts",
+    "create-test-admin": "tsx scripts/create-test-admin.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
