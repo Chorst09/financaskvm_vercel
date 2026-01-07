@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { updateBankAccountBalance } from '@/lib/balance-calculator';
 import { z } from 'zod';
 
 const transactionSchema = z.object({
@@ -133,6 +134,17 @@ export async function POST(request: NextRequest) {
         creditCard: true,
       },
     });
+
+    // Atualizar saldo da conta bancária se a transação estiver associada a uma
+    if (validatedData.bankAccountId && validatedData.status === 'completed') {
+      try {
+        await updateBankAccountBalance(validatedData.bankAccountId, session.user.id);
+        console.log(`✅ Saldo da conta ${validatedData.bankAccountId} atualizado automaticamente`);
+      } catch (error) {
+        console.error('⚠️ Erro ao atualizar saldo da conta:', error);
+        // Não falhar a criação da transação por causa do erro de saldo
+      }
+    }
 
     return NextResponse.json(transaction, { status: 201 });
   } catch (error) {

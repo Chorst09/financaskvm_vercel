@@ -114,6 +114,31 @@ export async function createTransaction(
   });
 }
 
+export async function updateTransaction(
+  id: string,
+  data: {
+    description?: string;
+    amount?: number;
+    type?: 'income' | 'expense';
+    date?: string;
+    categoryId?: string;
+    bankAccountId?: string;
+    creditCardId?: string;
+    status?: 'pending' | 'completed' | 'cancelled';
+  }
+) {
+  return apiCall<Transaction>(`/api/transactions/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteTransaction(id: string) {
+  return apiCall<{ success: boolean; message: string }>(`/api/transactions/${id}`, {
+    method: 'DELETE',
+  });
+}
+
 // ============================================
 // CONTAS BANCÁRIAS
 // ============================================

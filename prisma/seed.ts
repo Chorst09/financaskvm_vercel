@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { updateAllBankAccountBalances } from '../src/lib/balance-calculator';
 
 const prisma = new PrismaClient();
 
@@ -96,7 +97,8 @@ async function main() {
 
   console.log('✅ Categorias criadas:', categories.length);
 
-  // Criar contas bancárias
+  // Criar contas bancárias com saldo inicial
+  // IMPORTANTE: Os saldos serão recalculados automaticamente baseado nas transações
   const bankAccount1 = await prisma.bankAccount.upsert({
     where: { userId_accountNumber: { userId: user1.id, accountNumber: '123456' } },
     update: {},
@@ -104,8 +106,10 @@ async function main() {
       userId: user1.id,
       name: 'Conta Corrente - Banco A',
       accountNumber: '123456',
+      agency: '1234',
       accountType: 'corrente',
-      balance: 5000,
+      balance: 0, // Saldo inicial - será recalculado após as transações
+      accountLimit: 2000, // Limite de cheque especial
     },
   });
 
@@ -116,8 +120,10 @@ async function main() {
       userId: user1.id,
       name: 'Poupança - Banco B',
       accountNumber: '654321',
+      agency: '5678',
       accountType: 'poupança',
-      balance: 15000,
+      balance: 10000, // Saldo inicial da poupança
+      accountLimit: 0, // Poupança não tem limite
     },
   });
 
@@ -207,6 +213,16 @@ async function main() {
 
   console.log('✅ Transações criadas:', transactions.length);
 
+  // Recalcular saldos das contas bancárias baseado nas transações
+  console.log('🔄 Recalculando saldos das contas bancárias...');
+  try {
+    await updateAllBankAccountBalances(user1.id);
+    console.log('✅ Saldos recalculados automaticamente');
+  } catch (error) {
+    console.warn('⚠️ Erro ao recalcular saldos:', error);
+    console.log('💡 Os saldos serão atualizados quando as transações forem processadas');
+  }
+
   // Criar metas financeiras
   const goal = await prisma.financialGoal.create({
     data: {
@@ -279,7 +295,25 @@ async function main() {
 
   console.log('✅ Viagem criada:', travel.name);
 
-  console.log('🎉 Seed concluído com sucesso!');
+  console.log('\n📊 Resumo do Seed:');
+  console.log('   - Usuários: 2');
+  console.log('   - Categorias: 5');
+  console.log('   - Contas bancárias: 2 (com saldos calculados automaticamente)');
+  console.log('   - Cartões de crédito: 1');
+  console.log('   - Transações: 5 (saldos atualizados automaticamente)');
+  console.log('   - Metas financeiras: 1');
+  console.log('   - Investimentos: 1');
+  console.log('   - Veículos: 1');
+  console.log('   - Renovações: 1');
+  console.log('   - Viagens: 1');
+  console.log('\n💡 Funcionalidades implementadas:');
+  console.log('   ✅ Atualização automática de saldo das contas');
+  console.log('   ✅ Cálculo de saldo baseado em transações');
+  console.log('   ✅ Suporte a limite de conta (cheque especial)');
+  console.log('   ✅ Projeção de saldo futuro');
+  console.log('   ✅ Transações pendentes e completadas');
+
+  console.log('\n🎉 Seed concluído com sucesso!');
 }
 
 main()

@@ -5,6 +5,16 @@ import {
   BankAccount,
 } from '@/lib/api-client';
 
+interface BalanceInfo {
+  accountId: string;
+  currentBalance: number;
+  projectedBalance: number;
+  pendingTransactions: number;
+  projectionDays: number;
+  projectionDate: string;
+  balanceChange: number;
+}
+
 export function useBankAccounts() {
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,11 +75,64 @@ export function useBankAccounts() {
     []
   );
 
+  const recalculateBalances = useCallback(
+    async (accountId?: string) => {
+      try {
+        const response = await fetch('/api/bank-accounts/recalculate-balances', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ accountId }),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Erro ao recalcular saldos');
+        }
+
+        // Recarregar as contas para obter os saldos atualizados
+        await fetchAccounts();
+
+        return result;
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'Erro ao recalcular saldos');
+        throw error;
+      }
+    },
+    [fetchAccounts]
+  );
+
+  const getBalanceInfo = useCallback(
+    async (accountId: string, projectionDays: number = 30): Promise<BalanceInfo | null> => {
+      try {
+        const response = await fetch(
+          `/api/bank-accounts/${accountId}/balance-info?projectionDays=${projectionDays}`
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || 'Erro ao buscar informações de saldo');
+        }
+
+        return result;
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'Erro ao buscar informações de saldo');
+        return null;
+      }
+    },
+    []
+  );
+
   return {
     accounts,
     loading,
     error,
     addAccount,
     refetch: fetchAccounts,
+    recalculateBalances,
+    getBalanceInfo,
   };
 }

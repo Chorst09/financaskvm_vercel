@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   getTransactions,
   createTransaction,
+  updateTransaction,
+  deleteTransaction,
   Transaction,
 } from '@/lib/api-client';
 
@@ -41,7 +43,8 @@ export function useTransactions(
       date: string,
       categoryId?: string,
       bankAccountId?: string,
-      creditCardId?: string
+      creditCardId?: string,
+      status: 'pending' | 'completed' | 'cancelled' = 'completed'
     ) => {
       const result = await createTransaction(
         description,
@@ -50,7 +53,8 @@ export function useTransactions(
         date,
         categoryId,
         bankAccountId,
-        creditCardId
+        creditCardId,
+        status
       );
 
       if (result.error) {
@@ -67,12 +71,63 @@ export function useTransactions(
     []
   );
 
+  const editTransaction = useCallback(
+    async (
+      id: string,
+      data: {
+        description?: string;
+        amount?: number;
+        type?: 'income' | 'expense';
+        date?: string;
+        categoryId?: string;
+        bankAccountId?: string;
+        creditCardId?: string;
+        status?: 'pending' | 'completed' | 'cancelled';
+      }
+    ) => {
+      const result = await updateTransaction(id, data);
+
+      if (result.error) {
+        setError(result.error);
+        return false;
+      }
+
+      if (result.data) {
+        setTransactions((prev) =>
+          prev.map((transaction) =>
+            transaction.id === id ? result.data! : transaction
+          )
+        );
+      }
+
+      return true;
+    },
+    []
+  );
+
+  const removeTransaction = useCallback(
+    async (id: string) => {
+      const result = await deleteTransaction(id);
+
+      if (result.error) {
+        setError(result.error);
+        return false;
+      }
+
+      setTransactions((prev) => prev.filter((transaction) => transaction.id !== id));
+      return true;
+    },
+    []
+  );
+
   return {
     transactions,
     setTransactions,
     loading,
     error,
     addTransaction,
+    editTransaction,
+    removeTransaction,
     refetch: fetchTransactions,
     isReady: !loading,
   };
