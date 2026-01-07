@@ -139,6 +139,31 @@ export async function deleteTransaction(id: string) {
   });
 }
 
+export async function bulkCreateTransactions(transactions: Array<{
+  description: string;
+  amount: number;
+  type: 'income' | 'expense';
+  date: string;
+  categoryId?: string;
+  bankAccountId?: string;
+  creditCardId?: string;
+  status?: 'pending' | 'completed' | 'cancelled';
+}>) {
+  return apiCall<{
+    message: string;
+    results: {
+      total: number;
+      success: number;
+      failed: number;
+      errors: string[];
+    };
+    transactions: Transaction[];
+  }>('/api/transactions/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ transactions }),
+  });
+}
+
 // ============================================
 // CONTAS BANCÁRIAS
 // ============================================

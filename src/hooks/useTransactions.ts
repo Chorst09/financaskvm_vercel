@@ -4,6 +4,7 @@ import {
   createTransaction,
   updateTransaction,
   deleteTransaction,
+  bulkCreateTransactions,
   Transaction,
 } from '@/lib/api-client';
 
@@ -120,6 +121,40 @@ export function useTransactions(
     []
   );
 
+  const addMultipleTransactions = useCallback(
+    async (transactionsData: Array<{
+      description: string;
+      amount: number;
+      type: 'income' | 'expense';
+      date: string;
+      categoryId?: string;
+      bankAccountId?: string;
+      creditCardId?: string;
+      status?: 'pending' | 'completed' | 'cancelled';
+    }>) => {
+      const result = await bulkCreateTransactions(transactionsData);
+
+      if (result.error) {
+        setError(result.error);
+        return { success: false, error: result.error };
+      }
+
+      if (result.data) {
+        // Adicionar as transações criadas com sucesso à lista
+        setTransactions((prev) => [...result.data!.transactions, ...prev]);
+        
+        return {
+          success: true,
+          results: result.data.results,
+          transactions: result.data.transactions,
+        };
+      }
+
+      return { success: false, error: 'Erro desconhecido' };
+    },
+    []
+  );
+
   return {
     transactions,
     setTransactions,
@@ -128,6 +163,7 @@ export function useTransactions(
     addTransaction,
     editTransaction,
     removeTransaction,
+    addMultipleTransactions,
     refetch: fetchTransactions,
     isReady: !loading,
   };

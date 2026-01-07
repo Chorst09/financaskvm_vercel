@@ -7,14 +7,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import type { TransactionFormData } from '@/lib/types';
 import { useTransactions } from '@/hooks/useTransactions';
-import { AlertCircle, UploadCloud } from 'lucide-react';
+import { AlertCircle, UploadCloud, CheckCircle, XCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAllCategories } from '@/hooks/useAllCategories';
 
 // Basic CSV parser
-function parseCSV(csvText: string, getCategoryByName: (name?: string) => any): TransactionFormData[] {
+function parseCSV(csvText: string, getCategoryByName: (name?: string) => any): Array<{
+  description: string;
+  amount: number;
+  type: 'income' | 'expense';
+  date: string;
+  categoryId?: string;
+  bankAccountId?: string;
+  creditCardId?: string;
+  status: 'pending' | 'completed' | 'cancelled';
+}> {
   const rows = csvText.trim().split('\n');
   if (rows.length < 2) {
     throw new Error("Arquivo CSV vazio ou faltando cabeçalho.");
@@ -34,10 +42,19 @@ function parseCSV(csvText: string, getCategoryByName: (name?: string) => any): T
   const amountIndex = header.indexOf('amount');
   const typeIndex = header.indexOf('type');
   const categoryIndex = header.indexOf('category');
-  const cardBrandIndex = header.indexOf('cardbrand'); // Optional
+  const statusIndex = header.indexOf('status'); // Optional
 
   const dataRows = rows.slice(1);
-  const transactions: TransactionFormData[] = [];
+  const transactions: Array<{
+    description: string;
+    amount: number;
+    type: 'income' | 'expense';
+    date: string;
+    categoryId?: string;
+    bankAccountId?: string;
+    creditCardId?: string;
+    status: 'pending' | 'completed' | 'cancelled';
+  }> = [];
 
   dataRows.forEach((rowStr, index) => {
     const values = rowStr.split(',').map(v => v.trim());
@@ -51,8 +68,7 @@ function parseCSV(csvText: string, getCategoryByName: (name?: string) => any): T
     const rawAmount = values[amountIndex];
     const rawType = values[typeIndex]?.toLowerCase();
     const rawCategory = values[categoryIndex];
-    const rawCardBrand = cardBrandIndex !== -1 && cardBrandIndex < values.length ? values[cardBrandIndex] : undefined;
-
+    const rawStatus = statusIndex !== -1 && statusIndex < values.length ? values[statusIndex]?.toLowerCase() : 'completed';
 
     if (!rawDate || !rawDescription || !rawAmount || !rawType || !rawCategory) {
         console.warn(`Linha ${index + 2} ignorada: contém valores obrigatórios vazios.`);
@@ -76,23 +92,22 @@ function parseCSV(csvText: string, getCategoryByName: (name?: string) => any): T
       throw new Error(`Categoria ausente na linha ${index + 2} do CSV.`);
     }
 
-    const transaction: TransactionFormData = {
+    // Validar status
+    const validStatuses = ['pending', 'completed', 'cancelled'];
+    const status = validStatuses.includes(rawStatus) ? rawStatus as 'pending' | 'completed' | 'cancelled' : 'completed';
+
+    const transaction = {
       date: new Date(rawDate).toISOString(),
       description: rawDescription,
-      amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount),
+      amount: Math.abs(amount), // Sempre positivo, o tipo define se é receita ou despesa
       type: type,
-      category: rawCategory,
+      categoryId: categoryConfig?.id, // Usar o ID da categoria se encontrada
+      status: status,
     };
 
-    if (rawCardBrand) {
-      if (categoryConfig?.isCreditCard && type === 'expense') {
-        transaction.cardBrand = rawCardBrand;
-      } else {
-        console.warn(`Bandeira de cartão "${rawCardBrand}" ignorada na linha ${index + 2} do CSV: Categoria "${rawCategory}" não é uma despesa de cartão de crédito ou o tipo é "${type}".`);
-      }
-    }
     transactions.push(transaction);
   });
+  
   return transactions;
 }
 
@@ -140,21 +155,44 @@ export function DataImportForm() {
         if (fileName.endsWith('.csv')) {
           transactionsToImport = parseCSV(fileText, getCategoryByName);
           if (transactionsToImport.length === 0) {
-            toast({ variant: 'warning', title: 'Arquivo CSV Vazio ou Sem Dados Válidos', description: 'Nenhuma transação válida encontrada no arquivo CSV.' });
-            // No need to set isImporting to false here, finally block will do it.
+            toast({ 
+              variant: 'destructive', 
+              title: 'Arquivo CSV Vazio ou Sem Dados Válidos', 
+              description: 'Nenhuma transação válida encontrada no arquivo CSV.' 
+            });
             return; 
           }
         } else {
-          // This case should ideally not be reached if input accept attribute is respected
           throw new Error("Formato de arquivo não suportado. Use .csv");
         }
 
         if (transactionsToImport.length > 0) {
-          addMultipleTransactions(transactionsToImport);
-          toast({
-            title: 'Importação Concluída!',
-            description: `${transactionsToImport.length} transações foram importadas com sucesso.`,
-          });
+          const result = await addMultipleTransactions(transactionsToImport);
+          
+          if (result.success && result.results) {
+            const { total, success, failed, errors } = result.results;
+            
+            if (success > 0) {
+              toast({
+                title: 'Importação Concluída!',
+                description: `${success} de ${total} transações foram importadas com sucesso.`,
+              });
+            }
+            
+            if (failed > 0) {
+              toast({
+                variant: 'destructive',
+                title: 'Algumas transações falharam',
+                description: `${failed} transações falharam. Verifique os dados e tente novamente.`,
+                duration: 7000,
+              });
+              
+              // Log dos erros para debug
+              console.error('Erros na importação:', errors);
+            }
+          } else {
+            throw new Error(result.error || 'Erro desconhecido na importação');
+          }
         }
         
         setFile(null); 
@@ -206,13 +244,17 @@ export function DataImportForm() {
             <strong className="block mb-1">Para arquivos CSV:</strong>
             <ul className="list-disc pl-5 text-sm mb-3">
               <li>A primeira linha deve ser o cabeçalho.</li>
-              <li>Colunas obrigatórias (nomes exatos no cabeçalho, insensível a maiúsculas): Date, Description, Amount, Type, Category.</li>
-              <li>Coluna opcional: CardBrand (usada para despesas na categoria 'Cartão de Crédito').</li>
-              <li><strong>Date:</strong> Data da transação (ex: AAAA-MM-DD).</li>
-              <li><strong>Amount:</strong> Valor numérico (use ponto como separador decimal, ex: 50.99).</li>
-              <li><strong>Type:</strong> 'income' ou 'expense'.</li>
-              <li><strong>Category:</strong> Nome da categoria (ex: Alimentação).</li>
+              <li>Colunas obrigatórias: <code>Date, Description, Amount, Type, Category</code></li>
+              <li>Coluna opcional: <code>Status</code> (pending, completed, cancelled)</li>
+              <li><strong>Date:</strong> Data da transação (formato: AAAA-MM-DD)</li>
+              <li><strong>Amount:</strong> Valor numérico positivo (ex: 50.99)</li>
+              <li><strong>Type:</strong> 'income' (receita) ou 'expense' (despesa)</li>
+              <li><strong>Category:</strong> Nome exato da categoria existente</li>
+              <li><strong>Status:</strong> 'completed' (padrão), 'pending' ou 'cancelled'</li>
             </ul>
+            <p className="text-xs text-muted-foreground mt-2">
+              💡 Dica: As categorias devem existir no sistema. Crie as categorias necessárias antes de importar.
+            </p>
           </AlertDescription>
         </Alert>
 
