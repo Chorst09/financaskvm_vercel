@@ -333,6 +333,14 @@ export default function VehiclesPage() {
                         allVehicles={vehicles}
                         onOpenForm={handleOpenExpenseForm}
                         onDeleteExpense={deleteVehicleExpense}
+                        onAddExpense={async (expenseData) => {
+                            try {
+                                return await addVehicleExpense(expenseData);
+                            } catch (error) {
+                                console.error('Error adding expense:', error);
+                                return false;
+                            }
+                        }}
                     />
                     <VehicleFuelCharts
                         key={`${selectedVehicle.id}-fuel-charts`}

@@ -63,6 +63,7 @@ interface VehicleFuelDashboardProps {
   allVehicles: Vehicle[];
   onOpenForm: (expense: VehicleExpense | null) => void;
   onDeleteExpense: (id: string) => void;
+  onAddExpense?: (expenseData: Omit<VehicleExpense, 'id'>) => Promise<boolean>;
 }
 
 export function VehicleFuelDashboard({
@@ -71,6 +72,7 @@ export function VehicleFuelDashboard({
   allVehicles,
   onOpenForm,
   onDeleteExpense,
+  onAddExpense,
 }: VehicleFuelDashboardProps) {
   const [tripDistance, setTripDistance] = React.useState(500);
 
@@ -287,14 +289,10 @@ export function VehicleFuelDashboard({
                     vehicle={vehicle}
                     expenses={allExpenses}
                     onImportSuccess={() => window.location.reload()}
-                    onAddExpense={async (expenseData) => {
-                        try {
-                            return await onAddExpense(expenseData);
-                        } catch (error) {
-                            console.error('Error adding expense:', error);
-                            return false;
-                        }
-                    }}
+                    onAddExpense={onAddExpense || (async () => {
+                        console.warn('onAddExpense not provided');
+                        return false;
+                    })}
                 />
                 <Button 
                   onClick={() => onOpenForm(null)}
