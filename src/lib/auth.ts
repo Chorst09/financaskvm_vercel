@@ -14,7 +14,6 @@ const credentialsSchema = z.object({
 // Função para verificar se estamos em ambiente de build
 const isBuildTime = () => {
   return process.env.SKIP_ENV_VALIDATION === 'true' || 
-         process.env.VERCEL_ENV === 'production' ||
          process.env.CI === 'true';
 };
 
@@ -27,44 +26,51 @@ const providers = [
       password: { label: 'Senha', type: 'password' },
     },
     async authorize(credentials) {
-      // Durante o build, retornar null
-      if (isBuildTime()) {
-        return null;
-      }
+      console.log('🔐 NextAuth authorize called with:', credentials?.email);
 
-      const validatedCredentials = credentialsSchema.safeParse(credentials);
-
-      if (!validatedCredentials.success) {
+      if (!credentials?.email || !credentials?.password) {
+        console.log('❌ Missing credentials');
         return null;
       }
 
       try {
         const user = await prisma.user.findUnique({
-          where: { email: validatedCredentials.data.email },
+          where: { email: credentials.email },
         });
 
+        console.log('👤 User found:', user ? 'Yes' : 'No');
+        console.log('🔑 User has password:', user?.password ? 'Yes' : 'No');
+        console.log('📊 User status:', user?.status);
+
         if (!user || !user.password) {
+          console.log('❌ User not found or no password');
           return null;
         }
 
         // Bloquear usuários pendentes ou suspensos
         if (user.status === 'pending') {
+          console.log('❌ User pending approval');
           throw new Error('Sua conta está aguardando aprovação do administrador');
         }
 
         if (user.status === 'suspended') {
+          console.log('❌ User suspended');
           throw new Error('Sua conta foi suspensa. Entre em contato com o administrador');
         }
 
         const passwordMatch = await bcrypt.compare(
-          validatedCredentials.data.password,
+          credentials.password,
           user.password
         );
 
+        console.log('🔐 Password match:', passwordMatch);
+
         if (!passwordMatch) {
+          console.log('❌ Password mismatch');
           return null;
         }
 
+        console.log('✅ Authentication successful');
         return {
           id: user.id,
           email: user.email,
@@ -72,7 +78,7 @@ const providers = [
           image: user.imageUrl,
         };
       } catch (error) {
-        console.error('[AUTH] Error in credentials provider:', error);
+        console.error('❌ [AUTH] Error in credentials provider:', error);
         return null;
       }
     },
@@ -114,9 +120,9 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 dias
   },
-  // Configuração automática de URL baseada no ambiente
-  ...(process.env.NEXTAUTH_URL && {
-    url: process.env.NEXTAUTH_URL
+  // Forçar URL correta para produção
+  ...(process.env.NODE_ENV === 'production' && {
+    url: 'https://financas-neon.vercel.app'
   }),
   callbacks: {
     async signIn({ user, account }) {
