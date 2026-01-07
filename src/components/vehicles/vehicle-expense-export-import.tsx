@@ -75,31 +75,93 @@ export function VehicleExpenseExportImport({
 
     const headers = [
       'Data',
-      'Descrição',
-      'Valor',
       'Tipo',
-      'Quilometragem',
+      'Combustível',
+      'Km Inicial',
+      'Km Final',
+      'Km Rodados',
       'Litros',
       'Posto',
-      'Tipo Combustível',
+      'Custo Total',
+      'R$/Litro',
+      'Km/Litro',
+      'R$/Km',
+      'Descrição',
+      'Valor',
+      'Quilometragem',
       'Tipo Manutenção',
       'Quantidade'
     ];
 
-    const csvData = expenses.map(expense => [
-      new Date(expense.date).toLocaleDateString('pt-BR'),
-      expense.description,
-      expense.amount.toFixed(2),
-      expense.expenseType,
-      expense.odometer,
-      expense.liters || '',
-      expense.station || '',
-      expense.fuelType || '',
-      expense.maintenanceType || '',
-      expense.quantity || ''
-    ]);
+    // Processar dados como na tabela original
+    const processedData = expenses
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .map((expense, index, sortedExpenses) => {
+        const isCurrentFuel = expense.expenseType === 'fuel' && expense.liters && expense.liters > 0;
+        
+        let kmInicial = '';
+        let kmFinal = '';
+        let kmRodados = '';
+        let precoLitro = '';
+        let kmLitro = '';
+        let precoPorKm = '';
 
-    const csvContent = [headers, ...csvData]
+        if (isCurrentFuel && expense.liters) {
+          // Encontrar o abastecimento anterior
+          const previousFuelIndex = sortedExpenses.findIndex((e, i) => 
+            i > index && e.expenseType === 'fuel' && e.liters && e.liters > 0
+          );
+          
+          if (previousFuelIndex !== -1) {
+            const previousFuel = sortedExpenses[previousFuelIndex];
+            kmInicial = previousFuel.odometer.toString();
+            kmFinal = expense.odometer.toString();
+            kmRodados = (expense.odometer - previousFuel.odometer).toString();
+            
+            // Calcular consumo
+            const distancia = expense.odometer - previousFuel.odometer;
+            if (distancia > 0 && expense.liters > 0) {
+              kmLitro = (distancia / expense.liters).toFixed(2);
+              precoPorKm = (expense.amount / distancia).toFixed(2);
+            }
+          } else {
+            kmFinal = expense.odometer.toString();
+          }
+          
+          // Preço por litro
+          if (expense.liters > 0) {
+            precoLitro = (expense.amount / expense.liters).toFixed(2);
+          }
+        }
+
+        return [
+          new Date(expense.date).toLocaleDateString('pt-BR'),
+          expense.expenseType === 'fuel' ? 'Combustível' : 
+          expense.expenseType === 'maintenance' ? 'Manutenção' :
+          expense.expenseType === 'insurance' ? 'Seguro' :
+          expense.expenseType === 'documents' ? 'Documentos' : 'Outros',
+          expense.fuelType === 'common_gasoline' ? 'G. Comum' :
+          expense.fuelType === 'additive_gasoline' ? 'G. Aditivada' :
+          expense.fuelType === 'premium_gasoline' ? 'G. Premium' :
+          expense.fuelType === 'alcohol' ? 'Álcool' : (expense.fuelType || ''),
+          kmInicial,
+          kmFinal,
+          kmRodados,
+          expense.liters ? expense.liters.toFixed(2) : '',
+          expense.station || '',
+          expense.amount.toFixed(2),
+          precoLitro,
+          kmLitro,
+          precoPorKm,
+          expense.description,
+          expense.amount.toFixed(2),
+          expense.odometer.toString(),
+          expense.maintenanceType || '',
+          expense.quantity ? expense.quantity.toString() : ''
+        ];
+      });
+
+    const csvContent = [headers, ...processedData]
       .map(row => row.map(field => `"${field}"`).join(','))
       .join('\n');
 
@@ -115,7 +177,7 @@ export function VehicleExpenseExportImport({
 
     toast({
       title: "Exportação Concluída",
-      description: `${expenses.length} despesas exportadas para CSV.`,
+      description: `${expenses.length} despesas exportadas para CSV com todos os campos calculados.`,
     });
 
     setExportOpen(false);
@@ -131,6 +193,42 @@ export function VehicleExpenseExportImport({
       return;
     }
 
+    // Processar dados com cálculos como na tabela
+    const processedExpenses = expenses
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .map((expense, index, sortedExpenses) => {
+        const processedExpense: any = { ...expense };
+        
+        if (expense.expenseType === 'fuel' && expense.liters && expense.liters > 0) {
+          // Encontrar o abastecimento anterior
+          const previousFuelIndex = sortedExpenses.findIndex((e, i) => 
+            i > index && e.expenseType === 'fuel' && e.liters && e.liters > 0
+          );
+          
+          if (previousFuelIndex !== -1) {
+            const previousFuel = sortedExpenses[previousFuelIndex];
+            const distancia = expense.odometer - previousFuel.odometer;
+            
+            // Adicionar campos calculados
+            processedExpense.kmInicial = previousFuel.odometer;
+            processedExpense.kmFinal = expense.odometer;
+            processedExpense.kmRodados = distancia;
+            
+            if (distancia > 0 && expense.liters && expense.liters > 0) {
+              processedExpense.kmPorLitro = parseFloat((distancia / expense.liters).toFixed(2));
+              processedExpense.precoPorKm = parseFloat((expense.amount / distancia).toFixed(2));
+            }
+          }
+          
+          // Preço por litro
+          if (expense.liters && expense.liters > 0) {
+            processedExpense.precoPorLitro = parseFloat((expense.amount / expense.liters).toFixed(2));
+          }
+        }
+        
+        return processedExpense;
+      });
+
     const exportData = {
       vehicle: {
         id: vehicle.id,
@@ -139,10 +237,21 @@ export function VehicleExpenseExportImport({
         model: vehicle.model,
         year: vehicle.year
       },
-      expenses: expenses,
+      expenses: processedExpenses,
+      calculatedFields: {
+        kmInicial: "Quilometragem do abastecimento anterior",
+        kmFinal: "Quilometragem do abastecimento atual",
+        kmRodados: "Distância percorrida entre abastecimentos",
+        precoPorLitro: "Preço pago por litro de combustível",
+        kmPorLitro: "Consumo em km por litro",
+        precoPorKm: "Custo por quilômetro rodado"
+      },
       exportDate: new Date().toISOString(),
       totalExpenses: expenses.length,
-      totalAmount: expenses.reduce((sum, exp) => sum + exp.amount, 0)
+      totalAmount: expenses.reduce((sum, exp) => sum + exp.amount, 0),
+      fuelExpenses: expenses.filter(e => e.expenseType === 'fuel').length,
+      maintenanceExpenses: expenses.filter(e => e.expenseType === 'maintenance').length,
+      otherExpenses: expenses.filter(e => !['fuel', 'maintenance'].includes(e.expenseType)).length
     };
 
     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
@@ -157,7 +266,7 @@ export function VehicleExpenseExportImport({
 
     toast({
       title: "Exportação Concluída",
-      description: `${expenses.length} despesas exportadas para JSON.`,
+      description: `${expenses.length} despesas exportadas para JSON com dados calculados.`,
     });
 
     setExportOpen(false);
