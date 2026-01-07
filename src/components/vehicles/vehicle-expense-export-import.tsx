@@ -32,10 +32,14 @@ import {
   FileSpreadsheet, 
   Loader,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
+  Link,
+  Globe
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VehicleExpenseCSVTemplate } from './vehicle-expense-csv-template';
+import type { VehicleExpense, Vehicle } from "@/lib/types";
 
 interface VehicleExpenseExportImportProps {
   vehicle: Vehicle;
@@ -54,6 +58,7 @@ export function VehicleExpenseExportImport({
   const [exportOpen, setExportOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [importFile, setImportFile] = React.useState<File | null>(null);
+  const [importUrl, setImportUrl] = React.useState<string>('');
   const [isImporting, setIsImporting] = React.useState(false);
   const [importPreview, setImportPreview] = React.useState<any[]>([]);
   const [confirmImportOpen, setConfirmImportOpen] = React.useState(false);
@@ -175,7 +180,7 @@ export function VehicleExpenseExportImport({
       
       if (file.name.endsWith('.json')) {
         const data = JSON.parse(text);
-        const expensesToImport = data.expenses || data;
+        const expensesToImport = data.expenses || data.vehicleExpenses || data;
         setImportPreview(Array.isArray(expensesToImport) ? expensesToImport.slice(0, 5) : []);
       } else if (file.name.endsWith('.csv')) {
         const lines = text.split('\n').filter(line => line.trim());
@@ -196,21 +201,83 @@ export function VehicleExpenseExportImport({
     }
   };
 
+  const previewImportUrl = async (url: string) => {
+    try {
+      setIsImporting(true);
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      const text = await response.text();
+      
+      if (contentType.includes('application/json') || url.endsWith('.json')) {
+        const data = JSON.parse(text);
+        // Suporte para diferentes formatos de sistemas
+        const expensesToImport = data.expenses || data.vehicleExpenses || data.despesas || data.gastos || data;
+        setImportPreview(Array.isArray(expensesToImport) ? expensesToImport.slice(0, 5) : []);
+      } else if (contentType.includes('text/csv') || url.endsWith('.csv')) {
+        const lines = text.split('\n').filter(line => line.trim());
+        const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+        const preview = lines.slice(1, 6).map(line => {
+          const values = line.split(',').map(v => v.replace(/"/g, '').trim());
+          const obj: any = {};
+          headers.forEach((header, index) => {
+            obj[header] = values[index] || '';
+          });
+          return obj;
+        });
+        setImportPreview(preview);
+      } else {
+        throw new Error('Formato de arquivo não suportado. Use JSON ou CSV.');
+      }
+    } catch (error) {
+      console.error('Error previewing URL:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar URL",
+        description: error instanceof Error ? error.message : "Não foi possível carregar os dados da URL.",
+      });
+      setImportPreview([]);
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const handleImport = async () => {
-    if (!importFile) return;
+    if (!importFile && !importUrl) return;
 
     setIsImporting(true);
     let importedCount = 0;
     let errorCount = 0;
 
     try {
-      const text = await importFile.text();
+      let text = '';
+      let isJson = false;
+      
+      if (importFile) {
+        text = await importFile.text();
+        isJson = importFile.name.endsWith('.json');
+      } else if (importUrl) {
+        const response = await fetch(importUrl);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        text = await response.text();
+        const contentType = response.headers.get('content-type') || '';
+        isJson = contentType.includes('application/json') || importUrl.endsWith('.json');
+      }
+
       let expensesToImport: any[] = [];
 
-      if (importFile.name.endsWith('.json')) {
+      if (isJson) {
         const data = JSON.parse(text);
-        expensesToImport = data.expenses || data;
-      } else if (importFile.name.endsWith('.csv')) {
+        // Suporte para diferentes formatos de sistemas
+        expensesToImport = data.expenses || data.vehicleExpenses || data.despesas || data.gastos || data;
+      } else {
+        // CSV
         const lines = text.split('\n').filter(line => line.trim());
         const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
         
@@ -227,45 +294,54 @@ export function VehicleExpenseExportImport({
 
           headers.forEach((header, index) => {
             const value = values[index] || '';
-            switch (header.toLowerCase()) {
-              case 'data':
-                const dateParts = value.split('/');
-                if (dateParts.length === 3) {
-                  expense.date = new Date(parseInt(dateParts[2]), parseInt(dateParts[1]) - 1, parseInt(dateParts[0])).toISOString();
+            const headerLower = header.toLowerCase();
+            
+            // Mapeamento flexível para diferentes sistemas
+            if (headerLower.includes('data') || headerLower.includes('date')) {
+              const dateParts = value.split('/');
+              if (dateParts.length === 3) {
+                expense.date = new Date(parseInt(dateParts[2]), parseInt(dateParts[1]) - 1, parseInt(dateParts[0])).toISOString();
+              }
+            } else if (headerLower.includes('descrição') || headerLower.includes('descricao') || headerLower.includes('description')) {
+              expense.description = value;
+            } else if (headerLower.includes('valor') || headerLower.includes('amount') || headerLower.includes('custo') || headerLower.includes('preco')) {
+              expense.amount = parseFloat(value.replace(',', '.').replace('R$', '').trim()) || 0;
+            } else if (headerLower.includes('tipo') || headerLower.includes('type') || headerLower.includes('categoria')) {
+              const typeValue = value.toLowerCase();
+              if (['fuel', 'combustivel', 'gasolina', 'alcool', 'diesel'].some(t => typeValue.includes(t))) {
+                expense.expenseType = 'fuel';
+              } else if (['maintenance', 'manutencao', 'reparo', 'conserto'].some(t => typeValue.includes(t))) {
+                expense.expenseType = 'maintenance';
+              } else if (['insurance', 'seguro'].some(t => typeValue.includes(t))) {
+                expense.expenseType = 'insurance';
+              } else if (['documents', 'documento', 'ipva', 'licenciamento'].some(t => typeValue.includes(t))) {
+                expense.expenseType = 'documents';
+              } else {
+                expense.expenseType = 'other';
+              }
+            } else if (headerLower.includes('quilometragem') || headerLower.includes('km') || headerLower.includes('odometer')) {
+              expense.odometer = parseInt(value.replace(/\D/g, '')) || 0;
+            } else if (headerLower.includes('litros') || headerLower.includes('liters')) {
+              if (value) expense.liters = parseFloat(value.replace(',', '.')) || undefined;
+            } else if (headerLower.includes('posto') || headerLower.includes('station')) {
+              if (value) expense.station = value;
+            } else if (headerLower.includes('combustível') || headerLower.includes('fuel')) {
+              if (value) {
+                const fuelValue = value.toLowerCase();
+                if (fuelValue.includes('comum') || fuelValue.includes('common')) {
+                  expense.fuelType = 'common_gasoline';
+                } else if (fuelValue.includes('aditivada') || fuelValue.includes('additive')) {
+                  expense.fuelType = 'additive_gasoline';
+                } else if (fuelValue.includes('premium')) {
+                  expense.fuelType = 'premium_gasoline';
+                } else if (fuelValue.includes('alcool') || fuelValue.includes('alcohol')) {
+                  expense.fuelType = 'alcohol';
                 }
-                break;
-              case 'descrição':
-              case 'descricao':
-                expense.description = value;
-                break;
-              case 'valor':
-                expense.amount = parseFloat(value.replace(',', '.')) || 0;
-                break;
-              case 'tipo':
-                if (['fuel', 'maintenance', 'documents', 'insurance', 'other'].includes(value)) {
-                  expense.expenseType = value;
-                }
-                break;
-              case 'quilometragem':
-                expense.odometer = parseInt(value) || 0;
-                break;
-              case 'litros':
-                if (value) expense.liters = parseFloat(value.replace(',', '.'));
-                break;
-              case 'posto':
-                if (value) expense.station = value;
-                break;
-              case 'tipo combustível':
-              case 'tipo combustivel':
-                if (value) expense.fuelType = value;
-                break;
-              case 'tipo manutenção':
-              case 'tipo manutencao':
-                if (value) expense.maintenanceType = value;
-                break;
-              case 'quantidade':
-                if (value) expense.quantity = parseInt(value) || undefined;
-                break;
+              }
+            } else if (headerLower.includes('manutenção') || headerLower.includes('manutencao') || headerLower.includes('maintenance')) {
+              if (value) expense.maintenanceType = value;
+            } else if (headerLower.includes('quantidade') || headerLower.includes('quantity')) {
+              if (value) expense.quantity = parseInt(value) || undefined;
             }
           });
 
@@ -273,9 +349,22 @@ export function VehicleExpenseExportImport({
         });
       }
 
+      // Processar importação
       for (const expenseData of expensesToImport) {
         try {
-          if (expenseData.description && expenseData.amount > 0) {
+          // Validação mais flexível
+          if (expenseData.description && (expenseData.amount > 0 || expenseData.valor > 0)) {
+            // Normalizar dados se necessário
+            if (!expenseData.amount && expenseData.valor) {
+              expenseData.amount = expenseData.valor;
+            }
+            if (!expenseData.date && expenseData.data) {
+              expenseData.date = expenseData.data;
+            }
+            if (!expenseData.description && expenseData.descricao) {
+              expenseData.description = expenseData.descricao;
+            }
+            
             const success = await onAddExpense(expenseData);
             if (success) {
               importedCount++;
@@ -300,13 +389,14 @@ export function VehicleExpenseExportImport({
       setImportOpen(false);
       setConfirmImportOpen(false);
       setImportFile(null);
+      setImportUrl('');
       setImportPreview([]);
     } catch (error) {
       console.error('Import failed:', error);
       toast({
         variant: "destructive",
         title: "Erro na Importação",
-        description: "Não foi possível importar o arquivo.",
+        description: error instanceof Error ? error.message : "Não foi possível importar os dados.",
       });
     } finally {
       setIsImporting(false);
@@ -379,46 +469,89 @@ export function VehicleExpenseExportImport({
           <DialogHeader>
             <DialogTitle>Importar Despesas</DialogTitle>
             <DialogDescription>
-              Importe despesas para {vehicle.name} de um arquivo CSV ou JSON.
+              Importe despesas para {vehicle.name} de um arquivo ou URL (CSV/JSON).
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            <div>
-              <div className="flex items-center justify-between">
-                <Label htmlFor="import-file">Selecionar Arquivo</Label>
-                <VehicleExpenseCSVTemplate />
-              </div>
-              <Input
-                id="import-file"
-                type="file"
-                accept=".csv,.json"
-                onChange={handleFileChange}
-                className="mt-2"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Formatos aceitos: CSV, JSON. Use o template CSV como exemplo.
-              </p>
-            </div>
-
-            {importPreview.length > 0 && (
-              <div className="border rounded-lg p-4">
-                <h4 className="font-medium mb-2">Prévia dos Dados</h4>
-                <div className="text-sm space-y-2 max-h-40 overflow-y-auto">
-                  {importPreview.map((item, index) => (
-                    <div key={index} className="p-2 bg-muted rounded text-xs">
-                      {JSON.stringify(item, null, 2)}
-                    </div>
-                  ))}
+          <Tabs defaultValue="file" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="file">
+                <FileText className="mr-2 h-4 w-4" />
+                Arquivo Local
+              </TabsTrigger>
+              <TabsTrigger value="url">
+                <Globe className="mr-2 h-4 w-4" />
+                URL/Sistema Externo
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="file" className="space-y-4">
+              <div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="import-file">Selecionar Arquivo</Label>
+                  <VehicleExpenseCSVTemplate />
                 </div>
-                {importPreview.length >= 5 && (
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Mostrando apenas os primeiros 5 registros...
-                  </p>
-                )}
+                <Input
+                  id="import-file"
+                  type="file"
+                  accept=".csv,.json"
+                  onChange={handleFileChange}
+                  className="mt-2"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Formatos aceitos: CSV, JSON. Use o template CSV como exemplo.
+                </p>
               </div>
-            )}
-          </div>
+            </TabsContent>
+            
+            <TabsContent value="url" className="space-y-4">
+              <div>
+                <Label htmlFor="import-url">URL do Sistema Externo</Label>
+                <div className="flex gap-2 mt-2">
+                  <Input
+                    id="import-url"
+                    type="url"
+                    placeholder="https://chorstconsult.com.br/api/expenses.json"
+                    value={importUrl}
+                    onChange={(e) => setImportUrl(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button 
+                    onClick={() => previewImportUrl(importUrl)}
+                    disabled={!importUrl || isImporting}
+                    variant="outline"
+                  >
+                    {isImporting ? (
+                      <Loader className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Link className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Cole a URL de exportação do sistema chorstconsult.com.br ou outro sistema compatível.
+                </p>
+              </div>
+            </TabsContent>
+          </Tabs>
+
+          {importPreview.length > 0 && (
+            <div className="border rounded-lg p-4">
+              <h4 className="font-medium mb-2">Prévia dos Dados</h4>
+              <div className="text-sm space-y-2 max-h-40 overflow-y-auto">
+                {importPreview.map((item, index) => (
+                  <div key={index} className="p-2 bg-muted rounded text-xs">
+                    {JSON.stringify(item, null, 2)}
+                  </div>
+                ))}
+              </div>
+              {importPreview.length >= 5 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  Mostrando apenas os primeiros 5 registros...
+                </p>
+              )}
+            </div>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setImportOpen(false)}>
@@ -426,7 +559,7 @@ export function VehicleExpenseExportImport({
             </Button>
             <Button 
               onClick={() => setConfirmImportOpen(true)}
-              disabled={!importFile || importPreview.length === 0}
+              disabled={(!importFile && !importUrl) || importPreview.length === 0}
             >
               Importar Dados
             </Button>
@@ -444,11 +577,18 @@ export function VehicleExpenseExportImport({
               <div className="mt-4 p-3 bg-muted rounded-md">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4" />
-                  <span className="font-medium">Arquivo: {importFile?.name}</span>
+                  <span className="font-medium">
+                    Fonte: {importFile ? importFile.name : importUrl ? 'URL Externa' : 'Desconhecida'}
+                  </span>
                 </div>
                 <div className="text-sm mt-1">
                   Registros detectados: {importPreview.length}+
                 </div>
+                {importUrl && (
+                  <div className="text-xs mt-1 text-muted-foreground break-all">
+                    {importUrl}
+                  </div>
+                )}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
