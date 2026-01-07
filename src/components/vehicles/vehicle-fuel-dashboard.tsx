@@ -287,7 +287,7 @@ export function VehicleFuelDashboard({
             <div className="flex gap-2">
                 <VehicleExpenseExportImport
                     vehicle={vehicle}
-                    expenses={allExpenses}
+                    expenses={expenses}
                     onImportSuccess={() => window.location.reload()}
                     onAddExpense={onAddExpense || (async () => {
                         console.warn('onAddExpense not provided');
