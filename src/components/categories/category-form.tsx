@@ -18,18 +18,14 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import type { CustomCategory, CustomCategoryFormData } from '@/lib/types';
+import type { CustomCategory } from '@/lib/types';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-import { ICONS, getIconComponent } from './category-icons';
-import { ScrollArea } from '../ui/scroll-area';
-import { cn } from '@/lib/utils';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 interface CategoryFormProps {
   onSubmitSuccess?: () => void;
   initialData?: CustomCategory | null;
-  onAddCategory: (data: CustomCategoryFormData) => void;
-  onUpdateCategory: (data: CustomCategory) => void;
+  onAddCategory: (name: string, type: 'income' | 'expense', color?: string) => Promise<boolean>;
+  onUpdateCategory: (id: string, data: { name?: string; type?: 'income' | 'expense'; color?: string }) => Promise<boolean>;
   existingCategoryNames: string[];
 }
 
@@ -58,7 +54,7 @@ export function CategoryForm({
         message: 'Este nome de categoria já existe.',
       }),
     type: z.enum(['income', 'expense'], { required_error: 'O tipo da categoria é obrigatório.' }),
-    icon: z.string({ required_error: 'É obrigatório selecionar um ícone.' }),
+    color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Cor inválida').default('#3b82f6'),
   });
 
 
@@ -68,35 +64,49 @@ export function CategoryForm({
       ? {
           name: initialData.name,
           type: initialData.type,
-          icon: initialData.icon,
+          color: '#3b82f6', // Default color since we don't have color in CustomCategory type
         }
       : {
           name: '',
           type: 'expense',
-          icon: '',
+          color: '#3b82f6',
         },
   });
 
-  const selectedIcon = form.watch('icon');
+  const selectedColor = form.watch('color');
 
   function onSubmit(values: z.infer<typeof categoryFormSchema>) {
-    const categoryFormData: CustomCategoryFormData = {
+    const categoryData = {
       name: values.name,
       type: values.type,
-      icon: values.icon,
+      color: values.color,
     };
 
     try {
       if (initialData) {
-        onUpdateCategory({ ...categoryFormData, id: initialData.id });
-        toast({ title: "Sucesso!", description: "Categoria atualizada." });
+        onUpdateCategory(initialData.id, categoryData).then((success) => {
+          if (success) {
+            toast({ title: "Sucesso!", description: "Categoria atualizada." });
+            form.reset();
+            if (onSubmitSuccess) {
+              onSubmitSuccess();
+            }
+          } else {
+            toast({ variant: "destructive", title: "Erro!", description: "Não foi possível atualizar a categoria." });
+          }
+        });
       } else {
-        onAddCategory(categoryFormData);
-        toast({ title: "Sucesso!", description: "Categoria adicionada." });
-      }
-      form.reset();
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
+        onAddCategory(categoryData.name, categoryData.type, categoryData.color).then((success) => {
+          if (success) {
+            toast({ title: "Sucesso!", description: "Categoria adicionada." });
+            form.reset();
+            if (onSubmitSuccess) {
+              onSubmitSuccess();
+            }
+          } else {
+            toast({ variant: "destructive", title: "Erro!", description: "Não foi possível adicionar a categoria." });
+          }
+        });
       }
     } catch (error) {
       toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar a categoria." });
@@ -151,35 +161,30 @@ export function CategoryForm({
         
         <FormField
           control={form.control}
-          name="icon"
+          name="color"
           render={({ field }) => (
             <FormItem>
-                <FormLabel>Ícone</FormLabel>
-                <FormDescription>Selecione um ícone para sua categoria.</FormDescription>
-                <ScrollArea className="h-48 w-full rounded-md border">
-                    <div className="p-4 grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-2">
-                        <TooltipProvider>
-                        {ICONS.map(({ name, icon: IconComponent }) => (
-                            <Tooltip key={name}>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        className={cn("h-11 w-11", selectedIcon === name && "ring-2 ring-primary")}
-                                        onClick={() => field.onChange(name)}
-                                    >
-                                        <IconComponent className="h-5 w-5" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                    <p>{name}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        ))}
-                        </TooltipProvider>
-                    </div>
-                </ScrollArea>
+                <FormLabel>Cor</FormLabel>
+                <FormDescription>Selecione uma cor para sua categoria.</FormDescription>
+                <FormControl>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      '#3b82f6', '#ef4444', '#10b981', '#f59e0b', 
+                      '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16',
+                      '#f97316', '#6366f1', '#14b8a6', '#eab308'
+                    ].map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        className={`w-8 h-8 rounded-full border-2 ${
+                          selectedColor === color ? 'border-gray-800' : 'border-gray-300'
+                        }`}
+                        style={{ backgroundColor: color }}
+                        onClick={() => field.onChange(color)}
+                      />
+                    ))}
+                  </div>
+                </FormControl>
                 <FormMessage />
             </FormItem>
           )}

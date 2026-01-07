@@ -275,3 +275,23 @@ export async function createCategory(
     }),
   });
 }
+
+export async function updateCategory(
+  id: string,
+  data: {
+    name?: string;
+    type?: 'income' | 'expense';
+    color?: string;
+  }
+) {
+  return apiCall<Category>(`/api/categories/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteCategory(id: string) {
+  return apiCall<{ success: boolean; message: string }>(`/api/categories/${id}`, {
+    method: 'DELETE',
+  });
+}
