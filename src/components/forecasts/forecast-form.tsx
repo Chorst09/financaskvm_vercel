@@ -178,7 +178,7 @@ export function ForecastForm({
           amount: Math.abs(initialData.amount), 
           creditCardId: initialData.creditCardId || NO_CARD_SELECTED_VALUE,
           explicitBankName: initialData.explicitBankName || '',
-          bankAccountId: initialData.bankAccountId || '',
+          bankAccountId: initialData.bankAccountId || 'none',
           isFixed: initialData.type === 'expense' ? (initialData.isFixed ?? false) : false,
           isInstallment: isEditingInstallment,
           currentInstallment: initialData.currentInstallment,
@@ -194,7 +194,7 @@ export function ForecastForm({
           date: startOfMonth(new Date()),
           creditCardId: NO_CARD_SELECTED_VALUE,
           explicitBankName: '',
-          bankAccountId: '',
+          bankAccountId: 'none',
           isFixed: false,
           isInstallment: false,
           currentInstallment: 1,
@@ -230,14 +230,14 @@ export function ForecastForm({
       form.setValue('type', 'expense');
       form.setValue('creditCardId', NO_CARD_SELECTED_VALUE);
       form.setValue('explicitBankName', '');
-      form.setValue('bankAccountId', ''); // Limpar conta bancária para despesas
+      form.setValue('bankAccountId', 'none'); // Limpar conta bancária para despesas
       form.setValue('isInstallment', false);
       if (getCategoryByName(form.getValues('category'))?.isCreditCard) {
         form.setValue('category', '');
       }
     } else if (forecastKind === 'card_expense') {
       form.setValue('type', 'expense');
-      form.setValue('bankAccountId', ''); // Limpar conta bancária para despesas
+      form.setValue('bankAccountId', 'none'); // Limpar conta bancária para despesas
       const creditCardCategory = getCategoriesByType('expense').find(c => c.isCreditCard)?.name;
       if (creditCardCategory) {
           form.setValue('category', creditCardCategory);
@@ -283,7 +283,7 @@ export function ForecastForm({
       date: startOfMonth(values.date).toISOString(),
       creditCardId: isCreditCardExpense && values.creditCardId && values.creditCardId !== NO_CARD_SELECTED_VALUE ? values.creditCardId : undefined,
       explicitBankName: isCreditCardExpense && (values.creditCardId === NO_CARD_SELECTED_VALUE || !values.creditCardId) && values.explicitBankName ? values.explicitBankName.trim() : undefined,
-      bankAccountId: values.type === 'income' && values.bankAccountId ? values.bankAccountId : undefined,
+      bankAccountId: values.type === 'income' && values.bankAccountId && values.bankAccountId !== 'none' ? values.bankAccountId : undefined,
       isFixed: values.type === 'expense' ? values.isFixed : false,
       isInstallment: values.isInstallment,
       currentInstallment: values.currentInstallment,
@@ -309,7 +309,7 @@ export function ForecastForm({
         date: startOfMonth(new Date()),
         creditCardId: NO_CARD_SELECTED_VALUE,
         explicitBankName: '',
-        bankAccountId: '',
+        bankAccountId: 'none',
         isFixed: false,
         isInstallment: false,
         currentInstallment: 1,
@@ -465,6 +465,54 @@ export function ForecastForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {forecastKind === 'income' && (
+          <FormField
+            control={form.control}
+            name="bankAccountId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Conta que Receberá a Receita (Opcional)</FormLabel>
+                <Select 
+                  onValueChange={(value) => {
+                    console.log('Bank account selected:', value);
+                    field.onChange(value === 'none' ? '' : value);
+                  }} 
+                  value={field.value || 'none'}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione uma conta bancária" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhuma conta específica</SelectItem>
+                    {bankAccounts && bankAccounts.length > 0 ? (
+                      bankAccounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.bankName || 'Banco'} - {
+                            account.accountType === 'checking' ? 'Conta Corrente' : 
+                            account.accountType === 'savings' ? 'Poupança' : 
+                            account.accountType === 'investment' ? 'Investimento' : 'Outra'
+                          }
+                          {account.accountNumber && ` (${account.accountNumber})`}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value="no-accounts" disabled>
+                        Nenhuma conta cadastrada
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  Selecione a conta bancária que receberá esta receita.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
