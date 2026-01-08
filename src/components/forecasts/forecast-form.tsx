@@ -43,6 +43,7 @@ import { useCreditCards } from '@/hooks/useCreditCards';
 import { useTravelEvents } from '@/hooks/useTravelEvents';
 import { Separator } from '../ui/separator';
 import { PlusCircle } from 'lucide-react';
+import { useBankAccounts } from '@/hooks/useBankAccounts';
 
 const NO_CARD_SELECTED_VALUE = "NO_CARD_SELECTED";
 
@@ -54,6 +55,7 @@ const forecastItemFormSchema = z.object({
   date: z.date({ required_error: 'Data (mês da previsão) é obrigatória.' }),
   creditCardId: z.string().optional(),
   explicitBankName: z.string().max(50, { message: 'Nome do banco não pode ter mais de 50 caracteres.' }).optional(),
+  bankAccountId: z.string().optional(),
   isFixed: z.boolean().optional(),
   // Installment fields
   isInstallment: z.boolean().default(false),
@@ -84,6 +86,7 @@ export function ForecastForm({
 }: ForecastItemFormProps) {
   const { toast } = useToast();
   const { cards: creditCards = [] } = useCreditCards();
+  const { accounts: bankAccounts = [] } = useBankAccounts();
   const { getCategoriesByType, getCategoryByName } = useAllCategories();
   const { travelEvents, addTravelEvent } = useTravelEvents();
   const isEditingInstallment = !!initialData?.installmentId;
@@ -175,6 +178,7 @@ export function ForecastForm({
           amount: Math.abs(initialData.amount), 
           creditCardId: initialData.creditCardId || NO_CARD_SELECTED_VALUE,
           explicitBankName: initialData.explicitBankName || '',
+          bankAccountId: initialData.bankAccountId || '',
           isFixed: initialData.type === 'expense' ? (initialData.isFixed ?? false) : false,
           isInstallment: isEditingInstallment,
           currentInstallment: initialData.currentInstallment,
@@ -190,6 +194,7 @@ export function ForecastForm({
           date: startOfMonth(new Date()),
           creditCardId: NO_CARD_SELECTED_VALUE,
           explicitBankName: '',
+          bankAccountId: '',
           isFixed: false,
           isInstallment: false,
           currentInstallment: 1,
@@ -225,12 +230,14 @@ export function ForecastForm({
       form.setValue('type', 'expense');
       form.setValue('creditCardId', NO_CARD_SELECTED_VALUE);
       form.setValue('explicitBankName', '');
+      form.setValue('bankAccountId', ''); // Limpar conta bancária para despesas
       form.setValue('isInstallment', false);
       if (getCategoryByName(form.getValues('category'))?.isCreditCard) {
         form.setValue('category', '');
       }
     } else if (forecastKind === 'card_expense') {
       form.setValue('type', 'expense');
+      form.setValue('bankAccountId', ''); // Limpar conta bancária para despesas
       const creditCardCategory = getCategoriesByType('expense').find(c => c.isCreditCard)?.name;
       if (creditCardCategory) {
           form.setValue('category', creditCardCategory);
@@ -276,6 +283,7 @@ export function ForecastForm({
       date: startOfMonth(values.date).toISOString(),
       creditCardId: isCreditCardExpense && values.creditCardId && values.creditCardId !== NO_CARD_SELECTED_VALUE ? values.creditCardId : undefined,
       explicitBankName: isCreditCardExpense && (values.creditCardId === NO_CARD_SELECTED_VALUE || !values.creditCardId) && values.explicitBankName ? values.explicitBankName.trim() : undefined,
+      bankAccountId: values.type === 'income' && values.bankAccountId ? values.bankAccountId : undefined,
       isFixed: values.type === 'expense' ? values.isFixed : false,
       isInstallment: values.isInstallment,
       currentInstallment: values.currentInstallment,
@@ -301,6 +309,7 @@ export function ForecastForm({
         date: startOfMonth(new Date()),
         creditCardId: NO_CARD_SELECTED_VALUE,
         explicitBankName: '',
+        bankAccountId: '',
         isFixed: false,
         isInstallment: false,
         currentInstallment: 1,
@@ -456,6 +465,40 @@ export function ForecastForm({
                     ))}
                   </SelectContent>
                 </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {forecastKind === 'income' && (
+          <FormField
+            control={form.control}
+            name="bankAccountId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Conta que Receberá a Receita (Opcional)</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value || ''}>
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione uma conta bancária" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="">Nenhuma conta específica</SelectItem>
+                    {bankAccounts.map((account) => (
+                      <SelectItem key={account.id} value={account.id}>
+                        {account.bankName} - {account.accountType === 'checking' ? 'Conta Corrente' : 
+                         account.accountType === 'savings' ? 'Poupança' : 
+                         account.accountType === 'investment' ? 'Investimento' : 'Outra'} 
+                        {account.accountNumber && ` (${account.accountNumber})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  Selecione a conta bancária que receberá esta receita para melhor controle financeiro.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

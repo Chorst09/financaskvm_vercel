@@ -36,6 +36,7 @@ export interface ForecastItem {
   date: string; // ISO string for the first day of the month of the forecast (e.g., "2024-08-01T00:00:00.000Z")
   creditCardId?: string; // ID do cartão de crédito associado, se aplicável
   explicitBankName?: string; // Nome do banco digitado manualmente, se creditCardId não for usado
+  bankAccountId?: string; // ID da conta bancária que receberá a receita (para receitas)
   isFixed?: boolean; // Indica se a despesa é considerada fixa
   // For installments
   installmentId?: string;
