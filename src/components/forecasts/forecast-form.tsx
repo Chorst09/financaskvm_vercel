@@ -37,7 +37,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import type { ForecastItem, ForecastItemFormData, CreditCard as CreditCardType } from '@/lib/types';
+import type { ForecastItem, ForecastItemFormData, CreditCard as CreditCardType, BankAccount } from '@/lib/types';
 import { useAllCategories } from '@/hooks/useAllCategories';
 import { useCreditCards } from '@/hooks/useCreditCards';
 import { useTravelEvents } from '@/hooks/useTravelEvents';
@@ -86,7 +86,7 @@ export function ForecastForm({
 }: ForecastItemFormProps) {
   const { toast } = useToast();
   const { cards: creditCards = [] } = useCreditCards();
-  const { accounts: bankAccounts = [] } = useBankAccounts();
+  const { accounts: bankAccounts = [], loading: bankAccountsLoading } = useBankAccounts();
   const { getCategoriesByType, getCategoryByName } = useAllCategories();
   const { travelEvents, addTravelEvent } = useTravelEvents();
   const isEditingInstallment = !!initialData?.installmentId;
@@ -481,12 +481,12 @@ export function ForecastForm({
                 <Select onValueChange={field.onChange} value={field.value || ''}>
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione uma conta bancária" />
+                      <SelectValue placeholder={bankAccountsLoading ? "Carregando contas..." : "Selecione uma conta bancária"} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="">Nenhuma conta específica</SelectItem>
-                    {bankAccounts.map((account) => (
+                    {Array.isArray(bankAccounts) && bankAccounts.map((account) => (
                       <SelectItem key={account.id} value={account.id}>
                         {account.bankName} - {account.accountType === 'checking' ? 'Conta Corrente' : 
                          account.accountType === 'savings' ? 'Poupança' : 
