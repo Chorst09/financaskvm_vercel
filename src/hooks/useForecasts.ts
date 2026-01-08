@@ -49,6 +49,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
             typeof item.date === 'string' &&
             (item.explicitBankName === undefined || typeof item.explicitBankName === 'string') &&
             (item.creditCardId === undefined || typeof item.creditCardId === 'string') &&
+            (item.bankAccountId === undefined || typeof item.bankAccountId === 'string') &&
             (item.installmentId === undefined || typeof item.installmentId === 'string') &&
             (item.currentInstallment === undefined || typeof item.currentInstallment === 'number') &&
             (item.totalInstallments === undefined || typeof item.totalInstallments === 'number')
@@ -92,6 +93,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 date: installmentDate.toISOString(),
                 creditCardId: itemData.creditCardId,
                 explicitBankName: itemData.explicitBankName,
+                bankAccountId: itemData.bankAccountId,
                 isFixed: false,
                 installmentId: installmentId,
                 currentInstallment: i,
@@ -113,6 +115,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 date: recurringDate.toISOString(),
                 creditCardId: itemData.creditCardId ? itemData.creditCardId : undefined,
                 explicitBankName: itemData.creditCardId ? undefined : itemData.explicitBankName,
+                bankAccountId: itemData.bankAccountId,
                 isFixed: itemData.type === 'expense' ? (itemData.isFixed ?? false) : false,
             });
         }
@@ -126,6 +129,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           date: startOfMonth(new Date(itemData.date)).toISOString(),
           creditCardId: itemData.creditCardId ? itemData.creditCardId : undefined,
           explicitBankName: itemData.creditCardId ? undefined : itemData.explicitBankName,
+          bankAccountId: itemData.bankAccountId,
           isFixed: itemData.type === 'expense' ? (itemData.isFixed ?? false) : false,
         });
       }
@@ -146,6 +150,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 date: startOfMonth(new Date(updatedItemData.date)).toISOString(),
                 creditCardId: updatedItemData.creditCardId ? updatedItemData.creditCardId : undefined,
                 explicitBankName: updatedItemData.creditCardId ? undefined : updatedItemData.explicitBankName,
+                bankAccountId: updatedItemData.bankAccountId,
                 isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
               } 
             : item

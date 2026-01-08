@@ -4,6 +4,7 @@
 import * as React from 'react';
 import { useForecasts } from '@/hooks/useForecasts';
 import { useCreditCards } from '@/hooks/useCreditCards';
+import { useBankAccounts } from '@/hooks/useBankAccounts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ModernCard, ModernCardContent, ModernCardDescription, ModernCardHeader, ModernCardTitle } from '@/components/ui/modern-card';
@@ -70,6 +71,12 @@ export default function ForecastsPage() {
     deleteForecastItem,
   } = useForecasts();
   const { cards: creditCards = [], getCreditCardById } = useCreditCards();
+  const { accounts: bankAccounts = [] } = useBankAccounts();
+
+  // Função para buscar conta bancária por ID
+  const getBankAccountById = React.useCallback((accountId: string) => {
+    return bankAccounts.find(account => account.id === accountId);
+  }, [bankAccounts]);
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingForecastItem, setEditingForecastItem] = React.useState<ForecastItem | null>(null);
@@ -329,7 +336,31 @@ export default function ForecastsPage() {
               let cardDetailsElement = <span className="text-muted-foreground">-</span>;
               const categoryConfig = getCategoryByName(item.category);
 
-              if (item.type === 'expense' && categoryConfig?.isCreditCard) {
+              if (item.type === 'income' && item.bankAccountId) {
+                // Para receitas, mostrar a conta bancária
+                const bankAccount = getBankAccountById(item.bankAccountId);
+                if (bankAccount) {
+                  const accountTypeName = 
+                    (bankAccount as any).accountType === 'corrente' || bankAccount.accountType === 'checking' ? 'Conta Corrente' : 
+                    (bankAccount as any).accountType === 'poupança' || bankAccount.accountType === 'savings' ? 'Poupança' : 
+                    (bankAccount as any).accountType === 'investimento' || bankAccount.accountType === 'investment' ? 'Investimento' : 
+                    bankAccount.accountType === 'other' ? 'Outra' : 'Conta';
+                  
+                  cardDetailsElement = (
+                    <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                      <Landmark className="h-3 w-3 text-muted-foreground" />
+                      {(bankAccount as any).name || bankAccount.bankName} - {accountTypeName}
+                    </Badge>
+                  );
+                } else {
+                  cardDetailsElement = (
+                    <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                      <Landmark className="h-3 w-3 text-muted-foreground" />
+                      Conta Selecionada
+                    </Badge>
+                  );
+                }
+              } else if (item.type === 'expense' && categoryConfig?.isCreditCard) {
                 if (item.creditCardId) {
                   const card = getCreditCardById(item.creditCardId);
                   if (card) {
