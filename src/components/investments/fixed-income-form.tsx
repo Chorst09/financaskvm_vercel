@@ -80,16 +80,38 @@ export function FixedIncomeForm({ onSubmitSuccess, initialData, onAddAsset, onUp
             <FormItem><FormLabel>Valor Atual (R$)</FormLabel><FormControl><Input type="number" step="0.01" {...field} /></FormControl><FormMessage /></FormItem>
           )} />
         </div>
-        <FormField control={form.control} name="dueDate" render={({ field }) => (
-          <FormItem className="flex flex-col"><FormLabel>Data de Vencimento (Opcional)</FormLabel><Popover><PopoverTrigger asChild><FormControl>
-            <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-              {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-            </Button>
-          </FormControl></PopoverTrigger><PopoverContent className="w-auto p-0" align="start">
-            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus locale={ptBR} />
-          </PopoverContent></Popover><FormMessage /></FormItem>
-        )} />
+        <FormField control={form.control} name="dueDate" render={({ field }) => {
+          const [isDueDateCalendarOpen, setIsDueDateCalendarOpen] = React.useState(false);
+          
+          return (
+            <FormItem className="flex flex-col">
+              <FormLabel>Data de Vencimento (Opcional)</FormLabel>
+              <Popover open={isDueDateCalendarOpen} onOpenChange={setIsDueDateCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                      {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar 
+                    mode="single" 
+                    selected={field.value} 
+                    onSelect={(date) => {
+                      field.onChange(date);
+                      setIsDueDateCalendarOpen(false);
+                    }} 
+                    initialFocus 
+                    locale={ptBR} 
+                  />
+                </PopoverContent>
+              </Popover>
+              <FormMessage />
+            </FormItem>
+          );
+        }} />
         <Button type="submit" className="w-full">{initialData ? 'Atualizar Ativo' : 'Adicionar Ativo'}</Button>
       </form>
     </Form>
