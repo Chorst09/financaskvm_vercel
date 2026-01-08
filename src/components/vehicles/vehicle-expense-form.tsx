@@ -448,42 +448,12 @@ export function VehicleExpenseForm({
           render={({ field }) => (
             <FormItem className="flex flex-col">
               <FormLabel>Data da Despesa</FormLabel>
-              
-              {/* Solução temporária: Input de data nativo */}
               <FormControl>
-                <Input
-                  type="date"
-                  value={field.value ? format(field.value, 'yyyy-MM-dd') : ''}
-                  onChange={(e) => {
-                    const dateValue = e.target.value;
-                    if (dateValue) {
-                      const date = new Date(dateValue);
-                      console.log('Native input date selected:', date);
-                      field.onChange(date);
-                      form.setValue('date', date, { 
-                        shouldValidate: true, 
-                        shouldDirty: true,
-                        shouldTouch: true 
-                      });
-                    }
-                  }}
-                  className="w-full"
-                />
-              </FormControl>
-              
-              {/* Debug info */}
-              <div className="text-xs text-gray-500">
-                Valor atual: {field.value ? format(field.value, "dd/MM/yyyy HH:mm") : 'Nenhuma data selecionada'}
-              </div>
-              
-              {/* Componente DatePicker personalizado como alternativa */}
-              <div className="mt-2">
                 <DatePicker
                   date={field.value}
                   onDateChange={(date) => {
-                    console.log('DatePicker onChange called with:', date);
+                    field.onChange(date);
                     if (date) {
-                      field.onChange(date);
                       form.setValue('date', date, { 
                         shouldValidate: true, 
                         shouldDirty: true,
@@ -491,10 +461,9 @@ export function VehicleExpenseForm({
                       });
                     }
                   }}
-                  placeholder="Ou use o calendário"
+                  placeholder="Digite ou selecione uma data"
                 />
-              </div>
-              
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
