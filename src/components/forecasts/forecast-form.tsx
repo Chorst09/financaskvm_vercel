@@ -470,40 +470,6 @@ export function ForecastForm({
             )}
           />
         )}
-
-        {forecastKind === 'income' && (
-          <FormField
-            control={form.control}
-            name="bankAccountId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Conta que Receberá a Receita (Opcional)</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value || ''}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder={bankAccountsLoading ? "Carregando contas..." : "Selecione uma conta bancária"} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="">Nenhuma conta específica</SelectItem>
-                    {Array.isArray(bankAccounts) && bankAccounts.map((account) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.bankName} - {account.accountType === 'checking' ? 'Conta Corrente' : 
-                         account.accountType === 'savings' ? 'Poupança' : 
-                         account.accountType === 'investment' ? 'Investimento' : 'Outra'} 
-                        {account.accountNumber && ` (${account.accountNumber})`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormDescription>
-                  Selecione a conta bancária que receberá esta receita para melhor controle financeiro.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        )}
         
         {showCreditCardField && (
           <>
