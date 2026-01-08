@@ -37,6 +37,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import type { Vehicle, VehicleExpense, VehicleExpenseFormData, FuelType } from '@/lib/types';
 import { Textarea } from '../ui/textarea';
+import { DatePicker } from '@/components/ui/date-picker';
 
 const expenseTypeOptions = [
   { value: 'fuel', label: 'Combustível' },
@@ -444,41 +445,59 @@ export function VehicleExpenseForm({
         <FormField
           control={form.control}
           name="date"
-          render={({ field }) => {
-            const [isCalendarOpen, setIsCalendarOpen] = React.useState(false);
-            
-            return (
-              <FormItem className="flex flex-col">
-                <FormLabel>Data da Despesa</FormLabel>
-                <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                      >
-                        {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar 
-                      mode="single" 
-                      selected={field.value} 
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsCalendarOpen(false);
-                      }} 
-                      initialFocus 
-                      locale={ptBR} 
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <FormItem className="flex flex-col">
+              <FormLabel>Data da Despesa</FormLabel>
+              
+              {/* Solução temporária: Input de data nativo */}
+              <FormControl>
+                <Input
+                  type="date"
+                  value={field.value ? format(field.value, 'yyyy-MM-dd') : ''}
+                  onChange={(e) => {
+                    const dateValue = e.target.value;
+                    if (dateValue) {
+                      const date = new Date(dateValue);
+                      console.log('Native input date selected:', date);
+                      field.onChange(date);
+                      form.setValue('date', date, { 
+                        shouldValidate: true, 
+                        shouldDirty: true,
+                        shouldTouch: true 
+                      });
+                    }
+                  }}
+                  className="w-full"
+                />
+              </FormControl>
+              
+              {/* Debug info */}
+              <div className="text-xs text-gray-500">
+                Valor atual: {field.value ? format(field.value, "dd/MM/yyyy HH:mm") : 'Nenhuma data selecionada'}
+              </div>
+              
+              {/* Componente DatePicker personalizado como alternativa */}
+              <div className="mt-2">
+                <DatePicker
+                  date={field.value}
+                  onDateChange={(date) => {
+                    console.log('DatePicker onChange called with:', date);
+                    if (date) {
+                      field.onChange(date);
+                      form.setValue('date', date, { 
+                        shouldValidate: true, 
+                        shouldDirty: true,
+                        shouldTouch: true 
+                      });
+                    }
+                  }}
+                  placeholder="Ou use o calendário"
+                />
+              </div>
+              
+              <FormMessage />
+            </FormItem>
+          )}
         />
         <Button type="submit" className="w-full">
           {initialData ? 'Atualizar Despesa' : 'Adicionar Despesa'}
