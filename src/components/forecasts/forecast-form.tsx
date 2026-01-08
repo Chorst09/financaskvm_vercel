@@ -495,10 +495,11 @@ export function ForecastForm({
                     {bankAccounts && bankAccounts.length > 0 ? (
                       bankAccounts.map((account) => (
                         <SelectItem key={account.id} value={account.id}>
-                          {account.bankName || 'Banco'} - {
-                            account.accountType === 'checking' ? 'Conta Corrente' : 
-                            account.accountType === 'savings' ? 'Poupança' : 
-                            account.accountType === 'investment' ? 'Investimento' : 'Outra'
+                          {(account as any).name || account.bankName} - {
+                            (account as any).accountType === 'corrente' || account.accountType === 'checking' ? 'Conta Corrente' : 
+                            (account as any).accountType === 'poupança' || account.accountType === 'savings' ? 'Poupança' : 
+                            (account as any).accountType === 'investimento' || account.accountType === 'investment' ? 'Investimento' : 
+                            account.accountType === 'other' ? 'Outra' : 'Conta'
                           }
                           {account.accountNumber && ` (${account.accountNumber})`}
                         </SelectItem>
