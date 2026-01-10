@@ -50,6 +50,34 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
+    
+    // Verificar se o usuário existe e criar se necessário
+    let userExists = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, email: true }
+    });
+    
+    // Se o usuário não existe, criar automaticamente (pode acontecer após reset do banco)
+    if (!userExists && session.user.email) {
+      try {
+        userExists = await prisma.user.create({
+          data: {
+            id: session.user.id,
+            email: session.user.email,
+            name: session.user.name || 'Usuário',
+            status: 'active',
+            licenseStatus: 'trial'
+          },
+          select: { id: true, email: true }
+        });
+      } catch (createError) {
+        console.error('Error creating user:', createError);
+        return NextResponse.json(
+          { error: 'Erro ao criar usuário' },
+          { status: 500 }
+        );
+      }
+    }
 
     const body = await request.json();
     const validatedData = categorySchema.parse(body);
