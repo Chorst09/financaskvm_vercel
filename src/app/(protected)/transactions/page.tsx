@@ -24,11 +24,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 export default function Transactions() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { transactions, loading, error, addTransaction } = useTransactions();
+  const { transactions, loading, error, addTransaction, editTransaction, removeTransaction } = useTransactions();
   const { allCategories, getCategoriesByType } = useAllCategories();
   const { accounts } = useBankAccounts();
   const { cards } = useCreditCards();
   const [showForm, setShowForm] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<any>(null);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [formData, setFormData] = useState({
     description: '',
@@ -63,15 +64,35 @@ export default function Transactions() {
     const selectedCategory = allCategories.find(cat => cat.name === formData.categoryName);
     const categoryId = selectedCategory?.isCustom ? selectedCategory.id : undefined;
     
-    const success = await addTransaction(
-      formData.description,
-      parseFloat(formData.amount),
-      formData.type,
-      new Date(formData.date).toISOString(),
-      categoryId,
-      formData.bankAccountId || undefined,
-      formData.creditCardId || undefined
-    );
+    let success = false;
+    
+    if (editingTransaction) {
+      // Atualizar transação existente
+      success = await editTransaction(
+        editingTransaction.id,
+        {
+          description: formData.description,
+          amount: parseFloat(formData.amount),
+          type: formData.type,
+          date: new Date(formData.date).toISOString(),
+          categoryId,
+          bankAccountId: formData.bankAccountId || undefined,
+          creditCardId: formData.creditCardId || undefined,
+          status: formData.status
+        }
+      );
+    } else {
+      // Criar nova transação
+      success = await addTransaction(
+        formData.description,
+        parseFloat(formData.amount),
+        formData.type,
+        new Date(formData.date).toISOString(),
+        categoryId,
+        formData.bankAccountId || undefined,
+        formData.creditCardId || undefined
+      );
+    }
 
     if (success) {
       setFormData({
@@ -85,8 +106,47 @@ export default function Transactions() {
         creditCardId: '',
         travelId: '',
       });
+      setEditingTransaction(null);
       setShowForm(false);
     }
+  };
+
+  const handleEdit = (transaction: any) => {
+    setEditingTransaction(transaction);
+    setFormData({
+      description: transaction.description,
+      amount: transaction.amount.toString(),
+      type: transaction.type,
+      status: transaction.status,
+      date: new Date(transaction.date).toISOString().split('T')[0],
+      categoryName: transaction.category?.name || '',
+      bankAccountId: transaction.bankAccountId || '',
+      creditCardId: transaction.creditCardId || '',
+      travelId: transaction.travelId || '',
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (transactionId: string) => {
+    if (confirm('Tem certeza que deseja excluir esta transação?')) {
+      await removeTransaction(transactionId);
+    }
+  };
+
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setEditingTransaction(null);
+    setFormData({
+      description: '',
+      amount: '',
+      type: 'expense',
+      status: 'completed',
+      date: new Date().toISOString().split('T')[0],
+      categoryName: '',
+      bankAccountId: '',
+      creditCardId: '',
+      travelId: '',
+    });
   };
 
   // Filtrar categorias por tipo
@@ -156,12 +216,14 @@ export default function Transactions() {
         </div>
       )}
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
+      <Dialog open={showForm} onOpenChange={handleCloseForm}>
         <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">Adicionar Nova Transação</DialogTitle>
+            <DialogTitle className="text-2xl font-bold">
+              {editingTransaction ? 'Editar Transação' : 'Adicionar Nova Transação'}
+            </DialogTitle>
             <DialogDescription className="text-gray-400">
-              Preencha os detalhes da nova transação.
+              {editingTransaction ? 'Atualize os detalhes da transação.' : 'Preencha os detalhes da nova transação.'}
             </DialogDescription>
           </DialogHeader>
           
@@ -328,7 +390,7 @@ export default function Transactions() {
                 type="submit" 
                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-6 text-lg"
               >
-                Adicionar Transação
+                {editingTransaction ? 'Atualizar Transação' : 'Adicionar Transação'}
               </Button>
             </div>
           </form>
@@ -376,8 +438,8 @@ export default function Transactions() {
                       </td>
                       <td className="py-4 px-4">
                         {transaction.category ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-500/20 text-blue-400 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-blue-500"></span>
                             {transaction.category.name}
                           </span>
                         ) : (
@@ -386,13 +448,13 @@ export default function Transactions() {
                       </td>
                       <td className="py-4 px-4">
                         {transaction.bankAccount ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-500/20 text-green-400 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
                             {transaction.bankAccount.name}
                           </span>
                         ) : transaction.creditCard ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-purple-500/20 text-purple-400 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-purple-500"></span>
                             {transaction.creditCard.name}
                           </span>
                         ) : (
@@ -421,6 +483,7 @@ export default function Transactions() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-gray-400 hover:text-white hover:bg-slate-600"
+                            onClick={() => handleEdit(transaction)}
                           >
                             <Edit className="w-4 h-4" />
                           </Button>
@@ -428,6 +491,7 @@ export default function Transactions() {
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-gray-400 hover:text-red-400 hover:bg-slate-600"
+                            onClick={() => handleDelete(transaction.id)}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
