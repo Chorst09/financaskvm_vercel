@@ -184,6 +184,7 @@ model Category {
   name      String
   type      String // "income", "expense"
   color     String?  @default("#3b82f6")
+  icon      String?  @default("HelpCircle")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

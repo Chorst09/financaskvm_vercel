@@ -19,7 +19,7 @@ export function useAllCategories(customCategories?: any[]) {
             id: c.id,
             name: c.name,
             type: c.type,
-            icon: HelpCircle, // Categorias customizadas usam ícone padrão
+            icon: getIconComponent(c.icon || 'HelpCircle'), // Use o ícone da categoria customizada
             isCustom: true
         }));
         

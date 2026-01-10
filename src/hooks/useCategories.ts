@@ -26,8 +26,8 @@ export function useCategories(type?: 'income' | 'expense') {
   }, [fetchCategories]);
 
   const addCategory = useCallback(
-    async (name: string, categoryType: 'income' | 'expense', color?: string) => {
-      const result = await createCategory(name, categoryType, color);
+    async (name: string, categoryType: 'income' | 'expense', color?: string, icon?: string) => {
+      const result = await createCategory(name, categoryType, color, icon);
 
       if (result.error) {
         setError(result.error);
@@ -44,7 +44,7 @@ export function useCategories(type?: 'income' | 'expense') {
   );
 
   const updateCategory = useCallback(
-    async (id: string, data: { name?: string; type?: 'income' | 'expense'; color?: string }) => {
+    async (id: string, data: { name?: string; type?: 'income' | 'expense'; color?: string; icon?: string }) => {
       const result = await apiUpdateCategory(id, data);
 
       if (result.error) {

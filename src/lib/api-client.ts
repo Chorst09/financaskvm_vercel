@@ -314,7 +314,8 @@ export async function getCategories(type?: 'income' | 'expense') {
 export async function createCategory(
   name: string,
   type: 'income' | 'expense',
-  color: string = '#3b82f6'
+  color: string = '#3b82f6',
+  icon: string = 'HelpCircle'
 ) {
   return apiCall<Category>('/api/categories', {
     method: 'POST',
@@ -322,6 +323,7 @@ export async function createCategory(
       name,
       type,
       color,
+      icon,
     }),
   });
 }
@@ -332,6 +334,7 @@ export async function updateCategory(
     name?: string;
     type?: 'income' | 'expense';
     color?: string;
+    icon?: string;
   }
 ) {
   return apiCall<Category>(`/api/categories/${id}`, {

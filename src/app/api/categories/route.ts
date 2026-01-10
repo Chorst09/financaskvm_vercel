@@ -8,6 +8,7 @@ const categorySchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   type: z.enum(['income', 'expense']),
   color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Cor inválida').default('#3b82f6'),
+  icon: z.string().min(1, 'Ícone é obrigatório').default('HelpCircle'),
 });
 
 export async function GET(request: NextRequest) {

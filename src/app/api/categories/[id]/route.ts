@@ -8,6 +8,7 @@ const categoryUpdateSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório').optional(),
   type: z.enum(['income', 'expense']).optional(),
   color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Cor inválida').optional(),
+  icon: z.string().min(1, 'Ícone é obrigatório').optional(),
 });
 
 export async function GET(

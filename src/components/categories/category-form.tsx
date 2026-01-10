@@ -20,12 +20,14 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import type { CustomCategory } from '@/lib/types';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { ICONS } from '@/components/categories/category-icons';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface CategoryFormProps {
   onSubmitSuccess?: () => void;
   initialData?: CustomCategory | null;
-  onAddCategory: (name: string, type: 'income' | 'expense', color?: string) => Promise<boolean>;
-  onUpdateCategory: (id: string, data: { name?: string; type?: 'income' | 'expense'; color?: string }) => Promise<boolean>;
+  onAddCategory: (name: string, type: 'income' | 'expense', color?: string, icon?: string) => Promise<boolean>;
+  onUpdateCategory: (id: string, data: { name?: string; type?: 'income' | 'expense'; color?: string; icon?: string }) => Promise<boolean>;
   existingCategoryNames: string[];
 }
 
@@ -55,6 +57,7 @@ export function CategoryForm({
       }),
     type: z.enum(['income', 'expense'], { required_error: 'O tipo da categoria é obrigatório.' }),
     color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Cor inválida').default('#3b82f6'),
+    icon: z.string().min(1, { message: 'Selecione um ícone para a categoria.' }).default('HelpCircle'),
   });
 
 
@@ -65,21 +68,25 @@ export function CategoryForm({
           name: initialData.name,
           type: initialData.type,
           color: '#3b82f6', // Default color since we don't have color in CustomCategory type
+          icon: initialData.icon || 'HelpCircle',
         }
       : {
           name: '',
           type: 'expense',
           color: '#3b82f6',
+          icon: 'HelpCircle',
         },
   });
 
   const selectedColor = form.watch('color');
+  const selectedIcon = form.watch('icon');
 
   function onSubmit(values: z.infer<typeof categoryFormSchema>) {
     const categoryData = {
       name: values.name,
       type: values.type,
       color: values.color,
+      icon: values.icon,
     };
 
     try {
@@ -96,7 +103,7 @@ export function CategoryForm({
           }
         });
       } else {
-        onAddCategory(categoryData.name, categoryData.type, categoryData.color).then((success) => {
+        onAddCategory(categoryData.name, categoryData.type, categoryData.color, categoryData.icon).then((success) => {
           if (success) {
             toast({ title: "Sucesso!", description: "Categoria adicionada." });
             form.reset();
@@ -153,6 +160,41 @@ export function CategoryForm({
                     <FormLabel className="font-normal">Receita</FormLabel>
                   </FormItem>
                 </RadioGroup>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="icon"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Ícone</FormLabel>
+              <FormDescription>Selecione um ícone para sua categoria.</FormDescription>
+              <FormControl>
+                <ScrollArea className="h-48 w-full border rounded-md p-4">
+                  <div className="grid grid-cols-8 gap-2">
+                    {ICONS.map((iconInfo) => {
+                      const IconComponent = iconInfo.icon;
+                      const isSelected = selectedIcon === iconInfo.name;
+                      return (
+                        <button
+                          key={iconInfo.name}
+                          type="button"
+                          className={`p-2 rounded-md border-2 hover:bg-gray-100 transition-colors ${
+                            isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
+                          }`}
+                          onClick={() => field.onChange(iconInfo.name)}
+                          title={iconInfo.name}
+                        >
+                          <IconComponent className="h-5 w-5 mx-auto" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </ScrollArea>
               </FormControl>
               <FormMessage />
             </FormItem>
