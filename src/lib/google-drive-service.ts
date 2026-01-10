@@ -431,8 +431,10 @@ export function initClient(callback: (isAuthorized: boolean, profile?: UserProfi
                         if (onAuthChangeCallback) onAuthChangeCallback(true, profile, data);
                     
                     } catch (driveError: any) {
-                        gapi.client.setToken(null); 
-                        if (onAuthChangeCallback) onAuthChangeCallback(false, profile, undefined, driveError.message);
+                        // Não fazer logout automático em caso de erro do Google Drive
+                        // Apenas reportar o erro mas manter o usuário logado
+                        console.warn('⚠️ Erro no Google Drive (usuário permanece logado):', driveError.message);
+                        if (onAuthChangeCallback) onAuthChangeCallback(true, profile, undefined, driveError.message);
                     }
                 },
             });

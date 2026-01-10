@@ -205,9 +205,20 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
+          } else {
+            // Se usuário não existe no banco, manter valores padrão mas não invalidar sessão
+            token.role = token.role || 'user';
+            token.status = token.status || 'active';
+            token.licenseStatus = token.licenseStatus || 'trial';
+            token.googleDriveConnected = token.googleDriveConnected || false;
           }
         } catch (error) {
           console.error('[AUTH] Error fetching user during JWT callback:', error);
+          // Em caso de erro, manter valores existentes ou padrão
+          token.role = token.role || 'user';
+          token.status = token.status || 'active';
+          token.licenseStatus = token.licenseStatus || 'trial';
+          token.googleDriveConnected = token.googleDriveConnected || false;
         }
       }
       
@@ -253,10 +264,6 @@ export const authOptions: NextAuthOptions = {
       // Caso contrário, redirecionar para o dashboard
       return `${baseUrl}/dashboard`;
     },
-  },
-  session: {
-    strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 dias
   },
   events: {
     async signIn({ user, account, isNewUser }) {
