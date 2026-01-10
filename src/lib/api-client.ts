@@ -297,6 +297,7 @@ export interface Category {
   name: string;
   type: 'income' | 'expense';
   color: string;
+  icon: string;
   createdAt: string;
   updatedAt: string;
 }
