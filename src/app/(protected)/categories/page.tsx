@@ -50,8 +50,9 @@ export default function CategoriesPage() {
     addCategory,
     updateCategory,
     deleteCategory,
+    refetch,
   } = useCategories();
-  const { allCategories } = useAllCategories();
+  const { allCategories } = useAllCategories(customCategories);
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingCategory, setEditingCategory] = React.useState<CustomCategory | null>(null);
@@ -70,10 +71,12 @@ export default function CategoriesPage() {
   const handleFormSubmitSuccess = () => {
     setIsFormOpen(false);
     setEditingCategory(null);
+    refetch(); // Refresh the categories list to show the new/updated category
   };
 
   const handleDeleteCategory = (id: string) => {
     deleteCategory(id);
+    refetch(); // Refresh the categories list after deletion
     toast({ title: "Categoria excluída", description: "A categoria foi removida com sucesso." });
   };
 

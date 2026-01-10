@@ -10,11 +10,12 @@ import type { LucideIcon } from 'lucide-react';
 
 export type CombinedCategory = CategoryConfig & { isCustom?: boolean, id?: string };
 
-export function useAllCategories() {
-    const { categories: customCategories = [] } = useCategories() || {};
+export function useAllCategories(customCategories?: any[]) {
+    const { categories: hookCategories = [] } = useCategories() || {};
+    const categoriesToUse = customCategories || hookCategories;
 
     const allCategories: CombinedCategory[] = useMemo(() => {
-        const customCategoryConfigs: CombinedCategory[] = (customCategories || []).map(c => ({
+        const customCategoryConfigs: CombinedCategory[] = (categoriesToUse || []).map(c => ({
             id: c.id,
             name: c.name,
             type: c.type,
@@ -36,7 +37,7 @@ export function useAllCategories() {
         );
         
         return [...filteredPredefined, ...customCategoryConfigs].sort((a,b) => a.name.localeCompare(b.name));
-    }, [customCategories]);
+    }, [categoriesToUse]);
 
     const getCategoriesByType = useCallback((type: 'income' | 'expense') => {
         return allCategories.filter(c => c.type === type || c.type === 'general');
