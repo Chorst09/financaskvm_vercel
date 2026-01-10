@@ -101,6 +101,9 @@ export function CategoryForm({
           } else {
             toast({ variant: "destructive", title: "Erro!", description: "Não foi possível atualizar a categoria." });
           }
+        }).catch((error) => {
+          console.error('Error updating category:', error);
+          toast({ variant: "destructive", title: "Erro!", description: "Erro ao atualizar categoria." });
         });
       } else {
         onAddCategory(categoryData.name, categoryData.type, categoryData.color, categoryData.icon).then((success) => {
@@ -113,11 +116,14 @@ export function CategoryForm({
           } else {
             toast({ variant: "destructive", title: "Erro!", description: "Não foi possível adicionar a categoria." });
           }
+        }).catch((error) => {
+          console.error('Error adding category:', error);
+          toast({ variant: "destructive", title: "Erro!", description: "Erro ao adicionar categoria." });
         });
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar a categoria." });
       console.error("Failed to save category", error);
+      toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar a categoria." });
     }
   }
 
