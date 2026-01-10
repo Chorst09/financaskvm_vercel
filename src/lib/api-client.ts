@@ -95,6 +95,7 @@ export async function createTransaction(
   type: 'income' | 'expense',
   date: string,
   categoryId?: string,
+  categoryName?: string,
   bankAccountId?: string,
   creditCardId?: string,
   status: 'pending' | 'completed' | 'cancelled' = 'completed'
@@ -107,6 +108,7 @@ export async function createTransaction(
       type,
       date,
       categoryId,
+      categoryName,
       bankAccountId,
       creditCardId,
       status,
@@ -122,6 +124,7 @@ export async function updateTransaction(
     type?: 'income' | 'expense';
     date?: string;
     categoryId?: string;
+    categoryName?: string;
     bankAccountId?: string;
     creditCardId?: string;
     status?: 'pending' | 'completed' | 'cancelled';

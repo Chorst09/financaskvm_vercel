@@ -11,6 +11,7 @@ const transactionSchema = z.object({
   type: z.enum(['income', 'expense']),
   date: z.string().datetime(),
   categoryId: z.string().optional(),
+  categoryName: z.string().optional(),
   bankAccountId: z.string().optional(),
   creditCardId: z.string().optional(),
   status: z.enum(['pending', 'completed', 'cancelled']).default('completed'),
@@ -73,11 +74,39 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = transactionSchema.parse(body);
 
+    // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
+    let finalCategoryId = validatedData.categoryId;
+    
+    if (!finalCategoryId && validatedData.categoryName) {
+      // Tentar encontrar categoria existente com este nome
+      let category = await prisma.category.findFirst({
+        where: {
+          userId: session.user.id,
+          name: validatedData.categoryName,
+        },
+      });
+
+      // Se não encontrou, criar uma nova categoria
+      if (!category) {
+        category = await prisma.category.create({
+          data: {
+            userId: session.user.id,
+            name: validatedData.categoryName,
+            type: validatedData.type,
+            color: '#3b82f6',
+            icon: 'HelpCircle',
+          },
+        });
+      }
+      
+      finalCategoryId = category.id;
+    }
+
     // Validar que categoria, conta e cartão pertencem ao usuário
-    if (validatedData.categoryId) {
+    if (finalCategoryId) {
       const category = await prisma.category.findFirst({
         where: {
-          id: validatedData.categoryId,
+          id: finalCategoryId,
           userId: session.user.id,
         },
       });
@@ -125,8 +154,14 @@ export async function POST(request: NextRequest) {
     const transaction = await prisma.transaction.create({
       data: {
         userId: session.user.id,
-        ...validatedData,
+        description: validatedData.description,
+        amount: validatedData.amount,
+        type: validatedData.type,
         date: new Date(validatedData.date),
+        status: validatedData.status,
+        categoryId: finalCategoryId,
+        bankAccountId: validatedData.bankAccountId,
+        creditCardId: validatedData.creditCardId,
       },
       include: {
         category: true,

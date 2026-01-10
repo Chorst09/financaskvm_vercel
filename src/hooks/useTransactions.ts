@@ -43,6 +43,7 @@ export function useTransactions(
       type: 'income' | 'expense',
       date: string,
       categoryId?: string,
+      categoryName?: string,
       bankAccountId?: string,
       creditCardId?: string,
       status: 'pending' | 'completed' | 'cancelled' = 'completed'
@@ -53,6 +54,7 @@ export function useTransactions(
         type,
         date,
         categoryId,
+        categoryName,
         bankAccountId,
         creditCardId,
         status
@@ -81,6 +83,7 @@ export function useTransactions(
         type?: 'income' | 'expense';
         date?: string;
         categoryId?: string;
+        categoryName?: string;
         bankAccountId?: string;
         creditCardId?: string;
         status?: 'pending' | 'completed' | 'cancelled';

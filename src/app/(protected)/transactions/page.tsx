@@ -60,9 +60,10 @@ export default function Transactions() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Buscar o ID da categoria pelo nome (se for categoria customizada)
+    // Buscar o ID da categoria pelo nome
     const selectedCategory = allCategories.find(cat => cat.name === formData.categoryName);
     const categoryId = selectedCategory?.isCustom ? selectedCategory.id : undefined;
+    const categoryName = selectedCategory?.isCustom ? undefined : selectedCategory?.name;
     
     let success = false;
     
@@ -76,6 +77,7 @@ export default function Transactions() {
           type: formData.type,
           date: new Date(formData.date).toISOString(),
           categoryId,
+          categoryName,
           bankAccountId: formData.bankAccountId || undefined,
           creditCardId: formData.creditCardId || undefined,
           status: formData.status
@@ -89,6 +91,7 @@ export default function Transactions() {
         formData.type,
         new Date(formData.date).toISOString(),
         categoryId,
+        categoryName,
         formData.bankAccountId || undefined,
         formData.creditCardId || undefined
       );

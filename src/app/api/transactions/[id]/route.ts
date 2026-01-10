@@ -11,6 +11,7 @@ const transactionUpdateSchema = z.object({
   type: z.enum(['income', 'expense']).optional(),
   date: z.string().datetime().optional(),
   categoryId: z.string().optional(),
+  categoryName: z.string().optional(),
   bankAccountId: z.string().optional(),
   creditCardId: z.string().optional(),
   status: z.enum(['pending', 'completed', 'cancelled']).optional(),
@@ -88,11 +89,39 @@ export async function PATCH(
       );
     }
 
+    // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
+    let finalCategoryId = validatedData.categoryId;
+    
+    if (!finalCategoryId && validatedData.categoryName) {
+      // Tentar encontrar categoria existente com este nome
+      let category = await prisma.category.findFirst({
+        where: {
+          userId: session.user.id,
+          name: validatedData.categoryName,
+        },
+      });
+
+      // Se não encontrou, criar uma nova categoria
+      if (!category) {
+        category = await prisma.category.create({
+          data: {
+            userId: session.user.id,
+            name: validatedData.categoryName,
+            type: validatedData.type || existingTransaction.type,
+            color: '#3b82f6',
+            icon: 'HelpCircle',
+          },
+        });
+      }
+      
+      finalCategoryId = category.id;
+    }
+
     // Validar que categoria, conta e cartão pertencem ao usuário (se fornecidos)
-    if (validatedData.categoryId) {
+    if (finalCategoryId) {
       const category = await prisma.category.findFirst({
         where: {
-          id: validatedData.categoryId,
+          id: finalCategoryId,
           userId: session.user.id,
         },
       });
@@ -138,10 +167,26 @@ export async function PATCH(
     }
 
     // Preparar dados para atualização
-    const updateData: any = { ...validatedData };
+    const updateData: any = {
+      description: validatedData.description,
+      amount: validatedData.amount,
+      type: validatedData.type,
+      status: validatedData.status,
+      categoryId: finalCategoryId,
+      bankAccountId: validatedData.bankAccountId,
+      creditCardId: validatedData.creditCardId,
+    };
+    
     if (validatedData.date) {
       updateData.date = new Date(validatedData.date);
     }
+
+    // Remover campos undefined
+    Object.keys(updateData).forEach(key => {
+      if (updateData[key] === undefined) {
+        delete updateData[key];
+      }
+    });
 
     const updatedTransaction = await prisma.transaction.update({
       where: { id },
