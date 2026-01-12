@@ -302,9 +302,14 @@ export function BankAccountForm({
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">
-          {initialData ? 'Atualizar Conta' : 'Adicionar Conta'}
-        </Button>
+        <div className="flex gap-2">
+          <Button type="submit" className="flex-1">
+            {initialData ? 'Atualizar Conta' : 'Adicionar Conta'}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => onSubmitSuccess?.()} className="flex-1">
+            Cancelar
+          </Button>
+        </div>
       </form>
     </Form>
   );

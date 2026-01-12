@@ -243,19 +243,22 @@ export default function BankAccounts() {
       )}
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingAccount ? 'Editar Conta Bancária' : 'Nova Conta Bancária'}</DialogTitle>
             <DialogDescription>
               {editingAccount ? 'Atualize os dados da conta bancária.' : 'Preencha os dados da nova conta bancária.'}
             </DialogDescription>
           </DialogHeader>
-          <BankAccountForm
-            initialData={editingAccount}
-            onAddBankAccount={handleAddBankAccount}
-            onUpdateBankAccount={handleUpdateBankAccount}
-            onSubmitSuccess={() => setShowForm(false)}
-          />
+          <div className="py-4">
+            <BankAccountForm
+              key={editingAccount?.id || 'new'} // Force re-render when switching between add/edit
+              initialData={editingAccount}
+              onAddBankAccount={handleAddBankAccount}
+              onUpdateBankAccount={handleUpdateBankAccount}
+              onSubmitSuccess={() => setShowForm(false)}
+            />
+          </div>
         </DialogContent>
       </Dialog>
 
