@@ -60,8 +60,15 @@ export default function MonthlyAnalysisPage() {
   }), [currentMonth]);
 
   const analysisData = React.useMemo(() => {
+    console.log('=== DEBUG ANALYSIS DATA ===');
+    console.log('Bank Accounts:', bankAccounts);
+    console.log('Transactions:', transactions.length);
+    console.log('Period:', period);
+    
     // Realized
     const periodTransactions = transactions.filter(t => isWithinInterval(parseISO(t.date), period));
+    console.log('Period Transactions:', periodTransactions.length);
+    
     const realizedIncome = periodTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
     const investmentExpenses = periodTransactions.filter(t => t.category === 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
     const realizedExpenses = periodTransactions.filter(t => t.type === 'expense' && t.category !== 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
@@ -75,7 +82,10 @@ export default function MonthlyAnalysisPage() {
 
     // Bank Balances
     const accountBalances: AccountBalance[] = bankAccounts.map(account => {
+      console.log('Processing account:', account.bankName, account.id);
+      
       const accountTransactions = transactions.filter(t => t.bankAccountId === account.id);
+      console.log('Account transactions:', accountTransactions.length);
       
       const netChangeSincePeriodEnd = accountTransactions
         .filter(t => isAfter(parseISO(t.date), period.end))
@@ -89,6 +99,16 @@ export default function MonthlyAnalysisPage() {
         
       const initialBalance = finalBalance - netChangeDuringPeriod;
       
+      console.log('Account balance calculation:', {
+        accountName: account.bankName,
+        currentBalance: account.balance,
+        netChangeSincePeriodEnd,
+        finalBalance,
+        netChangeDuringPeriod,
+        initialBalance,
+        difference: finalBalance - initialBalance
+      });
+      
       return {
         accountId: account.id,
         bankName: account.bankName,
@@ -98,9 +118,14 @@ export default function MonthlyAnalysisPage() {
       };
     });
 
+    console.log('Account Balances:', accountBalances);
+
     const totalInitialBalance = accountBalances.reduce((acc, ab) => acc + ab.initialBalance, 0);
     const totalFinalBalance = accountBalances.reduce((acc, ab) => acc + ab.finalBalance, 0);
     const totalDifference = totalFinalBalance - totalInitialBalance;
+
+    console.log('Totals:', { totalInitialBalance, totalFinalBalance, totalDifference });
+    console.log('=== END DEBUG ===');
 
     return {
       realizedIncome,
@@ -280,42 +305,49 @@ export default function MonthlyAnalysisPage() {
                   </CardDescription>
               </CardHeader>
               <CardContent>
-                  <Table>
-                      <TableHeader>
-                          <TableRow>
-                              <TableHead>Conta Bancária</TableHead>
-                              <TableHead className="text-right">Saldo Inicial</TableHead>
-                              <TableHead className="text-right">Saldo Final</TableHead>
-                              <TableHead className="text-right">Diferença (+/-)</TableHead>
-                          </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                          {analysisData.accountBalances.map(acc => {
-                              const bankAccount = bankAccounts.find(ba => ba.id === acc.accountId);
-                              return (
-                                  <TableRow key={acc.accountId}>
-                                      <TableCell className="font-medium flex items-center gap-2">
-                                          <BankLogo logoKey={bankAccount?.logoKey} />
-                                          {acc.bankName}
-                                      </TableCell>
-                                      <TableCell className="text-right">{formatCurrency(acc.initialBalance)}</TableCell>
-                                      <TableCell className="text-right">{formatCurrency(acc.finalBalance)}</TableCell>
-                                      <TableCell className={cn("text-right font-semibold", acc.difference > 0 ? 'text-green-600' : acc.difference < 0 ? 'text-red-600' : 'text-muted-foreground')}>
-                                          {formatCurrency(acc.difference)}
-                                      </TableCell>
-                                  </TableRow>
-                              )
-                          })}
-                           <TableRow className="bg-muted/50 font-bold">
-                              <TableCell>Total</TableCell>
-                              <TableCell className="text-right">{formatCurrency(analysisData.totalInitialBalance)}</TableCell>
-                              <TableCell className="text-right">{formatCurrency(analysisData.totalFinalBalance)}</TableCell>
-                              <TableCell className={cn("text-right", analysisData.totalDifference > 0 ? 'text-green-600' : analysisData.totalDifference < 0 ? 'text-red-600' : 'text-muted-foreground')}>
-                                  {formatCurrency(analysisData.totalDifference)}
-                              </TableCell>
-                          </TableRow>
-                      </TableBody>
-                  </Table>
+                  {analysisData.accountBalances.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-slate-400 mb-2">Nenhuma conta bancária encontrada.</p>
+                      <p className="text-sm text-slate-500">Cadastre contas bancárias para visualizar a evolução de saldo.</p>
+                    </div>
+                  ) : (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="text-slate-300">Conta Bancária</TableHead>
+                                <TableHead className="text-right text-slate-300">Saldo Inicial</TableHead>
+                                <TableHead className="text-right text-slate-300">Saldo Final</TableHead>
+                                <TableHead className="text-right text-slate-300">Diferença (+/-)</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {analysisData.accountBalances.map(acc => {
+                                const bankAccount = bankAccounts.find(ba => ba.id === acc.accountId);
+                                return (
+                                    <TableRow key={acc.accountId} className="border-slate-700">
+                                        <TableCell className="font-medium flex items-center gap-2 text-white">
+                                            <BankLogo logoKey={bankAccount?.logoKey} />
+                                            {acc.bankName}
+                                        </TableCell>
+                                        <TableCell className="text-right text-slate-200">{formatCurrency(acc.initialBalance)}</TableCell>
+                                        <TableCell className="text-right text-slate-200">{formatCurrency(acc.finalBalance)}</TableCell>
+                                        <TableCell className={cn("text-right font-semibold", acc.difference > 0 ? 'text-green-400' : acc.difference < 0 ? 'text-red-400' : 'text-slate-400')}>
+                                            {formatCurrency(acc.difference)}
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            })}
+                             <TableRow className="bg-slate-700/50 font-bold border-slate-600">
+                                <TableCell className="text-white">Total</TableCell>
+                                <TableCell className="text-right text-slate-200">{formatCurrency(analysisData.totalInitialBalance)}</TableCell>
+                                <TableCell className="text-right text-slate-200">{formatCurrency(analysisData.totalFinalBalance)}</TableCell>
+                                <TableCell className={cn("text-right", analysisData.totalDifference > 0 ? 'text-green-400' : analysisData.totalDifference < 0 ? 'text-red-400' : 'text-slate-400')}>
+                                    {formatCurrency(analysisData.totalDifference)}
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                  )}
               </CardContent>
           </Card>
         </TabsContent>
