@@ -50,7 +50,7 @@ export default function MonthlyAnalysisPage() {
   const [currentMonth, setCurrentMonth] = React.useState<Date>(() => startOfMonth(new Date()));
 
   const { transactions = [] } = useTransactions() || {};
-  const { bankAccounts = [] } = useBankAccounts() || {};
+  const { accounts: bankAccounts = [] } = useBankAccounts() || {};
   const { forecastItems = [] } = useForecasts() || {};
   const { goalContributions = [], goals: financialGoals = [] } = useFinancialGoals() || {};
 
