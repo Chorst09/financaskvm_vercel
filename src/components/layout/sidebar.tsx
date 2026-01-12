@@ -97,7 +97,7 @@ export default function Sidebar() {
         <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
           {(isOpen || !isMobile) && (
             <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate">
-              Finanças em Mãos
+              Finanças Zen
             </h1>
           )}
           <button

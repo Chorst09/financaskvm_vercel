@@ -20,7 +20,7 @@ export async function sendEmail({ to, subject, html }: EmailOptions) {
 
   try {
     const result = await resend.emails.send({
-      from: 'Finanças em Mãos <onboarding@resend.dev>', // Use seu domínio verificado em produção
+      from: 'Finanças Zen <onboarding@resend.dev>', // Use seu domínio verificado em produção
       to,
       subject,
       html,
@@ -305,10 +305,10 @@ export function getAdminNewUserNotificationTemplate(userName: string, userEmail:
               <strong>⚠️ Importante:</strong> O usuário está com status "Pendente" e não poderá acessar o sistema até que você aprove o cadastro.
             </p>
 
-            <p>Atenciosamente,<br>Sistema Finanças em Mãos</p>
+            <p>Atenciosamente,<br>Sistema Finanças Zen</p>
           </div>
           <div class="footer">
-            <p>© ${new Date().getFullYear()} Finanças em Mãos. Todos os direitos reservados.</p>
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
             <p style="font-size: 12px; color: #9ca3af;">Este é um email automático. Não responda.</p>
           </div>
         </div>
@@ -412,10 +412,10 @@ export function getAdminPaymentNotificationTemplate(
               <strong>Status:</strong> Processado automaticamente
             </p>
 
-            <p>Atenciosamente,<br>Sistema Finanças em Mãos</p>
+            <p>Atenciosamente,<br>Sistema Finanças Zen</p>
           </div>
           <div class="footer">
-            <p>© ${new Date().getFullYear()} Finanças em Mãos. Todos os direitos reservados.</p>
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
             <p style="font-size: 12px; color: #9ca3af;">Este é um email automático. Não responda.</p>
           </div>
         </div>

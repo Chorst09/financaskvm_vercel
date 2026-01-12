@@ -325,7 +325,7 @@ export default function HomePage() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up">
-                Finanças em Mãos
+                Finanças Zen
               </h1>
               
               <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">
@@ -618,7 +618,7 @@ export default function HomePage() {
           <div className="grid md:grid-cols-2 gap-12">
             <div>
               <h2 className="text-3xl font-bold text-white mb-6">
-                Por que escolher Finanças em Mãos?
+                Por que escolher Finanças Zen?
               </h2>
               <p className="text-blue-100 text-lg mb-8">
                 Uma plataforma completa e intuitiva que coloca você no controle total das suas finanças pessoais.

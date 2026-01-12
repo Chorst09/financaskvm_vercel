@@ -479,7 +479,7 @@ export default function PlansPage() {
         {/* Garantias e Informações */}
         <div className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-8 md:p-12 border border-white/20">
           <h3 className="text-2xl font-bold text-center mb-8 text-white">
-            Por que escolher o Finanças em Mãos?
+            Por que escolher o Finanças Zen?
           </h3>
           
           <div className="grid gap-6 md:grid-cols-3 mb-8">
