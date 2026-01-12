@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 import { AuthSessionProvider } from '@/components/providers/session-provider';
+import { MigrationProvider } from '@/components/providers/migration-provider';
 
 export const metadata: Metadata = {
   title: 'Finanças Zen',
@@ -23,7 +24,9 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <AuthSessionProvider>
-          {children}
+          <MigrationProvider>
+            {children}
+          </MigrationProvider>
         </AuthSessionProvider>
         <Toaster />
       </body>
