@@ -225,17 +225,17 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                   className="h-6 w-6"
                 />
                 <div>
-                  <div className="font-semibold text-black dark:text-white">
+                  <div className="font-semibold" style={{ color: '#000000' }}>
                     {bill.card.bankName} ({bill.card.cardFlag})
                   </div>
-                  <div className="text-sm text-black dark:text-slate-300 flex items-center gap-1 font-medium">
+                  <div className="text-sm flex items-center gap-1 font-medium" style={{ color: '#000000' }}>
                     {getStatusIcon(bill.status)}
                     Vencimento: {format(bill.dueDate, 'dd/MM/yyyy', { locale: ptBR })}
                   </div>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xl font-bold text-black dark:text-white">
+                <div className="text-xl font-bold" style={{ color: '#000000' }}>
                   R$ {bill.totalAmount.toFixed(2)}
                 </div>
                 {getStatusBadge(bill.status, bill.daysUntilDue)}
@@ -244,16 +244,16 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="text-black dark:text-slate-200 font-semibold text-sm">Gastos Atuais</div>
-                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.currentAmount.toFixed(2)}</div>
+                <div className="font-semibold text-sm" style={{ color: '#000000' }}>Gastos Atuais</div>
+                <div className="font-bold text-lg" style={{ color: '#000000' }}>R$ {bill.currentAmount.toFixed(2)}</div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="text-black dark:text-slate-200 font-semibold text-sm">Previsão Restante</div>
-                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.forecastedAmount.toFixed(2)}</div>
+                <div className="font-semibold text-sm" style={{ color: '#000000' }}>Previsão Restante</div>
+                <div className="font-bold text-lg" style={{ color: '#000000' }}>R$ {bill.forecastedAmount.toFixed(2)}</div>
               </div>
             </div>
 
-            <div className="mt-3 text-sm font-medium text-black dark:text-slate-300">
+            <div className="mt-3 text-sm font-medium" style={{ color: '#000000' }}>
               Referente a {format(bill.month, 'MMMM yyyy', { locale: ptBR })}
             </div>
           </div>
