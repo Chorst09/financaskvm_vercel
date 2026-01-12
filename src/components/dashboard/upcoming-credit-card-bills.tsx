@@ -178,7 +178,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       case 'current':
         return <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />;
       default:
-        return <Calendar className="h-4 w-4 text-slate-700 dark:text-slate-300" />;
+        return <Calendar className="h-4 w-4 text-black dark:text-slate-300" />;
     }
   };
 
@@ -225,17 +225,17 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                   className="h-6 w-6"
                 />
                 <div>
-                  <div className="font-semibold text-slate-900 dark:text-white">
+                  <div className="font-semibold text-black dark:text-white">
                     {bill.card.bankName} ({bill.card.cardFlag})
                   </div>
-                  <div className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1 font-medium">
+                  <div className="text-sm text-black dark:text-slate-300 flex items-center gap-1 font-medium">
                     {getStatusIcon(bill.status)}
                     Vencimento: {format(bill.dueDate, 'dd/MM/yyyy', { locale: ptBR })}
                   </div>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xl font-bold text-slate-900 dark:text-white">
+                <div className="text-xl font-bold text-black dark:text-white">
                   R$ {bill.totalAmount.toFixed(2)}
                 </div>
                 {getStatusBadge(bill.status, bill.daysUntilDue)}
@@ -244,16 +244,16 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="text-slate-800 dark:text-slate-200 font-semibold text-sm">Gastos Atuais</div>
-                <div className="font-bold text-lg text-slate-900 dark:text-white">R$ {bill.currentAmount.toFixed(2)}</div>
+                <div className="text-black dark:text-slate-200 font-semibold text-sm">Gastos Atuais</div>
+                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.currentAmount.toFixed(2)}</div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="text-slate-800 dark:text-slate-200 font-semibold text-sm">Previsão Restante</div>
-                <div className="font-bold text-lg text-slate-900 dark:text-white">R$ {bill.forecastedAmount.toFixed(2)}</div>
+                <div className="text-black dark:text-slate-200 font-semibold text-sm">Previsão Restante</div>
+                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.forecastedAmount.toFixed(2)}</div>
               </div>
             </div>
 
-            <div className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <div className="mt-3 text-sm font-medium text-black dark:text-slate-300">
               Referente a {format(bill.month, 'MMMM yyyy', { locale: ptBR })}
             </div>
           </div>
