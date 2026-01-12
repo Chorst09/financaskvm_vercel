@@ -315,7 +315,12 @@ export default function MonthlyAnalysisPage() {
                                     {bankAccount?.bankName || acc.bankName}
                                   </h3>
                                   <div className="flex items-center gap-2 text-sm text-slate-300">
-                                    <span>{bankAccount?.accountType || 'Conta'}</span>
+                                    <span className="capitalize">
+                                      {bankAccount?.accountType === 'checking' ? 'Conta Corrente' :
+                                       bankAccount?.accountType === 'savings' ? 'Conta Poupança' :
+                                       bankAccount?.accountType === 'investment' ? 'Conta Investimento' :
+                                       bankAccount?.accountType || 'Conta'}
+                                    </span>
                                     {bankAccount?.accountNumber && (
                                       <>
                                         <span>•</span>
