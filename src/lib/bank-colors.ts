@@ -65,7 +65,11 @@ export const bankColors: Record<string, { from: string; to: string; text: string
  * Retorna as cores de um banco específico
  * Se o banco não estiver mapeado, retorna as cores padrão
  */
-export function getBankColors(bankName: string): { from: string; to: string; text: string; border: string } {
+export function getBankColors(bankName: string | undefined | null): { from: string; to: string; text: string; border: string } {
+  if (!bankName || typeof bankName !== 'string') {
+    return bankColors.default;
+  }
+
   const normalizedName = bankName.toLowerCase()
     .replace(/\s+/g, '_')
     .replace(/[áàâã]/g, 'a')
@@ -88,7 +92,11 @@ export function getBankColors(bankName: string): { from: string; to: string; tex
 /**
  * Detecta o logoKey baseado no nome do banco
  */
-export function detectBankLogoKey(bankName: string): string | undefined {
+export function detectBankLogoKey(bankName: string | undefined | null): string | undefined {
+  if (!bankName || typeof bankName !== 'string') {
+    return undefined;
+  }
+
   const normalizedName = bankName.toLowerCase();
   
   if (normalizedName.includes('bradesco')) return 'bradesco';
