@@ -3,7 +3,7 @@ import { useToast } from '@/hooks/use-toast';
 
 interface BankAccount {
   id: string;
-  name: string;
+  bankName: string;
   balance: number;
   accountLimit?: number;
 }
@@ -33,7 +33,7 @@ export function useLimitAlerts(accounts: BankAccount[]) {
           toast({
             variant: "destructive",
             title: "🚨 Limite Esgotado!",
-            description: `A conta "${account.name}" esgotou seu limite de R$ ${account.accountLimit.toFixed(2)}.`,
+            description: `A conta "${account.bankName}" esgotou seu limite de R$ ${account.accountLimit.toFixed(2)}.`,
             duration: 10000, // 10 segundos
           });
         } else {
@@ -41,7 +41,7 @@ export function useLimitAlerts(accounts: BankAccount[]) {
           toast({
             variant: "destructive",
             title: "⚠️ Limite Crítico!",
-            description: `A conta "${account.name}" está usando ${limitUsagePercentage.toFixed(1)}% do limite. Restam apenas R$ ${availableLimit.toFixed(2)}.`,
+            description: `A conta "${account.bankName}" está usando ${limitUsagePercentage.toFixed(1)}% do limite. Restam apenas R$ ${availableLimit.toFixed(2)}.`,
             duration: 8000, // 8 segundos
           });
         }
@@ -51,7 +51,7 @@ export function useLimitAlerts(accounts: BankAccount[]) {
         const availableLimit = account.accountLimit - limitUsed;
         toast({
           title: "⚠️ Atenção ao Limite",
-          description: `A conta "${account.name}" está usando ${limitUsagePercentage.toFixed(1)}% do limite. Disponível: R$ ${availableLimit.toFixed(2)}.`,
+          description: `A conta "${account.bankName}" está usando ${limitUsagePercentage.toFixed(1)}% do limite. Disponível: R$ ${availableLimit.toFixed(2)}.`,
           duration: 5000, // 5 segundos
         });
       }
@@ -60,7 +60,7 @@ export function useLimitAlerts(accounts: BankAccount[]) {
         const availableLimit = account.accountLimit - limitUsed;
         toast({
           title: "💡 Usando Limite da Conta",
-          description: `A conta "${account.name}" está no negativo. Usando R$ ${limitUsed.toFixed(2)} do limite de R$ ${account.accountLimit.toFixed(2)}.`,
+          description: `A conta "${account.bankName}" está no negativo. Usando R$ ${limitUsed.toFixed(2)} do limite de R$ ${account.accountLimit.toFixed(2)}.`,
           duration: 4000, // 4 segundos
         });
       }
