@@ -244,12 +244,12 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="font-semibold text-sm" style={{ color: '#000000' }}>Gastos Atuais</div>
-                <div className="font-bold text-lg" style={{ color: '#000000' }}>R$ {bill.currentAmount.toFixed(2)}</div>
+                <div className="font-semibold text-sm text-black dark:text-white">Gastos Atuais</div>
+                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.currentAmount.toFixed(2)}</div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="font-semibold text-sm" style={{ color: '#000000' }}>Previsão Restante</div>
-                <div className="font-bold text-lg" style={{ color: '#000000' }}>R$ {bill.forecastedAmount.toFixed(2)}</div>
+                <div className="font-semibold text-sm text-black dark:text-white">Previsão Restante</div>
+                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.forecastedAmount.toFixed(2)}</div>
               </div>
             </div>
 
