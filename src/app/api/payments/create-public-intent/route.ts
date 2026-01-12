@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     // Criar preferência de pagamento
     console.log('[API-PAYMENT] Chamando createPaymentPreference');
     const preference = await createPaymentPreference(
-      `${plan.displayName} - Finanças Zen`,
+      `${plan.displayName} - Finanças em Mãos`,
       plan.price,
       1,
       {

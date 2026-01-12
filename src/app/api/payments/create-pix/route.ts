@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     const pixPayment = await createPixPayment(
       plan.price,
       user.email,
-      `${plan.displayName} - Finanças Zen`,
+      `${plan.displayName} - Finanças em Mãos`,
       {
         planId: plan.id,
         userId: user.id,

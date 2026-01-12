@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     try {
       await sendEmail({
         to: user.email,
-        subject: '🎉 Bem-vindo ao Finanças Zen!',
+        subject: '🎉 Bem-vindo ao Finanças em Mãos!',
         html: getWelcomeEmailTemplate(user.name || 'Usuário'),
       });
     } catch (emailError) {

@@ -43,7 +43,7 @@ export function WelcomeModal({
               <span className="text-sm font-semibold uppercase tracking-wider">Bem-vindo!</span>
             </div>
             <h2 className="text-3xl font-bold mb-2">
-              Finanças Zen
+              Finanças em Mãos
             </h2>
             <p className="text-blue-100 text-sm">
               Sua jornada financeira começa aqui 🚀
