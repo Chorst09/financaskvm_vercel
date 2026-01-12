@@ -37,7 +37,7 @@ export default function BankAccounts() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { accounts, loading, error, addAccount, refetch } = useBankAccounts();
-  const { criticalAccounts, accountsUsingLimit } = useLimitAlerts(accounts);
+  const { criticalAccounts, accountsUsingLimit } = useLimitAlerts(accounts || []);
   const { toast } = useToast();
   const [showForm, setShowForm] = useState(false);
   const [editingAccount, setEditingAccount] = useState<BankAccount | null>(null);
@@ -56,6 +56,18 @@ export default function BankAccounts() {
     return null;
   }
 
+  if (error) {
+    return (
+      <div className="w-full p-8">
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+          Erro ao carregar contas: {error}
+        </div>
+      </div>
+    );
+  }
+
+  const safeAccounts = accounts || [];
+
   const handleOpenFormForAdd = () => {
     setEditingAccount(null);
     setShowForm(true);
@@ -67,84 +79,110 @@ export default function BankAccounts() {
   };
 
   const handleAddBankAccount = async (data: BankAccountFormData) => {
-    const success = await addAccount(
-      data.bankName,
-      data.accountNumber,
-      data.accountType,
-      data.balance,
-      data.agency,
-      data.accountLimit,
-      data.logoKey,
-      data.photoUrl
-    );
-    
-    if (success) {
-      setShowForm(false);
-      refetch();
+    try {
+      const success = await addAccount(
+        data.bankName,
+        data.accountNumber,
+        data.accountType,
+        data.balance,
+        data.agency,
+        data.accountLimit,
+        data.logoKey,
+        data.photoUrl
+      );
+      
+      if (success) {
+        setShowForm(false);
+        if (refetch) {
+          refetch();
+        }
+      }
+      
+      return success;
+    } catch (error) {
+      console.error('Error adding account:', error);
+      return false;
     }
-    
-    return success;
   };
 
   const handleUpdateBankAccount = async (data: BankAccount) => {
-    const response = await fetch(`/api/bank-accounts/${data.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        bankName: data.bankName,
-        accountNumber: data.accountNumber,
-        agency: data.agency,
-        accountType: data.accountType,
-        balance: data.balance,
-        accountLimit: data.accountLimit,
-        logoKey: data.logoKey,
-        photoUrl: data.photoUrl,
-      }),
-    });
+    try {
+      const response = await fetch(`/api/bank-accounts/${data.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bankName: data.bankName,
+          accountNumber: data.accountNumber,
+          agency: data.agency,
+          accountType: data.accountType,
+          balance: data.balance,
+          accountLimit: data.accountLimit,
+          logoKey: data.logoKey,
+          photoUrl: data.photoUrl,
+        }),
+      });
 
-    if (response.ok) {
-      toast({ title: "Conta atualizada", description: "A conta foi atualizada com sucesso." });
-      setShowForm(false);
-      refetch();
-      return true;
-    } else {
-      toast({ variant: "destructive", title: "Erro", description: "Não foi possível atualizar a conta." });
+      if (response.ok) {
+        toast({ title: "Conta atualizada", description: "A conta foi atualizada com sucesso." });
+        setShowForm(false);
+        if (refetch) {
+          refetch();
+        }
+        return true;
+      } else {
+        toast({ variant: "destructive", title: "Erro", description: "Não foi possível atualizar a conta." });
+        return false;
+      }
+    } catch (error) {
+      console.error('Error updating account:', error);
+      toast({ variant: "destructive", title: "Erro", description: "Erro inesperado ao atualizar a conta." });
       return false;
     }
   };
 
   const handleDeleteAccount = async (id: string) => {
-    const response = await fetch(`/api/bank-accounts/${id}`, {
-      method: 'DELETE',
-    });
+    try {
+      const response = await fetch(`/api/bank-accounts/${id}`, {
+        method: 'DELETE',
+      });
 
-    if (response.ok) {
-      toast({ title: "Conta excluída", description: "A conta foi removida com sucesso." });
-      refetch();
-    } else {
-      toast({ variant: "destructive", title: "Erro", description: "Não foi possível excluir a conta." });
+      if (response.ok) {
+        toast({ title: "Conta excluída", description: "A conta foi removida com sucesso." });
+        if (refetch) {
+          refetch();
+        }
+      } else {
+        toast({ variant: "destructive", title: "Erro", description: "Não foi possível excluir a conta." });
+      }
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      toast({ variant: "destructive", title: "Erro", description: "Erro inesperado ao excluir a conta." });
     }
   };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return 'Data inválida';
+    }
   };
 
-  const totalBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+  const totalBalance = safeAccounts.reduce((sum, acc) => sum + (acc?.balance || 0), 0);
   
   // Calcular estatísticas dos limites
-  const accountsWithLimit = accounts.filter(acc => acc.accountLimit && acc.accountLimit > 0);
-  const totalLimitUsed = accountsUsingLimit.reduce((sum, acc) => sum + Math.abs(acc.balance), 0);
+  const accountsWithLimit = safeAccounts.filter(acc => acc?.accountLimit && acc.accountLimit > 0);
+  const totalLimitUsed = (accountsUsingLimit || []).reduce((sum, acc) => sum + Math.abs(acc?.balance || 0), 0);
   const totalLimitAvailable = accountsWithLimit.reduce((sum, acc) => {
-    const limitUsed = acc.balance < 0 ? Math.abs(acc.balance) : 0;
-    return sum + Math.max(0, (acc.accountLimit || 0) - limitUsed);
+    const limitUsed = (acc?.balance || 0) < 0 ? Math.abs(acc.balance) : 0;
+    return sum + Math.max(0, (acc?.accountLimit || 0) - limitUsed);
   }, 0);
 
   return (
@@ -167,7 +205,7 @@ export default function BankAccounts() {
       )}
 
       {/* Alertas de limite */}
-      {criticalAccounts.length > 0 && (
+      {(criticalAccounts || []).length > 0 && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
             <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
@@ -178,11 +216,11 @@ export default function BankAccounts() {
           </p>
           <ul className="text-sm mt-2 space-y-1">
             {criticalAccounts.map(acc => {
-              const limitUsed = Math.abs(acc.balance);
-              const limitUsagePercentage = acc.accountLimit ? (limitUsed / acc.accountLimit) * 100 : 0;
+              const limitUsed = Math.abs(acc?.balance || 0);
+              const limitUsagePercentage = acc?.accountLimit ? (limitUsed / acc.accountLimit) * 100 : 0;
               return (
-                <li key={acc.id} className="flex justify-between">
-                  <span>• {acc.bankName}</span>
+                <li key={acc?.id} className="flex justify-between">
+                  <span>• {acc?.bankName}</span>
                   <span className="font-semibold">{limitUsagePercentage.toFixed(1)}% usado</span>
                 </li>
               );
@@ -191,7 +229,7 @@ export default function BankAccounts() {
         </div>
       )}
 
-      {accountsUsingLimit.length > 0 && criticalAccounts.length === 0 && (
+      {(accountsUsingLimit || []).length > 0 && (criticalAccounts || []).length === 0 && (
         <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-700 dark:text-yellow-400 px-4 py-3 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
             <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
@@ -241,20 +279,20 @@ export default function BankAccounts() {
         {accountsWithLimit.length > 0 && (
           <Card className={cn(
             "bg-gradient-to-br border-2 shadow-md",
-            accountsUsingLimit.length > 0 
+            (accountsUsingLimit || []).length > 0 
               ? "from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 border-yellow-200 dark:border-yellow-800"
               : "from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800"
           )}>
             <CardHeader className="pb-2 sm:pb-3">
               <CardTitle className={cn(
                 "text-sm sm:text-base font-semibold flex items-center gap-2",
-                accountsUsingLimit.length > 0 
+                (accountsUsingLimit || []).length > 0 
                   ? "text-yellow-700 dark:text-yellow-400"
                   : "text-blue-700 dark:text-blue-400"
               )}>
                 <div className={cn(
                   "w-3 h-3 rounded-full",
-                  accountsUsingLimit.length > 0 ? "bg-yellow-500" : "bg-blue-500"
+                  (accountsUsingLimit || []).length > 0 ? "bg-yellow-500" : "bg-blue-500"
                 )}></div>
                 Limites
               </CardTitle>
@@ -265,14 +303,14 @@ export default function BankAccounts() {
                   <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Limite disponível</p>
                   <p className={cn(
                     "text-lg sm:text-xl font-bold break-words",
-                    accountsUsingLimit.length > 0 
+                    (accountsUsingLimit || []).length > 0 
                       ? "text-yellow-700 dark:text-yellow-400"
                       : "text-blue-700 dark:text-blue-400"
                   )}>
                     R$ {totalLimitAvailable.toFixed(2)}
                   </p>
                 </div>
-                {accountsUsingLimit.length > 0 && (
+                {(accountsUsingLimit || []).length > 0 && (
                   <div>
                     <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Em uso</p>
                     <p className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
@@ -281,7 +319,7 @@ export default function BankAccounts() {
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  {accountsUsingLimit.length > 0 
+                  {(accountsUsingLimit || []).length > 0 
                     ? `${accountsUsingLimit.length} conta(s) usando limite`
                     : `${accountsWithLimit.length} conta(s) com limite`
                   }
@@ -291,7 +329,7 @@ export default function BankAccounts() {
           </Card>
         )}
 
-        {accounts.map((account) => {
+        {safeAccounts.map((account) => {
           const logoKey = account.logoKey || detectBankLogoKey(account.bankName);
           const colors = getBankColors(account.bankName);
           
@@ -486,7 +524,7 @@ export default function BankAccounts() {
         })}
       </div>
 
-      {accounts.length === 0 && !showForm && (
+      {safeAccounts.length === 0 && !showForm && (
         <Card>
           <CardContent className="pt-6">
             <div className="text-center py-8 text-gray-500">
