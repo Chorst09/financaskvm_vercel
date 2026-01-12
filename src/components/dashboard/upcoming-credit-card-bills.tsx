@@ -176,9 +176,9 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       case 'overdue':
         return <AlertCircle className="h-4 w-4 text-destructive" />;
       case 'current':
-        return <Clock className="h-4 w-4 text-yellow-500" />;
+        return <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />;
       default:
-        return <Calendar className="h-4 w-4 text-slate-600 dark:text-slate-400" />;
+        return <Calendar className="h-4 w-4 text-slate-700 dark:text-slate-300" />;
     }
   };
 
@@ -225,17 +225,17 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                   className="h-6 w-6"
                 />
                 <div>
-                  <div className="font-medium text-slate-900 dark:text-slate-100">
+                  <div className="font-semibold text-slate-900 dark:text-white">
                     {bill.card.bankName} ({bill.card.cardFlag})
                   </div>
-                  <div className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1">
+                  <div className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1 font-medium">
                     {getStatusIcon(bill.status)}
                     Vencimento: {format(bill.dueDate, 'dd/MM/yyyy', { locale: ptBR })}
                   </div>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                <div className="text-xl font-bold text-slate-900 dark:text-white">
                   R$ {bill.totalAmount.toFixed(2)}
                 </div>
                 {getStatusBadge(bill.status, bill.daysUntilDue)}
@@ -243,17 +243,17 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
             </div>
 
             <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="bg-muted/30 rounded p-2">
-                <div className="text-slate-600 dark:text-slate-400 font-medium">Gastos Atuais</div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100">R$ {bill.currentAmount.toFixed(2)}</div>
+              <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
+                <div className="text-slate-800 dark:text-slate-200 font-semibold text-sm">Gastos Atuais</div>
+                <div className="font-bold text-lg text-slate-900 dark:text-white">R$ {bill.currentAmount.toFixed(2)}</div>
               </div>
-              <div className="bg-muted/30 rounded p-2">
-                <div className="text-slate-600 dark:text-slate-400 font-medium">Previsão Restante</div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100">R$ {bill.forecastedAmount.toFixed(2)}</div>
+              <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
+                <div className="text-slate-800 dark:text-slate-200 font-semibold text-sm">Previsão Restante</div>
+                <div className="font-bold text-lg text-slate-900 dark:text-white">R$ {bill.forecastedAmount.toFixed(2)}</div>
               </div>
             </div>
 
-            <div className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+            <div className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">
               Referente a {format(bill.month, 'MMMM yyyy', { locale: ptBR })}
             </div>
           </div>
