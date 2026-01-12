@@ -13,7 +13,7 @@ import {
   isAfter
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, PiggyBank, LineChart, Scale, BarChart3 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, PiggyBank, LineChart, Scale, BarChart3, AlertCircle } from 'lucide-react';
 
 import { useTransactions } from '@/hooks/useTransactions';
 import { useBankAccounts } from '@/hooks/useBankAccounts';
