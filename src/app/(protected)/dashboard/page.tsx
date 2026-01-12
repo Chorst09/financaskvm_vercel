@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Scale, Wallet } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useTransactions } from '@/hooks/useTransactions';
 
 // Importar componentes de dashboard
 import { AiTips } from '@/components/dashboard/ai-tips';
@@ -22,6 +23,11 @@ export default function Dashboard() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  
+  // Buscar transações do mês atual
+  const startDate = startOfMonth(currentMonth).toISOString();
+  const endDate = endOfMonth(currentMonth).toISOString();
+  const { transactions, loading } = useTransactions(startDate, endDate);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -29,7 +35,7 @@ export default function Dashboard() {
     }
   }, [status, router]);
 
-  if (status === 'loading') {
+  if (status === 'loading' || loading) {
     return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
   }
 
@@ -40,6 +46,22 @@ export default function Dashboard() {
   const changeMonth = (direction: 'prev' | 'next') => {
     setCurrentMonth(prev => direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1));
   };
+
+  // Calcular totais do mês
+  const monthlyIncome = transactions
+    .filter(t => t.type === 'income' && t.status === 'completed')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const monthlyExpenses = transactions
+    .filter(t => t.type === 'expense' && t.status === 'completed')
+    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+  const monthlyBalance = monthlyIncome - monthlyExpenses;
+
+  // Pegar as 5 transações mais recentes
+  const recentTransactions = transactions
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5);
 
   return (
     <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
@@ -83,8 +105,12 @@ export default function Dashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">R$ 16.015,27</div>
-            <p className="text-xs text-green-600 dark:text-green-400 mt-1">Total em novembro</p>
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
+              R$ {monthlyIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
+            <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+              Total em {format(currentMonth, 'MMMM', { locale: ptBR })}
+            </p>
           </CardContent>
         </Card>
 
@@ -100,8 +126,12 @@ export default function Dashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-700 dark:text-red-300">R$ 14.202,44</div>
-            <p className="text-xs text-red-600 dark:text-red-400 mt-1">Total em novembro</p>
+            <div className="text-2xl font-bold text-red-700 dark:text-red-300">
+              R$ {monthlyExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
+            <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+              Total em {format(currentMonth, 'MMMM', { locale: ptBR })}
+            </p>
           </CardContent>
         </Card>
 
@@ -117,7 +147,9 @@ export default function Dashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ 1.812,83</div>
+            <div className={`text-2xl font-bold ${monthlyBalance >= 0 ? 'text-blue-700 dark:text-blue-300' : 'text-red-700 dark:text-red-300'}`}>
+              R$ {monthlyBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
             <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">Receitas - Despesas no período</p>
           </CardContent>
         </Card>
@@ -134,7 +166,9 @@ export default function Dashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">R$ 2.586,76</div>
+            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">
+              R$ {monthlyBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+            </div>
             <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">Saldo anterior + balanço atual</p>
           </CardContent>
         </Card>
@@ -156,14 +190,63 @@ export default function Dashboard() {
           </p>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="p-4 bg-slate-200 dark:bg-slate-700 rounded-full mb-4">
-              <Wallet className="h-8 w-8 text-slate-600 dark:text-slate-400" />
+          {recentTransactions.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <div className="p-4 bg-slate-200 dark:bg-slate-700 rounded-full mb-4">
+                <Wallet className="h-8 w-8 text-slate-600 dark:text-slate-400" />
+              </div>
+              <p className="text-slate-600 dark:text-slate-400 text-center">
+                Nenhuma transação encontrada para o mês selecionado
+              </p>
             </div>
-            <p className="text-slate-600 dark:text-slate-400 text-center">
-              Nenhuma transação encontrada para o mês selecionado
-            </p>
-          </div>
+          ) : (
+            <div className="space-y-4">
+              {recentTransactions.map((transaction) => (
+                <div key={transaction.id} className="flex items-center justify-between p-4 bg-white dark:bg-slate-800 rounded-lg border">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-full ${
+                      transaction.type === 'income' 
+                        ? 'bg-green-100 dark:bg-green-900' 
+                        : 'bg-red-100 dark:bg-red-900'
+                    }`}>
+                      {transaction.type === 'income' ? (
+                        <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <TrendingDown className="h-4 w-4 text-red-600 dark:text-red-400" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-medium text-slate-900 dark:text-slate-100">
+                        {transaction.description}
+                      </p>
+                      <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                        <span>{format(new Date(transaction.date), 'dd/MM/yyyy')}</span>
+                        {transaction.category && (
+                          <>
+                            <span>•</span>
+                            <span>{transaction.category.name}</span>
+                          </>
+                        )}
+                        {transaction.status === 'pending' && (
+                          <>
+                            <span>•</span>
+                            <span className="text-orange-500">Pendente</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className={`text-right font-semibold ${
+                    transaction.type === 'income' 
+                      ? 'text-green-600 dark:text-green-400' 
+                      : 'text-red-600 dark:text-red-400'
+                  }`}>
+                    {transaction.type === 'income' ? '+' : '-'}R$ {Math.abs(transaction.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
