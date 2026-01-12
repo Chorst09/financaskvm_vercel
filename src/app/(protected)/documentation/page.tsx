@@ -30,7 +30,7 @@ export default function DocumentationPage() {
       <div>
         <h1 className="text-3xl font-headline font-bold">📚 Documentação do Sistema</h1>
         <p className="text-muted-foreground mt-2">
-          Guia completo de todas as funcionalidades do Finanças em Mãos
+          Guia completo de todas as funcionalidades do Finanças Zen
         </p>
       </div>
 
@@ -49,7 +49,7 @@ export default function DocumentationPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Home className="h-5 w-5" />
-                Bem-vindo ao Finanças em Mãos
+                Bem-vindo ao Finanças Zen
               </CardTitle>
               <CardDescription>
                 Sistema completo de gestão financeira pessoal
@@ -57,7 +57,7 @@ export default function DocumentationPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p>
-                O <strong>Finanças em Mãos</strong> é uma aplicação completa para gerenciar suas finanças pessoais,
+                O <strong>Finanças Zen</strong> é uma aplicação completa para gerenciar suas finanças pessoais,
                 com recursos avançados de controle de receitas, despesas, investimentos e muito mais.
               </p>
               
@@ -973,7 +973,7 @@ export default function DocumentationPage() {
 
       {/* Footer */}
       <div className="text-center text-sm text-muted-foreground py-8">
-        <p>Finanças em Mãos - Sistema de Gestão Financeira Pessoal</p>
+        <p>Finanças Zen - Sistema de Gestão Financeira Pessoal</p>
         <p className="mt-1">Versão 1.0 - Desenvolvido com ❤️</p>
       </div>
     </div>

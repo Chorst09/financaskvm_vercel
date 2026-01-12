@@ -11,7 +11,7 @@ export default function HomePage() {
 
   const slides = [
     {
-      title: 'Bem-vindo ao Finanças em Mãos',
+      title: 'Bem-vindo ao Finanças Zen',
       subtitle: 'Sua plataforma completa para controle financeiro pessoal.',
       image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&h=400&fit=crop'
     },

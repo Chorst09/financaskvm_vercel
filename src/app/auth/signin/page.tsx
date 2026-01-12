@@ -102,7 +102,7 @@ export default function SignIn() {
           <CardDescription>
             {hasPaymentCallback ? 
               'Faça login para finalizar sua compra' : 
-              'Faça login na sua conta Finanças em Mãos'
+              'Faça login na sua conta Finanças Zen'
             }
           </CardDescription>
           {hasPaymentCallback && (

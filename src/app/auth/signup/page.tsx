@@ -163,7 +163,7 @@ export default function SignUp() {
           <CardDescription>
             {callbackUrl ? 
               'Crie sua conta para continuar com a compra do plano selecionado' : 
-              'Crie sua conta Finanças em Mãos'
+              'Crie sua conta Finanças Zen'
             }
           </CardDescription>
           {callbackUrl && (
