@@ -30,7 +30,6 @@ import { useToast } from '@/hooks/use-toast';
 import { BankLogo } from '@/components/layout/BankLogo';
 import { getBankColors, detectBankLogoKey } from '@/lib/bank-colors';
 import { cn } from '@/lib/utils';
-import { BankAccountForm } from '@/components/bank-accounts/bank-account-form';
 import type { BankAccount, BankAccountFormData } from '@/lib/types';
 
 export default function BankAccounts() {
@@ -250,12 +249,16 @@ export default function BankAccounts() {
               {editingAccount ? 'Atualize os dados da conta bancária.' : 'Preencha os dados da nova conta bancária.'}
             </DialogDescription>
           </DialogHeader>
-          <BankAccountForm
-            initialData={editingAccount}
-            onAddBankAccount={handleAddBankAccount}
-            onUpdateBankAccount={handleUpdateBankAccount}
-            onSubmitSuccess={() => setShowForm(false)}
-          />
+          <div className="p-4">
+            <p className="text-center text-muted-foreground">
+              Formulário temporariamente desabilitado para correção de erro.
+            </p>
+            <div className="flex gap-2 mt-4">
+              <Button variant="outline" onClick={() => setShowForm(false)} className="w-full">
+                Fechar
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
