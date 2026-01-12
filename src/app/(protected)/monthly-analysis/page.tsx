@@ -60,15 +60,8 @@ export default function MonthlyAnalysisPage() {
   }), [currentMonth]);
 
   const analysisData = React.useMemo(() => {
-    console.log('=== DEBUG ANALYSIS DATA ===');
-    console.log('Bank Accounts:', bankAccounts);
-    console.log('Transactions:', transactions.length);
-    console.log('Period:', period);
-    
     // Realized
     const periodTransactions = transactions.filter(t => isWithinInterval(parseISO(t.date), period));
-    console.log('Period Transactions:', periodTransactions.length);
-    
     const realizedIncome = periodTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
     const investmentExpenses = periodTransactions.filter(t => t.category === 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
     const realizedExpenses = periodTransactions.filter(t => t.type === 'expense' && t.category !== 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
@@ -82,10 +75,7 @@ export default function MonthlyAnalysisPage() {
 
     // Bank Balances
     const accountBalances: AccountBalance[] = bankAccounts.map(account => {
-      console.log('Processing account:', account.bankName, account.id);
-      
       const accountTransactions = transactions.filter(t => t.bankAccountId === account.id);
-      console.log('Account transactions:', accountTransactions.length);
       
       const netChangeSincePeriodEnd = accountTransactions
         .filter(t => isAfter(parseISO(t.date), period.end))
@@ -99,16 +89,6 @@ export default function MonthlyAnalysisPage() {
         
       const initialBalance = finalBalance - netChangeDuringPeriod;
       
-      console.log('Account balance calculation:', {
-        accountName: account.bankName,
-        currentBalance: account.balance,
-        netChangeSincePeriodEnd,
-        finalBalance,
-        netChangeDuringPeriod,
-        initialBalance,
-        difference: finalBalance - initialBalance
-      });
-      
       return {
         accountId: account.id,
         bankName: account.bankName,
@@ -118,14 +98,9 @@ export default function MonthlyAnalysisPage() {
       };
     });
 
-    console.log('Account Balances:', accountBalances);
-
     const totalInitialBalance = accountBalances.reduce((acc, ab) => acc + ab.initialBalance, 0);
     const totalFinalBalance = accountBalances.reduce((acc, ab) => acc + ab.finalBalance, 0);
     const totalDifference = totalFinalBalance - totalInitialBalance;
-
-    console.log('Totals:', { totalInitialBalance, totalFinalBalance, totalDifference });
-    console.log('=== END DEBUG ===');
 
     return {
       realizedIncome,
@@ -311,42 +286,192 @@ export default function MonthlyAnalysisPage() {
                       <p className="text-sm text-slate-500">Cadastre contas bancárias para visualizar a evolução de saldo.</p>
                     </div>
                   ) : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="text-slate-300">Conta Bancária</TableHead>
-                                <TableHead className="text-right text-slate-300">Saldo Inicial</TableHead>
-                                <TableHead className="text-right text-slate-300">Saldo Final</TableHead>
-                                <TableHead className="text-right text-slate-300">Diferença (+/-)</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {analysisData.accountBalances.map(acc => {
-                                const bankAccount = bankAccounts.find(ba => ba.id === acc.accountId);
-                                return (
-                                    <TableRow key={acc.accountId} className="border-slate-700">
-                                        <TableCell className="font-medium flex items-center gap-2 text-white">
-                                            <BankLogo logoKey={bankAccount?.logoKey} />
-                                            {acc.bankName}
-                                        </TableCell>
-                                        <TableCell className="text-right text-slate-200">{formatCurrency(acc.initialBalance)}</TableCell>
-                                        <TableCell className="text-right text-slate-200">{formatCurrency(acc.finalBalance)}</TableCell>
-                                        <TableCell className={cn("text-right font-semibold", acc.difference > 0 ? 'text-green-400' : acc.difference < 0 ? 'text-red-400' : 'text-slate-400')}>
-                                            {formatCurrency(acc.difference)}
-                                        </TableCell>
-                                    </TableRow>
-                                )
-                            })}
-                             <TableRow className="bg-slate-700/50 font-bold border-slate-600">
-                                <TableCell className="text-white">Total</TableCell>
-                                <TableCell className="text-right text-slate-200">{formatCurrency(analysisData.totalInitialBalance)}</TableCell>
-                                <TableCell className="text-right text-slate-200">{formatCurrency(analysisData.totalFinalBalance)}</TableCell>
-                                <TableCell className={cn("text-right", analysisData.totalDifference > 0 ? 'text-green-400' : analysisData.totalDifference < 0 ? 'text-red-400' : 'text-slate-400')}>
-                                    {formatCurrency(analysisData.totalDifference)}
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
+                    <div className="space-y-4">
+                      {analysisData.accountBalances.map(acc => {
+                        const bankAccount = bankAccounts.find(ba => ba.id === acc.accountId);
+                        const isUsingLimit = bankAccount?.accountLimit && acc.finalBalance < 0;
+                        const limitUsagePercentage = bankAccount?.accountLimit ? 
+                          Math.abs(acc.finalBalance) / bankAccount.accountLimit * 100 : 0;
+                        const isNearLimit = limitUsagePercentage > 80;
+                        const isOverLimit = limitUsagePercentage > 100;
+                        
+                        return (
+                          <div key={acc.accountId} className={cn(
+                            "border rounded-lg p-4 bg-slate-700/50",
+                            isOverLimit ? "border-red-500 bg-red-900/20" : 
+                            isNearLimit ? "border-yellow-500 bg-yellow-900/20" : 
+                            "border-slate-600"
+                          )}>
+                            {/* Header da conta */}
+                            <div className="flex items-center justify-between mb-4">
+                              <div className="flex items-center gap-3">
+                                <BankLogo 
+                                  logoKey={bankAccount?.logoKey} 
+                                  photoUrl={bankAccount?.photoUrl}
+                                  className="h-8 w-8"
+                                />
+                                <div>
+                                  <h3 className="font-semibold text-white text-lg">
+                                    {bankAccount?.bankName || acc.bankName}
+                                  </h3>
+                                  <div className="flex items-center gap-2 text-sm text-slate-300">
+                                    <span>{bankAccount?.accountType || 'Conta'}</span>
+                                    {bankAccount?.accountNumber && (
+                                      <>
+                                        <span>•</span>
+                                        <span>****{bankAccount.accountNumber.slice(-4)}</span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              
+                              {/* Alertas de limite */}
+                              {isUsingLimit && (
+                                <div className="flex flex-col items-end gap-1">
+                                  {isOverLimit ? (
+                                    <div className="flex items-center gap-1 text-red-400 text-sm font-medium">
+                                      <AlertCircle className="h-4 w-4" />
+                                      Limite Excedido
+                                    </div>
+                                  ) : isNearLimit ? (
+                                    <div className="flex items-center gap-1 text-yellow-400 text-sm font-medium">
+                                      <AlertCircle className="h-4 w-4" />
+                                      Próximo ao Limite
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center gap-1 text-orange-400 text-sm font-medium">
+                                      <AlertCircle className="h-4 w-4" />
+                                      Usando Limite
+                                    </div>
+                                  )}
+                                  <span className="text-xs text-slate-400">
+                                    {limitUsagePercentage.toFixed(1)}% do limite
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Grid de informações */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                              <div className="bg-slate-800 rounded-lg p-3 border border-slate-600">
+                                <div className="text-xs text-slate-400 mb-1">Saldo Inicial</div>
+                                <div className={cn("font-semibold text-lg", 
+                                  acc.initialBalance >= 0 ? "text-slate-200" : "text-red-400"
+                                )}>
+                                  {formatCurrency(acc.initialBalance)}
+                                </div>
+                              </div>
+                              
+                              <div className="bg-slate-800 rounded-lg p-3 border border-slate-600">
+                                <div className="text-xs text-slate-400 mb-1">Saldo Final</div>
+                                <div className={cn("font-semibold text-lg", 
+                                  acc.finalBalance >= 0 ? "text-slate-200" : "text-red-400"
+                                )}>
+                                  {formatCurrency(acc.finalBalance)}
+                                </div>
+                              </div>
+                              
+                              <div className="bg-slate-800 rounded-lg p-3 border border-slate-600">
+                                <div className="text-xs text-slate-400 mb-1">Variação</div>
+                                <div className={cn("font-semibold text-lg flex items-center gap-1", 
+                                  acc.difference > 0 ? "text-green-400" : 
+                                  acc.difference < 0 ? "text-red-400" : "text-slate-400"
+                                )}>
+                                  {acc.difference > 0 ? (
+                                    <TrendingUp className="h-4 w-4" />
+                                  ) : acc.difference < 0 ? (
+                                    <TrendingDown className="h-4 w-4" />
+                                  ) : null}
+                                  {formatCurrency(acc.difference)}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Informações do limite */}
+                            {bankAccount?.accountLimit && (
+                              <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-600">
+                                <div className="flex justify-between items-center mb-2">
+                                  <span className="text-sm text-slate-300">Limite da Conta</span>
+                                  <span className="text-sm font-medium text-slate-200">
+                                    {formatCurrency(bankAccount.accountLimit)}
+                                  </span>
+                                </div>
+                                
+                                {acc.finalBalance < 0 && (
+                                  <>
+                                    <div className="w-full bg-slate-700 rounded-full h-2 mb-2">
+                                      <div 
+                                        className={cn("h-2 rounded-full transition-all", 
+                                          isOverLimit ? "bg-red-500" : 
+                                          isNearLimit ? "bg-yellow-500" : "bg-orange-500"
+                                        )}
+                                        style={{ width: `${Math.min(limitUsagePercentage, 100)}%` }}
+                                      />
+                                    </div>
+                                    <div className="flex justify-between text-xs">
+                                      <span className="text-slate-400">
+                                        Disponível: {formatCurrency(bankAccount.accountLimit + acc.finalBalance)}
+                                      </span>
+                                      <span className={cn(
+                                        isOverLimit ? "text-red-400" : 
+                                        isNearLimit ? "text-yellow-400" : "text-orange-400"
+                                      )}>
+                                        {limitUsagePercentage.toFixed(1)}% usado
+                                      </span>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      
+                      {/* Resumo total */}
+                      <div className="border-t border-slate-600 pt-4 mt-6">
+                        <div className="bg-slate-700 rounded-lg p-4 border border-slate-600">
+                          <h3 className="font-semibold text-white mb-3 flex items-center gap-2">
+                            <Scale className="h-4 w-4 text-blue-400" />
+                            Resumo Total
+                          </h3>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="text-center">
+                              <div className="text-xs text-slate-400 mb-1">Saldo Inicial Total</div>
+                              <div className={cn("font-semibold text-lg", 
+                                analysisData.totalInitialBalance >= 0 ? "text-slate-200" : "text-red-400"
+                              )}>
+                                {formatCurrency(analysisData.totalInitialBalance)}
+                              </div>
+                            </div>
+                            
+                            <div className="text-center">
+                              <div className="text-xs text-slate-400 mb-1">Saldo Final Total</div>
+                              <div className={cn("font-semibold text-lg", 
+                                analysisData.totalFinalBalance >= 0 ? "text-slate-200" : "text-red-400"
+                              )}>
+                                {formatCurrency(analysisData.totalFinalBalance)}
+                              </div>
+                            </div>
+                            
+                            <div className="text-center">
+                              <div className="text-xs text-slate-400 mb-1">Variação Total</div>
+                              <div className={cn("font-semibold text-lg flex items-center justify-center gap-1", 
+                                analysisData.totalDifference > 0 ? "text-green-400" : 
+                                analysisData.totalDifference < 0 ? "text-red-400" : "text-slate-400"
+                              )}>
+                                {analysisData.totalDifference > 0 ? (
+                                  <TrendingUp className="h-4 w-4" />
+                                ) : analysisData.totalDifference < 0 ? (
+                                  <TrendingDown className="h-4 w-4" />
+                                ) : null}
+                                {formatCurrency(analysisData.totalDifference)}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   )}
               </CardContent>
           </Card>
