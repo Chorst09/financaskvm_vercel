@@ -535,3 +535,315 @@ export async function deleteVehicle(id: string) {
     method: 'DELETE',
   });
 }
+
+// ============================================
+// DESPESAS DE VEÍCULOS
+// ============================================
+
+export interface VehicleExpense {
+  id: string;
+  vehicleId: string;
+  description: string;
+  amount: number;
+  type: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
+  date: string;
+  odometer?: number;
+  fuelType?: 'gasoline' | 'ethanol' | 'diesel';
+  quantity?: number;
+  pricePerLiter?: number;
+  vehicle?: {
+    id: string;
+    name: string;
+    brand: string;
+    model: string;
+    licensePlate: string;
+  };
+}
+
+export async function getVehicleExpenses(
+  vehicleId?: string,
+  startDate?: string,
+  endDate?: string
+) {
+  const params = new URLSearchParams();
+  if (vehicleId) params.append('vehicleId', vehicleId);
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+
+  return apiCall<VehicleExpense[]>(
+    `/api/vehicle-expenses?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function createVehicleExpense(
+  vehicleId: string,
+  description: string,
+  amount: number,
+  type: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other',
+  date: string,
+  odometer?: number,
+  fuelType?: 'gasoline' | 'ethanol' | 'diesel',
+  quantity?: number,
+  pricePerLiter?: number
+) {
+  return apiCall<VehicleExpense>('/api/vehicle-expenses', {
+    method: 'POST',
+    body: JSON.stringify({
+      vehicleId,
+      description,
+      amount,
+      type,
+      date,
+      odometer,
+      fuelType,
+      quantity,
+      pricePerLiter,
+    }),
+  });
+}
+
+export async function updateVehicleExpense(
+  id: string,
+  data: {
+    vehicleId?: string;
+    description?: string;
+    amount?: number;
+    type?: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
+    date?: string;
+    odometer?: number;
+    fuelType?: 'gasoline' | 'ethanol' | 'diesel';
+    quantity?: number;
+    pricePerLiter?: number;
+  }
+) {
+  return apiCall<VehicleExpense>(`/api/vehicle-expenses/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteVehicleExpense(id: string) {
+  return apiCall<{ success: boolean }>(`/api/vehicle-expenses/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+// ============================================
+// MANUTENÇÕES AGENDADAS
+// ============================================
+
+export interface ScheduledMaintenance {
+  id: string;
+  vehicleId: string;
+  title: string;
+  description?: string;
+  date: string;
+  type: 'maintenance' | 'inspection' | 'insurance';
+  isCompleted: boolean;
+  vehicle?: {
+    id: string;
+    name: string;
+    brand: string;
+    model: string;
+    licensePlate: string;
+  };
+}
+
+export async function getScheduledMaintenances(
+  vehicleId?: string,
+  startDate?: string,
+  endDate?: string,
+  isCompleted?: boolean
+) {
+  const params = new URLSearchParams();
+  if (vehicleId) params.append('vehicleId', vehicleId);
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+  if (isCompleted !== undefined) params.append('isCompleted', isCompleted.toString());
+
+  return apiCall<ScheduledMaintenance[]>(
+    `/api/scheduled-maintenances?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function createScheduledMaintenance(
+  vehicleId: string,
+  title: string,
+  description?: string,
+  date?: string,
+  type: 'maintenance' | 'inspection' | 'insurance' = 'maintenance',
+  isCompleted: boolean = false
+) {
+  return apiCall<ScheduledMaintenance>('/api/scheduled-maintenances', {
+    method: 'POST',
+    body: JSON.stringify({
+      vehicleId,
+      title,
+      description,
+      date,
+      type,
+      isCompleted,
+    }),
+  });
+}
+
+export async function updateScheduledMaintenance(
+  id: string,
+  data: {
+    vehicleId?: string;
+    title?: string;
+    description?: string;
+    date?: string;
+    type?: 'maintenance' | 'inspection' | 'insurance';
+    isCompleted?: boolean;
+  }
+) {
+  return apiCall<ScheduledMaintenance>(`/api/scheduled-maintenances/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteScheduledMaintenance(id: string) {
+  return apiCall<{ success: boolean }>(`/api/scheduled-maintenances/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+// ============================================
+// METAS FINANCEIRAS
+// ============================================
+
+export interface FinancialGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline: string;
+  category?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getFinancialGoals() {
+  return apiCall<FinancialGoal[]>('/api/financial-goals', {
+    method: 'GET',
+  });
+}
+
+export async function createFinancialGoal(
+  name: string,
+  targetAmount: number,
+  deadline: string,
+  currentAmount: number = 0,
+  category?: string
+) {
+  return apiCall<FinancialGoal>('/api/financial-goals', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      targetAmount,
+      currentAmount,
+      deadline,
+      category,
+    }),
+  });
+}
+
+export async function updateFinancialGoal(
+  id: string,
+  data: {
+    name?: string;
+    targetAmount?: number;
+    currentAmount?: number;
+    deadline?: string;
+    category?: string;
+  }
+) {
+  return apiCall<FinancialGoal>(`/api/financial-goals/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteFinancialGoal(id: string) {
+  return apiCall<{ success: boolean }>(`/api/financial-goals/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+// ============================================
+// REFORMAS
+// ============================================
+
+export interface Renovation {
+  id: string;
+  name: string;
+  description?: string;
+  budget: number;
+  spent: number;
+  status: 'planning' | 'in_progress' | 'completed';
+  startDate?: string;
+  endDate?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getRenovations(status?: string) {
+  const params = new URLSearchParams();
+  if (status) params.append('status', status);
+
+  return apiCall<Renovation[]>(
+    `/api/renovations?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function createRenovation(
+  name: string,
+  budget: number,
+  description?: string,
+  status: 'planning' | 'in_progress' | 'completed' = 'planning',
+  spent: number = 0,
+  startDate?: string,
+  endDate?: string
+) {
+  return apiCall<Renovation>('/api/renovations', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      description,
+      budget,
+      spent,
+      status,
+      startDate,
+      endDate,
+    }),
+  });
+}
+
+export async function updateRenovation(
+  id: string,
+  data: {
+    name?: string;
+    description?: string;
+    budget?: number;
+    spent?: number;
+    status?: 'planning' | 'in_progress' | 'completed';
+    startDate?: string;
+    endDate?: string;
+  }
+) {
+  return apiCall<Renovation>(`/api/renovations/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteRenovation(id: string) {
+  return apiCall<{ success: boolean }>(`/api/renovations/${id}`, {
+    method: 'DELETE',
+  });
+}

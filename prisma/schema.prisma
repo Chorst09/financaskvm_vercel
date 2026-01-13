@@ -91,6 +91,10 @@ model User {
   forecastItems  ForecastItem[]
   vehicleExpenses VehicleExpense[]
   scheduledMaintenances ScheduledMaintenance[]
+  suppliers Supplier[]
+  materials Material[]
+  simulatedRoutes SimulatedRoute[]
+  renovationExpenses RenovationExpense[]
 
   @@map("users")
   @@schema("public")
@@ -300,7 +304,8 @@ model Renovation {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses RenovationExpense[]
 
   @@map("renovations")
   @@schema("public")
@@ -388,5 +393,85 @@ model ScheduledMaintenance {
   vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@map("scheduled_maintenances")
+  @@schema("public")
+}
+
+model Supplier {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  contact     String?
+  phone       String?
+  email       String?
+  address     String?
+  category    String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("suppliers")
+  @@schema("public")
+}
+
+model Material {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  category    String?
+  unit        String?  // "kg", "m", "unidade", etc
+  unitPrice   Float?
+  supplier    String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@map("materials")
+  @@schema("public")
+}
+
+model SimulatedRoute {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  origin        String
+  destination   String
+  distance      Float?   // em km
+  estimatedTime Int?     // em minutos
+  fuelCost      Float?
+  tollCost      Float?
+  totalCost     Float?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("simulated_routes")
+  @@schema("public")
+}
+
+model RenovationExpense {
+  id           String   @id @default(cuid())
+  userId       String
+  renovationId String
+  description  String
+  amount       Float
+  category     String?
+  date         DateTime
+  supplier     String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  renovation Renovation @relation(fields: [renovationId], references: [id], onDelete: Cascade)
+
+  @@map("renovation_expenses")
   @@schema("public")
 }
