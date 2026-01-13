@@ -1,0 +1,133 @@
+"use client";
+
+import { useState, useEffect, useCallback } from 'react';
+import {
+  getVehicles,
+  createVehicle,
+  updateVehicle,
+  deleteVehicle,
+  Vehicle,
+} from '@/lib/api-client';
+
+export interface VehicleFormData {
+  name: string;
+  brand: string;
+  model: string;
+  year: number;
+  licensePlate: string;
+  plate?: string;
+  color?: string;
+  purchaseOdometer?: number;
+  photoUrl?: string;
+  logoKey?: string;
+}
+
+export function useVehiclesDB() {
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchVehicles = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const result = await getVehicles();
+
+    if (result.error) {
+      setError(result.error);
+    } else if (result.data) {
+      setVehicles(result.data);
+    }
+
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchVehicles();
+  }, [fetchVehicles]);
+
+  const addVehicle = useCallback(async (vehicleData: VehicleFormData) => {
+    try {
+      const result = await createVehicle(
+        vehicleData.name,
+        vehicleData.brand,
+        vehicleData.model,
+        vehicleData.year,
+        vehicleData.licensePlate,
+        vehicleData.plate,
+        vehicleData.color,
+        vehicleData.purchaseOdometer,
+        vehicleData.photoUrl,
+        vehicleData.logoKey
+      );
+
+      if (result.error) {
+        setError(result.error);
+      } else {
+        // Recarregar dados
+        await fetchVehicles();
+      }
+    } catch (error) {
+      console.error('Erro ao adicionar veículo:', error);
+      setError('Erro ao adicionar veículo');
+    }
+  }, [fetchVehicles]);
+
+  const updateVehicleData = useCallback(async (updatedVehicleData: Vehicle) => {
+    try {
+      const result = await updateVehicle(updatedVehicleData.id, {
+        name: updatedVehicleData.name,
+        brand: updatedVehicleData.brand,
+        model: updatedVehicleData.model,
+        year: updatedVehicleData.year,
+        licensePlate: updatedVehicleData.licensePlate,
+        plate: updatedVehicleData.plate,
+        color: updatedVehicleData.color,
+        purchaseOdometer: updatedVehicleData.purchaseOdometer,
+        photoUrl: updatedVehicleData.photoUrl,
+        logoKey: updatedVehicleData.logoKey,
+      });
+
+      if (result.error) {
+        setError(result.error);
+      } else {
+        // Recarregar dados
+        await fetchVehicles();
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar veículo:', error);
+      setError('Erro ao atualizar veículo');
+    }
+  }, [fetchVehicles]);
+
+  const deleteVehicleData = useCallback(async (vehicleId: string) => {
+    try {
+      const result = await deleteVehicle(vehicleId);
+
+      if (result.error) {
+        setError(result.error);
+      } else {
+        // Recarregar dados
+        await fetchVehicles();
+      }
+    } catch (error) {
+      console.error('Erro ao excluir veículo:', error);
+      setError('Erro ao excluir veículo');
+    }
+  }, [fetchVehicles]);
+
+  const getVehicleById = useCallback((vehicleId: string): Vehicle | undefined => {
+    return vehicles.find(vehicle => vehicle.id === vehicleId);
+  }, [vehicles]);
+
+  return {
+    vehicles,
+    loading,
+    error,
+    addVehicle,
+    updateVehicle: updateVehicleData,
+    deleteVehicle: deleteVehicleData,
+    getVehicleById,
+    refetch: fetchVehicles,
+  };
+}

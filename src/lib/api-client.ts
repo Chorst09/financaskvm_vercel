@@ -352,3 +352,186 @@ export async function deleteCategory(id: string) {
     method: 'DELETE',
   });
 }
+
+// ============================================
+// PREVISÕES (FORECAST ITEMS)
+// ============================================
+
+export interface ForecastItem {
+  id: string;
+  description: string;
+  amount: number;
+  type: 'income' | 'expense';
+  category: string;
+  date: string;
+  creditCardId?: string;
+  explicitBankName?: string;
+  bankAccountId?: string;
+  isFixed?: boolean;
+  installmentId?: string;
+  currentInstallment?: number;
+  totalInstallments?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getForecastItems(
+  startDate?: string,
+  endDate?: string
+) {
+  const params = new URLSearchParams();
+  if (startDate) params.append('startDate', startDate);
+  if (endDate) params.append('endDate', endDate);
+
+  return apiCall<ForecastItem[]>(
+    `/api/forecast-items?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function createForecastItem(
+  description: string,
+  amount: number,
+  type: 'income' | 'expense',
+  category: string,
+  date: string,
+  creditCardId?: string,
+  explicitBankName?: string,
+  bankAccountId?: string,
+  isFixed?: boolean,
+  installmentId?: string,
+  currentInstallment?: number,
+  totalInstallments?: number
+) {
+  return apiCall<ForecastItem>('/api/forecast-items', {
+    method: 'POST',
+    body: JSON.stringify({
+      description,
+      amount,
+      type,
+      category,
+      date,
+      creditCardId,
+      explicitBankName,
+      bankAccountId,
+      isFixed,
+      installmentId,
+      currentInstallment,
+      totalInstallments,
+    }),
+  });
+}
+
+export async function updateForecastItem(
+  id: string,
+  data: {
+    description?: string;
+    amount?: number;
+    type?: 'income' | 'expense';
+    category?: string;
+    date?: string;
+    creditCardId?: string;
+    explicitBankName?: string;
+    bankAccountId?: string;
+    isFixed?: boolean;
+    installmentId?: string;
+    currentInstallment?: number;
+    totalInstallments?: number;
+  }
+) {
+  return apiCall<ForecastItem>(`/api/forecast-items/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteForecastItem(id: string, deleteAllRelated: boolean = false) {
+  const params = new URLSearchParams();
+  if (deleteAllRelated) params.append('deleteAllRelated', 'true');
+
+  return apiCall<{ success: boolean }>(`/api/forecast-items/${id}?${params.toString()}`, {
+    method: 'DELETE',
+  });
+}
+
+// ============================================
+// VEÍCULOS
+// ============================================
+
+export interface Vehicle {
+  id: string;
+  name: string;
+  brand: string;
+  model: string;
+  year: number;
+  licensePlate: string;
+  plate?: string;
+  color?: string;
+  purchaseOdometer?: number;
+  photoUrl?: string;
+  logoKey?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getVehicles() {
+  return apiCall<Vehicle[]>('/api/vehicles', {
+    method: 'GET',
+  });
+}
+
+export async function createVehicle(
+  name: string,
+  brand: string,
+  model: string,
+  year: number,
+  licensePlate: string,
+  plate?: string,
+  color?: string,
+  purchaseOdometer?: number,
+  photoUrl?: string,
+  logoKey?: string
+) {
+  return apiCall<Vehicle>('/api/vehicles', {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      brand,
+      model,
+      year,
+      licensePlate,
+      plate,
+      color,
+      purchaseOdometer,
+      photoUrl,
+      logoKey,
+    }),
+  });
+}
+
+export async function updateVehicle(
+  id: string,
+  data: {
+    name?: string;
+    brand?: string;
+    model?: string;
+    year?: number;
+    licensePlate?: string;
+    plate?: string;
+    color?: string;
+    purchaseOdometer?: number;
+    photoUrl?: string;
+    logoKey?: string;
+  }
+) {
+  return apiCall<Vehicle>(`/api/vehicles/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteVehicle(id: string) {
+  return apiCall<{ success: boolean }>(`/api/vehicles/${id}`, {
+    method: 'DELETE',
+  });
+}

@@ -2,77 +2,103 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { z } from 'zod';
 
+const vehicleSchema = z.object({
+  name: z.string().min(1),
+  brand: z.string().min(1),
+  model: z.string().min(1),
+  year: z.number().int().min(1900).max(new Date().getFullYear() + 1),
+  licensePlate: z.string().min(1),
+  plate: z.string().optional(),
+  color: z.string().optional(),
+  purchaseOdometer: z.number().int().min(0).optional(),
+  photoUrl: z.string().optional(),
+  logoKey: z.string().optional(),
+});
+
+// PUT - Atualizar veículo
 export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const data = await request.json();
-    
-    const vehicle = await prisma.vehicle.update({
-      where: { 
-        id: params.id,
-        userId: session.user.id 
-      },
-      data: {
-        ...data,
-        licensePlate: data.plate || data.licensePlate,
-        plate: data.plate
-      }
+    const body = await request.json();
+    const validatedData = vehicleSchema.parse(body);
+
+    // Verificar se o veículo pertence ao usuário
+    const existingVehicle = await prisma.vehicle.findFirst({
+      where: { id: params.id, userId: session.user.id },
     });
 
-    return NextResponse.json(vehicle);
+    if (!existingVehicle) {
+      return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
+    }
+
+    // Verificar se já existe outro veículo com a mesma placa
+    const duplicateVehicle = await prisma.vehicle.findFirst({
+      where: {
+        userId: session.user.id,
+        licensePlate: validatedData.licensePlate,
+        id: { not: params.id },
+      },
+    });
+
+    if (duplicateVehicle) {
+      return NextResponse.json({ error: 'Já existe outro veículo com esta placa' }, { status: 400 });
+    }
+
+    const updatedVehicle = await prisma.vehicle.update({
+      where: { id: params.id },
+      data: {
+        ...validatedData,
+        plate: validatedData.plate || validatedData.licensePlate, // Compatibilidade
+      },
+    });
+
+    return NextResponse.json(updatedVehicle);
   } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
+    }
     console.error('Erro ao atualizar veículo:', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
+// DELETE - Excluir veículo
 export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    // Deletar despesas relacionadas primeiro
-    await prisma.vehicleExpense.deleteMany({
-      where: { 
-        vehicleId: params.id,
-        userId: session.user.id 
-      }
+    // Verificar se o veículo pertence ao usuário
+    const existingVehicle = await prisma.vehicle.findFirst({
+      where: { id: params.id, userId: session.user.id },
     });
 
-    // Deletar manutenções agendadas
-    await prisma.scheduledMaintenance.deleteMany({
-      where: { 
-        vehicleId: params.id,
-        userId: session.user.id 
-      }
-    });
+    if (!existingVehicle) {
+      return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
+    }
 
-    // Deletar veículo
+    // Excluir o veículo (as despesas e manutenções serão excluídas em cascata)
     await prisma.vehicle.delete({
-      where: { 
-        id: params.id,
-        userId: session.user.id 
-      }
+      where: { id: params.id },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao deletar veículo:', error);
+    console.error('Erro ao excluir veículo:', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
