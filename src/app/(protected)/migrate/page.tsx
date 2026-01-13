@@ -346,6 +346,131 @@ export default function MigratePage() {
     }
   };
 
+  const simpleRestore = async () => {
+    setIsLoading(true);
+    setError(null);
+    setRestoreResults(null);
+
+    try {
+      // Passo 1: Criar usuário
+      console.log('🔄 Passo 1: Criando usuário...');
+      const userResponse = await fetch('/api/create-user-simple', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      const userResult = await userResponse.json();
+      console.log('👤 Resultado usuário:', userResult);
+
+      if (!userResponse.ok) {
+        throw new Error(userResult.error || 'Erro ao criar usuário');
+      }
+
+      // Passo 2: Obter dados do localStorage
+      const { data } = checkLocalStorageData();
+      
+      const results = {
+        bankAccounts: 0,
+        creditCards: 0,
+        forecastItems: 0,
+        errors: [] as string[]
+      };
+
+      // Passo 3: Restaurar contas (uma por vez)
+      if (data.financasZenBankAccounts && data.financasZenBankAccounts.length > 0) {
+        console.log('🏦 Restaurando contas...');
+        const accounts = data.financasZenBankAccounts.slice(0, 3); // Apenas 3 para teste
+        
+        for (const account of accounts) {
+          try {
+            const response = await fetch('/api/restore-one-item', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'bankAccount', item: account })
+            });
+            
+            if (response.ok) {
+              results.bankAccounts++;
+              console.log(`✅ Conta restaurada: ${account.name}`);
+            } else {
+              const error = await response.json();
+              results.errors.push(`Conta ${account.name}: ${error.error}`);
+            }
+          } catch (error: any) {
+            results.errors.push(`Conta ${account.name}: ${error.message}`);
+          }
+        }
+      }
+
+      // Passo 4: Restaurar cartões (uma por vez)
+      if (data.financasZenCreditCards && data.financasZenCreditCards.length > 0) {
+        console.log('💳 Restaurando cartões...');
+        const cards = data.financasZenCreditCards.slice(0, 3); // Apenas 3 para teste
+        
+        for (const card of cards) {
+          try {
+            const response = await fetch('/api/restore-one-item', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'creditCard', item: card })
+            });
+            
+            if (response.ok) {
+              results.creditCards++;
+              console.log(`✅ Cartão restaurado: ${card.name || card.bankName}`);
+            } else {
+              const error = await response.json();
+              results.errors.push(`Cartão ${card.name}: ${error.error}`);
+            }
+          } catch (error: any) {
+            results.errors.push(`Cartão ${card.name}: ${error.message}`);
+          }
+        }
+      }
+
+      // Passo 5: Restaurar previsões (uma por vez)
+      if (data.financasZenForecastItems && data.financasZenForecastItems.length > 0) {
+        console.log('🔮 Restaurando previsões...');
+        const forecasts = data.financasZenForecastItems.slice(0, 5); // Apenas 5 para teste
+        
+        for (const forecast of forecasts) {
+          try {
+            const response = await fetch('/api/restore-one-item', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'forecastItem', item: forecast })
+            });
+            
+            if (response.ok) {
+              results.forecastItems++;
+              console.log(`✅ Previsão restaurada: ${forecast.description}`);
+            } else {
+              const error = await response.json();
+              results.errors.push(`Previsão ${forecast.description}: ${error.error}`);
+            }
+          } catch (error: any) {
+            results.errors.push(`Previsão ${forecast.description}: ${error.message}`);
+          }
+        }
+      }
+
+      const totalRestored = results.bankAccounts + results.creditCards + results.forecastItems;
+      
+      setRestoreResults({
+        success: true,
+        restoredCount: totalRestored,
+        results,
+        message: `${totalRestored} itens restaurados com sucesso!`,
+        userCreated: userResult.message.includes('criado')
+      });
+
+    } catch (err: any) {
+      setError(err.message || 'Erro na restauração simples');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const createBackup = () => {
     try {
       const allData: Record<string, any> = {};
@@ -685,16 +810,16 @@ export default function MigratePage() {
             </Button>
 
             <Button 
-              onClick={fixUserAndRestore} 
+              onClick={simpleRestore} 
               disabled={isLoading}
               variant="secondary"
-              className="flex items-center gap-2 bg-green-100 hover:bg-green-200 text-green-700"
+              className="flex items-center gap-2 bg-blue-100 hover:bg-blue-200 text-blue-700"
             >
               {isLoading ? (
-                <>Corrigindo...</>
+                <>Restaurando...</>
               ) : (
                 <>
-                  🛠️ Corrigir Usuário + Restaurar
+                  ⚡ Restauração Simples
                 </>
               )}
             </Button>
