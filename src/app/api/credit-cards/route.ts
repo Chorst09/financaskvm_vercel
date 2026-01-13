@@ -115,16 +115,6 @@ export async function POST(request: NextRequest) {
     console.error('❌ Erro ao criar cartão:', error);
     console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
     
-    // Verificar se é erro de constraint único do Prisma
-    if (error instanceof Error && error.message.includes('Unique constraint failed')) {
-      if (error.message.includes('userId_cardNumber')) {
-        return NextResponse.json(
-          { error: 'Já existe um cartão com esta bandeira para este usuário' },
-          { status: 409 }
-        );
-      }
-    }
-    
     return NextResponse.json(
       { error: 'Erro ao criar cartão', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }
