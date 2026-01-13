@@ -4,8 +4,12 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock, Trash2 } from 'lucide-react';
+import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock, Trash2, Plus, Edit, Eye, EyeOff } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
 interface User {
@@ -18,9 +22,30 @@ interface User {
   createdAt: string;
 }
 
+interface UserFormData {
+  name: string;
+  email: string;
+  password: string;
+  role: string;
+  status: string;
+  licenseStatus: string;
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [formData, setFormData] = useState<UserFormData>({
+    name: '',
+    email: '',
+    password: '',
+    role: 'user',
+    status: 'active',
+    licenseStatus: 'trial'
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [formLoading, setFormLoading] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -41,6 +66,80 @@ export default function AdminUsersPage() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      name: '',
+      email: '',
+      password: '',
+      role: 'user',
+      status: 'active',
+      licenseStatus: 'trial'
+    });
+    setEditingUser(null);
+    setShowPassword(false);
+  };
+
+  const openAddDialog = () => {
+    resetForm();
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (user: User) => {
+    setFormData({
+      name: user.name,
+      email: user.email,
+      password: '', // Não preencher senha ao editar
+      role: user.role,
+      status: user.status,
+      licenseStatus: user.licenseStatus
+    });
+    setEditingUser(user);
+    setIsDialogOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormLoading(true);
+
+    try {
+      const url = editingUser ? `/api/admin/users/${editingUser.id}` : '/api/admin/users';
+      const method = editingUser ? 'PUT' : 'POST';
+      
+      // Para edição, só enviar senha se foi preenchida
+      const payload = editingUser && !formData.password 
+        ? { ...formData, password: undefined }
+        : formData;
+
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        toast({
+          title: 'Sucesso',
+          description: editingUser ? 'Usuário atualizado com sucesso' : 'Usuário criado com sucesso',
+        });
+        setIsDialogOpen(false);
+        resetForm();
+        fetchUsers();
+      } else {
+        throw new Error(result.error || 'Erro ao salvar usuário');
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Erro',
+        description: error instanceof Error ? error.message : 'Erro ao salvar usuário',
+      });
+    } finally {
+      setFormLoading(false);
     }
   };
 
@@ -248,9 +347,147 @@ export default function AdminUsersPage() {
 
   return (
     <div className="w-full p-8 space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Gerenciar Usuários</h1>
-        <p className="text-muted-foreground">Aprove, suspenda ou gerencie usuários do sistema</p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Gerenciar Usuários</h1>
+          <p className="text-muted-foreground">Aprove, suspenda ou gerencie usuários do sistema</p>
+        </div>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button onClick={openAddDialog} className="gap-2">
+              <Plus className="h-4 w-4" />
+              Adicionar Usuário
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>
+                {editingUser ? 'Editar Usuário' : 'Adicionar Novo Usuário'}
+              </DialogTitle>
+              <DialogDescription>
+                {editingUser 
+                  ? 'Atualize as informações do usuário abaixo.'
+                  : 'Preencha as informações para criar um novo usuário.'
+                }
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nome</Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Nome completo"
+                  required
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  placeholder="email@exemplo.com"
+                  required
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="password">
+                  {editingUser ? 'Nova Senha (deixe vazio para manter atual)' : 'Senha'}
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    placeholder={editingUser ? 'Nova senha (opcional)' : 'Senha'}
+                    required={!editingUser}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="role">Função</Label>
+                  <Select value={formData.role} onValueChange={(value) => setFormData({ ...formData, role: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a função" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="user">Usuário</SelectItem>
+                      <SelectItem value="admin">Administrador</SelectItem>
+                      <SelectItem value="director">Diretor</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Ativo</SelectItem>
+                      <SelectItem value="pending">Pendente</SelectItem>
+                      <SelectItem value="suspended">Suspenso</SelectItem>
+                      <SelectItem value="rejected">Reprovado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="licenseStatus">Status da Licença</Label>
+                <Select value={formData.licenseStatus} onValueChange={(value) => setFormData({ ...formData, licenseStatus: value })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o status da licença" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="trial">Trial</SelectItem>
+                    <SelectItem value="active">Ativa</SelectItem>
+                    <SelectItem value="expired">Expirada</SelectItem>
+                    <SelectItem value="suspended">Suspensa</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={formLoading}>
+                  {formLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      {editingUser ? 'Atualizando...' : 'Criando...'}
+                    </>
+                  ) : (
+                    editingUser ? 'Atualizar' : 'Criar'
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Cards de Estatísticas */}
@@ -503,6 +740,17 @@ export default function AdminUsersPage() {
                       </p>
                     </div>
                     <div className="flex gap-2 flex-wrap">
+                      {/* Botão Editar - sempre disponível */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEditDialog(user)}
+                        className="shadow-sm"
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Editar
+                      </Button>
+
                       {/* Botões de Status */}
                       {user.status === 'pending' && (
                         <>

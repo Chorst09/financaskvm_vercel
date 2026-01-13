@@ -2,6 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+
+const updateUserSchema = z.object({
+  name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').optional(),
+  email: z.string().email('Email inválido').optional(),
+  password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres').optional(),
+  role: z.enum(['user', 'admin', 'director']).optional(),
+  status: z.enum(['active', 'pending', 'suspended', 'rejected']).optional(),
+  licenseStatus: z.enum(['trial', 'active', 'expired', 'suspended']).optional(),
+});
 
 // Função auxiliar para verificar autenticação
 async function checkAuth() {
@@ -136,6 +147,127 @@ export async function PATCH(
     console.log('✅ Usuário atualizado com sucesso');
     return NextResponse.json(user);
   } catch (error) {
+    console.error('❌ Erro detalhado ao atualizar usuário:', {
+      message: error instanceof Error ? error.message : 'Erro desconhecido',
+      stack: error instanceof Error ? error.stack : undefined,
+      error
+    });
+    return NextResponse.json({ 
+      error: 'Erro interno do servidor',
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
+    }, { status: 500 });
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: { id: string } }
+) {
+  try {
+    console.log('🔍 PUT /api/admin/users/[id] - Iniciando...');
+    
+    const params = await Promise.resolve(context.params);
+    
+    if (!params?.id) {
+      console.log('❌ ID do usuário não fornecido');
+      return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
+    }
+
+    const authResult = await checkAuth();
+    
+    if (!authResult.success) {
+      console.log('❌ Falha na autenticação:', authResult.error);
+      return NextResponse.json({ 
+        error: authResult.error,
+        details: authResult.details 
+      }, { status: authResult.status });
+    }
+
+    let data;
+    try {
+      data = await request.json();
+      console.log('📝 Dados recebidos para edição:', data);
+    } catch (parseError) {
+      console.log('❌ Erro ao fazer parse do JSON:', parseError);
+      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
+    }
+
+    const userId = params.id;
+    const validatedData = updateUserSchema.parse(data);
+
+    // Verificar se o usuário existe
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, name: true, role: true }
+    });
+
+    if (!existingUser) {
+      console.log('❌ Usuário não encontrado:', userId);
+      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
+    }
+
+    // Verificar se o email já existe (se estiver sendo alterado)
+    if (validatedData.email && validatedData.email !== existingUser.email) {
+      const emailExists = await prisma.user.findUnique({
+        where: { email: validatedData.email },
+      });
+
+      if (emailExists) {
+        return NextResponse.json(
+          { error: 'Já existe um usuário com este email' },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Preparar dados para atualização
+    const updateData: any = {};
+    
+    if (validatedData.name) updateData.name = validatedData.name;
+    if (validatedData.email) updateData.email = validatedData.email;
+    if (validatedData.role) updateData.role = validatedData.role;
+    if (validatedData.status) updateData.status = validatedData.status;
+    if (validatedData.licenseStatus) updateData.licenseStatus = validatedData.licenseStatus;
+
+    // Hash da nova senha se fornecida
+    if (validatedData.password) {
+      updateData.password = await bcrypt.hash(validatedData.password, 12);
+    }
+
+    // Se mudando para trial, definir data de expiração
+    if (validatedData.licenseStatus === 'trial') {
+      const trialEndsAt = new Date();
+      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+      updateData.trialEndsAt = trialEndsAt;
+    }
+
+    console.log('🔄 Atualizando usuário com dados:', { ...updateData, password: updateData.password ? '[HIDDEN]' : undefined });
+
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        licenseStatus: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    console.log('✅ Usuário atualizado com sucesso');
+    return NextResponse.json(user);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: 'Dados inválidos', details: error.errors },
+        { status: 400 }
+      );
+    }
+
     console.error('❌ Erro detalhado ao atualizar usuário:', {
       message: error instanceof Error ? error.message : 'Erro desconhecido',
       stack: error instanceof Error ? error.stack : undefined,
