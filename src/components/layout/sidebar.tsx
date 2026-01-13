@@ -42,6 +42,7 @@ const menuItems = [
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
   { id: 'recover-data', label: 'Recuperar Dados', href: '/recover-data', icon: Settings },
   { id: 'restore-backup', label: 'Restaurar Backup', href: '/restore-backup', icon: Settings },
+  { id: 'force-session-reset', label: 'Reset de Sessão', href: '/force-session-reset', icon: Settings },
   { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
 ];
 
