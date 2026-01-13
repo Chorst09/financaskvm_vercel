@@ -71,6 +71,14 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
   const { toast } = useToast();
   const { creditCards, getCreditCardById } = useCreditCards();
   const { bankAccounts } = useBankAccounts();
+  
+  // Debug temporário
+  React.useEffect(() => {
+    console.log('🏦 [DEBUG] bankAccounts:', bankAccounts);
+    console.log('🏦 [DEBUG] bankAccounts length:', bankAccounts?.length);
+    console.log('🏦 [DEBUG] bankAccounts type:', typeof bankAccounts);
+    console.log('🏦 [DEBUG] is array:', Array.isArray(bankAccounts));
+  }, [bankAccounts]);
   const { getCategoriesByType, getCategoryByName } = useAllCategories();
   const { travelEvents, addTravelEvent } = useTravelEvents();
   
@@ -466,11 +474,23 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                   </FormControl>
                   <SelectContent>
                     <SelectItem value={NO_BANK_ACCOUNT_SELECTED_VALUE}>Nenhuma</SelectItem>
-                    {bankAccounts.map((account: BankAccount) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.bankName} ({account.accountType})
-                      </SelectItem>
-                    ))}
+                    {(() => {
+                      console.log('🏦 [RENDER] Renderizando dropdown, bankAccounts:', bankAccounts);
+                      
+                      if (!bankAccounts || !Array.isArray(bankAccounts) || bankAccounts.length === 0) {
+                        console.log('❌ [RENDER] Sem contas para renderizar');
+                        return <SelectItem value="debug" disabled>Nenhuma conta encontrada</SelectItem>;
+                      }
+                      
+                      return bankAccounts.map((account: BankAccount) => {
+                        console.log('🏦 [RENDER] Renderizando conta:', account);
+                        return (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.bankName || account.name} ({account.accountType})
+                          </SelectItem>
+                        );
+                      });
+                    })()}
                   </SelectContent>
                 </Select>
                 <FormMessage />
