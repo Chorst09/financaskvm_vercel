@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurar Backup - Finanças Zen</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .step {
+            margin-bottom: 25px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #2563eb;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            resize: vertical;
+        }
+        button {
+            background-color: #2563eb;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .success {
+            color: #059669;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        .info {
+            background-color: #dbeafe;
+            border: 1px solid #93c5fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        .progress {
+            margin: 15px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #10b981;
+            transition: width 0.3s ease;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Restaurar Backup do Finanças Zen</h1>
+        
+        <div class="info">
+            <strong>📋 Instruções:</strong>
+            <ol>
+                <li>Cole o conteúdo JSON do seu backup na área de texto abaixo</li>
+                <li>Clique em "Validar Backup" para verificar se os dados estão corretos</li>
+                <li>Se tudo estiver OK, clique em "Restaurar Dados"</li>
+                <li>Aguarde a conclusão e recarregue a página (F5)</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>1️⃣ Cole o JSON do Backup</h3>
+            <textarea id="backupData" placeholder='Cole aqui o conteúdo JSON do backup (deve começar com { e terminar com })'></textarea>
+            <button onclick="validateBackup()">🔍 Validar Backup</button>
+            <button onclick="clearData()">🗑️ Limpar</button>
+        </div>
+
+        <div class="step">
+            <h3>2️⃣ Informações do Backup</h3>
+            <div id="backupInfo">
+                <p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>3️⃣ Restaurar Dados</h3>
+            <button id="restoreBtn" onclick="restoreBackup()" disabled>📥 Restaurar Dados</button>
+            <button onclick="downloadCurrentData()">💾 Backup Atual (Segurança)</button>
+            
+            <div class="progress" id="progressContainer" style="display: none;">
+                <p id="progressText">Preparando...</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        let validatedData = null;
+
+        function validateBackup() {
+            const textarea = document.getElementById('backupData');
+            const data = textarea.value.trim();
+            
+            if (!data) {
+                showResult('❌ Por favor, cole o conteúdo do backup', 'error');
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(data);
+                validatedData = parsed;
+                
+                // Verificar se tem a estrutura esperada
+                const keys = Object.keys(parsed);
+                const zenKeys = keys.filter(key => key.startsWith('financasZen'));
+                
+                if (zenKeys.length === 0) {
+                    showResult('⚠️ Backup não parece conter dados do Finanças Zen', 'error');
+                    return;
+                }
+
+                // Mostrar informações do backup
+                let info = '<div class="success">✅ Backup válido!</div>';
+                info += '<h4>📊 Dados encontrados:</h4><ul>';
+                
+                let totalItems = 0;
+                zenKeys.forEach(key => {
+                    const items = parsed[key];
+                    if (Array.isArray(items)) {
+                        info += `<li><strong>${key}:</strong> ${items.length} itens</li>`;
+                        totalItems += items.length;
+                    } else if (typeof items === 'object') {
+                        const subKeys = Object.keys(items);
+                        info += `<li><strong>${key}:</strong> ${subKeys.length} propriedades</li>`;
+                    }
+                });
+                
+                info += '</ul>';
+                info += `<p><strong>Total de itens:</strong> ${totalItems}</p>`;
+                
+                if (parsed._metadata) {
+                    info += '<h4>ℹ️ Metadados:</h4>';
+                    info += `<p><strong>Data:</strong> ${new Date(parsed._metadata.timestamp).toLocaleString('pt-BR')}</p>`;
+                    if (parsed._metadata.domain) {
+                        info += `<p><strong>Origem:</strong> ${parsed._metadata.domain}</p>`;
+                    }
+                }
+
+                document.getElementById('backupInfo').innerHTML = info;
+                document.getElementById('restoreBtn').disabled = false;
+                showResult('✅ Backup validado com sucesso! Você pode prosseguir com a restauração.', 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro ao validar JSON: ${error.message}`, 'error');
+                validatedData = null;
+                document.getElementById('restoreBtn').disabled = true;
+            }
+        }
+
+        function restoreBackup() {
+            if (!validatedData) {
+                showResult('❌ Por favor, valide o backup primeiro', 'error');
+                return;
+            }
+
+            if (!confirm('⚠️ ATENÇÃO: Esta operação irá substituir todos os dados atuais. Tem certeza que deseja continuar?')) {
+                return;
+            }
+
+            const progressContainer = document.getElementById('progressContainer');
+            const progressText = document.getElementById('progressText');
+            const progressFill = document.getElementById('progressFill');
+            
+            progressContainer.style.display = 'block';
+            document.getElementById('restoreBtn').disabled = true;
+
+            try {
+                const keys = Object.keys(validatedData).filter(key => key.startsWith('financasZen'));
+                let processed = 0;
+                let totalRestored = 0;
+
+                progressText.textContent = 'Iniciando restauração...';
+                progressFill.style.width = '0%';
+
+                keys.forEach((key, index) => {
+                    setTimeout(() => {
+                        try {
+                            const data = validatedData[key];
+                            if (Array.isArray(data)) {
+                                localStorage.setItem(key, JSON.stringify(data));
+                                totalRestored += data.length;
+                                console.log(`✅ ${key}: ${data.length} itens restaurados`);
+                            } else if (typeof data === 'object') {
+                                localStorage.setItem(key, JSON.stringify(data));
+                                totalRestored++;
+                                console.log(`✅ ${key}: objeto restaurado`);
+                            }
+                            
+                            processed++;
+                            const progress = (processed / keys.length) * 100;
+                            progressFill.style.width = progress + '%';
+                            progressText.textContent = `Restaurando ${key.replace('financasZen', '')}... (${processed}/${keys.length})`;
+                            
+                            if (processed === keys.length) {
+                                setTimeout(() => {
+                                    progressText.textContent = 'Restauração concluída!';
+                                    progressFill.style.width = '100%';
+                                    
+                                    showResult(`🎉 Sucesso! ${totalRestored} itens foram restaurados. 
+                                               <br><br><strong>🔄 Recarregue a página (F5) para ver os dados restaurados.</strong>`, 'success');
+                                    
+                                    document.getElementById('restoreBtn').disabled = false;
+                                }, 500);
+                            }
+                            
+                        } catch (error) {
+                            console.error(`❌ Erro ao restaurar ${key}:`, error);
+                        }
+                    }, index * 100); // Delay para mostrar progresso
+                });
+
+            } catch (error) {
+                showResult(`❌ Erro durante a restauração: ${error.message}`, 'error');
+                document.getElementById('restoreBtn').disabled = false;
+                progressContainer.style.display = 'none';
+            }
+        }
+
+        function downloadCurrentData() {
+            try {
+                const currentData = {};
+                const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
+                
+                keys.forEach(key => {
+                    try {
+                        currentData[key] = JSON.parse(localStorage.getItem(key));
+                    } catch (e) {
+                        currentData[key] = localStorage.getItem(key);
+                    }
+                });
+
+                currentData._metadata = {
+                    timestamp: new Date().toISOString(),
+                    domain: window.location.hostname,
+                    totalItems: keys.length,
+                    version: '1.0'
+                };
+
+                const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `financas-zen-backup-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showResult('💾 Backup atual baixado com sucesso!', 'success');
+            } catch (error) {
+                showResult(`❌ Erro ao criar backup: ${error.message}`, 'error');
+            }
+        }
+
+        function clearData() {
+            document.getElementById('backupData').value = '';
+            document.getElementById('backupInfo').innerHTML = '<p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>';
+            document.getElementById('restoreBtn').disabled = true;
+            document.getElementById('result').style.display = 'none';
+            validatedData = null;
+        }
+
+        function showResult(message, type) {
+            const result = document.getElementById('result');
+            result.innerHTML = message;
+            result.className = type;
+            result.style.display = 'block';
+            
+            if (type === 'success') {
+                result.style.backgroundColor = '#d1fae5';
+                result.style.borderColor = '#10b981';
+            } else {
+                result.style.backgroundColor = '#fee2e2';
+                result.style.borderColor = '#ef4444';
+            }
+        }
+
+        // Verificar se há dados no localStorage ao carregar
+        window.onload = function() {
+            const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
+            if (keys.length > 0) {
+                document.getElementById('backupInfo').innerHTML = 
+                    `<div class="info">ℹ️ Dados atuais encontrados: ${keys.length} chaves do Finanças Zen no localStorage</div>`;
+            }
+        };
+    </script>
+</body>
+</html>

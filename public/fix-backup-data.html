@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corrigir Dados do Backup - Finanças Zen</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 25px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #2563eb;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+            border: 1px solid #e9ecef;
+            max-height: 300px;
+        }
+        button {
+            background-color: #2563eb;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        button.success {
+            background-color: #059669;
+        }
+        button.success:hover {
+            background-color: #047857;
+        }
+        button.warning {
+            background-color: #d97706;
+        }
+        button.warning:hover {
+            background-color: #b45309;
+        }
+        .success {
+            color: #059669;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc2626;
+            font-weight: bold;
+        }
+        .warning {
+            color: #d97706;
+            font-weight: bold;
+        }
+        .info {
+            background-color: #dbeafe;
+            border: 1px solid #93c5fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .key-name {
+            font-family: monospace;
+            background-color: #f8f9fa;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        .log {
+            background-color: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Corrigir Dados do Backup - Finanças Zen</h1>
+        
+        <div class="info">
+            <strong>🎯 Objetivo:</strong> Esta ferramenta diagnostica e corrige problemas com dados restaurados do backup.
+            <br><strong>📋 Problema comum:</strong> Dados foram restaurados mas não aparecem na aplicação.
+        </div>
+
+        <div class="section">
+            <h3>🔍 1. Diagnóstico Automático</h3>
+            <button onclick="runDiagnosis()">🔍 Executar Diagnóstico Completo</button>
+            <div id="diagnosisResult"></div>
+        </div>
+
+        <div class="section">
+            <h3>🔧 2. Correções Automáticas</h3>
+            <button onclick="fixAllIssues()" class="success">🔧 Corrigir Todos os Problemas</button>
+            <button onclick="normalizeAllData()" class="warning">📐 Normalizar Estrutura dos Dados</button>
+            <button onclick="migrateOldKeys()">🔄 Migrar Chaves Antigas</button>
+            <div id="fixResult"></div>
+        </div>
+
+        <div class="section">
+            <h3>📊 3. Status Atual dos Dados</h3>
+            <button onclick="showCurrentStatus()">📊 Mostrar Status Detalhado</button>
+            <div id="statusResult"></div>
+        </div>
+
+        <div class="section">
+            <h3>🗂️ 4. Backup de Segurança</h3>
+            <button onclick="createSafetyBackup()">💾 Criar Backup de Segurança</button>
+            <button onclick="clearAllData()" class="warning">🗑️ Limpar Todos os Dados</button>
+            <div id="backupResult"></div>
+        </div>
+
+        <div class="section">
+            <h3>📝 5. Log de Operações</h3>
+            <button onclick="clearLog()">🗑️ Limpar Log</button>
+            <div id="operationLog" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        let logMessages = [];
+
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            logMessages.push(logEntry);
+            
+            const logDiv = document.getElementById('operationLog');
+            logDiv.innerHTML = logMessages.join('\n');
+            logDiv.scrollTop = logDiv.scrollHeight;
+            
+            console.log(logEntry);
+        }
+
+        function clearLog() {
+            logMessages = [];
+            document.getElementById('operationLog').innerHTML = '';
+        }
+
+        function runDiagnosis() {
+            log('🔍 Iniciando diagnóstico completo...');
+            
+            const expectedKeys = [
+                'financasZenVehicles',
+                'financasZenForecastItems', 
+                'financasZenVehicleExpenses',
+                'financasZenScheduledMaintenances',
+                'financasZenFinancialGoals',
+                'financasZenRenovations'
+            ];
+
+            const allKeys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                allKeys.push(localStorage.key(i));
+            }
+
+            const zenKeys = allKeys.filter(key => 
+                key && (
+                    key.includes('financas') || 
+                    key.includes('Zen') || 
+                    key.includes('vehicles') || 
+                    key.includes('forecast') ||
+                    key.includes('expenses') ||
+                    key.includes('goals') ||
+                    key.includes('renovations')
+                )
+            );
+
+            let diagnosis = '<h4>📋 Resultado do Diagnóstico:</h4>';
+            let issues = [];
+            let hasData = false;
+
+            // Verificar chaves esperadas
+            expectedKeys.forEach(key => {
+                const data = localStorage.getItem(key);
+                if (data) {
+                    try {
+                        const parsed = JSON.parse(data);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            diagnosis += `<p class="success">✅ ${key}: ${parsed.length} itens encontrados</p>`;
+                            hasData = true;
+                            log(`✅ ${key}: ${parsed.length} itens válidos`);
+                        } else if (Array.isArray(parsed) && parsed.length === 0) {
+                            diagnosis += `<p class="warning">⚠️ ${key}: array vazio</p>`;
+                            issues.push(`${key} está vazio`);
+                            log(`⚠️ ${key}: array vazio`);
+                        } else {
+                            diagnosis += `<p class="warning">⚠️ ${key}: não é um array (${typeof parsed})</p>`;
+                            issues.push(`${key} tem estrutura incorreta`);
+                            log(`⚠️ ${key}: estrutura incorreta - ${typeof parsed}`);
+                        }
+                    } catch (e) {
+                        diagnosis += `<p class="error">❌ ${key}: erro ao parsear JSON</p>`;
+                        issues.push(`${key} tem JSON inválido`);
+                        log(`❌ ${key}: JSON inválido - ${e.message}`);
+                    }
+                } else {
+                    diagnosis += `<p class="error">❌ ${key}: não encontrada</p>`;
+                    issues.push(`${key} não existe`);
+                    log(`❌ ${key}: chave não encontrada`);
+                }
+            });
+
+            // Verificar chaves antigas ou incorretas
+            const oldKeys = zenKeys.filter(key => !expectedKeys.includes(key));
+            if (oldKeys.length > 0) {
+                diagnosis += '<h5>🔄 Chaves que podem precisar de migração:</h5>';
+                oldKeys.forEach(key => {
+                    const data = localStorage.getItem(key);
+                    if (data) {
+                        try {
+                            const parsed = JSON.parse(data);
+                            if (Array.isArray(parsed) && parsed.length > 0) {
+                                diagnosis += `<p class="warning">🔄 ${key}: ${parsed.length} itens (precisa migrar)</p>`;
+                                issues.push(`${key} precisa ser migrada`);
+                                log(`🔄 ${key}: ${parsed.length} itens precisam ser migrados`);
+                            }
+                        } catch (e) {
+                            log(`❌ ${key}: erro ao verificar - ${e.message}`);
+                        }
+                    }
+                });
+            }
+
+            // Resumo
+            if (hasData && issues.length === 0) {
+                diagnosis += '<div class="success"><h4>🎉 Diagnóstico: TUDO OK!</h4><p>Seus dados estão corretos e devem aparecer na aplicação.</p></div>';
+                log('🎉 Diagnóstico concluído: todos os dados estão corretos');
+            } else if (hasData && issues.length > 0) {
+                diagnosis += '<div class="warning"><h4>⚠️ Diagnóstico: PROBLEMAS MENORES</h4><p>Alguns dados estão corretos, mas há problemas que podem ser corrigidos.</p></div>';
+                log(`⚠️ Diagnóstico concluído: ${issues.length} problemas encontrados`);
+            } else {
+                diagnosis += '<div class="error"><h4>❌ Diagnóstico: PROBLEMAS GRAVES</h4><p>Nenhum dado válido encontrado. É necessário restaurar o backup novamente.</p></div>';
+                log('❌ Diagnóstico concluído: nenhum dado válido encontrado');
+            }
+
+            diagnosis += `<p><strong>Total de problemas:</strong> ${issues.length}</p>`;
+            
+            document.getElementById('diagnosisResult').innerHTML = diagnosis;
+            log(`📊 Diagnóstico finalizado: ${hasData ? 'dados encontrados' : 'sem dados'}, ${issues.length} problemas`);
+        }
+
+        function fixAllIssues() {
+            log('🔧 Iniciando correção automática de todos os problemas...');
+            
+            let fixedCount = 0;
+            let result = '<h4>🔧 Resultado das Correções:</h4>';
+
+            // 1. Migrar chaves antigas
+            const migrations = migrateOldKeysInternal();
+            if (migrations.count > 0) {
+                result += `<p class="success">✅ ${migrations.count} chaves migradas</p>`;
+                fixedCount += migrations.count;
+                log(`✅ Migração: ${migrations.count} chaves corrigidas`);
+            }
+
+            // 2. Normalizar estruturas de dados
+            const normalizations = normalizeAllDataInternal();
+            if (normalizations.count > 0) {
+                result += `<p class="success">✅ ${normalizations.count} estruturas normalizadas</p>`;
+                fixedCount += normalizations.count;
+                log(`✅ Normalização: ${normalizations.count} estruturas corrigidas`);
+            }
+
+            // 3. Remover dados duplicados
+            const duplicates = removeDuplicatesInternal();
+            if (duplicates.count > 0) {
+                result += `<p class="success">✅ ${duplicates.count} duplicatas removidas</p>`;
+                fixedCount += duplicates.count;
+                log(`✅ Duplicatas: ${duplicates.count} itens removidos`);
+            }
+
+            // 4. Validar e corrigir dados
+            const validations = validateAndFixDataInternal();
+            if (validations.count > 0) {
+                result += `<p class="success">✅ ${validations.count} dados corrigidos</p>`;
+                fixedCount += validations.count;
+                log(`✅ Validação: ${validations.count} dados corrigidos`);
+            }
+
+            if (fixedCount > 0) {
+                result += `<div class="success"><h5>🎉 ${fixedCount} problemas corrigidos!</h5><p>Recarregue a página (F5) para ver os dados na aplicação.</p></div>`;
+                log(`🎉 Correção concluída: ${fixedCount} problemas resolvidos`);
+            } else {
+                result += '<div class="info"><h5>ℹ️ Nenhum problema encontrado para corrigir</h5></div>';
+                log('ℹ️ Nenhum problema encontrado para corrigir');
+            }
+
+            document.getElementById('fixResult').innerHTML = result;
+        }
+
+        function migrateOldKeysInternal() {
+            const keyMigrations = {
+                // Chaves do backup original
+                'vehicles': 'financasZenVehicles',
+                'forecastItems': 'financasZenForecastItems',
+                'vehicleExpenses': 'financasZenVehicleExpenses',
+                'scheduledMaintenances': 'financasZenScheduledMaintenances',
+                'financialGoals': 'financasZenFinancialGoals',
+                'renovations': 'financasZenRenovations',
+                
+                // Chaves antigas da aplicação
+                'financasEmMaosVehicles': 'financasZenVehicles',
+                'financasEmMaosForecastItems': 'financasZenForecastItems',
+                'financasEmMaosVehicleExpenses': 'financasZenVehicleExpenses',
+                'financasEmMaosScheduledMaintenances': 'financasZenScheduledMaintenances',
+                'financasEmMaosFinancialGoals': 'financasZenFinancialGoals',
+                'financasEmMaosRenovations': 'financasZenRenovations',
+            };
+
+            let migratedCount = 0;
+
+            Object.entries(keyMigrations).forEach(([oldKey, newKey]) => {
+                const data = localStorage.getItem(oldKey);
+                if (data) {
+                    try {
+                        const parsed = JSON.parse(data);
+                        const existingData = localStorage.getItem(newKey);
+                        
+                        if (!existingData || existingData === '[]' || existingData === '{}') {
+                            localStorage.setItem(newKey, data);
+                            log(`🔄 Migrado: ${oldKey} → ${newKey}`);
+                            migratedCount++;
+                        } else {
+                            log(`⚠️ ${newKey} já existe, mantendo dados atuais`);
+                        }
+                        
+                        localStorage.removeItem(oldKey);
+                    } catch (e) {
+                        log(`❌ Erro ao migrar ${oldKey}: ${e.message}`);
+                    }
+                }
+            });
+
+            return { count: migratedCount };
+        }
+
+        function normalizeAllDataInternal() {
+            const expectedKeys = [
+                'financasZenVehicles',
+                'financasZenForecastItems', 
+                'financasZenVehicleExpenses',
+                'financasZenScheduledMaintenances',
+                'financasZenFinancialGoals',
+                'financasZenRenovations'
+            ];
+
+            let normalizedCount = 0;
+
+            expectedKeys.forEach(key => {
+                const data = localStorage.getItem(key);
+                if (data) {
+                    try {
+                        const parsed = JSON.parse(data);
+                        
+                        // Garantir que é um array
+                        if (!Array.isArray(parsed)) {
+                            if (typeof parsed === 'object' && parsed !== null) {
+                                // Se for um objeto, tentar converter para array
+                                const arrayData = Object.values(parsed);
+                                localStorage.setItem(key, JSON.stringify(arrayData));
+                                log(`📐 ${key}: convertido objeto para array (${arrayData.length} itens)`);
+                                normalizedCount++;
+                            } else {
+                                // Se não for objeto nem array, criar array vazio
+                                localStorage.setItem(key, JSON.stringify([]));
+                                log(`📐 ${key}: criado array vazio`);
+                                normalizedCount++;
+                            }
+                        } else {
+                            // Se já é array, verificar se tem estrutura válida
+                            const validItems = parsed.filter(item => item && typeof item === 'object' && item.id);
+                            if (validItems.length !== parsed.length) {
+                                localStorage.setItem(key, JSON.stringify(validItems));
+                                log(`📐 ${key}: removidos ${parsed.length - validItems.length} itens inválidos`);
+                                normalizedCount++;
+                            }
+                        }
+                    } catch (e) {
+                        // Se não conseguir parsear, criar array vazio
+                        localStorage.setItem(key, JSON.stringify([]));
+                        log(`📐 ${key}: JSON inválido, criado array vazio`);
+                        normalizedCount++;
+                    }
+                }
+            });
+
+            return { count: normalizedCount };
+        }
+
+        function removeDuplicatesInternal() {
+            const expectedKeys = [
+                'financasZenVehicles',
+                'financasZenForecastItems', 
+                'financasZenVehicleExpenses',
+                'financasZenScheduledMaintenances',
+                'financasZenFinancialGoals',
+                'financasZenRenovations'
+            ];
+
+            let removedCount = 0;
+
+            expectedKeys.forEach(key => {
+                const data = localStorage.getItem(key);
+                if (data) {
+                    try {
+                        const parsed = JSON.parse(data);
+                        if (Array.isArray(parsed)) {
+                            const uniqueItems = [];
+                            const seenIds = new Set();
+                            
+                            parsed.forEach(item => {
+                                if (item && item.id && !seenIds.has(item.id)) {
+                                    seenIds.add(item.id);
+                                    uniqueItems.push(item);
+                                } else if (item && item.id) {
+                                    removedCount++;
+                                }
+                            });
+                            
+                            if (uniqueItems.length !== parsed.length) {
+                                localStorage.setItem(key, JSON.stringify(uniqueItems));
+                                log(`🗑️ ${key}: removidas ${parsed.length - uniqueItems.length} duplicatas`);
+                            }
+                        }
+                    } catch (e) {
+                        log(`❌ Erro ao remover duplicatas de ${key}: ${e.message}`);
+                    }
+                }
+            });
+
+            return { count: removedCount };
+        }
+
+        function validateAndFixDataInternal() {
+            let fixedCount = 0;
+
+            // Validar veículos
+            const vehicles = localStorage.getItem('financasZenVehicles');
+            if (vehicles) {
+                try {
+                    const parsed = JSON.parse(vehicles);
+                    if (Array.isArray(parsed)) {
+                        const fixedVehicles = parsed.map(vehicle => {
+                            let fixed = false;
+                            const fixedVehicle = { ...vehicle };
+                            
+                            if (!fixedVehicle.id) {
+                                fixedVehicle.id = 'vehicle_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                                fixed = true;
+                            }
+                            if (typeof fixedVehicle.year === 'string') {
+                                fixedVehicle.year = parseInt(fixedVehicle.year) || 2020;
+                                fixed = true;
+                            }
+                            
+                            if (fixed) fixedCount++;
+                            return fixedVehicle;
+                        });
+                        
+                        localStorage.setItem('financasZenVehicles', JSON.stringify(fixedVehicles));
+                    }
+                } catch (e) {
+                    log(`❌ Erro ao validar veículos: ${e.message}`);
+                }
+            }
+
+            // Validar previsões
+            const forecasts = localStorage.getItem('financasZenForecastItems');
+            if (forecasts) {
+                try {
+                    const parsed = JSON.parse(forecasts);
+                    if (Array.isArray(parsed)) {
+                        const fixedForecasts = parsed.map(forecast => {
+                            let fixed = false;
+                            const fixedForecast = { ...forecast };
+                            
+                            if (!fixedForecast.id) {
+                                fixedForecast.id = 'forecast_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                                fixed = true;
+                            }
+                            if (typeof fixedForecast.amount === 'string') {
+                                fixedForecast.amount = parseFloat(fixedForecast.amount) || 0;
+                                fixed = true;
+                            }
+                            
+                            if (fixed) fixedCount++;
+                            return fixedForecast;
+                        });
+                        
+                        localStorage.setItem('financasZenForecastItems', JSON.stringify(fixedForecasts));
+                    }
+                } catch (e) {
+                    log(`❌ Erro ao validar previsões: ${e.message}`);
+                }
+            }
+
+            return { count: fixedCount };
+        }
+
+        function migrateOldKeys() {
+            log('🔄 Iniciando migração de chaves antigas...');
+            const result = migrateOldKeysInternal();
+            
+            let html = '<h4>🔄 Resultado da Migração:</h4>';
+            if (result.count > 0) {
+                html += `<p class="success">✅ ${result.count} chaves migradas com sucesso!</p>`;
+                html += '<p>Recarregue a página (F5) para ver os dados.</p>';
+            } else {
+                html += '<p class="info">ℹ️ Nenhuma chave antiga encontrada para migrar.</p>';
+            }
+            
+            document.getElementById('fixResult').innerHTML = html;
+        }
+
+        function normalizeAllData() {
+            log('📐 Iniciando normalização de estruturas de dados...');
+            const result = normalizeAllDataInternal();
+            
+            let html = '<h4>📐 Resultado da Normalização:</h4>';
+            if (result.count > 0) {
+                html += `<p class="success">✅ ${result.count} estruturas normalizadas!</p>`;
+                html += '<p>Recarregue a página (F5) para ver os dados.</p>';
+            } else {
+                html += '<p class="info">ℹ️ Todas as estruturas já estão normalizadas.</p>';
+            }
+            
+            document.getElementById('fixResult').innerHTML = html;
+        }
+
+        function showCurrentStatus() {
+            log('📊 Verificando status atual dos dados...');
+            
+            const expectedKeys = [
+                'financasZenVehicles',
+                'financasZenForecastItems', 
+                'financasZenVehicleExpenses',
+                'financasZenScheduledMaintenances',
+                'financasZenFinancialGoals',
+                'financasZenRenovations'
+            ];
+
+            let html = '<h4>📊 Status Atual dos Dados:</h4>';
+            html += '<table><tr><th>Chave</th><th>Status</th><th>Itens</th><th>Tamanho</th><th>Ações</th></tr>';
+
+            let totalItems = 0;
+
+            expectedKeys.forEach(key => {
+                const data = localStorage.getItem(key);
+                let status = '❌ Não encontrada';
+                let itemCount = 0;
+                let size = '0 KB';
+                let actions = '';
+
+                if (data) {
+                    try {
+                        const parsed = JSON.parse(data);
+                        if (Array.isArray(parsed)) {
+                            itemCount = parsed.length;
+                            totalItems += itemCount;
+                            status = itemCount > 0 ? '✅ OK' : '⚠️ Vazio';
+                            size = (data.length / 1024).toFixed(2) + ' KB';
+                            actions = `<button onclick="viewData('${key}')" style="font-size: 12px; padding: 4px 8px;">Ver</button>`;
+                        } else {
+                            status = '⚠️ Não é array';
+                            size = (data.length / 1024).toFixed(2) + ' KB';
+                        }
+                    } catch (e) {
+                        status = '❌ JSON inválido';
+                        size = (data.length / 1024).toFixed(2) + ' KB';
+                    }
+                }
+
+                html += `<tr>
+                    <td><span class="key-name">${key}</span></td>
+                    <td>${status}</td>
+                    <td>${itemCount}</td>
+                    <td>${size}</td>
+                    <td>${actions}</td>
+                </tr>`;
+            });
+
+            html += '</table>';
+            html += `<p><strong>Total de itens:</strong> ${totalItems}</p>`;
+
+            if (totalItems > 0) {
+                html += '<div class="success"><p>🎉 Dados encontrados! Se não estão aparecendo na aplicação, recarregue a página (F5).</p></div>';
+            } else {
+                html += '<div class="error"><p>❌ Nenhum dado encontrado. Você precisa restaurar o backup novamente.</p></div>';
+            }
+
+            document.getElementById('statusResult').innerHTML = html;
+            log(`📊 Status verificado: ${totalItems} itens totais encontrados`);
+        }
+
+        function viewData(key) {
+            const data = localStorage.getItem(key);
+            if (data) {
+                try {
+                    const parsed = JSON.parse(data);
+                    const preview = Array.isArray(parsed) && parsed.length > 0 ? parsed[0] : parsed;
+                    alert(`Dados de ${key}:\n\n${JSON.stringify(preview, null, 2)}`);
+                } catch (e) {
+                    alert(`Erro ao visualizar ${key}: ${e.message}`);
+                }
+            }
+        }
+
+        function createSafetyBackup() {
+            log('💾 Criando backup de segurança...');
+            
+            try {
+                const allData = {};
+                const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
+                
+                keys.forEach(key => {
+                    try {
+                        allData[key] = JSON.parse(localStorage.getItem(key));
+                    } catch (e) {
+                        allData[key] = localStorage.getItem(key);
+                    }
+                });
+
+                allData._metadata = {
+                    timestamp: new Date().toISOString(),
+                    domain: window.location.hostname,
+                    totalKeys: keys.length,
+                    version: '1.0',
+                    type: 'safety_backup'
+                };
+
+                const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `financas-zen-safety-backup-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                document.getElementById('backupResult').innerHTML = '<p class="success">💾 Backup de segurança criado e baixado!</p>';
+                log('💾 Backup de segurança criado com sucesso');
+            } catch (error) {
+                document.getElementById('backupResult').innerHTML = `<p class="error">❌ Erro ao criar backup: ${error.message}</p>`;
+                log(`❌ Erro ao criar backup: ${error.message}`);
+            }
+        }
+
+        function clearAllData() {
+            if (!confirm('⚠️ ATENÇÃO: Esta ação irá remover TODOS os dados do Finanças Zen. Tem certeza?')) {
+                return;
+            }
+            
+            if (!confirm('🚨 ÚLTIMA CHANCE: Todos os dados serão perdidos permanentemente. Continuar?')) {
+                return;
+            }
+
+            log('🗑️ Removendo todos os dados...');
+            
+            const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
+            keys.forEach(key => {
+                localStorage.removeItem(key);
+                log(`🗑️ Removido: ${key}`);
+            });
+            
+            document.getElementById('backupResult').innerHTML = '<p class="success">🗑️ Todos os dados foram removidos. Recarregue a página.</p>';
+            log(`🗑️ ${keys.length} chaves removidas`);
+        }
+
+        // Executar diagnóstico automático ao carregar
+        window.onload = function() {
+            log('🚀 Ferramenta de correção carregada');
+            setTimeout(runDiagnosis, 500);
+        };
+    </script>
+</body>
+</html>
