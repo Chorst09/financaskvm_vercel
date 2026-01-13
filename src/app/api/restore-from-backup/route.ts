@@ -37,9 +37,11 @@ export async function POST(request: NextRequest) {
         try {
           const accountData = {
             name: account.bankName || account.name || 'Conta sem nome',
-            accountType: account.accountType === 'checking' ? 'corrente' : (account.accountType || 'corrente'),
+            accountNumber: account.accountNumber || '0000-0', // Campo obrigatório
+            agency: account.agency || '0000', // Campo opcional
             balance: parseFloat(account.balance) || 0,
-            overdraftLimit: parseFloat(account.overdraftLimit) || 0,
+            accountLimit: parseFloat(account.overdraftLimit) || 0, // overdraftLimit -> accountLimit
+            accountType: account.accountType === 'checking' ? 'corrente' : (account.accountType || 'corrente'),
             userId: userId
           };
 
@@ -69,9 +71,11 @@ export async function POST(request: NextRequest) {
         try {
           const cardData = {
             name: card.bankName || card.name || 'Cartão sem nome',
-            brand: card.cardFlag || card.brand || 'Visa',
-            creditLimit: parseFloat(card.creditLimit) || 0,
-            dueDate: parseInt(card.dueDateDay) || 1,
+            cardNumber: card.cardNumber || '**** **** **** 0000', // Campo obrigatório
+            limit: parseFloat(card.creditLimit) || 0, // creditLimit -> limit
+            currentBalance: 0, // Sempre começar com 0
+            dueDay: parseInt(card.dueDateDay) || 1, // dueDateDay -> dueDay
+            closingDay: parseInt(card.dueDateDay) - 5 || 25, // Estimar closing day
             userId: userId
           };
 
@@ -86,7 +90,7 @@ export async function POST(request: NextRequest) {
             }
           });
           results.creditCards++;
-          console.log(`✅ Cartão restaurado: ${cardData.name} (${cardData.brand})`);
+          console.log(`✅ Cartão restaurado: ${cardData.name}`);
         } catch (error) {
           console.error('Erro ao restaurar cartão:', error);
           results.errors.push(`Cartão ${card.bankName || 'sem nome'}: ${error}`);
@@ -159,7 +163,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 5. RESTAURAR TRANSAÇÕES
+    // 5. RESTAURAR TRANSAÇÕES (após contas bancárias)
     console.log('💰 Restaurando transações...');
     if (backupData.transactions && Array.isArray(backupData.transactions)) {
       for (const transaction of backupData.transactions) {
@@ -176,33 +180,41 @@ export async function POST(request: NextRequest) {
             categoryId = category?.id;
           }
 
+          // Verificar se a conta bancária existe
+          let bankAccountId = null;
+          if (transaction.bankAccountId) {
+            const bankAccount = await prisma.bankAccount.findFirst({
+              where: {
+                id: transaction.bankAccountId,
+                userId: userId
+              }
+            });
+            bankAccountId = bankAccount?.id;
+          }
+
+          const transactionData = {
+            description: transaction.description,
+            amount: parseFloat(transaction.amount),
+            type: transaction.type,
+            date: new Date(transaction.date),
+            status: transaction.status === 'paid' ? 'completed' : 'pending',
+            categoryId: categoryId,
+            bankAccountId: bankAccountId, // Pode ser null se conta não existir
+            userId: userId
+          };
+
           await prisma.transaction.upsert({
             where: { 
-              id: transaction.id || `backup-${Date.now()}-${Math.random()}`
+              id: transaction.id || `backup-transaction-${Date.now()}-${Math.random()}`
             },
-            update: {
-              description: transaction.description,
-              amount: transaction.amount,
-              type: transaction.type,
-              date: new Date(transaction.date),
-              status: transaction.status === 'paid' ? 'completed' : 'pending',
-              categoryId: categoryId,
-              bankAccountId: transaction.bankAccountId,
-              userId: userId
-            },
+            update: transactionData,
             create: {
-              id: transaction.id || undefined,
-              description: transaction.description,
-              amount: transaction.amount,
-              type: transaction.type,
-              date: new Date(transaction.date),
-              status: transaction.status === 'paid' ? 'completed' : 'pending',
-              categoryId: categoryId,
-              bankAccountId: transaction.bankAccountId,
-              userId: userId
+              ...transactionData,
+              id: transaction.id || undefined
             }
           });
           results.transactions++;
+          console.log(`✅ Transação restaurada: ${transactionData.description}`);
         } catch (error) {
           console.error('Erro ao restaurar transação:', error);
           results.errors.push(`Transação ${transaction.description}: ${error}`);
