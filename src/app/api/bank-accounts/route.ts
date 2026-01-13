@@ -15,6 +15,19 @@ const bankAccountSchema = z.object({
   photoUrl: z.string().optional().nullable(),
 });
 
+// Função para mapear tipos de conta do inglês para português
+function mapAccountType(type: string): string {
+  const typeMap: { [key: string]: string } = {
+    'checking': 'corrente',
+    'savings': 'poupança',
+    'investment': 'investimento',
+    'corrente': 'corrente',
+    'poupança': 'poupança',
+    'investimento': 'investimento'
+  };
+  return typeMap[type] || 'corrente';
+}
+
 export async function GET(request: NextRequest) {
   try {
     console.log('🔍 [GET] Iniciando busca de contas bancárias...');
@@ -106,7 +119,7 @@ export async function POST(request: NextRequest) {
       name: body.name?.trim(),
       accountNumber: body.accountNumber?.trim(),
       agency: body.agency?.trim() || null,
-      accountType: body.accountType || 'corrente',
+      accountType: mapAccountType(body.accountType),
       balance: parseFloat(body.balance) || 0,
       accountLimit: body.accountLimit ? parseFloat(body.accountLimit) : null,
       logoKey: body.logoKey || null,
