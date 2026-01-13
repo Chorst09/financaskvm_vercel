@@ -17,6 +17,25 @@ export async function POST(request: NextRequest) {
     }
 
     console.log('🔄 Iniciando restauração de dados perdidos...');
+    console.log('👤 Usuário da sessão:', session.user.id, session.user.email);
+
+    // Verificar se o usuário existe no banco
+    let user = await prisma.user.findUnique({
+      where: { id: session.user.id }
+    });
+
+    if (!user) {
+      console.log('⚠️ Usuário não encontrado no banco, criando...');
+      // Criar usuário se não existir
+      user = await prisma.user.create({
+        data: {
+          id: session.user.id,
+          email: session.user.email || 'chorstconsult@gmail.com',
+          name: session.user.name || 'Carlos Horst'
+        }
+      });
+      console.log('✅ Usuário criado:', user);
+    }
 
     let restoredCount = 0;
     const results = {
@@ -140,12 +159,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Restaurar previsões
+    // Restaurar previsões (com verificação extra de usuário)
     if (extractedData.financasZenForecastItems && Array.isArray(extractedData.financasZenForecastItems)) {
       console.log(`🔮 Restaurando ${extractedData.financasZenForecastItems.length} previsões...`);
       
       for (const forecast of extractedData.financasZenForecastItems) {
         try {
+          // Verificar novamente se o usuário existe antes de cada inserção
+          const userExists = await prisma.user.findUnique({
+            where: { id: session.user.id }
+          });
+
+          if (!userExists) {
+            console.log('❌ Usuário não existe para previsão:', forecast.description);
+            results.errors.push(`Previsão ${forecast.description}: Usuário não encontrado`);
+            continue;
+          }
+
           const existing = await prisma.forecastItem.findFirst({
             where: { 
               userId: session.user.id,
@@ -197,6 +227,11 @@ export async function POST(request: NextRequest) {
         bankAccounts: currentBankAccounts + results.bankAccounts,
         creditCards: currentCreditCards + results.creditCards,
         forecastItems: currentForecastItems + results.forecastItems
+      },
+      userInfo: {
+        userId: session.user.id,
+        email: session.user.email,
+        userExisted: !!user
       }
     });
 

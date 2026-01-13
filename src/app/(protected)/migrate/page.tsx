@@ -16,6 +16,7 @@ export default function MigratePage() {
   const [localStorageData, setLocalStorageData] = useState<any>(null);
   const [allLocalStorageKeys, setAllLocalStorageKeys] = useState<any[]>([]);
   const [restoreResults, setRestoreResults] = useState<any>(null);
+  const [debugInfo, setDebugInfo] = useState<any>(null);
   const router = useRouter();
 
   const checkLocalStorageData = () => {
@@ -287,6 +288,17 @@ export default function MigratePage() {
     }
   };
 
+  const debugSession = async () => {
+    try {
+      const response = await fetch('/api/debug-session');
+      const result = await response.json();
+      setDebugInfo(result);
+      console.log('🔍 Debug da sessão:', result);
+    } catch (error) {
+      console.error('Erro no debug:', error);
+    }
+  };
+
   const createBackup = () => {
     try {
       const allData: Record<string, any> = {};
@@ -543,7 +555,40 @@ export default function MigratePage() {
               >
                 🔍 Debug localStorage
               </Button>
+              
+              <Button 
+                onClick={debugSession}
+                variant="outline"
+                className="flex items-center gap-2 bg-blue-50 hover:bg-blue-100"
+              >
+                🔍 Debug Sessão
+              </Button>
             </div>
+            
+            {debugInfo && (
+              <div className="p-4 border rounded bg-yellow-50">
+                <h4 className="font-medium mb-2">Debug da Sessão:</h4>
+                <div className="space-y-2 text-sm">
+                  <div><strong>User ID:</strong> {debugInfo.session?.userId || 'N/A'}</div>
+                  <div><strong>Email:</strong> {debugInfo.session?.userEmail || 'N/A'}</div>
+                  <div><strong>Usuário existe no DB:</strong> {debugInfo.userInDb ? '✅ Sim' : '❌ Não'}</div>
+                  {debugInfo.existingData && (
+                    <div>
+                      <strong>Dados no banco:</strong>
+                      <ul className="ml-4">
+                        <li>Contas: {debugInfo.existingData.bankAccounts}</li>
+                        <li>Cartões: {debugInfo.existingData.creditCards}</li>
+                        <li>Previsões: {debugInfo.existingData.forecastItems}</li>
+                        <li>Transações: {debugInfo.existingData.transactions}</li>
+                      </ul>
+                    </div>
+                  )}
+                  {debugInfo.error && (
+                    <div className="text-red-600"><strong>Erro:</strong> {debugInfo.error}</div>
+                  )}
+                </div>
+              </div>
+            )}
             
             {allLocalStorageKeys.length > 0 && (
               <div className="p-4 border rounded bg-gray-50">
