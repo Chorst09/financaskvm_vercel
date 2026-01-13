@@ -40,6 +40,7 @@ const menuItems = [
   { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
   { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: Users },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
+  { id: 'recover-data', label: 'Recuperar Dados', href: '/recover-data', icon: Settings },
   { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
 ];
 

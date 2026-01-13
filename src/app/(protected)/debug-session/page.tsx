@@ -52,6 +52,22 @@ export default function DebugSessionPage() {
     }
   };
 
+  const runAllTests = async () => {
+    const endpoints = [
+      { url: '/api/transactions', name: 'Transações' },
+      { url: '/api/bank-accounts', name: 'Contas Bancárias' },
+      { url: '/api/credit-cards', name: 'Cartões de Crédito' },
+      { url: '/api/forecast-items', name: 'Previsões' },
+      { url: '/api/categories', name: 'Categorias' }
+    ];
+
+    setApiTests({});
+    
+    for (const endpoint of endpoints) {
+      await testAPI(endpoint.url, endpoint.name);
+    }
+  };
+
   const forceRefresh = async () => {
     try {
       await fetch('/api/debug/force-refresh', { method: 'POST' });

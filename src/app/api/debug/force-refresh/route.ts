@@ -5,28 +5,32 @@ import { authOptions } from '@/lib/auth';
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    
+    if (!session) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    // Forçar limpeza de cache e refresh
-    const headers = new Headers();
-    headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    headers.set('Pragma', 'no-cache');
-    headers.set('Expires', '0');
+    console.log('🔄 [FORCE-REFRESH] Forçando refresh para usuário:', session.user?.email);
 
-    return NextResponse.json({
-      success: true,
-      message: 'Cache limpo, faça refresh da página',
-      timestamp: new Date().toISOString(),
-      userId: session.user.id
-    }, { headers });
+    // Definir headers para forçar refresh no cliente
+    const response = NextResponse.json({ 
+      success: true, 
+      message: 'Refresh forçado com sucesso',
+      timestamp: new Date().toISOString()
+    });
+
+    // Headers para evitar cache
+    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Expires', '0');
+
+    return response;
 
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Erro interno' },
-      { status: 500 }
-    );
+    console.error('❌ [FORCE-REFRESH] Erro:', error);
+    return NextResponse.json({
+      error: 'Erro interno',
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
+    }, { status: 500 });
   }
 }
