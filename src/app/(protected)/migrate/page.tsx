@@ -299,6 +299,53 @@ export default function MigratePage() {
     }
   };
 
+  const fixUserAndRestore = async () => {
+    setIsLoading(true);
+    setProgress(0);
+    setError(null);
+    setRestoreResults(null);
+
+    try {
+      setProgress(25);
+      
+      // Verificar dados no localStorage
+      const { data } = checkLocalStorageData();
+      
+      if (Object.keys(data).length === 0) {
+        setError('Nenhum dado encontrado no localStorage para restaurar.');
+        setIsLoading(false);
+        return;
+      }
+
+      setProgress(50);
+
+      // Enviar para API de correção e restauração
+      const response = await fetch('/api/fix-user-and-restore', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ data })
+      });
+
+      setProgress(75);
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro na correção e restauração');
+      }
+
+      setProgress(100);
+      setRestoreResults(result);
+
+    } catch (err: any) {
+      setError(err.message || 'Erro desconhecido na correção');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const createBackup = () => {
     try {
       const allData: Record<string, any> = {};
@@ -633,6 +680,21 @@ export default function MigratePage() {
               ) : (
                 <>
                   🔄 Restaurar Dados Perdidos
+                </>
+              )}
+            </Button>
+
+            <Button 
+              onClick={fixUserAndRestore} 
+              disabled={isLoading}
+              variant="secondary"
+              className="flex items-center gap-2 bg-green-100 hover:bg-green-200 text-green-700"
+            >
+              {isLoading ? (
+                <>Corrigindo...</>
+              ) : (
+                <>
+                  🛠️ Corrigir Usuário + Restaurar
                 </>
               )}
             </Button>
