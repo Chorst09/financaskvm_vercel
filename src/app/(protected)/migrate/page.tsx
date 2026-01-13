@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -229,7 +229,7 @@ export default function MigratePage() {
         } catch (e) {
           allKeys.push({
             key,
-            error: e.message,
+            error: (e as Error).message,
             size: 0
           });
         }
@@ -238,15 +238,23 @@ export default function MigratePage() {
     
     setAllLocalStorageKeys(allKeys);
   };
+
+  const createBackup = () => {
     try {
-      const allData = {};
+      const allData: Record<string, any> = {};
       const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
       
       keys.forEach(key => {
         try {
-          allData[key] = JSON.parse(localStorage.getItem(key));
+          const value = localStorage.getItem(key);
+          if (value) {
+            allData[key] = JSON.parse(value);
+          }
         } catch (e) {
-          allData[key] = localStorage.getItem(key);
+          const value = localStorage.getItem(key);
+          if (value) {
+            allData[key] = value;
+          }
         }
       });
 
