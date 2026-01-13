@@ -26,6 +26,10 @@ export async function POST(request: NextRequest) {
 
     let migratedCount = 0;
     const results = {
+      transactions: 0,
+      bankAccounts: 0,
+      creditCards: 0,
+      categories: 0,
       vehicles: 0,
       forecastItems: 0,
       vehicleExpenses: 0,
@@ -40,6 +44,156 @@ export async function POST(request: NextRequest) {
       renovationExpenses: 0,
       errors: [] as string[]
     };
+
+    // Migrar transações
+    if (extractedData.financasZenTransactions && Array.isArray(extractedData.financasZenTransactions)) {
+      console.log(`💰 Migrando ${extractedData.financasZenTransactions.length} transações...`);
+      
+      for (const transaction of extractedData.financasZenTransactions) {
+        try {
+          const existing = await prisma.transaction.findFirst({
+            where: { 
+              userId: session.user.id,
+              description: transaction.description,
+              amount: parseFloat(transaction.amount),
+              date: new Date(transaction.date)
+            }
+          });
+
+          if (!existing) {
+            await prisma.transaction.create({
+              data: {
+                id: transaction.id,
+                userId: session.user.id,
+                description: transaction.description,
+                amount: parseFloat(transaction.amount),
+                type: transaction.type,
+                date: new Date(transaction.date),
+                status: transaction.status || 'completed',
+                categoryId: transaction.categoryId,
+                bankAccountId: transaction.bankAccountId,
+                creditCardId: transaction.creditCardId
+              }
+            });
+            results.transactions++;
+            migratedCount++;
+          }
+        } catch (error) {
+          console.error('❌ Erro ao migrar transação:', error);
+          results.errors.push(`Transação ${transaction.description}: ${error.message}`);
+        }
+      }
+    }
+
+    // Migrar contas bancárias
+    if (extractedData.financasZenBankAccounts && Array.isArray(extractedData.financasZenBankAccounts)) {
+      console.log(`🏦 Migrando ${extractedData.financasZenBankAccounts.length} contas bancárias...`);
+      
+      for (const account of extractedData.financasZenBankAccounts) {
+        try {
+          const existing = await prisma.bankAccount.findFirst({
+            where: { 
+              userId: session.user.id,
+              accountNumber: account.accountNumber || account.number
+            }
+          });
+
+          if (!existing) {
+            await prisma.bankAccount.create({
+              data: {
+                id: account.id,
+                userId: session.user.id,
+                name: account.name,
+                accountNumber: account.accountNumber || account.number || 'CONTA-MIGRADA',
+                agency: account.agency,
+                balance: parseFloat(account.balance) || 0,
+                accountLimit: account.accountLimit ? parseFloat(account.accountLimit) : null,
+                accountType: account.accountType || account.type || 'corrente',
+                logoKey: account.logoKey,
+                photoUrl: account.photoUrl
+              }
+            });
+            results.bankAccounts++;
+            migratedCount++;
+          }
+        } catch (error) {
+          console.error('❌ Erro ao migrar conta bancária:', error);
+          results.errors.push(`Conta ${account.name}: ${error.message}`);
+        }
+      }
+    }
+
+    // Migrar cartões de crédito
+    if (extractedData.financasZenCreditCards && Array.isArray(extractedData.financasZenCreditCards)) {
+      console.log(`💳 Migrando ${extractedData.financasZenCreditCards.length} cartões de crédito...`);
+      
+      for (const card of extractedData.financasZenCreditCards) {
+        try {
+          const existing = await prisma.creditCard.findFirst({
+            where: { 
+              userId: session.user.id,
+              cardNumber: card.cardNumber || card.number || card.name
+            }
+          });
+
+          if (!existing) {
+            await prisma.creditCard.create({
+              data: {
+                id: card.id,
+                userId: session.user.id,
+                name: card.name || card.bankName || 'Cartão Migrado',
+                cardNumber: card.cardNumber || card.number || card.name || 'XXXX',
+                limit: parseFloat(card.limit || card.creditLimit) || 0,
+                currentBalance: parseFloat(card.currentBalance) || 0,
+                dueDay: parseInt(card.dueDay || card.dueDateDay) || 10,
+                closingDay: parseInt(card.closingDay || card.dueDateDay) || 5,
+                logoKey: card.logoKey,
+                photoUrl: card.photoUrl
+              }
+            });
+            results.creditCards++;
+            migratedCount++;
+          }
+        } catch (error) {
+          console.error('❌ Erro ao migrar cartão de crédito:', error);
+          results.errors.push(`Cartão ${card.name}: ${error.message}`);
+        }
+      }
+    }
+
+    // Migrar categorias
+    if (extractedData.financasZenCategories && Array.isArray(extractedData.financasZenCategories)) {
+      console.log(`📂 Migrando ${extractedData.financasZenCategories.length} categorias...`);
+      
+      for (const category of extractedData.financasZenCategories) {
+        try {
+          const existing = await prisma.category.findFirst({
+            where: { 
+              userId: session.user.id,
+              name: category.name
+            }
+          });
+
+          if (!existing) {
+            await prisma.category.create({
+              data: {
+                id: category.id,
+                userId: session.user.id,
+                name: category.name,
+                type: category.type,
+                color: category.color || '#3b82f6',
+                icon: category.icon || 'HelpCircle'
+              }
+            });
+            results.categories++;
+            migratedCount++;
+          }
+        } catch (error) {
+          console.error('❌ Erro ao migrar categoria:', error);
+          results.errors.push(`Categoria ${category.name}: ${error.message}`);
+        }
+      }
+    }
 
     // Migrar veículos
     if (extractedData.financasZenVehicles && Array.isArray(extractedData.financasZenVehicles)) {

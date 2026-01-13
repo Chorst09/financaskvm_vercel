@@ -18,12 +18,22 @@ export default function MigratePage() {
 
   const checkLocalStorageData = () => {
     const keys = [
+      'financasZenTransactions',
+      'financasZenBankAccounts', 
+      'financasZenCreditCards',
+      'financasZenCategories',
       'financasZenVehicles', 
       'financasZenForecastItems', 
       'financasZenVehicleExpenses', 
       'financasZenScheduledMaintenances',
       'financasZenFinancialGoals',
-      'financasZenRenovations'
+      'financasZenRenovations',
+      'financasZenInvestments',
+      'financasZenTravelEvents',
+      'financasZenSuppliers',
+      'financasZenMaterials',
+      'financasZenSimulatedRoutes',
+      'financasZenRenovationExpenses'
     ];
     
     const data: any = {};
@@ -184,6 +194,18 @@ export default function MigratePage() {
             <div className="space-y-2">
               <h4 className="font-medium">Dados encontrados para migração:</h4>
               <div className="grid grid-cols-2 gap-2 text-sm">
+                {localStorageData.data.financasZenTransactions && (
+                  <div>💰 Transações: {localStorageData.data.financasZenTransactions.length}</div>
+                )}
+                {localStorageData.data.financasZenBankAccounts && (
+                  <div>🏦 Contas Bancárias: {localStorageData.data.financasZenBankAccounts.length}</div>
+                )}
+                {localStorageData.data.financasZenCreditCards && (
+                  <div>💳 Cartões de Crédito: {localStorageData.data.financasZenCreditCards.length}</div>
+                )}
+                {localStorageData.data.financasZenCategories && (
+                  <div>📂 Categorias: {localStorageData.data.financasZenCategories.length}</div>
+                )}
                 {localStorageData.data.financasZenVehicles && (
                   <div>🚗 Veículos: {localStorageData.data.financasZenVehicles.length}</div>
                 )}
@@ -201,6 +223,24 @@ export default function MigratePage() {
                 )}
                 {localStorageData.data.financasZenRenovations && (
                   <div>🏠 Reformas: {localStorageData.data.financasZenRenovations.length}</div>
+                )}
+                {localStorageData.data.financasZenInvestments && (
+                  <div>📈 Investimentos: {localStorageData.data.financasZenInvestments.length}</div>
+                )}
+                {localStorageData.data.financasZenTravelEvents && (
+                  <div>✈️ Eventos de Viagem: {localStorageData.data.financasZenTravelEvents.length}</div>
+                )}
+                {localStorageData.data.financasZenSuppliers && (
+                  <div>🏪 Fornecedores: {localStorageData.data.financasZenSuppliers.length}</div>
+                )}
+                {localStorageData.data.financasZenMaterials && (
+                  <div>🧱 Materiais: {localStorageData.data.financasZenMaterials.length}</div>
+                )}
+                {localStorageData.data.financasZenSimulatedRoutes && (
+                  <div>🗺️ Rotas Simuladas: {localStorageData.data.financasZenSimulatedRoutes.length}</div>
+                )}
+                {localStorageData.data.financasZenRenovationExpenses && (
+                  <div>🏗️ Despesas de Reforma: {localStorageData.data.financasZenRenovationExpenses.length}</div>
                 )}
               </div>
             </div>
@@ -225,12 +265,22 @@ export default function MigratePage() {
                 <div className="space-y-2">
                   <p className="font-medium text-green-600">🎉 Migração concluída com sucesso!</p>
                   <div className="text-sm">
-                    <p>✅ Veículos: {results.results.vehicles}</p>
-                    <p>✅ Previsões: {results.results.forecastItems}</p>
-                    <p>✅ Despesas de Veículos: {results.results.vehicleExpenses}</p>
-                    <p>✅ Manutenções: {results.results.scheduledMaintenances}</p>
-                    <p>✅ Metas Financeiras: {results.results.financialGoals}</p>
-                    <p>✅ Reformas: {results.results.renovations}</p>
+                    <p>✅ Transações: {results.results.transactions || 0}</p>
+                    <p>✅ Contas Bancárias: {results.results.bankAccounts || 0}</p>
+                    <p>✅ Cartões de Crédito: {results.results.creditCards || 0}</p>
+                    <p>✅ Categorias: {results.results.categories || 0}</p>
+                    <p>✅ Veículos: {results.results.vehicles || 0}</p>
+                    <p>✅ Previsões: {results.results.forecastItems || 0}</p>
+                    <p>✅ Despesas de Veículos: {results.results.vehicleExpenses || 0}</p>
+                    <p>✅ Manutenções: {results.results.scheduledMaintenances || 0}</p>
+                    <p>✅ Metas Financeiras: {results.results.financialGoals || 0}</p>
+                    <p>✅ Reformas: {results.results.renovations || 0}</p>
+                    <p>✅ Investimentos: {results.results.investments || 0}</p>
+                    <p>✅ Eventos de Viagem: {results.results.travelEvents || 0}</p>
+                    <p>✅ Fornecedores: {results.results.suppliers || 0}</p>
+                    <p>✅ Materiais: {results.results.materials || 0}</p>
+                    <p>✅ Rotas Simuladas: {results.results.simulatedRoutes || 0}</p>
+                    <p>✅ Despesas de Reforma: {results.results.renovationExpenses || 0}</p>
                   </div>
                   {results.results.errors.length > 0 && (
                     <div className="mt-2">
