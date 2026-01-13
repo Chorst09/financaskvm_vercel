@@ -42,17 +42,19 @@ export async function calculateBankAccountBalance(
       },
     });
 
-    // Calcular o saldo baseado nas transações
-    let calculatedBalance = account.balance; // Saldo inicial da conta
+    console.log(`💰 [Balance Calculator] Conta ${account.name}: saldo inicial R$ ${account.balance}, ${transactions.length} transações`);
+
+    // Calcular o saldo baseado no saldo inicial + transações
+    let calculatedBalance = account.balance; // Saldo inicial da conta (pode ser diferente de 0)
 
     for (const transaction of transactions) {
-      if (transaction.type === 'income') {
-        calculatedBalance += transaction.amount;
-      } else if (transaction.type === 'expense') {
-        calculatedBalance -= transaction.amount;
-      }
+      // O amount já vem com o sinal correto: positivo para receitas, negativo para despesas
+      calculatedBalance += transaction.amount;
+      const sign = transaction.amount >= 0 ? '+' : '';
+      console.log(`  ${transaction.type === 'income' ? '➕' : '➖'} ${transaction.type}: ${sign}R$ ${transaction.amount} (novo saldo: R$ ${calculatedBalance})`);
     }
 
+    console.log(`✅ [Balance Calculator] Saldo final calculado: R$ ${calculatedBalance}`);
     return calculatedBalance;
   } catch (error) {
     console.error('Erro ao calcular saldo da conta:', error);
