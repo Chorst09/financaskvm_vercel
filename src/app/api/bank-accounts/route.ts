@@ -17,24 +17,36 @@ const bankAccountSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('🔍 [GET] Iniciando busca de contas bancárias...');
+    
     const session = await getServerSession(authOptions);
+    console.log('👤 [GET] Sessão obtida:', {
+      hasSession: !!session,
+      hasUser: !!session?.user,
+      hasUserId: !!session?.user?.id,
+      userId: session?.user?.id,
+      userEmail: session?.user?.email
+    });
 
     if (!session?.user?.id) {
+      console.log('❌ [GET] Não autorizado - sessão inválida');
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    console.log('🔍 Buscando contas para usuário:', session.user.id);
-
-    // Verificar se o usuário existe
+    console.log('🔍 [GET] Verificando se usuário existe no banco...');
     const userExists = await prisma.user.findUnique({
-      where: { id: session.user.id }
+      where: { id: session.user.id },
+      select: { id: true, email: true, name: true }
     });
+    
+    console.log('👤 [GET] Usuário no banco:', userExists);
 
     if (!userExists) {
-      console.log('❌ Usuário não encontrado para listagem');
+      console.log('❌ [GET] Usuário não encontrado no banco');
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 400 });
     }
 
+    console.log('🔍 [GET] Buscando contas bancárias...');
     const accounts = await prisma.bankAccount.findMany({
       where: { userId: session.user.id },
       include: {
@@ -45,10 +57,14 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' }
     });
 
-    console.log(`✅ Encontradas ${accounts.length} contas`);
+    console.log(`✅ [GET] Encontradas ${accounts.length} contas para usuário ${session.user.id}`);
+    accounts.forEach((account, index) => {
+      console.log(`  ${index + 1}. ${account.name} (${account.accountNumber}) - Saldo: R$ ${account.balance}`);
+    });
+
     return NextResponse.json(accounts);
   } catch (error: any) {
-    console.error('❌ Erro ao buscar contas:', error);
+    console.error('❌ [GET] Erro ao buscar contas:', error);
     return NextResponse.json(
       { error: 'Erro ao buscar contas', details: error.message },
       { status: 500 }
