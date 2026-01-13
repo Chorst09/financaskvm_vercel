@@ -158,25 +158,6 @@ export async function PATCH(
       }
       
       const newCardNumber = body.cardNumber.trim();
-      
-      // Verificar se já existe outro cartão com o mesmo cardNumber para este usuário
-      if (newCardNumber !== existingCard.cardNumber) {
-        const duplicateCard = await prisma.creditCard.findFirst({
-          where: {
-            userId: session.user.id,
-            cardNumber: newCardNumber,
-            NOT: { id: trimmedId }, // Excluir o cartão atual da verificação
-          },
-        });
-
-        if (duplicateCard) {
-          return NextResponse.json(
-            { error: 'Já existe um cartão com esta bandeira/número' },
-            { status: 409 }
-          );
-        }
-      }
-      
       updateData.cardNumber = newCardNumber;
     }
 

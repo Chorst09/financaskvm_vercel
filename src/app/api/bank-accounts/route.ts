@@ -75,7 +75,13 @@ export async function GET(request: NextRequest) {
       console.log(`  ${index + 1}. ${account.name} (${account.accountNumber}) - Saldo: R$ ${account.balance}`);
     });
 
-    return NextResponse.json(accounts);
+    // Transformar dados para corresponder ao formato esperado pelo frontend
+    const transformedAccounts = accounts.map(account => ({
+      ...account,
+      bankName: account.name, // Mapear name para bankName
+    }));
+
+    return NextResponse.json(transformedAccounts);
   } catch (error: any) {
     console.error('❌ [GET] Erro ao buscar contas:', error);
     return NextResponse.json(
