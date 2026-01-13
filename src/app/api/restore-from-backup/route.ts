@@ -235,66 +235,46 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    console.log('✅ [RESTORE-BACKUP] Restauração concluída:', results);
+    // 6. RESTAURAR PREVISÕES (se existirem no backup)
+    console.log('📊 Restaurando previsões...');
+    if (backupData.forecastItems && Array.isArray(backupData.forecastItems)) {
+      for (const forecast of backupData.forecastItems) {
+        try {
+          const forecastData = {
+            description: forecast.description,
+            amount: parseFloat(forecast.amount),
+            type: forecast.type,
+            category: forecast.category || 'Sem categoria',
+            date: new Date(forecast.date),
+            creditCardId: forecast.creditCardId,
+            bankAccountId: forecast.bankAccountId,
+            isFixed: forecast.isFixed || false,
+            installmentId: forecast.installmentId,
+            currentInstallment: forecast.currentInstallment,
+            totalInstallments: forecast.totalInstallments,
+            userId: userId
+          };
 
-    // 6. CRIAR PREVISÕES BASEADAS NAS TRANSAÇÕES (se não houver previsões no backup)
-    if ((!backupData.forecastItems || backupData.forecastItems.length === 0) && results.transactions > 0) {
-      console.log('📊 Criando previsões baseadas nas transações...');
-      
-      try {
-        // Buscar transações recém-criadas
-        const userTransactions = await prisma.transaction.findMany({
-          where: { userId: userId },
-          include: { category: true }
-        });
-
-        // Criar previsões para os próximos 12 meses
-        const currentDate = new Date();
-        const forecastsToCreate = [];
-
-        for (let monthOffset = 0; monthOffset < 12; monthOffset++) {
-          const forecastDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + monthOffset, 1);
-          const month = forecastDate.getMonth() + 1;
-          const year = forecastDate.getFullYear();
-
-          // Criar previsões baseadas nas transações existentes
-          for (const transaction of userTransactions) {
-            // Apenas transações recorrentes (salário, contas fixas, etc.)
-            const isRecurring = transaction.description.toLowerCase().includes('salario') ||
-                              transaction.description.toLowerCase().includes('ajuda') ||
-                              transaction.description.toLowerCase().includes('luz') ||
-                              transaction.description.toLowerCase().includes('agua') ||
-                              transaction.description.toLowerCase().includes('plano');
-
-            if (isRecurring) {
-              forecastsToCreate.push({
-                description: transaction.description,
-                amount: transaction.amount,
-                type: transaction.type,
-                month: month,
-                year: year,
-                categoryId: transaction.categoryId,
-                userId: userId
-              });
+          await prisma.forecastItem.upsert({
+            where: { 
+              id: forecast.id || `backup-forecast-${Date.now()}-${Math.random()}`
+            },
+            update: forecastData,
+            create: {
+              ...forecastData,
+              id: forecast.id || undefined
             }
-          }
-        }
-
-        // Inserir previsões em lote
-        if (forecastsToCreate.length > 0) {
-          await prisma.forecastItem.createMany({
-            data: forecastsToCreate,
-            skipDuplicates: true
           });
-          
-          results.forecastItems = forecastsToCreate.length;
-          console.log(`✅ ${forecastsToCreate.length} previsões criadas automaticamente`);
+          results.forecastItems++;
+        } catch (error) {
+          console.error('Erro ao restaurar previsão:', error);
+          results.errors.push(`Previsão ${forecast.description}: ${error}`);
         }
-      } catch (error) {
-        console.error('Erro ao criar previsões:', error);
-        results.errors.push(`Criação de previsões: ${error}`);
       }
+      console.log(`✅ ${results.forecastItems} previsões restauradas do backup`);
     }
+
+    console.log('✅ [RESTORE-BACKUP] Restauração concluída:', results);
 
     return NextResponse.json({
       success: true,
