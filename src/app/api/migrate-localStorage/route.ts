@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
       renovations: new Map()
     };
     let migratedCount = 0;
+    const results = {
       transactions: 0,
       bankAccounts: 0,
       creditCards: 0,
