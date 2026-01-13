@@ -16,6 +16,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
     }
 
+    // Extrair os dados reais do localStorage
+    const extractedData: any = {};
+    Object.keys(data).forEach(key => {
+      if (data[key]?.exists && data[key]?.data) {
+        extractedData[key] = data[key].data;
+      }
+    });
+
     let migratedCount = 0;
     const results = {
       vehicles: 0,
@@ -34,10 +42,10 @@ export async function POST(request: NextRequest) {
     };
 
     // Migrar veículos
-    if (data.financasZenVehicles && Array.isArray(data.financasZenVehicles)) {
-      console.log(`🚗 Migrando ${data.financasZenVehicles.length} veículos...`);
+    if (extractedData.financasZenVehicles && Array.isArray(extractedData.financasZenVehicles)) {
+      console.log(`🚗 Migrando ${extractedData.financasZenVehicles.length} veículos...`);
       
-      for (const vehicle of data.financasZenVehicles) {
+      for (const vehicle of extractedData.financasZenVehicles) {
         try {
           // Verificar se já existe
           const existing = await prisma.vehicle.findFirst({
@@ -75,10 +83,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar previsões
-    if (data.financasZenForecastItems && Array.isArray(data.financasZenForecastItems)) {
-      console.log(`🔮 Migrando ${data.financasZenForecastItems.length} previsões...`);
+    if (extractedData.financasZenForecastItems && Array.isArray(extractedData.financasZenForecastItems)) {
+      console.log(`🔮 Migrando ${extractedData.financasZenForecastItems.length} previsões...`);
       
-      for (const forecast of data.financasZenForecastItems) {
+      for (const forecast of extractedData.financasZenForecastItems) {
         try {
           // Verificar se já existe
           const existing = await prisma.forecastItem.findFirst({
@@ -120,10 +128,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar despesas de veículos
-    if (data.financasZenVehicleExpenses && Array.isArray(data.financasZenVehicleExpenses)) {
-      console.log(`⛽ Migrando ${data.financasZenVehicleExpenses.length} despesas de veículos...`);
+    if (extractedData.financasZenVehicleExpenses && Array.isArray(extractedData.financasZenVehicleExpenses)) {
+      console.log(`⛽ Migrando ${extractedData.financasZenVehicleExpenses.length} despesas de veículos...`);
       
-      for (const expense of data.financasZenVehicleExpenses) {
+      for (const expense of extractedData.financasZenVehicleExpenses) {
         try {
           // Verificar se o veículo existe
           const vehicle = await prisma.vehicle.findFirst({
@@ -172,10 +180,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar manutenções agendadas
-    if (data.financasZenScheduledMaintenances && Array.isArray(data.financasZenScheduledMaintenances)) {
-      console.log(`🔧 Migrando ${data.financasZenScheduledMaintenances.length} manutenções...`);
+    if (extractedData.financasZenScheduledMaintenances && Array.isArray(extractedData.financasZenScheduledMaintenances)) {
+      console.log(`🔧 Migrando ${extractedData.financasZenScheduledMaintenances.length} manutenções...`);
       
-      for (const maintenance of data.financasZenScheduledMaintenances) {
+      for (const maintenance of extractedData.financasZenScheduledMaintenances) {
         try {
           // Verificar se o veículo existe
           const vehicle = await prisma.vehicle.findFirst({
@@ -220,10 +228,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar metas financeiras
-    if (data.financasZenFinancialGoals && Array.isArray(data.financasZenFinancialGoals)) {
-      console.log(`🎯 Migrando ${data.financasZenFinancialGoals.length} metas financeiras...`);
+    if (extractedData.financasZenFinancialGoals && Array.isArray(extractedData.financasZenFinancialGoals)) {
+      console.log(`🎯 Migrando ${extractedData.financasZenFinancialGoals.length} metas financeiras...`);
       
-      for (const goal of data.financasZenFinancialGoals) {
+      for (const goal of extractedData.financasZenFinancialGoals) {
         try {
           const existing = await prisma.financialGoal.findFirst({
             where: { 
@@ -256,10 +264,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar reformas
-    if (data.financasZenRenovations && Array.isArray(data.financasZenRenovations)) {
-      console.log(`🏠 Migrando ${data.financasZenRenovations.length} reformas...`);
+    if (extractedData.financasZenRenovations && Array.isArray(extractedData.financasZenRenovations)) {
+      console.log(`🏠 Migrando ${extractedData.financasZenRenovations.length} reformas...`);
       
-      for (const renovation of data.financasZenRenovations) {
+      for (const renovation of extractedData.financasZenRenovations) {
         try {
           const existing = await prisma.renovation.findFirst({
             where: { 
@@ -293,10 +301,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar investimentos
-    if (data.financasZenInvestments && Array.isArray(data.financasZenInvestments)) {
-      console.log(`💰 Migrando ${data.financasZenInvestments.length} investimentos...`);
+    if (extractedData.financasZenInvestments && Array.isArray(extractedData.financasZenInvestments)) {
+      console.log(`💰 Migrando ${extractedData.financasZenInvestments.length} investimentos...`);
       
-      for (const investment of data.financasZenInvestments) {
+      for (const investment of extractedData.financasZenInvestments) {
         try {
           const existing = await prisma.investment.findFirst({
             where: { 
@@ -329,10 +337,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar eventos de viagem
-    if (data.financasZenTravelEvents && Array.isArray(data.financasZenTravelEvents)) {
-      console.log(`✈️ Migrando ${data.financasZenTravelEvents.length} eventos de viagem...`);
+    if (extractedData.financasZenTravelEvents && Array.isArray(extractedData.financasZenTravelEvents)) {
+      console.log(`✈️ Migrando ${extractedData.financasZenTravelEvents.length} eventos de viagem...`);
       
-      for (const travel of data.financasZenTravelEvents) {
+      for (const travel of extractedData.financasZenTravelEvents) {
         try {
           const existing = await prisma.travel.findFirst({
             where: { 
@@ -366,10 +374,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar fornecedores
-    if (data.financasZenSuppliers && Array.isArray(data.financasZenSuppliers)) {
-      console.log(`🏪 Migrando ${data.financasZenSuppliers.length} fornecedores...`);
+    if (extractedData.financasZenSuppliers && Array.isArray(extractedData.financasZenSuppliers)) {
+      console.log(`🏪 Migrando ${extractedData.financasZenSuppliers.length} fornecedores...`);
       
-      for (const supplier of data.financasZenSuppliers) {
+      for (const supplier of extractedData.financasZenSuppliers) {
         try {
           const existing = await prisma.supplier.findFirst({
             where: { 
@@ -403,10 +411,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar materiais
-    if (data.financasZenMaterials && Array.isArray(data.financasZenMaterials)) {
-      console.log(`🧱 Migrando ${data.financasZenMaterials.length} materiais...`);
+    if (extractedData.financasZenMaterials && Array.isArray(extractedData.financasZenMaterials)) {
+      console.log(`🧱 Migrando ${extractedData.financasZenMaterials.length} materiais...`);
       
-      for (const material of data.financasZenMaterials) {
+      for (const material of extractedData.financasZenMaterials) {
         try {
           const existing = await prisma.material.findFirst({
             where: { 
@@ -439,10 +447,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar rotas simuladas
-    if (data.financasZenSimulatedRoutes && Array.isArray(data.financasZenSimulatedRoutes)) {
-      console.log(`🗺️ Migrando ${data.financasZenSimulatedRoutes.length} rotas simuladas...`);
+    if (extractedData.financasZenSimulatedRoutes && Array.isArray(extractedData.financasZenSimulatedRoutes)) {
+      console.log(`🗺️ Migrando ${extractedData.financasZenSimulatedRoutes.length} rotas simuladas...`);
       
-      for (const route of data.financasZenSimulatedRoutes) {
+      for (const route of extractedData.financasZenSimulatedRoutes) {
         try {
           const existing = await prisma.simulatedRoute.findFirst({
             where: { 
@@ -480,10 +488,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Migrar despesas de renovação
-    if (data.financasZenRenovationExpenses && Array.isArray(data.financasZenRenovationExpenses)) {
-      console.log(`🏗️ Migrando ${data.financasZenRenovationExpenses.length} despesas de renovação...`);
+    if (extractedData.financasZenRenovationExpenses && Array.isArray(extractedData.financasZenRenovationExpenses)) {
+      console.log(`🏗️ Migrando ${extractedData.financasZenRenovationExpenses.length} despesas de renovação...`);
       
-      for (const expense of data.financasZenRenovationExpenses) {
+      for (const expense of extractedData.financasZenRenovationExpenses) {
         try {
           // Verificar se a renovação existe
           const renovation = await prisma.renovation.findFirst({

@@ -36,6 +36,7 @@ const navItems = [
   { href: '/bank-accounts', label: 'Contas Bancárias', icon: BankIcon },
   { href: '/interest-calculator', label: 'Cálculos de Juros', icon: Calculator },
   { href: '/vehicles', label: 'Veículos', icon: Car },
+  { href: '/debug-data', label: '🔧 Debug Dados', icon: Settings },
 ];
 
 const adminItems = [
