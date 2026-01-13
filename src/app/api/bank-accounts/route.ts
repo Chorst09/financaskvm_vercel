@@ -23,6 +23,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    console.log('🔍 Buscando contas para usuário:', session.user.id);
+
+    // Verificar se o usuário existe
+    const userExists = await prisma.user.findUnique({
+      where: { id: session.user.id }
+    });
+
+    if (!userExists) {
+      console.log('❌ Usuário não encontrado para listagem');
+      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 400 });
+    }
+
     const accounts = await prisma.bankAccount.findMany({
       where: { userId: session.user.id },
       include: {
@@ -30,13 +42,15 @@ export async function GET(request: NextRequest) {
           select: { id: true },
         },
       },
+      orderBy: { createdAt: 'desc' }
     });
 
+    console.log(`✅ Encontradas ${accounts.length} contas`);
     return NextResponse.json(accounts);
-  } catch (error) {
-    console.error('Erro ao buscar contas:', error);
+  } catch (error: any) {
+    console.error('❌ Erro ao buscar contas:', error);
     return NextResponse.json(
-      { error: 'Erro ao buscar contas' },
+      { error: 'Erro ao buscar contas', details: error.message },
       { status: 500 }
     );
   }
