@@ -182,7 +182,6 @@ model CreditCard {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
-  @@unique([userId, cardNumber])
   @@map("credit_cards")
   @@schema("public")
 }

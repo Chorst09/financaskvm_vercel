@@ -81,22 +81,8 @@ export async function POST(request: NextRequest) {
     const validatedData = creditCardSchema.parse(body);
     console.log('✅ Dados validados:', JSON.stringify(validatedData, null, 2));
 
-    // Verificar se já existe cartão com o mesmo número
-    console.log('🔍 Verificando duplicatas...');
-    const existingCard = await prisma.creditCard.findFirst({
-      where: {
-        userId: session.user.id,
-        cardNumber: validatedData.cardNumber,
-      },
-    });
-
-    if (existingCard) {
-      console.log('❌ Cartão duplicado encontrado:', existingCard.id);
-      return NextResponse.json(
-        { error: `Já existe um cartão com a bandeira "${validatedData.cardNumber}" para este usuário` },
-        { status: 409 }
-      );
-    }
+    // Não verificar duplicatas por bandeira - usuário pode ter múltiplos cartões da mesma bandeira
+    console.log('🔍 Prosseguindo sem verificação de duplicata por bandeira...');
     
     const cardData = {
       userId: session.user.id,
