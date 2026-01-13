@@ -71,6 +71,12 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
   const { toast } = useToast();
   const { creditCards, getCreditCardById } = useCreditCards();
   const { bankAccounts } = useBankAccounts();
+  
+  // Debug: log das contas bancárias
+  React.useEffect(() => {
+    console.log('🏦 [TransactionForm] Bank accounts:', bankAccounts);
+    console.log('🏦 [TransactionForm] Bank accounts length:', bankAccounts?.length);
+  }, [bankAccounts]);
   const { getCategoriesByType, getCategoryByName } = useAllCategories();
   const { travelEvents, addTravelEvent } = useTravelEvents();
   
