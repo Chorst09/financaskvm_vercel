@@ -76,11 +76,21 @@ export async function GET(request: NextRequest) {
     });
 
     // Transformar dados para corresponder ao formato esperado pelo frontend
-    const transformedAccounts = accounts.map(account => ({
-      ...account,
-      bankName: account.name, // Mapear name para bankName
-    }));
+    const transformedAccounts = accounts.map(account => {
+      console.log(`🔄 [GET] Transformando conta:`, {
+        id: account.id,
+        originalName: account.name,
+        transformedBankName: account.name,
+        accountType: account.accountType
+      });
+      
+      return {
+        ...account,
+        bankName: account.name, // Mapear name para bankName
+      };
+    });
 
+    console.log(`📤 [GET] Retornando ${transformedAccounts.length} contas transformadas`);
     return NextResponse.json(transformedAccounts);
   } catch (error: any) {
     console.error('❌ [GET] Erro ao buscar contas:', error);

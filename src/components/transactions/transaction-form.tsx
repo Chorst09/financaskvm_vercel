@@ -484,9 +484,14 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                       
                       return bankAccounts.map((account: BankAccount) => {
                         console.log('🏦 [RENDER] Renderizando conta:', account);
+                        
+                        // Garantir compatibilidade com contas antigas e novas
+                        const accountName = account.bankName || (account as any).name || 'Conta sem nome';
+                        const accountType = account.accountType || 'corrente';
+                        
                         return (
                           <SelectItem key={account.id} value={account.id}>
-                            {account.bankName || account.name} ({account.accountType})
+                            {accountName} ({accountType})
                           </SelectItem>
                         );
                       });
