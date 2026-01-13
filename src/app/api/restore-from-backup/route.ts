@@ -33,17 +33,30 @@ export async function POST(request: NextRequest) {
     // 1. RESTAURAR CONTAS BANCÁRIAS
     console.log('🏦 Restaurando contas bancárias...');
     if (backupData.bankAccounts && Array.isArray(backupData.bankAccounts)) {
-      for (const account of backupData.bankAccounts) {
+      for (const [index, account] of backupData.bankAccounts.entries()) {
         try {
           const accountData = {
             name: account.bankName || account.name || 'Conta sem nome',
-            accountNumber: account.accountNumber || '0000-0', // Campo obrigatório
+            accountNumber: account.accountNumber || `backup-${index + 1}`, // Número único por índice
             agency: account.agency || '0000', // Campo opcional
             balance: parseFloat(account.balance) || 0,
             accountLimit: parseFloat(account.overdraftLimit) || 0, // overdraftLimit -> accountLimit
             accountType: account.accountType === 'checking' ? 'corrente' : (account.accountType || 'corrente'),
             userId: userId
           };
+
+          // Verificar se já existe uma conta com esse accountNumber para este usuário
+          const existingAccount = await prisma.bankAccount.findFirst({
+            where: {
+              userId: userId,
+              accountNumber: accountData.accountNumber
+            }
+          });
+
+          if (existingAccount && existingAccount.id !== account.id) {
+            // Se já existe, usar um número diferente
+            accountData.accountNumber = `backup-${Date.now()}-${index}`;
+          }
 
           await prisma.bankAccount.upsert({
             where: { 
@@ -56,7 +69,7 @@ export async function POST(request: NextRequest) {
             }
           });
           results.bankAccounts++;
-          console.log(`✅ Conta restaurada: ${accountData.name}`);
+          console.log(`✅ Conta restaurada: ${accountData.name} (${accountData.accountNumber})`);
         } catch (error) {
           console.error('Erro ao restaurar conta bancária:', error);
           results.errors.push(`Conta bancária ${account.bankName || 'sem nome'}: ${error}`);
@@ -223,6 +236,65 @@ export async function POST(request: NextRequest) {
     }
 
     console.log('✅ [RESTORE-BACKUP] Restauração concluída:', results);
+
+    // 6. CRIAR PREVISÕES BASEADAS NAS TRANSAÇÕES (se não houver previsões no backup)
+    if ((!backupData.forecastItems || backupData.forecastItems.length === 0) && results.transactions > 0) {
+      console.log('📊 Criando previsões baseadas nas transações...');
+      
+      try {
+        // Buscar transações recém-criadas
+        const userTransactions = await prisma.transaction.findMany({
+          where: { userId: userId },
+          include: { category: true }
+        });
+
+        // Criar previsões para os próximos 12 meses
+        const currentDate = new Date();
+        const forecastsToCreate = [];
+
+        for (let monthOffset = 0; monthOffset < 12; monthOffset++) {
+          const forecastDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + monthOffset, 1);
+          const month = forecastDate.getMonth() + 1;
+          const year = forecastDate.getFullYear();
+
+          // Criar previsões baseadas nas transações existentes
+          for (const transaction of userTransactions) {
+            // Apenas transações recorrentes (salário, contas fixas, etc.)
+            const isRecurring = transaction.description.toLowerCase().includes('salario') ||
+                              transaction.description.toLowerCase().includes('ajuda') ||
+                              transaction.description.toLowerCase().includes('luz') ||
+                              transaction.description.toLowerCase().includes('agua') ||
+                              transaction.description.toLowerCase().includes('plano');
+
+            if (isRecurring) {
+              forecastsToCreate.push({
+                description: transaction.description,
+                amount: transaction.amount,
+                type: transaction.type,
+                month: month,
+                year: year,
+                categoryId: transaction.categoryId,
+                userId: userId
+              });
+            }
+          }
+        }
+
+        // Inserir previsões em lote
+        if (forecastsToCreate.length > 0) {
+          await prisma.forecastItem.createMany({
+            data: forecastsToCreate,
+            skipDuplicates: true
+          });
+          
+          results.forecastItems = forecastsToCreate.length;
+          console.log(`✅ ${forecastsToCreate.length} previsões criadas automaticamente`);
+        }
+      } catch (error) {
+        console.error('Erro ao criar previsões:', error);
+        results.errors.push(`Criação de previsões: ${error}`);
+      }
+    }
 
     return NextResponse.json({
       success: true,

@@ -265,7 +265,7 @@ export default function RestoreBackupPage() {
                   <strong>✅ Dados restaurados com sucesso!</strong>
                 </div>
                 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div className="text-center">
                     <div className="text-2xl font-bold text-green-600">{results.results?.transactions || 0}</div>
                     <div className="text-sm text-muted-foreground">Transações</div>
@@ -277,6 +277,10 @@ export default function RestoreBackupPage() {
                   <div className="text-center">
                     <div className="text-2xl font-bold text-green-600">{results.results?.creditCards || 0}</div>
                     <div className="text-sm text-muted-foreground">Cartões</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">{results.results?.forecastItems || 0}</div>
+                    <div className="text-sm text-muted-foreground">Previsões</div>
                   </div>
                 </div>
 
