@@ -182,7 +182,25 @@ export default function Sidebar() {
         <Button
           variant="outline"
           className="w-full justify-start gap-2"
-          onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+          onClick={() => {
+            // Limpar dados locais antes do logout
+            console.log('🧹 Limpando dados locais no logout...');
+            if (typeof window !== 'undefined') {
+              localStorage.clear();
+              sessionStorage.clear();
+              
+              // Limpar cache do navegador
+              if ('caches' in window) {
+                caches.keys().then(names => {
+                  names.forEach(name => {
+                    caches.delete(name);
+                  });
+                });
+              }
+            }
+            
+            signOut({ callbackUrl: '/auth/signin' });
+          }}
         >
           <LogOut className="w-4 h-4" />
           {isOpen && <span className="whitespace-nowrap">Sair</span>}

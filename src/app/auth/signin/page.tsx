@@ -20,6 +20,22 @@ export default function SignIn() {
   const [hasPaymentCallback, setHasPaymentCallback] = useState(false);
 
   useEffect(() => {
+    // CRÍTICO: Limpar dados locais ao carregar página de login
+    console.log('🧹 Limpando dados locais na página de login...');
+    if (typeof window !== 'undefined') {
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // Limpar cache do navegador
+      if ('caches' in window) {
+        caches.keys().then(names => {
+          names.forEach(name => {
+            caches.delete(name);
+          });
+        });
+      }
+    }
+
     // Capturar mensagem da URL
     const urlParams = new URLSearchParams(window.location.search);
     const message = urlParams.get('message');

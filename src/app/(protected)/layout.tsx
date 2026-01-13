@@ -3,9 +3,13 @@
 import Sidebar from '@/components/layout/sidebar';
 import { ProtectedRoute } from '@/components/auth/protected-route';
 import { ClientProviders } from '@/components/layout/client-providers';
+import { useUserIsolation } from '@/hooks/useUserIsolation';
 import { ReactNode } from 'react';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
+  // Hook para garantir isolamento de dados entre usuários
+  useUserIsolation();
+
   return (
     <ProtectedRoute>
       <ClientProviders>
