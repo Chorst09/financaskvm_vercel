@@ -21,18 +21,14 @@ export function useBankAccounts() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchAccounts = useCallback(async () => {
-    console.log('🔍 [useBankAccounts] Iniciando busca de contas...');
     setLoading(true);
     setError(null);
 
     const result = await getBankAccounts();
-    console.log('📥 [useBankAccounts] Resultado da API:', result);
 
     if (result.error) {
-      console.error('❌ [useBankAccounts] Erro:', result.error);
       setError(result.error);
     } else if (result.data) {
-      console.log('✅ [useBankAccounts] Contas carregadas:', result.data.length, result.data);
       setAccounts(result.data);
     }
 
