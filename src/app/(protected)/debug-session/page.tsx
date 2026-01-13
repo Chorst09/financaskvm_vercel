@@ -58,7 +58,9 @@ export default function DebugSessionPage() {
       { url: '/api/bank-accounts', name: 'Contas Bancárias' },
       { url: '/api/credit-cards', name: 'Cartões de Crédito' },
       { url: '/api/forecast-items', name: 'Previsões' },
-      { url: '/api/categories', name: 'Categorias' }
+      { url: '/api/categories', name: 'Categorias' },
+      { url: '/api/vehicles', name: 'Veículos' },
+      { url: '/api/investments', name: 'Investimentos' }
     ];
 
     setApiTests({});
@@ -192,6 +194,8 @@ export default function DebugSessionPage() {
                       <div>Cartões: <Badge>{debugInfo.dataCounts?.creditCards || 0}</Badge></div>
                       <div>Previsões: <Badge>{debugInfo.dataCounts?.forecastItems || 0}</Badge></div>
                       <div>Categorias: <Badge>{debugInfo.dataCounts?.categories || 0}</Badge></div>
+                      <div>Veículos: <Badge>{debugInfo.dataCounts?.vehicles || 0}</Badge></div>
+                      <div>Investimentos: <Badge>{debugInfo.dataCounts?.investments || 0}</Badge></div>
                     </div>
                   </div>
                 </>

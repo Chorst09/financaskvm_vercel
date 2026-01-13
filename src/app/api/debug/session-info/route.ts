@@ -72,6 +72,8 @@ export async function GET(request: NextRequest) {
       creditCards: await prisma.creditCard.count({ where: { userId } }),
       forecastItems: await prisma.forecastItem.count({ where: { userId } }),
       categories: await prisma.category.count({ where: { userId } }),
+      vehicles: await prisma.vehicle.count({ where: { userId } }),
+      investments: await prisma.investment.count({ where: { userId } }),
     };
 
     console.log('📊 [DEBUG] Contagem de dados:', userDataCounts);

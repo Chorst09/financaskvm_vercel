@@ -70,7 +70,10 @@ export default function RecoverDataPage() {
         '/api/transactions',
         '/api/bank-accounts', 
         '/api/credit-cards',
-        '/api/forecast-items'
+        '/api/forecast-items',
+        '/api/vehicles',
+        '/api/categories',
+        '/api/investments'
       ];
       
       const tests = await Promise.all(
@@ -265,7 +268,7 @@ export default function RecoverDataPage() {
                   <strong>✅ Dados encontrados no banco!</strong>
                 </div>
                 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-4 gap-4">
                   <div className="text-center">
                     <div className="text-2xl font-bold">{results.dataCounts.transactions}</div>
                     <div className="text-sm text-muted-foreground">Transações</div>
@@ -277,6 +280,25 @@ export default function RecoverDataPage() {
                   <div className="text-center">
                     <div className="text-2xl font-bold">{results.dataCounts.creditCards}</div>
                     <div className="text-sm text-muted-foreground">Cartões</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{results.dataCounts.forecastItems}</div>
+                    <div className="text-sm text-muted-foreground">Previsões</div>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{results.dataCounts.categories || 0}</div>
+                    <div className="text-sm text-muted-foreground">Categorias</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{results.dataCounts.vehicles || 0}</div>
+                    <div className="text-sm text-muted-foreground">Veículos</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold">{results.dataCounts.investments || 0}</div>
+                    <div className="text-sm text-muted-foreground">Investimentos</div>
                   </div>
                 </div>
                 
