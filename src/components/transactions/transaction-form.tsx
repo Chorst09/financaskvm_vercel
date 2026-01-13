@@ -472,11 +472,25 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                   </FormControl>
                   <SelectContent>
                     <SelectItem value={NO_BANK_ACCOUNT_SELECTED_VALUE}>Nenhuma</SelectItem>
-                    {bankAccounts.map((account: BankAccount) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.bankName} ({account.accountType})
-                      </SelectItem>
-                    ))}
+                    {(() => {
+                      console.log('🏦 [TransactionForm] Renderizando contas:', bankAccounts);
+                      console.log('🏦 [TransactionForm] Tipo de bankAccounts:', typeof bankAccounts);
+                      console.log('🏦 [TransactionForm] É array?', Array.isArray(bankAccounts));
+                      
+                      if (!bankAccounts || !Array.isArray(bankAccounts)) {
+                        console.log('❌ [TransactionForm] bankAccounts não é um array válido');
+                        return null;
+                      }
+                      
+                      return bankAccounts.map((account: BankAccount) => {
+                        console.log('🏦 [TransactionForm] Processando conta:', account);
+                        return (
+                          <SelectItem key={account.id} value={account.id}>
+                            {account.bankName} ({account.accountType})
+                          </SelectItem>
+                        );
+                      });
+                    })()}
                   </SelectContent>
                 </Select>
                 <FormMessage />
