@@ -15,6 +15,7 @@ export default function MigratePage() {
   const [error, setError] = useState<string | null>(null);
   const [localStorageData, setLocalStorageData] = useState<any>(null);
   const [allLocalStorageKeys, setAllLocalStorageKeys] = useState<any[]>([]);
+  const [restoreResults, setRestoreResults] = useState<any>(null);
   const router = useRouter();
 
   const checkLocalStorageData = () => {
@@ -239,6 +240,53 @@ export default function MigratePage() {
     setAllLocalStorageKeys(allKeys);
   };
 
+  const restoreMissingData = async () => {
+    setIsLoading(true);
+    setProgress(0);
+    setError(null);
+    setRestoreResults(null);
+
+    try {
+      setProgress(25);
+      
+      // Verificar dados no localStorage
+      const { data } = checkLocalStorageData();
+      
+      if (Object.keys(data).length === 0) {
+        setError('Nenhum dado encontrado no localStorage para restaurar.');
+        setIsLoading(false);
+        return;
+      }
+
+      setProgress(50);
+
+      // Enviar para API de restauração
+      const response = await fetch('/api/restore-missing-data', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ data })
+      });
+
+      setProgress(75);
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro na restauração');
+      }
+
+      setProgress(100);
+      setRestoreResults(result);
+
+    } catch (err: any) {
+      setError(err.message || 'Erro desconhecido na restauração');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const createBackup = () => {
     try {
       const allData: Record<string, any> = {};
@@ -308,6 +356,15 @@ export default function MigratePage() {
             <AlertDescription>
               <div className="font-medium text-orange-600">⚠️ Migração Obrigatória</div>
               <p>Para garantir a segurança dos seus dados e habilitar a sincronização entre dispositivos, é necessário migrar seus dados para o banco de dados.</p>
+            </AlertDescription>
+          </Alert>
+
+          {/* Aviso para Dados Perdidos */}
+          <Alert className="border-red-200 bg-red-50">
+            <AlertCircle className="h-4 w-4 text-red-600" />
+            <AlertDescription>
+              <div className="font-medium text-red-600">🚨 Dados Sumiram? Use a Restauração!</div>
+              <p className="text-red-700">Se seus cartões, contas bancárias ou previsões sumiram, clique no botão <strong>"🔄 Restaurar Dados Perdidos"</strong> abaixo. Esta função restaura especificamente esses dados do localStorage.</p>
             </AlertDescription>
           </Alert>
 
@@ -399,6 +456,37 @@ export default function MigratePage() {
             </div>
           )}
 
+          {/* Resultados da Restauração */}
+          {restoreResults && (
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>
+                <div className="space-y-2">
+                  <p className="font-medium text-green-600">🎉 Restauração concluída com sucesso!</p>
+                  <div className="text-sm">
+                    <p>✅ Contas Bancárias: {restoreResults.results.bankAccounts || 0} restauradas</p>
+                    <p>✅ Cartões de Crédito: {restoreResults.results.creditCards || 0} restaurados</p>
+                    <p>✅ Previsões: {restoreResults.results.forecastItems || 0} restauradas</p>
+                  </div>
+                  <div className="text-sm mt-2">
+                    <p className="font-medium">Dados atuais no banco:</p>
+                    <p>🏦 Contas: {restoreResults.currentData?.bankAccounts || 0}</p>
+                    <p>💳 Cartões: {restoreResults.currentData?.creditCards || 0}</p>
+                    <p>🔮 Previsões: {restoreResults.currentData?.forecastItems || 0}</p>
+                  </div>
+                  {restoreResults.results.errors.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-sm font-medium text-orange-600">Avisos:</p>
+                      {restoreResults.results.errors.map((error: string, index: number) => (
+                        <p key={index} className="text-xs text-orange-600">{error}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Resultados */}
           {results && (
             <Alert>
@@ -479,7 +567,7 @@ export default function MigratePage() {
           </div>
 
           {/* Botões de ação */}
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
             <Button 
               onClick={() => createBackup()}
               variant="outline"
@@ -487,6 +575,21 @@ export default function MigratePage() {
             >
               <Download className="h-4 w-4" />
               Criar Backup de Segurança
+            </Button>
+
+            <Button 
+              onClick={restoreMissingData} 
+              disabled={isLoading}
+              variant="secondary"
+              className="flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-700"
+            >
+              {isLoading ? (
+                <>Restaurando...</>
+              ) : (
+                <>
+                  🔄 Restaurar Dados Perdidos
+                </>
+              )}
             </Button>
             
             <Button 
@@ -505,7 +608,7 @@ export default function MigratePage() {
               )}
             </Button>
             
-            {results && (
+            {(results || restoreResults) && (
               <Button 
                 onClick={() => router.push('/dashboard')}
                 className="flex items-center gap-2"
