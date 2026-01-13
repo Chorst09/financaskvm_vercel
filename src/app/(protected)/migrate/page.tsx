@@ -14,6 +14,7 @@ export default function MigratePage() {
   const [results, setResults] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [localStorageData, setLocalStorageData] = useState<any>(null);
+  const [allLocalStorageKeys, setAllLocalStorageKeys] = useState<any[]>([]);
   const router = useRouter();
 
   const checkLocalStorageData = () => {
@@ -199,7 +200,44 @@ export default function MigratePage() {
     }
   };
 
-  const createBackup = () => {
+  const debugLocalStorage = () => {
+    const allKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key) {
+        try {
+          const value = localStorage.getItem(key);
+          let parsedValue = value;
+          let itemCount = 0;
+          
+          try {
+            parsedValue = JSON.parse(value || '');
+            if (Array.isArray(parsedValue)) {
+              itemCount = parsedValue.length;
+            }
+          } catch (e) {
+            // Não é JSON válido
+          }
+          
+          allKeys.push({
+            key,
+            value: value?.substring(0, 100) + (value && value.length > 100 ? '...' : ''),
+            itemCount,
+            isArray: Array.isArray(parsedValue),
+            size: value?.length || 0
+          });
+        } catch (e) {
+          allKeys.push({
+            key,
+            error: e.message,
+            size: 0
+          });
+        }
+      }
+    }
+    
+    setAllLocalStorageKeys(allKeys);
+  };
     try {
       const allData = {};
       const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
@@ -398,6 +436,39 @@ export default function MigratePage() {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
+
+          {/* Debug localStorage */}
+          <div className="space-y-4">
+            <div className="flex gap-3">
+              <Button 
+                onClick={debugLocalStorage}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                🔍 Debug localStorage
+              </Button>
+            </div>
+            
+            {allLocalStorageKeys.length > 0 && (
+              <div className="p-4 border rounded bg-gray-50">
+                <h4 className="font-medium mb-2">Todas as chaves do localStorage:</h4>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {allLocalStorageKeys.map((item, index) => (
+                    <div key={index} className="text-sm p-2 bg-white rounded border">
+                      <div className="font-mono text-blue-600">{item.key}</div>
+                      {item.isArray && (
+                        <div className="text-green-600">Array com {item.itemCount} itens</div>
+                      )}
+                      <div className="text-gray-500">Tamanho: {item.size} caracteres</div>
+                      {item.error && (
+                        <div className="text-red-500">Erro: {item.error}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Botões de ação */}
           <div className="flex gap-3">
