@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-
+import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -19,7 +19,10 @@ import {
     CheckCircle,
     BarChart3,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    Edit,
+    Wallet,
+    PiggyBank
 } from 'lucide-react';
 import { useForecasts } from '@/hooks/useForecasts';
 import { getCategoryByName } from '@/components/transactions/categories';
@@ -205,88 +208,175 @@ export function PredictionsSummaryCard() {
 
     return (
         <Card className="w-full border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardHeader className="pb-2 pt-3 px-3 sm:px-4">
+            <CardHeader className="pb-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <div className="p-2 rounded-full bg-blue-500">
-                            <BarChart3 className="h-3.5 w-3.5 text-white" />
+                            <BarChart3 className="h-5 w-5 text-white" />
                         </div>
-                        <CardTitle className="font-headline text-sm sm:text-base text-blue-800 dark:text-blue-200">
+                        <CardTitle className="font-headline text-lg text-blue-800 dark:text-blue-200">
                             Resumo Mensal
                         </CardTitle>
                         {summary.status === 'positive' ? (
-                            <CheckCircle className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                            <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400" />
                         ) : (
-                            <AlertTriangle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                            <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
                         )}
                     </div>
 
                     {/* Controles de Navegação Mensal */}
-                    <div className="flex items-center gap-0.5 bg-muted rounded p-0.5">
-                        <Button variant="ghost" size="sm" onClick={goToPreviousMonth} className="h-6 w-6 p-0">
-                            <ChevronLeft className="h-3 w-3" />
+                    <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
+                        <Button variant="ghost" size="sm" onClick={goToPreviousMonth} className="h-8 w-8 p-0">
+                            <ChevronLeft className="h-4 w-4" />
                         </Button>
-                        <div className="text-center min-w-[80px] sm:min-w-[100px]">
-                            <div className="font-semibold text-xs capitalize">
+                        <div className="text-center min-w-[120px]">
+                            <div className="font-semibold text-sm capitalize">
                                 {format(selectedMonth, 'MMM yyyy', { locale: ptBR })}
                             </div>
                         </div>
-                        <Button variant="ghost" size="sm" onClick={goToNextMonth} className="h-6 w-6 p-0">
-                            <ChevronRight className="h-3 w-3" />
+                        <Button variant="ghost" size="sm" onClick={goToNextMonth} className="h-8 w-8 p-0">
+                            <ChevronRight className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
             </CardHeader>
 
-            <CardContent className="space-y-2 px-3 sm:px-4 pb-3">
-                {/* Cards de Resumo */}
-                <div className="grid gap-1.5 grid-cols-2 lg:grid-cols-4">
-                    {summaryItems.map((item, index) => {
-                        const Icon = item.icon;
-                        return (
-                            <div key={index} className="p-1.5 rounded border bg-blue-100/50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700">
-                                <div className="flex items-center gap-1 mb-0.5">
-                                    <Icon className="h-3 w-3 text-blue-600 dark:text-blue-400" />
-                                    <span className="text-xs font-semibold text-blue-800 dark:text-blue-200 truncate">{item.label}</span>
-                                </div>
-                                <div className="text-xs font-bold font-mono text-blue-800 dark:text-blue-200">
-                                    R$ {item.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </div>
-                            </div>
-                        );
-                    })}
+            <CardContent className="space-y-6">
+                {/* Cards de Resumo Principal - Layout do Print */}
+                <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
+                    {/* Receitas Previstas */}
+                    <div className="p-4 rounded-lg bg-green-100 dark:bg-green-900/30 border border-green-200 dark:border-green-700">
+                        <div className="flex items-center gap-2 mb-2">
+                            <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            <span className="text-sm font-medium text-green-800 dark:text-green-200">Receitas Previstas</span>
+                        </div>
+                        <div className="text-xl font-bold text-green-800 dark:text-green-200">
+                            R$ {formalForecasts.totalIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </div>
+                    </div>
+
+                    {/* Gastos Formais */}
+                    <div className="p-4 rounded-lg bg-blue-100 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700">
+                        <div className="flex items-center gap-2 mb-2">
+                            <DollarSign className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">Gastos Formais</span>
+                        </div>
+                        <div className="text-xl font-bold text-blue-800 dark:text-blue-200">
+                            R$ {formalForecasts.totalExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </div>
+                    </div>
+
+                    {/* Gastos com Cartões */}
+                    <div className="p-4 rounded-lg bg-purple-100 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700">
+                        <div className="flex items-center gap-2 mb-2">
+                            <CreditCard className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                            <span className="text-sm font-medium text-purple-800 dark:text-purple-200">Gastos com Cartões</span>
+                        </div>
+                        <div className="text-xl font-bold text-purple-800 dark:text-purple-200">
+                            R$ {formalForecasts.cardExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </div>
+                    </div>
+
+                    {/* Previsões Personalizadas */}
+                    <div className="p-4 rounded-lg bg-orange-100 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-700">
+                        <div className="flex items-center gap-2 mb-2">
+                            <BarChart3 className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                            <span className="text-sm font-medium text-orange-800 dark:text-orange-200">Previsões Personalizadas</span>
+                        </div>
+                        <div className="text-xl font-bold text-orange-800 dark:text-orange-200">
+                            R$ {customPredictions.totalCustom.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </div>
+                    </div>
                 </div>
 
-                {/* Detalhamento das Previsões Personalizadas - Compacto */}
-                {customPredictions.totalCustom > 0 && (
-                    <div className="grid gap-1.5 grid-cols-2 pt-1 border-t">
-                        {customBreakdown.map((item, index) => {
-                            const Icon = item.icon;
-                            return (
-                                <div key={index} className="flex items-center justify-between p-1 bg-blue-100/30 dark:bg-blue-900/20 rounded">
-                                    <div className="flex items-center gap-1">
-                                        <Icon className="h-3 w-3 text-blue-600 dark:text-blue-400" />
-                                        <span className="text-xs font-medium text-blue-800 dark:text-blue-200 truncate">{item.label}</span>
-                                    </div>
-                                    <span className="font-mono text-xs font-semibold text-blue-800 dark:text-blue-200">
-                                        R$ {item.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                                    </span>
-                                </div>
-                            );
-                        })}
+                {/* Seção de Gastos Detalhados - Baseado no Print */}
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                            <TrendingDown className="h-5 w-5" />
+                            Previsões de Gastos
+                        </h3>
+                        <Button variant="outline" size="sm" className="gap-2">
+                            <Edit className="h-4 w-4" />
+                            Editar
+                        </Button>
                     </div>
-                )}
 
-                {/* Saldo Final - Compacto */}
-                <div className={`flex items-center justify-between p-1.5 rounded border ${summary.status === 'positive' ? 'bg-green-100/50 dark:bg-green-900/30 border-green-200 dark:border-green-700' : 'bg-red-100/50 dark:bg-red-900/30 border-red-200 dark:border-red-700'}`}>
-                    <span className={`text-xs font-semibold ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
-                        Saldo: {summary.status === 'positive' ? 'Positivo' : 'Negativo'}
-                    </span>
-                    <span className={`text-xs font-bold font-mono ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
-                        R$ {Math.abs(summary.balance).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                    </span>
+                    {/* Gastos Semanais e Final de Semana */}
+                    <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
+                        <div className="flex items-center justify-between p-3 bg-slate-100 dark:bg-slate-800 rounded-lg">
+                            <div className="flex items-center gap-2">
+                                <Calendar className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+                                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Gastos Semanais</span>
+                            </div>
+                            <span className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                R$ {predictions.weeklyExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                            <div className="flex items-center gap-2">
+                                <Coffee className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                                <span className="text-sm font-medium text-purple-800 dark:text-purple-200">Final de Semana</span>
+                            </div>
+                            <span className="font-mono text-sm font-semibold text-purple-800 dark:text-purple-200">
+                                R$ {predictions.weekendExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Alimentação e Combustível */}
+                    <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
+                        <div className="flex items-center justify-between p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                            <div className="flex items-center gap-2">
+                                <UtensilsCrossed className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                <span className="text-sm font-medium text-green-800 dark:text-green-200">Alimentação</span>
+                            </div>
+                            <span className="font-mono text-sm font-semibold text-green-800 dark:text-green-200">
+                                R$ {predictions.foodExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center justify-between p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                            <div className="flex items-center gap-2">
+                                <Fuel className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                                <span className="text-sm font-medium text-orange-800 dark:text-orange-200">Combustível</span>
+                            </div>
+                            <span className="font-mono text-sm font-semibold text-orange-800 dark:text-orange-200">
+                                R$ {predictions.fuelExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Total Mensal */}
+                    <div className="p-4 bg-slate-800 dark:bg-slate-700 rounded-lg border-l-4 border-l-red-500">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Wallet className="h-5 w-5 text-white" />
+                                <span className="text-lg font-semibold text-white">Total Mensal:</span>
+                            </div>
+                            <span className="text-xl font-bold text-red-400">
+                                R$ {summary.totalPredictedExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Saldo Final */}
+                <div className={`p-4 rounded-lg border-l-4 ${summary.status === 'positive' ? 'bg-green-100 dark:bg-green-900/30 border-l-green-500' : 'bg-red-100 dark:bg-red-900/30 border-l-red-500'}`}>
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <PiggyBank className={`h-5 w-5 ${summary.status === 'positive' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} />
+                            <span className={`text-lg font-semibold ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
+                                Saldo: {summary.status === 'positive' ? 'Positivo' : 'Negativo'}
+                            </span>
+                        </div>
+                        <span className={`text-xl font-bold ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
+                            R$ {Math.abs(summary.balance).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </span>
+                    </div>
                 </div>
             </CardContent>
-        </Card >
+        </Card>
     );
 }
