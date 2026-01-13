@@ -16,43 +16,103 @@ export async function POST(request: NextRequest) {
 
     switch (type) {
       case 'bankAccount':
+        // Verificar se já existe
+        const existingAccount = await prisma.bankAccount.findFirst({
+          where: {
+            userId: session.user.id,
+            name: item.name
+          }
+        });
+
+        if (existingAccount) {
+          return NextResponse.json({ 
+            success: true, 
+            message: 'Conta já existe',
+            item: existingAccount 
+          });
+        }
+
         const account = await prisma.bankAccount.create({
           data: {
             userId: session.user.id,
             name: item.name || 'Conta Restaurada',
-            accountNumber: item.accountNumber || item.number || 'XXXX',
+            accountNumber: item.accountNumber || item.number || `CONTA-${Date.now()}`,
             agency: item.agency || '0000',
             balance: parseFloat(item.balance) || 0,
             accountLimit: item.accountLimit ? parseFloat(item.accountLimit) : null,
-            accountType: item.accountType || item.type || 'corrente'
+            accountType: ['corrente', 'poupança', 'investimento'].includes(item.accountType || item.type) 
+              ? (item.accountType || item.type) 
+              : 'corrente',
+            logoKey: item.logoKey || null,
+            photoUrl: item.photoUrl || null
           }
         });
         return NextResponse.json({ success: true, item: account });
 
       case 'creditCard':
+        // Verificar se já existe
+        const existingCard = await prisma.creditCard.findFirst({
+          where: {
+            userId: session.user.id,
+            name: item.name || item.bankName
+          }
+        });
+
+        if (existingCard) {
+          return NextResponse.json({ 
+            success: true, 
+            message: 'Cartão já existe',
+            item: existingCard 
+          });
+        }
+
         const card = await prisma.creditCard.create({
           data: {
             userId: session.user.id,
             name: item.name || item.bankName || 'Cartão Restaurado',
-            cardNumber: item.cardNumber || item.number || 'XXXX',
+            cardNumber: item.cardNumber || item.number || `CARD-${Date.now()}`,
             limit: parseFloat(item.limit || item.creditLimit) || 0,
             currentBalance: parseFloat(item.currentBalance) || 0,
             dueDay: parseInt(item.dueDay || item.dueDateDay) || 10,
-            closingDay: parseInt(item.closingDay || item.dueDateDay) || 5
+            closingDay: parseInt(item.closingDay || item.dueDateDay) || 5,
+            logoKey: item.logoKey || null,
+            photoUrl: item.photoUrl || null
           }
         });
         return NextResponse.json({ success: true, item: card });
 
       case 'forecastItem':
+        // Verificar se já existe
+        const existingForecast = await prisma.forecastItem.findFirst({
+          where: {
+            userId: session.user.id,
+            description: item.description
+          }
+        });
+
+        if (existingForecast) {
+          return NextResponse.json({ 
+            success: true, 
+            message: 'Previsão já existe',
+            item: existingForecast 
+          });
+        }
+
         const forecast = await prisma.forecastItem.create({
           data: {
             userId: session.user.id,
             description: item.description || 'Previsão Restaurada',
             amount: parseFloat(item.amount) || 0,
-            type: item.type || 'expense',
+            type: ['income', 'expense'].includes(item.type) ? item.type : 'expense',
             category: item.category || 'Outros',
-            date: new Date(item.date) || new Date(),
-            isFixed: item.isFixed || false
+            date: item.date ? new Date(item.date) : new Date(),
+            isFixed: Boolean(item.isFixed),
+            creditCardId: null,
+            explicitBankName: item.explicitBankName || null,
+            bankAccountId: null,
+            installmentId: item.installmentId || null,
+            currentInstallment: item.currentInstallment ? parseInt(item.currentInstallment) : null,
+            totalInstallments: item.totalInstallments ? parseInt(item.totalInstallments) : null
           }
         });
         return NextResponse.json({ success: true, item: forecast });
