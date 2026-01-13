@@ -24,6 +24,21 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    // Também processar dados que vêm diretamente (sem estrutura de debug)
+    Object.keys(data).forEach(key => {
+      if (Array.isArray(data[key]) && data[key].length > 0) {
+        // Normalizar chaves antigas para o formato padrão
+        let normalizedKey = key;
+        if (key.startsWith('financasEmMaos')) {
+          normalizedKey = key.replace('financasEmMaos', 'financasZen');
+        } else if (!key.startsWith('financasZen')) {
+          normalizedKey = `financasZen${key.charAt(0).toUpperCase() + key.slice(1)}`;
+        }
+        
+        extractedData[normalizedKey] = data[key];
+      }
+    });
+
     let migratedCount = 0;
     const results = {
       transactions: 0,

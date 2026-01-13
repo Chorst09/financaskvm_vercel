@@ -18,6 +18,7 @@ export default function MigratePage() {
 
   const checkLocalStorageData = () => {
     const keys = [
+      // Chaves atuais
       'financasZenTransactions',
       'financasZenBankAccounts', 
       'financasZenCreditCards',
@@ -33,7 +34,33 @@ export default function MigratePage() {
       'financasZenSuppliers',
       'financasZenMaterials',
       'financasZenSimulatedRoutes',
-      'financasZenRenovationExpenses'
+      'financasZenRenovationExpenses',
+      // Chaves antigas (Finanças em Mãos)
+      'financasEmMaosTransactions',
+      'financasEmMaosBankAccounts',
+      'financasEmMaosCreditCards',
+      'financasEmMaosCategories',
+      'financasEmMaosVehicles',
+      'financasEmMaosForecastItems',
+      'financasEmMaosVehicleExpenses',
+      'financasEmMaosScheduledMaintenances',
+      'financasEmMaosFinancialGoals',
+      'financasEmMaosRenovations',
+      'financasEmMaosInvestments',
+      'financasEmMaosTravels',
+      // Chaves simples (backup/restore)
+      'transactions',
+      'bankAccounts',
+      'creditCards',
+      'categories',
+      'vehicles',
+      'forecastItems',
+      'vehicleExpenses',
+      'scheduledMaintenances',
+      'financialGoals',
+      'renovations',
+      'investments',
+      'travels'
     ];
     
     const data: any = {};
@@ -44,9 +71,25 @@ export default function MigratePage() {
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) {
-            data[key] = parsed;
-            totalItems += parsed.length;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            // Normalizar o nome da chave para o formato padrão
+            let normalizedKey = key;
+            if (key.startsWith('financasEmMaos')) {
+              normalizedKey = key.replace('financasEmMaos', 'financasZen');
+            } else if (!key.startsWith('financasZen')) {
+              normalizedKey = `financasZen${key.charAt(0).toUpperCase() + key.slice(1)}`;
+            }
+            
+            // Se já existe uma chave normalizada, manter a que tem mais dados
+            if (data[normalizedKey]) {
+              if (parsed.length > data[normalizedKey].length) {
+                totalItems = totalItems - data[normalizedKey].length + parsed.length;
+                data[normalizedKey] = parsed;
+              }
+            } else {
+              data[normalizedKey] = parsed;
+              totalItems += parsed.length;
+            }
           }
         } catch (e) {
           console.error(`Erro ao ler ${key}:`, e);
@@ -65,7 +108,60 @@ export default function MigratePage() {
     setResults(null);
 
     try {
-      // Verificar dados no localStorage
+      // Primeiro, executar migração de chaves antigas
+      setProgress(10);
+      console.log('🔄 Executando migração de chaves antigas...');
+      
+      // Migrar chaves antigas se existirem
+      const keyMigrations = {
+        'financasEmMaosTransactions': 'financasZenTransactions',
+        'financasEmMaosBankAccounts': 'financasZenBankAccounts',
+        'financasEmMaosCreditCards': 'financasZenCreditCards',
+        'financasEmMaosCategories': 'financasZenCategories',
+        'financasEmMaosVehicles': 'financasZenVehicles',
+        'financasEmMaosForecastItems': 'financasZenForecastItems',
+        'financasEmMaosVehicleExpenses': 'financasZenVehicleExpenses',
+        'financasEmMaosScheduledMaintenances': 'financasZenScheduledMaintenances',
+        'financasEmMaosFinancialGoals': 'financasZenFinancialGoals',
+        'financasEmMaosRenovations': 'financasZenRenovations',
+        'financasEmMaosInvestments': 'financasZenInvestments',
+        'financasEmMaosTravels': 'financasZenTravelEvents',
+        // Chaves simples
+        'transactions': 'financasZenTransactions',
+        'bankAccounts': 'financasZenBankAccounts',
+        'creditCards': 'financasZenCreditCards',
+        'categories': 'financasZenCategories',
+        'vehicles': 'financasZenVehicles',
+        'forecastItems': 'financasZenForecastItems',
+        'vehicleExpenses': 'financasZenVehicleExpenses',
+        'scheduledMaintenances': 'financasZenScheduledMaintenances',
+        'financialGoals': 'financasZenFinancialGoals',
+        'renovations': 'financasZenRenovations',
+        'investments': 'financasZenInvestments',
+        'travels': 'financasZenTravelEvents'
+      };
+
+      Object.entries(keyMigrations).forEach(([oldKey, newKey]) => {
+        const oldData = localStorage.getItem(oldKey);
+        if (oldData) {
+          try {
+            const parsed = JSON.parse(oldData);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              const existingData = localStorage.getItem(newKey);
+              if (!existingData || existingData === '[]') {
+                localStorage.setItem(newKey, oldData);
+                console.log(`✅ Migrado: ${oldKey} → ${newKey} (${parsed.length} itens)`);
+              }
+              localStorage.removeItem(oldKey);
+            }
+          } catch (e) {
+            console.error(`Erro ao migrar ${oldKey}:`, e);
+          }
+        }
+      });
+
+      // Verificar dados no localStorage após migração de chaves
+      setProgress(25);
       const { data, totalItems } = checkLocalStorageData();
       
       if (totalItems === 0) {
@@ -74,7 +170,7 @@ export default function MigratePage() {
         return;
       }
 
-      setProgress(25);
+      setProgress(50);
 
       // Enviar para API de migração
       const response = await fetch('/api/migrate-localStorage', {
