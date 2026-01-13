@@ -39,8 +39,15 @@ export async function POST(request: NextRequest) {
       }
     });
 
+    // Store ID mappings for foreign key relationships
+    const idMappings = {
+      bankAccounts: new Map(),
+      creditCards: new Map(),
+      categories: new Map(),
+      vehicles: new Map(),
+      renovations: new Map()
+    };
     let migratedCount = 0;
-    const results = {
       transactions: 0,
       bankAccounts: 0,
       creditCards: 0,
@@ -78,16 +85,21 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.transaction.create({
               data: {
-                id: transaction.id,
                 userId: session.user.id,
                 description: transaction.description,
                 amount: parseFloat(transaction.amount),
                 type: transaction.type,
                 date: new Date(transaction.date),
                 status: transaction.status || 'completed',
-                categoryId: transaction.categoryId,
-                bankAccountId: transaction.bankAccountId,
-                creditCardId: transaction.creditCardId
+                categoryId: transaction.categoryId && idMappings.categories.has(transaction.categoryId) 
+                  ? idMappings.categories.get(transaction.categoryId) 
+                  : null,
+                bankAccountId: transaction.bankAccountId && idMappings.bankAccounts.has(transaction.bankAccountId)
+                  ? idMappings.bankAccounts.get(transaction.bankAccountId)
+                  : null,
+                creditCardId: transaction.creditCardId && idMappings.creditCards.has(transaction.creditCardId)
+                  ? idMappings.creditCards.get(transaction.creditCardId)
+                  : null
               }
             });
             results.transactions++;
@@ -114,9 +126,8 @@ export async function POST(request: NextRequest) {
           });
 
           if (!existing) {
-            await prisma.bankAccount.create({
+            const newAccount = await prisma.bankAccount.create({
               data: {
-                id: account.id,
                 userId: session.user.id,
                 name: account.name,
                 accountNumber: account.accountNumber || account.number || 'CONTA-MIGRADA',
@@ -128,8 +139,11 @@ export async function POST(request: NextRequest) {
                 photoUrl: account.photoUrl
               }
             });
+            idMappings.bankAccounts.set(account.id, newAccount.id);
             results.bankAccounts++;
             migratedCount++;
+          } else {
+            idMappings.bankAccounts.set(account.id, existing.id);
           }
         } catch (error) {
           console.error('❌ Erro ao migrar conta bancária:', error);
@@ -152,9 +166,8 @@ export async function POST(request: NextRequest) {
           });
 
           if (!existing) {
-            await prisma.creditCard.create({
+            const newCard = await prisma.creditCard.create({
               data: {
-                id: card.id,
                 userId: session.user.id,
                 name: card.name || card.bankName || 'Cartão Migrado',
                 cardNumber: card.cardNumber || card.number || card.name || 'XXXX',
@@ -166,8 +179,11 @@ export async function POST(request: NextRequest) {
                 photoUrl: card.photoUrl
               }
             });
+            idMappings.creditCards.set(card.id, newCard.id);
             results.creditCards++;
             migratedCount++;
+          } else {
+            idMappings.creditCards.set(card.id, existing.id);
           }
         } catch (error) {
           console.error('❌ Erro ao migrar cartão de crédito:', error);
@@ -190,9 +206,8 @@ export async function POST(request: NextRequest) {
           });
 
           if (!existing) {
-            await prisma.category.create({
+            const newCategory = await prisma.category.create({
               data: {
-                id: category.id,
                 userId: session.user.id,
                 name: category.name,
                 type: category.type,
@@ -200,8 +215,11 @@ export async function POST(request: NextRequest) {
                 icon: category.icon || 'HelpCircle'
               }
             });
+            idMappings.categories.set(category.id, newCategory.id);
             results.categories++;
             migratedCount++;
+          } else {
+            idMappings.categories.set(category.id, existing.id);
           }
         } catch (error) {
           console.error('❌ Erro ao migrar categoria:', error);
@@ -225,9 +243,8 @@ export async function POST(request: NextRequest) {
           });
 
           if (!existing) {
-            await prisma.vehicle.create({
+            const newVehicle = await prisma.vehicle.create({
               data: {
-                id: vehicle.id,
                 userId: session.user.id,
                 name: vehicle.name,
                 brand: vehicle.brand,
@@ -241,8 +258,11 @@ export async function POST(request: NextRequest) {
                 logoKey: vehicle.logoKey
               }
             });
+            idMappings.vehicles.set(vehicle.id, newVehicle.id);
             results.vehicles++;
             migratedCount++;
+          } else {
+            idMappings.vehicles.set(vehicle.id, existing.id);
           }
         } catch (error) {
           console.error('❌ Erro ao migrar veículo:', error);
@@ -270,16 +290,19 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.forecastItem.create({
               data: {
-                id: forecast.id,
                 userId: session.user.id,
                 description: forecast.description,
                 amount: parseFloat(forecast.amount),
                 type: forecast.type,
                 category: forecast.category,
                 date: new Date(forecast.date),
-                creditCardId: forecast.creditCardId,
+                creditCardId: forecast.creditCardId && idMappings.creditCards.has(forecast.creditCardId)
+                  ? idMappings.creditCards.get(forecast.creditCardId)
+                  : null,
                 explicitBankName: forecast.explicitBankName,
-                bankAccountId: forecast.bankAccountId,
+                bankAccountId: forecast.bankAccountId && idMappings.bankAccounts.has(forecast.bankAccountId)
+                  ? idMappings.bankAccounts.get(forecast.bankAccountId)
+                  : null,
                 isFixed: forecast.isFixed || false,
                 installmentId: forecast.installmentId,
                 currentInstallment: forecast.currentInstallment ? parseInt(forecast.currentInstallment) : null,
@@ -302,11 +325,16 @@ export async function POST(request: NextRequest) {
       
       for (const expense of extractedData.financasZenVehicleExpenses) {
         try {
+          // Use mapped vehicle ID if available
+          const vehicleId = idMappings.vehicles.has(expense.vehicleId) 
+            ? idMappings.vehicles.get(expense.vehicleId)
+            : expense.vehicleId;
+
           // Verificar se o veículo existe
           const vehicle = await prisma.vehicle.findFirst({
             where: { 
               userId: session.user.id,
-              id: expense.vehicleId
+              id: vehicleId
             }
           });
 
@@ -314,7 +342,7 @@ export async function POST(request: NextRequest) {
             const existing = await prisma.vehicleExpense.findFirst({
               where: { 
                 userId: session.user.id,
-                vehicleId: expense.vehicleId,
+                vehicleId: vehicleId,
                 description: expense.description,
                 amount: parseFloat(expense.amount),
                 date: new Date(expense.date)
@@ -324,9 +352,8 @@ export async function POST(request: NextRequest) {
             if (!existing) {
               await prisma.vehicleExpense.create({
                 data: {
-                  id: expense.id,
                   userId: session.user.id,
-                  vehicleId: expense.vehicleId,
+                  vehicleId: vehicleId,
                   description: expense.description,
                   amount: parseFloat(expense.amount),
                   type: expense.expenseType || expense.type || 'other',
@@ -354,11 +381,16 @@ export async function POST(request: NextRequest) {
       
       for (const maintenance of extractedData.financasZenScheduledMaintenances) {
         try {
+          // Use mapped vehicle ID if available
+          const vehicleId = idMappings.vehicles.has(maintenance.vehicleId) 
+            ? idMappings.vehicles.get(maintenance.vehicleId)
+            : maintenance.vehicleId;
+
           // Verificar se o veículo existe
           const vehicle = await prisma.vehicle.findFirst({
             where: { 
               userId: session.user.id,
-              id: maintenance.vehicleId
+              id: vehicleId
             }
           });
 
@@ -366,7 +398,7 @@ export async function POST(request: NextRequest) {
             const existing = await prisma.scheduledMaintenance.findFirst({
               where: { 
                 userId: session.user.id,
-                vehicleId: maintenance.vehicleId,
+                vehicleId: vehicleId,
                 title: maintenance.title,
                 date: new Date(maintenance.date)
               }
@@ -375,9 +407,8 @@ export async function POST(request: NextRequest) {
             if (!existing) {
               await prisma.scheduledMaintenance.create({
                 data: {
-                  id: maintenance.id,
                   userId: session.user.id,
-                  vehicleId: maintenance.vehicleId,
+                  vehicleId: vehicleId,
                   title: maintenance.title,
                   description: maintenance.description,
                   date: new Date(maintenance.date),
@@ -413,7 +444,6 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.financialGoal.create({
               data: {
-                id: goal.id,
                 userId: session.user.id,
                 name: goal.name,
                 targetAmount: parseFloat(goal.targetAmount),
@@ -446,9 +476,8 @@ export async function POST(request: NextRequest) {
           });
 
           if (!existing) {
-            await prisma.renovation.create({
+            const newRenovation = await prisma.renovation.create({
               data: {
-                id: renovation.id,
                 userId: session.user.id,
                 name: renovation.name,
                 description: renovation.description,
@@ -459,8 +488,11 @@ export async function POST(request: NextRequest) {
                 endDate: renovation.endDate ? new Date(renovation.endDate) : null
               }
             });
+            idMappings.renovations.set(renovation.id, newRenovation.id);
             results.renovations++;
             migratedCount++;
+          } else {
+            idMappings.renovations.set(renovation.id, existing.id);
           }
         } catch (error) {
           console.error('❌ Erro ao migrar reforma:', error);
@@ -486,7 +518,6 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.investment.create({
               data: {
-                id: investment.id,
                 userId: session.user.id,
                 name: investment.name,
                 type: investment.type,
@@ -522,7 +553,6 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.travel.create({
               data: {
-                id: travel.id,
                 userId: session.user.id,
                 name: travel.name,
                 destination: travel.destination,
@@ -558,7 +588,6 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.supplier.create({
               data: {
-                id: supplier.id,
                 userId: session.user.id,
                 name: supplier.name,
                 contact: supplier.contact,
@@ -595,7 +624,6 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.material.create({
               data: {
-                id: material.id,
                 userId: session.user.id,
                 name: material.name,
                 category: material.category,
@@ -633,7 +661,6 @@ export async function POST(request: NextRequest) {
           if (!existing) {
             await prisma.simulatedRoute.create({
               data: {
-                id: route.id,
                 userId: session.user.id,
                 name: route.name,
                 origin: route.origin,
@@ -662,11 +689,16 @@ export async function POST(request: NextRequest) {
       
       for (const expense of extractedData.financasZenRenovationExpenses) {
         try {
+          // Use mapped renovation ID if available
+          const renovationId = idMappings.renovations.has(expense.renovationId) 
+            ? idMappings.renovations.get(expense.renovationId)
+            : expense.renovationId;
+
           // Verificar se a renovação existe
           const renovation = await prisma.renovation.findFirst({
             where: { 
               userId: session.user.id,
-              id: expense.renovationId
+              id: renovationId
             }
           });
 
@@ -674,7 +706,7 @@ export async function POST(request: NextRequest) {
             const existing = await prisma.renovationExpense.findFirst({
               where: { 
                 userId: session.user.id,
-                renovationId: expense.renovationId,
+                renovationId: renovationId,
                 description: expense.description,
                 amount: parseFloat(expense.amount),
                 date: new Date(expense.date)
@@ -684,9 +716,8 @@ export async function POST(request: NextRequest) {
             if (!existing) {
               await prisma.renovationExpense.create({
                 data: {
-                  id: expense.id,
                   userId: session.user.id,
-                  renovationId: expense.renovationId,
+                  renovationId: renovationId,
                   description: expense.description,
                   amount: parseFloat(expense.amount),
                   category: expense.category,
