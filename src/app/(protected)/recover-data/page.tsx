@@ -307,6 +307,14 @@ export default function RecoverDataPage() {
                     <RefreshCw className="w-4 h-4 mr-2" />
                     Ir para Dashboard (Reload Completo)
                   </Button>
+                  <Button 
+                    onClick={() => window.location.href = '/force-reload'} 
+                    variant="outline" 
+                    className="w-full"
+                  >
+                    <Database className="w-4 h-4 mr-2" />
+                    Usar Ferramenta de Reload Avançado
+                  </Button>
                   <p className="text-sm text-muted-foreground text-center">
                     Se os dados ainda não aparecerem, tente usar o navegador em modo incógnito
                   </p>
