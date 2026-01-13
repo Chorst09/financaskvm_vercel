@@ -7,12 +7,12 @@ import { z } from 'zod';
 const bankAccountSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   accountNumber: z.string().min(1, 'Número da conta é obrigatório'),
-  agency: z.string().optional(),
-  accountType: z.enum(['corrente', 'poupança', 'investimento']),
+  agency: z.string().optional().nullable(),
+  accountType: z.enum(['corrente', 'poupança', 'investimento']).default('corrente'),
   balance: z.number().default(0),
-  accountLimit: z.number().optional(),
-  logoKey: z.string().optional(),
-  photoUrl: z.string().optional(),
+  accountLimit: z.number().optional().nullable(),
+  logoKey: z.string().optional().nullable(),
+  photoUrl: z.string().optional().nullable(),
 });
 
 export async function GET(request: NextRequest) {
@@ -71,7 +71,21 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     console.log('📝 Dados recebidos no POST:', body);
     
-    const validatedData = bankAccountSchema.parse(body);
+    // Limpar e preparar dados
+    const cleanData = {
+      name: body.name?.trim(),
+      accountNumber: body.accountNumber?.trim(),
+      agency: body.agency?.trim() || null,
+      accountType: body.accountType || 'corrente',
+      balance: parseFloat(body.balance) || 0,
+      accountLimit: body.accountLimit ? parseFloat(body.accountLimit) : null,
+      logoKey: body.logoKey || null,
+      photoUrl: body.photoUrl || null,
+    };
+    
+    console.log('🧹 Dados limpos:', cleanData);
+    
+    const validatedData = bankAccountSchema.parse(cleanData);
     console.log('✅ Dados validados:', validatedData);
 
     // Verificar se já existe conta com este número
@@ -99,15 +113,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(account, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
+      console.error('❌ Erro de validação Zod:', error.errors);
       return NextResponse.json(
-        { error: 'Dados inválidos', details: error.errors },
+        { 
+          error: 'Dados inválidos', 
+          details: error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')
+        },
         { status: 400 }
       );
     }
 
-    console.error('Erro ao criar conta:', error);
+    console.error('❌ Erro ao criar conta:', error);
     return NextResponse.json(
-      { error: 'Erro ao criar conta' },
+      { error: 'Erro interno ao criar conta', details: error.message },
       { status: 500 }
     );
   }
