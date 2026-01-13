@@ -52,15 +52,14 @@ export default function DebugSessionPage() {
     }
   };
 
-  const runAllTests = async () => {
-    setApiTests({});
-    await Promise.all([
-      testAPI('/api/transactions', 'Transações'),
-      testAPI('/api/bank-accounts', 'Contas Bancárias'),
-      testAPI('/api/credit-cards', 'Cartões de Crédito'),
-      testAPI('/api/forecast-items', 'Previsões'),
-      testAPI('/api/categories', 'Categorias'),
-    ]);
+  const forceRefresh = async () => {
+    try {
+      await fetch('/api/debug/force-refresh', { method: 'POST' });
+      // Forçar reload completo da página
+      window.location.reload();
+    } catch (error) {
+      console.error('Erro ao forçar refresh:', error);
+    }
   };
 
   useEffect(() => {
@@ -90,6 +89,10 @@ export default function DebugSessionPage() {
           <Button onClick={runAllTests} variant="outline">
             <AlertTriangle className="w-4 h-4 mr-2" />
             Testar APIs
+          </Button>
+          <Button onClick={forceRefresh} variant="destructive">
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Forçar Refresh
           </Button>
         </div>
       </div>
