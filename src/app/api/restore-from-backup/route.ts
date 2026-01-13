@@ -35,30 +35,29 @@ export async function POST(request: NextRequest) {
     if (backupData.bankAccounts && Array.isArray(backupData.bankAccounts)) {
       for (const account of backupData.bankAccounts) {
         try {
+          const accountData = {
+            name: account.bankName || account.name || 'Conta sem nome',
+            accountType: account.accountType === 'checking' ? 'corrente' : (account.accountType || 'corrente'),
+            balance: parseFloat(account.balance) || 0,
+            overdraftLimit: parseFloat(account.overdraftLimit) || 0,
+            userId: userId
+          };
+
           await prisma.bankAccount.upsert({
             where: { 
-              id: account.id || `backup-${Date.now()}-${Math.random()}`
+              id: account.id || `backup-account-${Date.now()}-${Math.random()}`
             },
-            update: {
-              name: account.bankName,
-              accountType: account.accountType || 'corrente',
-              balance: account.balance || 0,
-              overdraftLimit: account.overdraftLimit || 0,
-              userId: userId
-            },
+            update: accountData,
             create: {
-              id: account.id || undefined,
-              name: account.bankName,
-              accountType: account.accountType || 'corrente',
-              balance: account.balance || 0,
-              overdraftLimit: account.overdraftLimit || 0,
-              userId: userId
+              ...accountData,
+              id: account.id || undefined
             }
           });
           results.bankAccounts++;
+          console.log(`✅ Conta restaurada: ${accountData.name}`);
         } catch (error) {
           console.error('Erro ao restaurar conta bancária:', error);
-          results.errors.push(`Conta bancária ${account.bankName}: ${error}`);
+          results.errors.push(`Conta bancária ${account.bankName || 'sem nome'}: ${error}`);
         }
       }
     }
@@ -68,30 +67,29 @@ export async function POST(request: NextRequest) {
     if (backupData.creditCards && Array.isArray(backupData.creditCards)) {
       for (const card of backupData.creditCards) {
         try {
+          const cardData = {
+            name: card.bankName || card.name || 'Cartão sem nome',
+            brand: card.cardFlag || card.brand || 'Visa',
+            creditLimit: parseFloat(card.creditLimit) || 0,
+            dueDate: parseInt(card.dueDateDay) || 1,
+            userId: userId
+          };
+
           await prisma.creditCard.upsert({
             where: { 
-              id: card.id || `backup-${Date.now()}-${Math.random()}`
+              id: card.id || `backup-card-${Date.now()}-${Math.random()}`
             },
-            update: {
-              name: card.bankName,
-              brand: card.cardFlag,
-              creditLimit: card.creditLimit || 0,
-              dueDate: card.dueDateDay || 1,
-              userId: userId
-            },
+            update: cardData,
             create: {
-              id: card.id || undefined,
-              name: card.bankName,
-              brand: card.cardFlag,
-              creditLimit: card.creditLimit || 0,
-              dueDate: card.dueDateDay || 1,
-              userId: userId
+              ...cardData,
+              id: card.id || undefined
             }
           });
           results.creditCards++;
+          console.log(`✅ Cartão restaurado: ${cardData.name} (${cardData.brand})`);
         } catch (error) {
           console.error('Erro ao restaurar cartão:', error);
-          results.errors.push(`Cartão ${card.bankName}: ${error}`);
+          results.errors.push(`Cartão ${card.bankName || 'sem nome'}: ${error}`);
         }
       }
     }
@@ -132,34 +130,31 @@ export async function POST(request: NextRequest) {
     if (backupData.vehicles && Array.isArray(backupData.vehicles)) {
       for (const vehicle of backupData.vehicles) {
         try {
+          const vehicleData = {
+            name: vehicle.name || 'Veículo sem nome',
+            brand: vehicle.brand || 'Marca não informada',
+            model: vehicle.model || 'Modelo não informado',
+            year: parseInt(vehicle.year) || new Date().getFullYear(),
+            licensePlate: vehicle.plate || vehicle.licensePlate || 'Sem placa',
+            color: vehicle.color || 'Cor não informada',
+            userId: userId
+          };
+
           await prisma.vehicle.upsert({
             where: { 
-              id: vehicle.id || `backup-${Date.now()}-${Math.random()}`
+              id: vehicle.id || `backup-vehicle-${Date.now()}-${Math.random()}`
             },
-            update: {
-              name: vehicle.name,
-              brand: vehicle.brand,
-              model: vehicle.model,
-              year: vehicle.year,
-              licensePlate: vehicle.plate,
-              color: vehicle.color,
-              userId: userId
-            },
+            update: vehicleData,
             create: {
-              id: vehicle.id || undefined,
-              name: vehicle.name,
-              brand: vehicle.brand,
-              model: vehicle.model,
-              year: vehicle.year,
-              licensePlate: vehicle.plate,
-              color: vehicle.color,
-              userId: userId
+              ...vehicleData,
+              id: vehicle.id || undefined
             }
           });
           results.vehicles++;
+          console.log(`✅ Veículo restaurado: ${vehicleData.name} (${vehicleData.brand} ${vehicleData.model})`);
         } catch (error) {
           console.error('Erro ao restaurar veículo:', error);
-          results.errors.push(`Veículo ${vehicle.name}: ${error}`);
+          results.errors.push(`Veículo ${vehicle.name || 'sem nome'}: ${error}`);
         }
       }
     }

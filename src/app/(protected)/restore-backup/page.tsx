@@ -35,11 +35,15 @@ export default function RestoreBackupPage() {
   const restoreFromSystemBackup = async () => {
     setLoading(true);
     try {
-      // Carregar o backup.json do sistema
-      const response = await fetch('/backup.json');
-      const systemBackup = await response.json();
+      // Carregar o backup via API
+      const backupResponse = await fetch('/api/get-system-backup');
+      const backupResult = await backupResponse.json();
       
-      console.log('Backup do sistema carregado:', systemBackup);
+      if (!backupResult.success) {
+        throw new Error(backupResult.error || 'Erro ao carregar backup do sistema');
+      }
+      
+      console.log('Backup do sistema carregado:', backupResult.data);
       
       // Restaurar dados
       const restoreResponse = await fetch('/api/restore-from-backup', {
@@ -47,7 +51,7 @@ export default function RestoreBackupPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ backupData: systemBackup })
+        body: JSON.stringify({ backupData: backupResult.data })
       });
       
       const result = await restoreResponse.json();
@@ -57,7 +61,7 @@ export default function RestoreBackupPage() {
       console.error('Erro na restauração:', error);
       setResults({ 
         success: false, 
-        error: 'Erro ao restaurar dados do backup do sistema' 
+        error: error instanceof Error ? error.message : 'Erro ao restaurar dados do backup do sistema'
       });
     } finally {
       setLoading(false);
