@@ -407,7 +407,7 @@ export default function ForecastsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-xs">{cardDetailsElement}</TableCell>
-                  <TableCell className={`text-right font-medium text-xs sm:text-sm ${itemAmount < 0 ? 'text-destructive' : 'text-accent-foreground bg-accent/30 rounded px-1 py-0.5'}`}>
+                  <TableCell className={`text-right font-medium text-xs sm:text-sm ${itemAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'} bg-white/50 dark:bg-slate-800/50 rounded px-2 py-1`}>
                     R$ {Math.abs(itemAmount).toFixed(2)}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell text-xs">
@@ -698,17 +698,17 @@ export default function ForecastsPage() {
           </Card>
 
           {/* Seção 2: Outras Despesas (Moradia, Financiamento, etc.) */}
-          <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+          <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
               <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 rounded-full bg-blue-500">
+                <div className="p-2 rounded-full bg-orange-500">
                   <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
                 </div>
-                <CardTitle className="font-headline text-base sm:text-lg text-blue-800 dark:text-blue-200">
+                <CardTitle className="font-headline text-base sm:text-lg text-orange-800 dark:text-orange-200">
                   Outras Despesas
                 </CardTitle>
               </div>
-              <CardDescription className="text-xs sm:text-sm text-blue-600 dark:text-blue-400">
+              <CardDescription className="text-xs sm:text-sm text-orange-600 dark:text-orange-400">
                 Despesas gerais como moradia, financiamento, contas fixas e outras categorias.
               </CardDescription>
             </CardHeader>
@@ -722,17 +722,17 @@ export default function ForecastsPage() {
           </Card>
 
           {/* Seção 3: Compras Parceladas no Cartão */}
-          <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+          <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
               <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 rounded-full bg-purple-500">
+                <div className="p-2 rounded-full bg-indigo-500">
                   <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
                 </div>
-                <CardTitle className="font-headline text-base sm:text-lg text-purple-800 dark:text-purple-200">
+                <CardTitle className="font-headline text-base sm:text-lg text-indigo-800 dark:text-indigo-200">
                   Compras Parceladas no Cartão
                 </CardTitle>
               </div>
-              <CardDescription className="text-xs sm:text-sm text-purple-600 dark:text-purple-400">
+              <CardDescription className="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400">
                 Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
               </CardDescription>
             </CardHeader>
