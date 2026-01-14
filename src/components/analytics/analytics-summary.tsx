@@ -78,7 +78,11 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
         const predictionAccuracy = (incomePrecision + expensePrecision) / 2;
 
         // Contar categorias
-        const categories = new Set(transactions.map(t => t.category));
+        const categories = new Set(
+            transactions
+                .filter(t => t.category?.name)
+                .map(t => t.category!.name)
+        );
         const categoriesControlled = categories.size;
         const totalCategories = Math.max(categoriesControlled, 5);
 
@@ -123,10 +127,10 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
         const categoryTotals: Record<string, number> = {};
         
         transactions
-            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
             .forEach(t => {
-                const category = t.category || 'Outros';
-                categoryTotals[category] = (categoryTotals[category] || 0) + Math.abs(t.amount);
+                const categoryName = t.category!.name;
+                categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);
             });
 
         const colors = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
@@ -144,6 +148,48 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
     const savingsProgress = summaryData.savingsGoal > 0 
         ? (summaryData.monthlySavings / summaryData.savingsGoal) * 100 
         : 0;
+
+    // Se não houver dados, não mostrar o componente
+    const hasData = transactions.length > 0 || forecastItems.length > 0;
+
+    if (!hasData) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5 text-primary" />
+                        Resumo Analytics
+                    </CardTitle>
+                    <CardDescription>
+                        Principais métricas e insights dos seus dados financeiros
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="p-4 bg-muted rounded-full mb-4">
+                            <BarChart3 className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <p className="text-lg font-semibold mb-2">Nenhum dado disponível</p>
+                        <p className="text-sm text-muted-foreground max-w-md">
+                            Comece adicionando transações e previsões para ver suas métricas e insights financeiros aqui.
+                        </p>
+                        <div className="flex gap-3 mt-6">
+                            <Link href="/transactions">
+                                <Button variant="default">
+                                    Adicionar Transação
+                                </Button>
+                            </Link>
+                            <Link href="/forecasts">
+                                <Button variant="outline">
+                                    Criar Previsão
+                                </Button>
+                            </Link>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     return (
         <div className={className}>
