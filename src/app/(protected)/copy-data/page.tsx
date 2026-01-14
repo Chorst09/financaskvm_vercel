@@ -22,7 +22,7 @@ export default function CopyDataPage() {
 
   const copyVehicles = async () => {
     try {
-      sessionStorage.setItem('skipUserIsolationClear', 'true');
+      localStorage.setItem('dataRestoredFromDatabase', 'true');
       addLog('Buscando veículos do banco...', 'info');
       
       const response = await fetch('/api/vehicles');
@@ -43,7 +43,7 @@ export default function CopyDataPage() {
 
   const copyForecasts = async () => {
     try {
-      sessionStorage.setItem('skipUserIsolationClear', 'true');
+      localStorage.setItem('dataRestoredFromDatabase', 'true');
       addLog('Buscando previsões do banco...', 'info');
       
       const response = await fetch('/api/forecast');
@@ -64,7 +64,7 @@ export default function CopyDataPage() {
 
   const copyExpenses = async () => {
     try {
-      sessionStorage.setItem('skipUserIsolationClear', 'true');
+      localStorage.setItem('dataRestoredFromDatabase', 'true');
       addLog('Buscando despesas do banco...', 'info');
       
       const response = await fetch('/api/vehicle-expenses');
@@ -89,15 +89,16 @@ export default function CopyDataPage() {
     
     try {
       addLog('Iniciando cópia completa...', 'info');
-      addLog('Ativando proteção contra limpeza...', 'warning');
+      addLog('Ativando proteção permanente contra limpeza...', 'warning');
       
-      sessionStorage.setItem('skipUserIsolationClear', 'true');
+      localStorage.setItem('dataRestoredFromDatabase', 'true');
       
       await copyVehicles();
       await copyForecasts();
       await copyExpenses();
       
       addLog('Cópia completa finalizada!', 'success');
+      addLog('Dados protegidos contra limpeza automática!', 'success');
       addLog('Recarregando em 3 segundos...', 'info');
       
       setTimeout(() => {
