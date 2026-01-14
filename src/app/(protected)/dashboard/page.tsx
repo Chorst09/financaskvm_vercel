@@ -18,6 +18,7 @@ import { UpcomingCreditCardBills } from '@/components/dashboard/upcoming-credit-
 import { CreditCardForecastChart } from '@/components/dashboard/credit-card-forecast-chart';
 import { CreditCardSpendingComparison } from '@/components/dashboard/credit-card-spending-comparison';
 import { CurrentBalanceChart } from '@/components/dashboard/current-balance-chart';
+import { DueDateAlerts } from '@/components/alerts/due-date-alerts';
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
@@ -173,6 +174,9 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Alertas de Vencimento */}
+      <DueDateAlerts />
 
       {/* Transações Recentes */}
       <Card className="border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
