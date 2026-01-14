@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
       data: {
         ...data,
         userId: session.user.id,
-        date: new Date(data.date)
+        date: new Date(data.date),
+        dueDate: data.dueDate ? new Date(data.dueDate) : null
       }
     });
 

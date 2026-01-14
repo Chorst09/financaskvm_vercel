@@ -23,7 +23,8 @@ export async function PUT(
       },
       data: {
         ...data,
-        date: data.date ? new Date(data.date) : undefined
+        date: data.date ? new Date(data.date) : undefined,
+        dueDate: data.dueDate ? new Date(data.dueDate) : null
       }
     });
 

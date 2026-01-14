@@ -106,7 +106,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
   }, [storedForecastItems]);
 
   const addForecastItem = useCallback(
-    (itemData: ForecastItemFormData) => {
+    async (itemData: ForecastItemFormData) => {
       let newItems: ForecastItem[] = [];
       if (itemData.isInstallment && itemData.currentInstallment && itemData.totalInstallments) {
         const installmentId = uuidv4();
@@ -168,13 +168,30 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           isFixed: itemData.type === 'expense' ? (itemData.isFixed ?? false) : false,
         });
       }
+      
+      // Salvar no localStorage
       setStoredForecastItems(prev => [...prev, ...newItems].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      
+      // Salvar no banco de dados
+      try {
+        for (const item of newItems) {
+          await fetch('/api/forecasts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(item),
+          });
+        }
+        console.log(`✅ ${newItems.length} previsão(ões) salva(s) no banco`);
+      } catch (error) {
+        console.error('Erro ao salvar previsões no banco:', error);
+      }
     },
     [setStoredForecastItems]
   );
 
   const updateForecastItem = useCallback(
-    (updatedItemData: ForecastItem) => {
+    async (updatedItemData: ForecastItem) => {
+      // Atualizar no localStorage
       setStoredForecastItems(prev =>
         prev
           .map(item => 
@@ -193,6 +210,18 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           )
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       );
+      
+      // Atualizar no banco de dados
+      try {
+        await fetch(`/api/forecasts/${updatedItemData.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updatedItemData),
+        });
+        console.log('✅ Previsão atualizada no banco');
+      } catch (error) {
+        console.error('Erro ao atualizar previsão no banco:', error);
+      }
     },
     [setStoredForecastItems]
   );
