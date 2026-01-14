@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Vehicle, VehicleFormData } from '@/lib/types';
-import useLocalStorage from './use-local-storage';
+import { useUserLocalStorage } from './use-user-local-storage';
 import { v4 as uuidv4 } from 'uuid';
 
 const VEHICLES_STORAGE_KEY = 'financasZenVehicles';
@@ -27,7 +27,7 @@ type UseVehiclesBackupReturn = {
 export function useVehicles(isBackupInstance: true): UseVehiclesBackupReturn;
 export function useVehicles(isBackupInstance?: false): UseVehiclesReturn;
 export function useVehicles(isBackupInstance = false): UseVehiclesReturn | UseVehiclesBackupReturn {
-  const [storedVehicles, setStoredVehicles, isReady] = useLocalStorage<Vehicle[]>(
+  const [storedVehicles, setStoredVehicles, isReady] = useUserLocalStorage<Vehicle[]>(
     VEHICLES_STORAGE_KEY,
     []
   );

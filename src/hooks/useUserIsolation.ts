@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 
 /**
  * Hook para garantir isolamento de dados entre usuários
- * Limpa localStorage/sessionStorage quando o usuário muda
+ * Limpa localStorage quando o usuário muda
  */
 export function useUserIsolation() {
   const { data: session, status } = useSession();
@@ -15,20 +15,29 @@ export function useUserIsolation() {
     const currentUserId = session?.user?.id || null;
     const previousUserId = previousUserIdRef.current;
 
-    // DESABILITADO: Não limpar mais automaticamente
-    // Os dados de veículos e previsões agora ficam permanentes no localStorage
-    // Apenas atualizar a referência do usuário
-    if (previousUserId !== currentUserId) {
+    // Se mudou de usuário (incluindo de null para um usuário ou vice-versa)
+    if (previousUserId !== null && previousUserId !== currentUserId) {
       console.log('🔄 Mudança de usuário detectada:', {
         anterior: previousUserId,
         atual: currentUserId
       });
       
-      console.log('⚠️ Limpeza automática DESABILITADA - dados mantidos no localStorage');
+      // Limpar TODOS os dados do localStorage relacionados ao sistema
+      const keysToKeep = ['theme', 'language']; // Manter apenas preferências gerais
+      const allKeys = Object.keys(localStorage);
       
-      // Atualizar referência do usuário atual
-      previousUserIdRef.current = currentUserId;
+      allKeys.forEach(key => {
+        if (!keysToKeep.includes(key)) {
+          localStorage.removeItem(key);
+          console.log('🗑️ Removido:', key);
+        }
+      });
+      
+      console.log('✅ localStorage limpo para novo usuário');
     }
+    
+    // Atualizar referência do usuário atual
+    previousUserIdRef.current = currentUserId;
   }, [session?.user?.id, status]);
 
   return {

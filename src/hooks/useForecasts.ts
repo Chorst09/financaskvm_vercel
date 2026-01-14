@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { ForecastItem, ForecastItemFormData } from '@/lib/types';
-import useLocalStorage from './use-local-storage';
+import { useUserLocalStorage } from './use-user-local-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { addMonths, startOfMonth } from 'date-fns';
 
@@ -28,7 +28,7 @@ type UseForecastsBackupReturn = {
 export function useForecasts(isBackupInstance: true): UseForecastsBackupReturn;
 export function useForecasts(isBackupInstance?: false): UseForecastsReturn;
 export function useForecasts(isBackupInstance = false): UseForecastsReturn | UseForecastsBackupReturn {
-  const [storedForecastItems, setStoredForecastItems, isReady] = useLocalStorage<ForecastItem[]>(
+  const [storedForecastItems, setStoredForecastItems, isReady] = useUserLocalStorage<ForecastItem[]>(
     FORECAST_ITEMS_STORAGE_KEY,
     []
   );
