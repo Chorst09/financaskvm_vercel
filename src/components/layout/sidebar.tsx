@@ -187,21 +187,8 @@ export default function Sidebar() {
           variant="outline"
           className="w-full justify-start gap-2"
           onClick={() => {
-            // Limpar dados locais antes do logout
-            console.log('🧹 Limpando dados locais no logout...');
-            if (typeof window !== 'undefined') {
-              localStorage.clear();
-              sessionStorage.clear();
-              
-              // Limpar cache do navegador
-              if ('caches' in window) {
-                caches.keys().then(names => {
-                  names.forEach(name => {
-                    caches.delete(name);
-                  });
-                });
-              }
-            }
+            // NÃO limpar dados locais - preservar veículos e previsões
+            console.log('⚠️ Limpeza de dados DESABILITADA no logout');
             
             signOut({ callbackUrl: '/auth/signin' });
           }}

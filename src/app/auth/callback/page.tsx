@@ -23,19 +23,8 @@ export default function AuthCallback() {
 
       if (status === 'authenticated' && session?.user) {
         try {
-          // CRÍTICO: Limpar todos os dados locais para evitar vazamento entre usuários
-          console.log('🧹 Limpando localStorage para evitar vazamento de dados...');
-          localStorage.clear();
-          sessionStorage.clear();
-          
-          // Limpar cache do navegador se possível
-          if ('caches' in window) {
-            caches.keys().then(names => {
-              names.forEach(name => {
-                caches.delete(name);
-              });
-            });
-          }
+          // NÃO limpar dados locais - preservar veículos e previsões
+          console.log('⚠️ Limpeza de dados DESABILITADA no callback');
 
           // Verificar se é primeiro login
           const response = await fetch('/api/user/first-login');
