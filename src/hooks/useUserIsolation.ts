@@ -15,15 +15,19 @@ export function useUserIsolation() {
     const currentUserId = session?.user?.id || null;
     const previousUserId = previousUserIdRef.current;
 
-    // Verificar se há uma flag para não limpar (usada durante restauração)
-    const skipClear = typeof window !== 'undefined' && 
-                      localStorage.getItem('dataRestoredFromDatabase') === 'true';
+    // Verificar se dados foram restaurados do banco para este usuário
+    const restoredUserId = typeof window !== 'undefined' 
+      ? localStorage.getItem('dataRestoredForUser') 
+      : null;
+    
+    const skipClear = restoredUserId === currentUserId;
 
-    // Se o usuário mudou (incluindo login/logout)
+    // Se o usuário mudou E não é o mesmo usuário que restaurou os dados
     if (previousUserId !== currentUserId && !skipClear) {
       console.log('🔄 Mudança de usuário detectada:', {
         anterior: previousUserId,
-        atual: currentUserId
+        atual: currentUserId,
+        dadosRestauradosPara: restoredUserId
       });
 
       // Limpar todos os dados locais para evitar vazamento
@@ -31,16 +35,8 @@ export function useUserIsolation() {
         console.log('🧹 Limpando dados locais para isolamento de usuário...');
         
         try {
-          // Salvar flag antes de limpar
-          const dataRestored = localStorage.getItem('dataRestoredFromDatabase');
-          
           localStorage.clear();
           sessionStorage.clear();
-          
-          // Restaurar flag se existia
-          if (dataRestored === 'true') {
-            localStorage.setItem('dataRestoredFromDatabase', 'true');
-          }
           
           // Limpar cache do navegador
           if ('caches' in window) {
@@ -59,14 +55,13 @@ export function useUserIsolation() {
 
       // Atualizar referência do usuário atual
       previousUserIdRef.current = currentUserId;
-    } else if (skipClear) {
-      console.log('⚠️ Limpeza de dados pulada (dados restaurados do banco)');
+    } else if (skipClear && previousUserId !== currentUserId) {
+      console.log('⚠️ Limpeza de dados pulada - dados restaurados para este usuário');
       // Atualizar referência sem limpar
       previousUserIdRef.current = currentUserId;
-    } else if (previousUserId === null && currentUserId !== null) {
-      // Primeira vez que o usuário loga (previousUserId era null)
-      console.log('👤 Primeiro login detectado, atualizando referência');
-      previousUserIdRef.current = currentUserId;
+    } else if (previousUserId === currentUserId) {
+      // Mesmo usuário, não fazer nada
+      console.log('✅ Mesmo usuário, mantendo dados');
     }
   }, [session?.user?.id, status]);
 

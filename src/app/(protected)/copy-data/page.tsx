@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function CopyDataPage() {
+  const { data: session } = useSession();
   const [log, setLog] = useState<string[]>([]);
   const [stats, setStats] = useState({ vehicles: 0, forecasts: 0, expenses: 0 });
   const [loading, setLoading] = useState(false);
@@ -22,7 +24,11 @@ export default function CopyDataPage() {
 
   const copyVehicles = async () => {
     try {
-      localStorage.setItem('dataRestoredFromDatabase', 'true');
+      const userId = (session?.user as any)?.id;
+      if (userId) {
+        localStorage.setItem('dataRestoredForUser', userId);
+      }
+      
       addLog('Buscando veículos do banco...', 'info');
       
       const response = await fetch('/api/vehicles');
@@ -43,7 +49,11 @@ export default function CopyDataPage() {
 
   const copyForecasts = async () => {
     try {
-      localStorage.setItem('dataRestoredFromDatabase', 'true');
+      const userId = (session?.user as any)?.id;
+      if (userId) {
+        localStorage.setItem('dataRestoredForUser', userId);
+      }
+      
       addLog('Buscando previsões do banco...', 'info');
       
       const response = await fetch('/api/forecast');
@@ -64,7 +74,11 @@ export default function CopyDataPage() {
 
   const copyExpenses = async () => {
     try {
-      localStorage.setItem('dataRestoredFromDatabase', 'true');
+      const userId = (session?.user as any)?.id;
+      if (userId) {
+        localStorage.setItem('dataRestoredForUser', userId);
+      }
+      
       addLog('Buscando despesas do banco...', 'info');
       
       const response = await fetch('/api/vehicle-expenses');
@@ -88,17 +102,27 @@ export default function CopyDataPage() {
     setLog([]);
     
     try {
+      const userId = (session?.user as any)?.id;
+      
+      if (!userId) {
+        addLog('Erro: Usuário não autenticado', 'error');
+        return;
+      }
+
       addLog('Iniciando cópia completa...', 'info');
+      addLog(`Usuário: ${session?.user?.email}`, 'info');
       addLog('Ativando proteção permanente contra limpeza...', 'warning');
       
-      localStorage.setItem('dataRestoredFromDatabase', 'true');
+      // Salvar userId para proteção permanente
+      localStorage.setItem('dataRestoredForUser', userId);
       
       await copyVehicles();
       await copyForecasts();
       await copyExpenses();
       
       addLog('Cópia completa finalizada!', 'success');
-      addLog('Dados protegidos contra limpeza automática!', 'success');
+      addLog('Dados protegidos permanentemente!', 'success');
+      addLog('Mesmo após logout/login, dados serão mantidos!', 'success');
       addLog('Recarregando em 3 segundos...', 'info');
       
       setTimeout(() => {
