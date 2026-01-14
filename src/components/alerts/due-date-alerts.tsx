@@ -55,6 +55,7 @@ export function DueDateAlerts() {
   const [alertsData, setAlertsData] = React.useState<AlertsData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [dismissed, setDismissed] = React.useState<Set<string>>(new Set());
+  const [error, setError] = React.useState<string | null>(null);
   const { toast } = useToast();
 
   React.useEffect(() => {
@@ -66,13 +67,18 @@ export function DueDateAlerts() {
 
   const fetchAlerts = async () => {
     try {
+      setError(null);
       const response = await fetch('/api/alerts/due-dates?days=7');
       if (response.ok) {
         const data = await response.json();
         setAlertsData(data);
+      } else {
+        console.error('Erro ao buscar alertas:', response.status);
+        setError('Não foi possível carregar os alertas');
       }
     } catch (error) {
       console.error('Erro ao buscar alertas:', error);
+      setError('Erro ao conectar com o servidor');
     } finally {
       setLoading(false);
     }
@@ -124,6 +130,32 @@ export function DueDateAlerts() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">Carregando alertas...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-yellow-700 dark:text-yellow-400">
+            <Bell className="h-5 w-5" />
+            Alertas de Vencimento
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-yellow-600 dark:text-yellow-400">
+            ⚠️ {error}
+          </p>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={fetchAlerts}
+            className="mt-2"
+          >
+            Tentar novamente
+          </Button>
         </CardContent>
       </Card>
     );

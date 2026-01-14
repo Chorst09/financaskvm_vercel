@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -176,7 +177,18 @@ export default function Dashboard() {
       </div>
 
       {/* Alertas de Vencimento */}
-      <DueDateAlerts />
+      <React.Suspense fallback={
+        <Card>
+          <CardHeader>
+            <CardTitle>Alertas de Vencimento</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">Carregando...</p>
+          </CardContent>
+        </Card>
+      }>
+        <DueDateAlerts />
+      </React.Suspense>
 
       {/* Transações Recentes */}
       <Card className="border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">

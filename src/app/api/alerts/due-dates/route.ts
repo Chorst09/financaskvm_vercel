@@ -30,6 +30,9 @@ export async function GET(request: NextRequest) {
       orderBy: {
         dueDate: 'asc'
       }
+    }).catch(err => {
+      console.error('Erro ao buscar previsões próximas:', err);
+      return [];
     });
 
     // Buscar previsões vencidas
@@ -44,6 +47,9 @@ export async function GET(request: NextRequest) {
         dueDate: 'desc'
       },
       take: 10 // Limitar a 10 mais recentes
+    }).catch(err => {
+      console.error('Erro ao buscar previsões vencidas:', err);
+      return [];
     });
 
     // Categorizar alertas
