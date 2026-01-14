@@ -17,7 +17,7 @@ export async function GET() {
         id: true,
         name: true,
         email: true,
-        imageUrl: true,
+        image: true, // Campo correto no schema
         role: true,
         status: true,
         licenseStatus: true,
@@ -31,7 +31,13 @@ export async function GET() {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
 
-    return NextResponse.json(user);
+    // Transformar para o formato esperado pelo frontend
+    const profile = {
+      ...user,
+      imageUrl: user.image, // Mapear image para imageUrl
+    };
+
+    return NextResponse.json(profile);
   } catch (error) {
     console.error('Erro ao buscar perfil:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
