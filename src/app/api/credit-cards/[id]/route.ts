@@ -305,13 +305,16 @@ export async function DELETE(
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
+      console.log('❌ DELETE: Usuário não autenticado');
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
+    console.log('🗑️ DELETE: Recebido ID:', id, 'Tipo:', typeof id, 'Comprimento:', id?.length);
 
     // Validar se o ID foi fornecido
     if (!id || typeof id !== 'string') {
+      console.error('❌ DELETE: ID não fornecido ou tipo inválido');
       return NextResponse.json(
         { error: 'ID do cartão é obrigatório' },
         { status: 400 }
@@ -319,17 +322,22 @@ export async function DELETE(
     }
 
     const trimmedId = id.trim();
+    console.log('🗑️ DELETE: ID após trim:', trimmedId, 'Comprimento:', trimmedId.length, 'Primeiro char:', trimmedId[0]);
     
     // Validar formato básico do CUID
     if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
-      console.error('❌ ID do cartão com formato inválido:', trimmedId);
+      console.error('❌ DELETE: ID do cartão com formato inválido:', {
+        id: trimmedId,
+        length: trimmedId.length,
+        startsWithC: trimmedId.startsWith('c')
+      });
       return NextResponse.json(
         { error: 'ID do cartão tem formato inválido' },
         { status: 400 }
       );
     }
 
-    console.log('🗑️ Tentando excluir cartão:', trimmedId, 'Tipo:', typeof trimmedId, 'Válido:', !!trimmedId, 'para usuário:', session.user.id);
+    console.log('🗑️ DELETE: Tentando excluir cartão:', trimmedId, 'para usuário:', session.user.id);
 
     // Verificar se o cartão pertence ao usuário
     const existingCard = await prisma.creditCard.findFirst({
@@ -345,18 +353,18 @@ export async function DELETE(
     });
 
     if (!existingCard) {
-      console.log('❌ Cartão não encontrado:', trimmedId, 'para usuário:', session.user.id);
+      console.log('❌ DELETE: Cartão não encontrado:', trimmedId, 'para usuário:', session.user.id);
       return NextResponse.json(
         { error: 'Cartão não encontrado' },
         { status: 404 }
       );
     }
 
-    console.log('✅ Cartão encontrado:', existingCard.name, 'Transações associadas:', existingCard.transactions.length);
+    console.log('✅ DELETE: Cartão encontrado:', existingCard.name, 'Transações associadas:', existingCard.transactions.length);
 
     // Verificar se há transações associadas
     if (existingCard.transactions.length > 0) {
-      console.log('⚠️ Cartão tem transações associadas, removendo referências...');
+      console.log('⚠️ DELETE: Cartão tem transações associadas, removendo referências...');
       
       // Remover referências do cartão nas transações (não excluir as transações)
       await prisma.transaction.updateMany({
@@ -364,7 +372,7 @@ export async function DELETE(
         data: { creditCardId: null },
       });
       
-      console.log('✅ Referências removidas das transações');
+      console.log('✅ DELETE: Referências removidas das transações');
     }
 
     // Excluir o cartão
@@ -373,12 +381,13 @@ export async function DELETE(
       deleteResult = await prisma.creditCard.delete({
         where: { id: trimmedId },
       });
+      console.log('✅ DELETE: Cartão excluído com sucesso usando ID simples');
     } catch (deleteError) {
-      console.error('❌ Erro no delete com ID simples:', deleteError);
+      console.error('❌ DELETE: Erro no delete com ID simples:', deleteError);
       
       // Se falhar, tentar com a chave composta userId + cardNumber
       if (existingCard.cardNumber) {
-        console.log('🔄 Tentando delete com chave composta...');
+        console.log('🔄 DELETE: Tentando delete com chave composta...');
         try {
           deleteResult = await prisma.creditCard.delete({
             where: { 
@@ -388,8 +397,9 @@ export async function DELETE(
               }
             },
           });
+          console.log('✅ DELETE: Cartão excluído com sucesso usando chave composta');
         } catch (compoundError) {
-          console.error('❌ Erro no delete com chave composta:', compoundError);
+          console.error('❌ DELETE: Erro no delete com chave composta:', compoundError);
           throw deleteError; // Lançar o erro original
         }
       } else {
@@ -397,7 +407,7 @@ export async function DELETE(
       }
     }
 
-    console.log('✅ Cartão excluído com sucesso:', trimmedId);
+    console.log('✅ DELETE: Operação concluída com sucesso para cartão:', trimmedId);
 
     return NextResponse.json({ 
       success: true, 
@@ -405,8 +415,8 @@ export async function DELETE(
       transactionsUpdated: existingCard.transactions.length 
     });
   } catch (error) {
-    console.error('❌ Erro ao excluir cartão:', error);
-    console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
+    console.error('❌ DELETE: Erro ao excluir cartão:', error);
+    console.error('DELETE: Stack trace:', error instanceof Error ? error.stack : 'N/A');
     
     // Verificar se é erro de constraint do Prisma
     if (error instanceof Error && error.message.includes('Foreign key constraint')) {
@@ -418,7 +428,7 @@ export async function DELETE(
     
     // Erros de conexão com banco de dados
     if (error instanceof Error && (error.message.includes('connection') || error.message.includes('timeout') || error.message.includes('ECONNRESET'))) {
-      console.error('❌ Erro de conexão com banco de dados:', error.message);
+      console.error('❌ DELETE: Erro de conexão com banco de dados:', error.message);
       return NextResponse.json(
         { error: 'Erro temporário de conexão. Tente novamente em alguns segundos.' },
         { status: 503 }

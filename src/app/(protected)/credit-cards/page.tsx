@@ -102,6 +102,18 @@ export default function CreditCardsPage() {
   };
 
   const handleDeleteCreditCard = async (id: string) => {
+    console.log('🗑️ Tentando excluir cartão com ID:', id, 'Tipo:', typeof id, 'Comprimento:', id?.length);
+    
+    // Validar ID antes de enviar
+    if (!id || typeof id !== 'string' || id.trim().length < 20) {
+      toast({ 
+        variant: "destructive", 
+        title: "Erro", 
+        description: "ID do cartão inválido. Recarregue a página e tente novamente." 
+      });
+      return;
+    }
+    
     try {
       const success = await deleteCreditCard(id);
       if (success) {
@@ -117,6 +129,7 @@ export default function CreditCardsPage() {
         });
       }
     } catch (err) {
+      console.error('❌ Erro ao excluir cartão:', err);
       toast({ 
         variant: "destructive", 
         title: "Erro", 
