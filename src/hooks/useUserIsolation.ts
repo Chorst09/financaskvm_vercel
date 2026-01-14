@@ -15,53 +15,19 @@ export function useUserIsolation() {
     const currentUserId = session?.user?.id || null;
     const previousUserId = previousUserIdRef.current;
 
-    // Verificar se dados foram restaurados do banco para este usuário
-    const restoredUserId = typeof window !== 'undefined' 
-      ? localStorage.getItem('dataRestoredForUser') 
-      : null;
-    
-    const skipClear = restoredUserId === currentUserId;
-
-    // Se o usuário mudou E não é o mesmo usuário que restaurou os dados
-    if (previousUserId !== currentUserId && !skipClear) {
+    // DESABILITADO: Não limpar mais automaticamente
+    // Os dados de veículos e previsões agora ficam permanentes no localStorage
+    // Apenas atualizar a referência do usuário
+    if (previousUserId !== currentUserId) {
       console.log('🔄 Mudança de usuário detectada:', {
         anterior: previousUserId,
-        atual: currentUserId,
-        dadosRestauradosPara: restoredUserId
+        atual: currentUserId
       });
-
-      // Limpar todos os dados locais para evitar vazamento
-      if (typeof window !== 'undefined') {
-        console.log('🧹 Limpando dados locais para isolamento de usuário...');
-        
-        try {
-          localStorage.clear();
-          sessionStorage.clear();
-          
-          // Limpar cache do navegador
-          if ('caches' in window) {
-            caches.keys().then(names => {
-              names.forEach(name => {
-                caches.delete(name);
-              });
-            });
-          }
-
-          console.log('✅ Dados locais limpos com sucesso');
-        } catch (error) {
-          console.error('❌ Erro ao limpar dados locais:', error);
-        }
-      }
-
+      
+      console.log('⚠️ Limpeza automática DESABILITADA - dados mantidos no localStorage');
+      
       // Atualizar referência do usuário atual
       previousUserIdRef.current = currentUserId;
-    } else if (skipClear && previousUserId !== currentUserId) {
-      console.log('⚠️ Limpeza de dados pulada - dados restaurados para este usuário');
-      // Atualizar referência sem limpar
-      previousUserIdRef.current = currentUserId;
-    } else if (previousUserId === currentUserId) {
-      // Mesmo usuário, não fazer nada
-      console.log('✅ Mesmo usuário, mantendo dados');
     }
   }, [session?.user?.id, status]);
 
