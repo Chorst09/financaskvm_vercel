@@ -173,10 +173,10 @@ export async function bulkCreateTransactions(transactions: Array<{
 
 export interface BankAccount {
   id: string;
-  name: string;
+  bankName: string;
   accountNumber: string;
   agency?: string;
-  accountType: 'corrente' | 'poupança' | 'investimento';
+  accountType: 'checking' | 'savings' | 'investment' | 'other';
   balance: number;
   accountLimit?: number;
   logoKey?: string;

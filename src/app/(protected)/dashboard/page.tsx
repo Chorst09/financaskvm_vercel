@@ -20,6 +20,7 @@ import { CreditCardForecastChart } from '@/components/dashboard/credit-card-fore
 import { CreditCardSpendingComparison } from '@/components/dashboard/credit-card-spending-comparison';
 import { CurrentBalanceChart } from '@/components/dashboard/current-balance-chart';
 import { DueDateAlerts } from '@/components/alerts/due-date-alerts';
+import { AnalyticsSummary } from '@/components/analytics/analytics-summary';
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
@@ -189,6 +190,9 @@ export default function Dashboard() {
       }>
         <DueDateAlerts />
       </React.Suspense>
+
+      {/* Resumo Analytics */}
+      <AnalyticsSummary />
 
       {/* Transações Recentes */}
       <Card className="border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">

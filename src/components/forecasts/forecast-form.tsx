@@ -392,12 +392,21 @@ export function ForecastForm({
             return (
               <FormItem className="flex flex-col">
                 <FormLabel>Data de Vencimento (Opcional)</FormLabel>
-                <Popover open={isDueDateCalendarOpen} onOpenChange={setIsDueDateCalendarOpen}>
+                <Popover 
+                  open={isDueDateCalendarOpen} 
+                  onOpenChange={setIsDueDateCalendarOpen}
+                  modal={true}
+                >
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         type="button"
                         variant={"outline"}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsDueDateCalendarOpen(!isDueDateCalendarOpen);
+                        }}
                         className={cn(
                           "w-full pl-3 text-left font-normal",
                           !field.value && "text-muted-foreground"
@@ -412,7 +421,12 @@ export function ForecastForm({
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start" sideOffset={5}>
+                  <PopoverContent 
+                    className="w-auto p-0 z-[9999]" 
+                    align="start" 
+                    sideOffset={5}
+                    onOpenAutoFocus={(e) => e.preventDefault()}
+                  >
                     <Calendar
                       mode="single"
                       selected={field.value}
@@ -553,11 +567,11 @@ export function ForecastForm({
                     {bankAccounts && bankAccounts.length > 0 ? (
                       bankAccounts.map((account) => (
                         <SelectItem key={account.id} value={account.id}>
-                          {(account as any).name || account.bankName} - {
-                            (account as any).accountType === 'corrente' || account.accountType === 'checking' ? 'Conta Corrente' : 
-                            (account as any).accountType === 'poupança' || account.accountType === 'savings' ? 'Poupança' : 
-                            (account as any).accountType === 'investimento' || account.accountType === 'investment' ? 'Investimento' : 
-                            account.accountType === 'other' ? 'Outra' : 'Conta'
+                          {account.bankName} - {
+                            account.accountType === 'checking' ? 'Conta Corrente' : 
+                            account.accountType === 'savings' ? 'Poupança' : 
+                            account.accountType === 'investment' ? 'Investimento' : 
+                            'Outra'
                           }
                           {account.accountNumber && ` (${account.accountNumber})`}
                         </SelectItem>
