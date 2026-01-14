@@ -61,10 +61,20 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    // TODO: Enviar email de notificação para o usuário que perdeu o acesso
-    // if (access.grantee) {
-    //   await sendRevocationEmail(access.grantee.email, session.user.name);
-    // }
+    // Enviar email de notificação para o usuário que perdeu o acesso
+    try {
+      const { sendSharedAccessRevoked } = await import('@/lib/email');
+      if (access.grantee?.email) {
+        await sendSharedAccessRevoked(
+          access.grantee.email,
+          access.grantee.name || 'Usuário',
+          session.user.name || 'Proprietário'
+        );
+      }
+    } catch (emailError) {
+      console.error('Erro ao enviar email de revogação:', emailError);
+      // Não falha a operação se o email não for enviado
+    }
 
     return NextResponse.json({
       success: true,

@@ -90,9 +90,20 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    // TODO: Enviar email com link de convite
-    // const inviteLink = `${process.env.NEXTAUTH_URL}/shared-access/accept/${inviteToken}`;
-    // await sendInviteEmail(email, session.user.name, role, inviteLink);
+    // Enviar email com link de convite
+    try {
+      const { sendSharedAccessInvite } = await import('@/lib/email');
+      await sendSharedAccessInvite(
+        email,
+        session.user.name || 'Um usuário',
+        session.user.email || '',
+        role,
+        inviteToken
+      );
+    } catch (emailError) {
+      console.error('Erro ao enviar email de convite:', emailError);
+      // Não falha a operação se o email não for enviado
+    }
 
     return NextResponse.json({
       success: true,

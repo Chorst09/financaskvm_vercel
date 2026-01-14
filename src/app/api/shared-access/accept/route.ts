@@ -101,8 +101,22 @@ export async function POST(request: NextRequest) {
       }
     });
 
-    // TODO: Enviar email de notificação para o proprietário
-    // await sendAcceptanceEmail(invite.owner.email, session.user.name);
+    // Enviar email de notificação para o proprietário
+    try {
+      const { sendSharedAccessAccepted } = await import('@/lib/email');
+      if (updatedAccess.owner.email) {
+        await sendSharedAccessAccepted(
+          updatedAccess.owner.email,
+          updatedAccess.owner.name || 'Proprietário',
+          session.user.name || 'Um usuário',
+          session.user.email || '',
+          updatedAccess.role as 'viewer' | 'editor' | 'admin'
+        );
+      }
+    } catch (emailError) {
+      console.error('Erro ao enviar email de aceitação:', emailError);
+      // Não falha a operação se o email não for enviado
+    }
 
     return NextResponse.json({
       success: true,

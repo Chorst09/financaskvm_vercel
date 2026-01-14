@@ -460,3 +460,297 @@ export async function sendAdminPaymentNotification(
     throw error;
   }
 }
+
+
+// Templates para Compartilhamento de Acesso
+
+export function getSharedAccessInviteTemplate(
+  inviterName: string,
+  inviterEmail: string,
+  role: 'viewer' | 'editor' | 'admin',
+  inviteToken: string
+) {
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app';
+  const acceptUrl = `${baseUrl}/shared-access/accept/${inviteToken}`;
+  
+  const roleLabels = {
+    viewer: 'Visualizador',
+    editor: 'Editor',
+    admin: 'Administrador'
+  };
+  
+  const roleDescriptions = {
+    viewer: 'Você poderá visualizar todas as transações, previsões e relatórios.',
+    editor: 'Você poderá visualizar e editar transações e previsões.',
+    admin: 'Você terá controle total, incluindo gerenciar compartilhamentos.'
+  };
+  
+  const roleColors = {
+    viewer: '#3b82f6',
+    editor: '#10b981',
+    admin: '#8b5cf6'
+  };
+
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, ${roleColors[role]} 0%, ${roleColors[role]}dd 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .invite-box { background: white; border: 2px solid ${roleColors[role]}; padding: 20px; border-radius: 8px; margin: 20px 0; }
+          .role-badge { background: ${roleColors[role]}; color: white; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; margin: 10px 0; }
+          .button { display: inline-block; background: ${roleColors[role]}; color: white; padding: 15px 40px; text-decoration: none; border-radius: 8px; margin: 20px 0; font-weight: bold; font-size: 16px; }
+          .permissions { background: #f3f4f6; padding: 15px; border-radius: 8px; margin: 15px 0; }
+          .permission-item { padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
+          .permission-item:last-child { border-bottom: none; }
+          .check { color: #10b981; font-weight: bold; }
+          .cross { color: #ef4444; font-weight: bold; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+          .expiry-notice { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🤝 Convite para Acessar Finanças</h1>
+          </div>
+          <div class="content">
+            <p>Olá!</p>
+            <p><strong>${inviterName}</strong> (${inviterEmail}) convidou você para acessar e gerenciar as finanças dele(a) no <strong>Finanças Zen</strong>.</p>
+            
+            <div class="invite-box">
+              <h3 style="margin-top: 0; color: ${roleColors[role]};">📋 Detalhes do Convite</h3>
+              <p><strong>Nível de Acesso:</strong></p>
+              <div class="role-badge">${roleLabels[role]}</div>
+              <p style="margin-top: 15px;">${roleDescriptions[role]}</p>
+              
+              <div class="permissions">
+                <h4 style="margin-top: 0;">Permissões Incluídas:</h4>
+                ${role === 'viewer' ? `
+                  <div class="permission-item"><span class="check">✓</span> Visualizar transações</div>
+                  <div class="permission-item"><span class="check">✓</span> Visualizar previsões</div>
+                  <div class="permission-item"><span class="check">✓</span> Visualizar relatórios</div>
+                  <div class="permission-item"><span class="cross">✗</span> Criar ou editar dados</div>
+                ` : role === 'editor' ? `
+                  <div class="permission-item"><span class="check">✓</span> Visualizar tudo</div>
+                  <div class="permission-item"><span class="check">✓</span> Criar transações</div>
+                  <div class="permission-item"><span class="check">✓</span> Editar transações</div>
+                  <div class="permission-item"><span class="check">✓</span> Criar e editar previsões</div>
+                  <div class="permission-item"><span class="cross">✗</span> Excluir dados</div>
+                ` : `
+                  <div class="permission-item"><span class="check">✓</span> Controle total</div>
+                  <div class="permission-item"><span class="check">✓</span> Criar, editar e excluir</div>
+                  <div class="permission-item"><span class="check">✓</span> Gerenciar contas e cartões</div>
+                  <div class="permission-item"><span class="check">✓</span> Gerenciar compartilhamentos</div>
+                `}
+              </div>
+            </div>
+
+            <div style="text-align: center;">
+              <a href="${acceptUrl}" class="button">Aceitar Convite</a>
+            </div>
+
+            <div class="expiry-notice">
+              <strong>⏰ Atenção:</strong> Este convite expira em <strong>7 dias</strong>. Aceite o quanto antes para não perder o acesso.
+            </div>
+
+            <p style="margin-top: 30px; font-size: 14px; color: #6b7280;">
+              <strong>Como funciona?</strong><br>
+              1. Clique no botão "Aceitar Convite" acima<br>
+              2. Se você já tem uma conta, faça login<br>
+              3. Se não tem conta, crie uma rapidamente<br>
+              4. Pronto! Você terá acesso às finanças de ${inviterName}
+            </p>
+
+            <p>Se você não esperava este convite ou não conhece ${inviterName}, pode ignorar este email com segurança.</p>
+
+            <p>Atenciosamente,<br>Equipe Finanças Zen</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
+            <p style="font-size: 12px; color: #9ca3af;">Este é um email automático. Não responda.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export function getSharedAccessAcceptedTemplate(
+  ownerName: string,
+  granteeName: string,
+  granteeEmail: string,
+  role: 'viewer' | 'editor' | 'admin'
+) {
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app';
+  const manageUrl = `${baseUrl}/settings/shared-access`;
+  
+  const roleLabels = {
+    viewer: 'Visualizador',
+    editor: 'Editor',
+    admin: 'Administrador'
+  };
+
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .success-box { background: #d1fae5; border: 2px solid #10b981; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center; }
+          .button { display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>✅ Convite Aceito!</h1>
+          </div>
+          <div class="content">
+            <p>Olá <strong>${ownerName}</strong>,</p>
+            
+            <div class="success-box">
+              <h2 style="color: #065f46; margin-top: 0;">🎉 Ótimas notícias!</h2>
+              <p style="font-size: 18px; color: #065f46; margin: 15px 0;">
+                <strong>${granteeName}</strong> aceitou seu convite!
+              </p>
+            </div>
+
+            <p><strong>${granteeName}</strong> (${granteeEmail}) agora tem acesso <strong>${roleLabels[role]}</strong> às suas finanças no Finanças Zen.</p>
+
+            <p>Você pode gerenciar este acesso a qualquer momento:</p>
+            <ul>
+              <li>Alterar o nível de permissão</li>
+              <li>Revogar o acesso</li>
+              <li>Ver histórico de atividades</li>
+            </ul>
+
+            <div style="text-align: center;">
+              <a href="${manageUrl}" class="button">Gerenciar Acessos</a>
+            </div>
+
+            <p style="margin-top: 30px; padding: 15px; background: #dbeafe; border-left: 4px solid #3b82f6; border-radius: 4px;">
+              <strong>💡 Dica:</strong> Você receberá notificações sempre que ${granteeName} realizar ações importantes nas suas finanças.
+            </p>
+
+            <p>Atenciosamente,<br>Equipe Finanças Zen</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+export function getSharedAccessRevokedTemplate(
+  granteeName: string,
+  ownerName: string
+) {
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .notice-box { background: #fee2e2; border: 2px solid #ef4444; padding: 20px; border-radius: 8px; margin: 20px 0; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🔒 Acesso Revogado</h1>
+          </div>
+          <div class="content">
+            <p>Olá <strong>${granteeName}</strong>,</p>
+            
+            <div class="notice-box">
+              <h3 style="color: #991b1b; margin-top: 0;">Seu acesso foi revogado</h3>
+              <p style="color: #991b1b;">
+                <strong>${ownerName}</strong> revogou seu acesso às finanças dele(a) no Finanças Zen.
+              </p>
+            </div>
+
+            <p>A partir de agora, você não poderá mais:</p>
+            <ul>
+              <li>Visualizar as transações de ${ownerName}</li>
+              <li>Acessar os relatórios financeiros</li>
+              <li>Editar ou criar dados</li>
+            </ul>
+
+            <p>Se você acredita que isso foi um erro, entre em contato diretamente com ${ownerName}.</p>
+
+            <p style="margin-top: 30px; padding: 15px; background: #f3f4f6; border-left: 4px solid #6b7280; border-radius: 4px;">
+              <strong>ℹ️ Nota:</strong> Suas próprias finanças (se você tiver uma conta) não foram afetadas. Apenas o acesso compartilhado foi removido.
+            </p>
+
+            <p>Atenciosamente,<br>Equipe Finanças Zen</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+// Funções auxiliares para enviar emails de compartilhamento
+
+export async function sendSharedAccessInvite(
+  toEmail: string,
+  inviterName: string,
+  inviterEmail: string,
+  role: 'viewer' | 'editor' | 'admin',
+  inviteToken: string
+) {
+  const roleLabels = {
+    viewer: 'Visualizador',
+    editor: 'Editor',
+    admin: 'Administrador'
+  };
+  
+  const subject = `${inviterName} convidou você para acessar suas finanças no Finanças Zen`;
+  const html = getSharedAccessInviteTemplate(inviterName, inviterEmail, role, inviteToken);
+
+  await sendEmail({ to: toEmail, subject, html });
+  console.log(`✅ Email de convite enviado para ${toEmail} (${roleLabels[role]})`);
+}
+
+export async function sendSharedAccessAccepted(
+  toEmail: string,
+  ownerName: string,
+  granteeName: string,
+  granteeEmail: string,
+  role: 'viewer' | 'editor' | 'admin'
+) {
+  const subject = `${granteeName} aceitou seu convite no Finanças Zen`;
+  const html = getSharedAccessAcceptedTemplate(ownerName, granteeName, granteeEmail, role);
+
+  await sendEmail({ to: toEmail, subject, html });
+  console.log(`✅ Email de aceitação enviado para ${toEmail}`);
+}
+
+export async function sendSharedAccessRevoked(
+  toEmail: string,
+  granteeName: string,
+  ownerName: string
+) {
+  const subject = `Seu acesso às finanças de ${ownerName} foi revogado`;
+  const html = getSharedAccessRevokedTemplate(granteeName, ownerName);
+
+  await sendEmail({ to: toEmail, subject, html });
+  console.log(`✅ Email de revogação enviado para ${toEmail}`);
+}
