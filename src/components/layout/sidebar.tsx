@@ -40,10 +40,6 @@ const menuItems = [
   { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
   { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: Users },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
-  { id: 'recover-data', label: 'Recuperar Dados', href: '/recover-data', icon: Settings },
-  { id: 'restore-backup', label: 'Restaurar Backup', href: '/restore-backup', icon: Settings },
-  { id: 'force-session-reset', label: 'Reset de Sessão', href: '/force-session-reset', icon: Settings },
-  { id: 'force-complete-restoration', label: 'Restauração DEFINITIVA', href: '/force-complete-restoration', icon: Settings },
   { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
 ];
 

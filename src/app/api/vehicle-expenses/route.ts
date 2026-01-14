@@ -2,117 +2,52 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
 
-const vehicleExpenseSchema = z.object({
-  vehicleId: z.string().min(1),
-  description: z.string().min(1),
-  amount: z.number().positive(),
-  type: z.enum(['fuel', 'maintenance', 'documents', 'insurance', 'other']),
-  date: z.string(),
-  odometer: z.number().int().min(0).optional(),
-  fuelType: z.enum(['gasoline', 'ethanol', 'diesel']).optional(),
-  quantity: z.number().positive().optional(),
-  pricePerLiter: z.number().positive().optional(),
-});
-
-// GET - Listar despesas de veículos
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    
+    if (!session || !session.user) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const vehicleId = searchParams.get('vehicleId');
-    const startDate = searchParams.get('startDate');
-    const endDate = searchParams.get('endDate');
-
-    const where: any = { userId: session.user.id };
-
-    if (vehicleId) {
-      where.vehicleId = vehicleId;
+    const userId = (session.user as any).id;
+    
+    if (!userId) {
+      return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
     }
 
-    if (startDate && endDate) {
-      where.date = {
-        gte: new Date(startDate),
-        lte: new Date(endDate),
-      };
-    }
+    console.log('⛽ [VEHICLE-EXPENSES API] Buscando despesas para:', session.user.email);
 
-    const vehicleExpenses = await prisma.vehicleExpense.findMany({
-      where,
-      include: {
-        vehicle: {
-          select: {
-            id: true,
-            name: true,
-            brand: true,
-            model: true,
-            licensePlate: true,
-          },
-        },
-      },
-      orderBy: { date: 'desc' },
+    // Buscar despesas de veículos do banco
+    const expenses = await prisma.vehicleExpense.findMany({
+      where: { userId },
+      orderBy: { date: 'desc' }
     });
 
-    return NextResponse.json(vehicleExpenses);
+    console.log(`✅ [VEHICLE-EXPENSES API] ${expenses.length} despesas encontradas`);
+
+    // Transformar para o formato esperado pelo frontend
+    const formattedExpenses = expenses.map(e => ({
+      id: e.id,
+      vehicleId: e.vehicleId,
+      description: e.description,
+      amount: e.amount,
+      expenseType: e.type, // 'fuel', 'maintenance', 'documents', 'insurance', 'other'
+      date: e.date.toISOString(),
+      odometer: e.odometer || undefined,
+      fuelType: e.fuelType || undefined,
+      liters: e.quantity || undefined,
+      pricePerLiter: e.pricePerLiter || undefined
+    }));
+
+    return NextResponse.json(formattedExpenses);
+
   } catch (error) {
-    console.error('Erro ao buscar despesas de veículos:', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
-  }
-}
-
-// POST - Criar despesa de veículo
-export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const validatedData = vehicleExpenseSchema.parse(body);
-
-    // Verificar se o veículo pertence ao usuário
-    const vehicle = await prisma.vehicle.findFirst({
-      where: {
-        id: validatedData.vehicleId,
-        userId: session.user.id,
-      },
-    });
-
-    if (!vehicle) {
-      return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
-    }
-
-    const vehicleExpense = await prisma.vehicleExpense.create({
-      data: {
-        ...validatedData,
-        userId: session.user.id,
-        date: new Date(validatedData.date),
-      },
-      include: {
-        vehicle: {
-          select: {
-            id: true,
-            name: true,
-            brand: true,
-            model: true,
-            licensePlate: true,
-          },
-        },
-      },
-    });
-
-    return NextResponse.json(vehicleExpense, { status: 201 });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
-    }
-    console.error('Erro ao criar despesa de veículo:', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    console.error('❌ [VEHICLE-EXPENSES API] Erro:', error);
+    return NextResponse.json({
+      error: 'Erro ao buscar despesas de veículos',
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
+    }, { status: 500 });
   }
 }

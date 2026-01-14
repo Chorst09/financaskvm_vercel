@@ -17,6 +17,8 @@ export default function MigratePage() {
   const [allLocalStorageKeys, setAllLocalStorageKeys] = useState<any[]>([]);
   const [restoreResults, setRestoreResults] = useState<any>(null);
   const [debugInfo, setDebugInfo] = useState<any>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadResults, setUploadResults] = useState<any>(null);
   const router = useRouter();
 
   const checkLocalStorageData = () => {
@@ -515,6 +517,62 @@ export default function MigratePage() {
     }
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploadedFile(file);
+    setUploadResults(null);
+    setError(null);
+  };
+
+  const restoreFromFile = async () => {
+    if (!uploadedFile) {
+      setError('Nenhum arquivo selecionado');
+      return;
+    }
+
+    setIsLoading(true);
+    setProgress(0);
+    setError(null);
+    setUploadResults(null);
+
+    try {
+      setProgress(25);
+
+      // Ler o arquivo JSON
+      const fileContent = await uploadedFile.text();
+      const backupData = JSON.parse(fileContent);
+
+      setProgress(50);
+
+      // Enviar para API de restauração
+      const response = await fetch('/api/upload-and-restore', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ backupData })
+      });
+
+      setProgress(75);
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Erro na restauração');
+      }
+
+      setProgress(100);
+      setUploadResults(result);
+
+    } catch (err: any) {
+      setError(err.message || 'Erro desconhecido na restauração do arquivo');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Verificar dados ao carregar
   useEffect(() => {
     checkLocalStorageData();
@@ -549,6 +607,39 @@ export default function MigratePage() {
             <AlertDescription>
               <div className="font-medium text-red-600">🚨 Dados Sumiram? Use a Restauração!</div>
               <p className="text-red-700">Se seus cartões, contas bancárias ou previsões sumiram, clique no botão <strong>"🔄 Restaurar Dados Perdidos"</strong> abaixo. Esta função restaura especificamente esses dados do localStorage.</p>
+            </AlertDescription>
+          </Alert>
+
+          {/* Upload de Arquivo de Backup */}
+          <Alert className="border-blue-200 bg-blue-50">
+            <Upload className="h-4 w-4 text-blue-600" />
+            <AlertDescription>
+              <div className="font-medium text-blue-600 mb-2">📁 Restaurar de Arquivo JSON</div>
+              <p className="text-blue-700 mb-3">Se você tem um arquivo de backup JSON, pode restaurá-lo aqui.</p>
+              <div className="flex gap-3 items-center">
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={handleFileUpload}
+                  className="text-sm"
+                  id="file-upload"
+                />
+                {uploadedFile && (
+                  <Button 
+                    onClick={restoreFromFile}
+                    disabled={isLoading}
+                    size="sm"
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    {isLoading ? 'Restaurando...' : '🚀 Restaurar Arquivo'}
+                  </Button>
+                )}
+              </div>
+              {uploadedFile && (
+                <p className="text-sm text-blue-600 mt-2">
+                  Arquivo selecionado: {uploadedFile.name}
+                </p>
+              )}
             </AlertDescription>
           </Alert>
 
@@ -662,6 +753,35 @@ export default function MigratePage() {
                     <div className="mt-2">
                       <p className="text-sm font-medium text-orange-600">Avisos:</p>
                       {restoreResults.results.errors.map((error: string, index: number) => (
+                        <p key={index} className="text-xs text-orange-600">{error}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Resultados do Upload de Arquivo */}
+          {uploadResults && (
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>
+                <div className="space-y-2">
+                  <p className="font-medium text-green-600">🎉 Restauração do arquivo concluída!</p>
+                  <div className="text-sm">
+                    <p>✅ Transações: {uploadResults.results.transactions || 0}</p>
+                    <p>✅ Contas Bancárias: {uploadResults.results.bankAccounts || 0}</p>
+                    <p>✅ Cartões de Crédito: {uploadResults.results.creditCards || 0}</p>
+                    <p>✅ Categorias: {uploadResults.results.categories || 0}</p>
+                    <p>✅ Veículos: {uploadResults.results.vehicles || 0}</p>
+                    <p>✅ Previsões: {uploadResults.results.forecastItems || 0}</p>
+                    <p>✅ Despesas de Veículos: {uploadResults.results.vehicleExpenses || 0}</p>
+                  </div>
+                  {uploadResults.results.errors && uploadResults.results.errors.length > 0 && (
+                    <div className="mt-2">
+                      <p className="text-sm font-medium text-orange-600">Avisos:</p>
+                      {uploadResults.results.errors.map((error: string, index: number) => (
                         <p key={index} className="text-xs text-orange-600">{error}</p>
                       ))}
                     </div>
