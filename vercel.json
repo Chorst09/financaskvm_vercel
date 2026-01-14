@@ -18,5 +18,18 @@
       "path": "/api/cron/check-licenses",
       "schedule": "0 9 * * *"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "financaszen.com.br"
+        }
+      ],
+      "destination": "https://www.financaszen.com.br/:path*",
+      "permanent": true
+    }
   ]
 }
