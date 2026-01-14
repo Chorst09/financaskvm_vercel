@@ -96,8 +96,36 @@ model User {
   materials Material[]
   simulatedRoutes SimulatedRoute[]
   renovationExpenses RenovationExpense[]
+  // Compartilhamento de acesso
+  sharedAccessesOwned SharedAccess[] @relation("AccessOwner")
+  sharedAccessesGranted SharedAccess[] @relation("AccessGrantee")
 
   @@map("users")
+  @@schema("public")
+}
+
+// Modelo para compartilhamento de acesso
+model SharedAccess {
+  id          String   @id @default(cuid())
+  ownerId     String   // Usuário que está compartilhando
+  granteeId   String   // Usuário que recebe o acesso
+  role        String   @default("viewer") // viewer, editor, admin
+  status      String   @default("pending") // pending, active, revoked
+  inviteEmail String?  // Email do convite (antes de aceitar)
+  inviteToken String?  @unique // Token único para aceitar convite
+  expiresAt   DateTime? // Data de expiração do convite
+  acceptedAt  DateTime? // Data de aceitação
+  revokedAt   DateTime? // Data de revogação
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner    User @relation("AccessOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  grantee  User? @relation("AccessGrantee", fields: [granteeId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, granteeId])
+  @@index([inviteToken])
+  @@index([ownerId, status])
+  @@map("shared_accesses")
   @@schema("public")
 }
 
