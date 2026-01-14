@@ -229,7 +229,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                     Precisão das Previsões
                                 </p>
                                 <p className="text-xl sm:text-2xl font-bold text-blue-700 dark:text-blue-300">
-                                    {summaryData.predictionAccuracy}%
+                                    {summaryData.predictionAccuracy.toFixed(2)}%
                                 </p>
                             </div>
                         </CardContent>
@@ -249,14 +249,14 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                     Economia Este Mês
                                 </p>
                                 <p className="text-lg sm:text-xl font-bold text-green-700 dark:text-green-300 font-mono">
-                                    R$ {summaryData.monthlySavings.toLocaleString('pt-BR')}
+                                    R$ {summaryData.monthlySavings.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </p>
                                 <Progress
                                     value={Math.min(savingsProgress, 100)}
                                     className="h-2"
                                 />
                                 <p className="text-xs text-green-600 dark:text-green-400">
-                                    {savingsProgress.toFixed(0)}% da meta (R$ {summaryData.savingsGoal.toLocaleString('pt-BR')})
+                                    {savingsProgress.toFixed(2)}% da meta (R$ {summaryData.savingsGoal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                                 </p>
                             </div>
                         </CardContent>
@@ -279,7 +279,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                     {summaryData.categoriesControlled}/{summaryData.totalCategories}
                                 </p>
                                 <p className="text-xs text-purple-600 dark:text-purple-400">
-                                    {((summaryData.categoriesControlled / summaryData.totalCategories) * 100).toFixed(0)}% sob controle
+                                    {((summaryData.categoriesControlled / summaryData.totalCategories) * 100).toFixed(2)}% sob controle
                                 </p>
                             </div>
                         </CardContent>
@@ -312,7 +312,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                         ? 'text-red-700 dark:text-red-300'
                                         : 'text-green-700 dark:text-green-300'
                                     }`}>
-                                    {summaryData.monthlyTrend === 'up' ? '+' : '-'}{summaryData.trendPercentage}%
+                                    {summaryData.monthlyTrend === 'up' ? '+' : '-'}{summaryData.trendPercentage.toFixed(2)}%
                                 </p>
                                 <p className={`text-xs ${summaryData.monthlyTrend === 'up'
                                         ? 'text-red-600 dark:text-red-400'
@@ -397,7 +397,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                                 <span className="font-medium">{category.name}</span>
                                             </div>
                                             <span className="font-mono text-xs">
-                                                R$ {category.value.toLocaleString('pt-BR')}
+                                                R$ {category.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                     ))}
@@ -428,7 +428,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                         ✅ Controle {summaryData.predictionAccuracy >= 80 ? 'Excelente' : summaryData.predictionAccuracy >= 60 ? 'Bom' : 'Regular'}
                                     </p>
                                     <p className="text-xs text-green-600 dark:text-green-400">
-                                        Suas previsões estão {summaryData.predictionAccuracy.toFixed(0)}% precisas
+                                        Suas previsões estão {summaryData.predictionAccuracy.toFixed(2)}% precisas
                                     </p>
                                 </div>
                             )}
@@ -438,7 +438,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                     💰 Meta de Economia
                                 </p>
                                 <p className="text-xs text-blue-600 dark:text-blue-400">
-                                    {savingsProgress >= 100 ? 'Meta atingida!' : summaryData.monthlySavings > 0 ? `Faltam R$ ${(summaryData.savingsGoal - summaryData.monthlySavings).toLocaleString('pt-BR')}` : 'Defina uma meta de economia'}
+                                    {savingsProgress >= 100 ? 'Meta atingida!' : summaryData.monthlySavings > 0 ? `Faltam R$ ${(summaryData.savingsGoal - summaryData.monthlySavings).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Defina uma meta de economia'}
                                 </p>
                             </div>
 
@@ -448,7 +448,7 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                                         📊 Maior Gasto
                                     </p>
                                     <p className="text-xs text-orange-600 dark:text-orange-400">
-                                        {categoryData[0].name}: R$ {categoryData[0].value.toLocaleString('pt-BR')}
+                                        {categoryData[0].name}: R$ {categoryData[0].value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </p>
                                 </div>
                             )}
