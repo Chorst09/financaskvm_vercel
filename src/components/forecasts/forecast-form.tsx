@@ -396,6 +396,7 @@ export function ForecastForm({
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
+                        type="button"
                         variant={"outline"}
                         className={cn(
                           "w-full pl-3 text-left font-normal",
@@ -411,7 +412,7 @@ export function ForecastForm({
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className="w-auto p-0" align="start" sideOffset={5}>
                     <Calendar
                       mode="single"
                       selected={field.value}

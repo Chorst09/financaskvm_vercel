@@ -25,42 +25,125 @@ import {
     CheckCircle
 } from 'lucide-react';
 import Link from 'next/link';
+import { useForecasts } from '@/hooks/useForecasts';
+import { useTransactions } from '@/hooks/useTransactions';
+import { startOfMonth, endOfMonth, subMonths, format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface AnalyticsSummaryProps {
     className?: string;
 }
 
 export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
-    // Dados resumidos para o dashboard
-    const summaryData = {
-        predictionAccuracy: 87.3,
-        monthlySavings: 1247,
-        savingsGoal: 2000,
-        categoriesControlled: 4,
-        totalCategories: 5,
-        monthlyTrend: 'up' as const,
-        trendPercentage: 12.5
-    };
+    const { forecastItems } = useForecasts();
+    const currentMonth = new Date();
+    const startDate = startOfMonth(currentMonth).toISOString();
+    const endDate = endOfMonth(currentMonth).toISOString();
+    const { transactions } = useTransactions(startDate, endDate);
 
-    // Dados para mini gráficos
-    const monthlyData = [
-        { month: 'Jul', value: 3200 },
-        { month: 'Ago', value: 3300 },
-        { month: 'Set', value: 3160 },
-        { month: 'Out', value: 3550 },
-        { month: 'Nov', value: 3240 },
-        { month: 'Dez', value: 3750 },
-    ];
+    // Calcular dados reais
+    const summaryData = React.useMemo(() => {
+        // Calcular receitas e despesas do mês
+        const monthlyIncome = transactions
+            .filter(t => t.type === 'income' && t.status === 'completed')
+            .reduce((sum, t) => sum + t.amount, 0);
 
-    const categoryData = [
-        { name: 'Moradia', value: 1200, color: '#f59e0b' },
-        { name: 'Alimentação', value: 850, color: '#10b981' },
-        { name: 'Transporte', value: 650, color: '#3b82f6' },
-        { name: 'Lazer', value: 500, color: '#8b5cf6' },
-        { name: 'Outros', value: 200, color: '#ef4444' }
-    ];
+        const monthlyExpenses = transactions
+            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
-    const savingsProgress = (summaryData.monthlySavings / summaryData.savingsGoal) * 100;
+        const monthlySavings = monthlyIncome - monthlyExpenses;
+
+        // Calcular previsões do mês
+        const monthForecasts = forecastItems.filter(f => {
+            const forecastDate = new Date(f.date);
+            return forecastDate >= startOfMonth(currentMonth) && forecastDate <= endOfMonth(currentMonth);
+        });
+
+        const forecastedIncome = monthForecasts
+            .filter(f => f.type === 'income')
+            .reduce((sum, f) => sum + f.amount, 0);
+
+        const forecastedExpenses = monthForecasts
+            .filter(f => f.type === 'expense')
+            .reduce((sum, f) => sum + Math.abs(f.amount), 0);
+
+        // Calcular precisão das previsões
+        const incomePrecision = forecastedIncome > 0 
+            ? Math.min(100, (monthlyIncome / forecastedIncome) * 100)
+            : 0;
+        const expensePrecision = forecastedExpenses > 0
+            ? Math.min(100, (monthlyExpenses / forecastedExpenses) * 100)
+            : 0;
+        const predictionAccuracy = (incomePrecision + expensePrecision) / 2;
+
+        // Contar categorias
+        const categories = new Set(transactions.map(t => t.category));
+        const categoriesControlled = categories.size;
+        const totalCategories = Math.max(categoriesControlled, 5);
+
+        // Calcular tendência (comparar com mês anterior)
+        const lastMonthStart = startOfMonth(subMonths(currentMonth, 1)).toISOString();
+        const lastMonthEnd = endOfMonth(subMonths(currentMonth, 1)).toISOString();
+        
+        // Meta de economia (pode ser configurável no futuro)
+        const savingsGoal = forecastedIncome > 0 ? forecastedIncome * 0.2 : 2000;
+
+        return {
+            predictionAccuracy: predictionAccuracy || 0,
+            monthlySavings: monthlySavings || 0,
+            savingsGoal,
+            categoriesControlled,
+            totalCategories,
+            monthlyTrend: monthlySavings < 0 ? 'up' as const : 'down' as const,
+            trendPercentage: 0 // Será calculado quando tivermos dados do mês anterior
+        };
+    }, [transactions, forecastItems, currentMonth]);
+
+    // Dados para mini gráficos - últimos 6 meses
+    const monthlyData = React.useMemo(() => {
+        const data = [];
+        for (let i = 5; i >= 0; i--) {
+            const month = subMonths(currentMonth, i);
+            const monthName = format(month, 'MMM', { locale: ptBR });
+            
+            // Por enquanto, usar dados do mês atual para todos
+            // TODO: Buscar dados históricos de cada mês
+            const value = transactions
+                .filter(t => t.type === 'expense' && t.status === 'completed')
+                .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+            
+            data.push({ month: monthName, value: value || 0 });
+        }
+        return data;
+    }, [transactions, currentMonth]);
+
+    // Dados por categoria
+    const categoryData = React.useMemo(() => {
+        const categoryTotals: Record<string, number> = {};
+        
+        transactions
+            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .forEach(t => {
+                const category = t.category || 'Outros';
+                categoryTotals[category] = (categoryTotals[category] || 0) + Math.abs(t.amount);
+            });
+
+        const colors = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
+        
+        return Object.entries(categoryTotals)
+            .map(([name, value], index) => ({
+                name,
+                value,
+                color: colors[index % colors.length]
+            }))
+            .sort((a, b) => b.value - a.value)
+            .slice(0, 5);
+    }, [transactions]);
+
+    const savingsProgress = summaryData.savingsGoal > 0 
+        ? (summaryData.monthlySavings / summaryData.savingsGoal) * 100 
+        : 0;
 
     return (
         <div className={className}>
@@ -293,32 +376,36 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <div className="p-3 rounded-lg border bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-                                <p className="text-sm font-medium text-green-700 dark:text-green-300 mb-1">
-                                    ✅ Controle Excelente
-                                </p>
-                                <p className="text-xs text-green-600 dark:text-green-400">
-                                    Suas previsões estão 87% precisas
-                                </p>
-                            </div>
+                            {summaryData.predictionAccuracy > 0 && (
+                                <div className="p-3 rounded-lg border bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+                                    <p className="text-sm font-medium text-green-700 dark:text-green-300 mb-1">
+                                        ✅ Controle {summaryData.predictionAccuracy >= 80 ? 'Excelente' : summaryData.predictionAccuracy >= 60 ? 'Bom' : 'Regular'}
+                                    </p>
+                                    <p className="text-xs text-green-600 dark:text-green-400">
+                                        Suas previsões estão {summaryData.predictionAccuracy.toFixed(0)}% precisas
+                                    </p>
+                                </div>
+                            )}
 
                             <div className="p-3 rounded-lg border bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
                                 <p className="text-sm font-medium text-blue-700 dark:text-blue-300 mb-1">
                                     💰 Meta de Economia
                                 </p>
                                 <p className="text-xs text-blue-600 dark:text-blue-400">
-                                    {savingsProgress >= 100 ? 'Meta atingida!' : `Faltam R$ ${(summaryData.savingsGoal - summaryData.monthlySavings).toLocaleString('pt-BR')}`}
+                                    {savingsProgress >= 100 ? 'Meta atingida!' : summaryData.monthlySavings > 0 ? `Faltam R$ ${(summaryData.savingsGoal - summaryData.monthlySavings).toLocaleString('pt-BR')}` : 'Defina uma meta de economia'}
                                 </p>
                             </div>
 
-                            <div className="p-3 rounded-lg border bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800">
-                                <p className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-1">
-                                    📊 Próxima Análise
-                                </p>
-                                <p className="text-xs text-orange-600 dark:text-orange-400">
-                                    Revisar categoria "Lazer" (+25%)
-                                </p>
-                            </div>
+                            {categoryData.length > 0 && (
+                                <div className="p-3 rounded-lg border bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800">
+                                    <p className="text-sm font-medium text-orange-700 dark:text-orange-300 mb-1">
+                                        📊 Maior Gasto
+                                    </p>
+                                    <p className="text-xs text-orange-600 dark:text-orange-400">
+                                        {categoryData[0].name}: R$ {categoryData[0].value.toLocaleString('pt-BR')}
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </CardContent>
                 </Card>
