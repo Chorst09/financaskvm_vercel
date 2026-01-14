@@ -15,6 +15,7 @@ type UseVehiclesReturn = {
   updateVehicle: (data: Vehicle) => void;
   deleteVehicle: (vehicleId: string) => void;
   getVehicleById: (vehicleId: string) => Vehicle | undefined;
+  syncFromDatabase: () => Promise<void>;
 };
 
 type UseVehiclesBackupReturn = {
@@ -32,6 +33,37 @@ export function useVehicles(isBackupInstance = false): UseVehiclesReturn | UseVe
   );
 
   const [internalVehicles, setInternalVehicles] = useState<Vehicle[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  // Função para sincronizar do banco
+  const syncFromDatabase = useCallback(async () => {
+    if (syncing) return;
+    
+    try {
+      setSyncing(true);
+      const response = await fetch('/api/vehicles');
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setStoredVehicles(data);
+          console.log(`✅ Sincronizados ${data.length} veículos do banco`);
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao sincronizar veículos:', error);
+    } finally {
+      setSyncing(false);
+    }
+  }, [syncing, setStoredVehicles]);
+
+  // Sincronizar automaticamente se não houver dados no localStorage
+  useEffect(() => {
+    if (isReady && storedVehicles.length === 0 && !syncing) {
+      console.log('🚗 Nenhum veículo no localStorage, sincronizando do banco...');
+      syncFromDatabase();
+    }
+  }, [isReady, storedVehicles.length, syncing, syncFromDatabase]);
 
   useEffect(() => {
     if (Array.isArray(storedVehicles)) {
@@ -131,5 +163,6 @@ export function useVehicles(isBackupInstance = false): UseVehiclesReturn | UseVe
     updateVehicle,
     deleteVehicle,
     getVehicleById,
+    syncFromDatabase,
   };
 }

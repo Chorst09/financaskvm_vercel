@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -17,6 +16,7 @@ type UseForecastsReturn = {
   getForecastItemById: (itemId: string) => ForecastItem | undefined;
   getForecastTotalsForMonth: (targetDate?: Date) => { forecastedIncome: number; forecastedExpenses: number; };
   getOverallForecastTotals: () => { totalForecastedIncome: number; totalForecastedExpenses: number; };
+  syncFromDatabase: () => Promise<void>;
 };
 
 type UseForecastsBackupReturn = {
@@ -34,6 +34,37 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
   );
 
   const [internalForecastItems, setInternalForecastItems] = useState<ForecastItem[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  // Função para sincronizar do banco
+  const syncFromDatabase = useCallback(async () => {
+    if (syncing) return;
+    
+    try {
+      setSyncing(true);
+      const response = await fetch('/api/forecast');
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setStoredForecastItems(data);
+          console.log(`✅ Sincronizados ${data.length} itens de previsão do banco`);
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao sincronizar previsões:', error);
+    } finally {
+      setSyncing(false);
+    }
+  }, [syncing, setStoredForecastItems]);
+
+  // Sincronizar automaticamente se não houver dados no localStorage
+  useEffect(() => {
+    if (isReady && storedForecastItems.length === 0 && !syncing) {
+      console.log('📊 Nenhuma previsão no localStorage, sincronizando do banco...');
+      syncFromDatabase();
+    }
+  }, [isReady, storedForecastItems.length, syncing, syncFromDatabase]);
 
   useEffect(() => {
     if (Array.isArray(storedForecastItems)) {
@@ -234,6 +265,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
     getForecastItemById,
     getForecastTotalsForMonth,
     getOverallForecastTotals,
+    syncFromDatabase,
   };
 }
 
