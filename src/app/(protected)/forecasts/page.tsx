@@ -309,6 +309,7 @@ export default function ForecastsPage() {
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-[100px]">Mês/Ano</TableHead>
+              <TableHead className="min-w-[100px]">Vencimento</TableHead>
               <TableHead className="min-w-[150px]">Descrição</TableHead>
               <TableHead className="hidden sm:table-cell min-w-[120px]">Categoria</TableHead>
               <TableHead className="hidden md:table-cell min-w-[150px]">Cartão/Banco</TableHead>
@@ -388,6 +389,15 @@ export default function ForecastsPage() {
               return (
                 <TableRow key={item.id}>
                   <TableCell className="text-xs sm:text-sm">{format(parseISO(String(item.date)), 'MMM/yy', { locale: ptBR })}</TableCell>
+                  <TableCell className="text-xs sm:text-sm">
+                    {item.dueDate ? (
+                      <span className="text-orange-600 dark:text-orange-400 font-medium">
+                        {format(parseISO(String(item.dueDate)), 'dd/MM', { locale: ptBR })}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
+                    )}
+                  </TableCell>
                   <TableCell className="text-xs sm:text-sm">
                     <div className="w-full p-8 [150px] sm:max-w-none truncate">
                       {item.description}

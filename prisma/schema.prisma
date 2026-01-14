@@ -338,6 +338,7 @@ model ForecastItem {
   type              String   // "income", "expense"
   category          String
   date              DateTime
+  dueDate           DateTime? // Data de vencimento da fatura
   creditCardId      String?
   explicitBankName  String?
   bankAccountId     String?

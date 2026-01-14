@@ -53,6 +53,7 @@ const forecastItemFormSchema = z.object({
   type: z.enum(['income', 'expense'], { required_error: 'Tipo é obrigatório.' }),
   category: z.string().min(1, { message: 'Categoria é obrigatória.' }),
   date: z.date({ required_error: 'Data (mês da previsão) é obrigatória.' }),
+  dueDate: z.date().optional(),
   creditCardId: z.string().optional(),
   explicitBankName: z.string().max(50, { message: 'Nome do banco não pode ter mais de 50 caracteres.' }).optional(),
   bankAccountId: z.string().optional(),
@@ -175,6 +176,7 @@ export function ForecastForm({
       ? {
           ...initialData,
           date: new Date(initialData.date),
+          dueDate: initialData.dueDate ? new Date(initialData.dueDate) : undefined,
           amount: Math.abs(initialData.amount), 
           creditCardId: initialData.creditCardId || NO_CARD_SELECTED_VALUE,
           explicitBankName: initialData.explicitBankName || '',
@@ -192,6 +194,7 @@ export function ForecastForm({
           type: 'expense',
           category: '',
           date: startOfMonth(new Date()),
+          dueDate: undefined,
           creditCardId: NO_CARD_SELECTED_VALUE,
           explicitBankName: '',
           bankAccountId: 'none',
@@ -281,6 +284,7 @@ export function ForecastForm({
       type: values.type,
       category: values.category,
       date: startOfMonth(values.date).toISOString(),
+      dueDate: values.dueDate ? values.dueDate.toISOString() : undefined,
       creditCardId: isCreditCardExpense && values.creditCardId && values.creditCardId !== NO_CARD_SELECTED_VALUE ? values.creditCardId : undefined,
       explicitBankName: isCreditCardExpense && (values.creditCardId === NO_CARD_SELECTED_VALUE || !values.creditCardId) && values.explicitBankName ? values.explicitBankName.trim() : undefined,
       bankAccountId: values.type === 'income' && values.bankAccountId && values.bankAccountId !== 'none' ? values.bankAccountId : undefined,
@@ -307,6 +311,7 @@ export function ForecastForm({
         type: 'expense',
         category: '',
         date: startOfMonth(new Date()),
+        dueDate: undefined,
         creditCardId: NO_CARD_SELECTED_VALUE,
         explicitBankName: '',
         bankAccountId: 'none',
@@ -373,6 +378,58 @@ export function ForecastForm({
                     />
                   </PopoverContent>
                 </Popover>
+                <FormMessage />
+              </FormItem>
+            );
+          }}
+        />
+         <FormField
+          control={form.control}
+          name="dueDate"
+          render={({ field }) => {
+            const [isDueDateCalendarOpen, setIsDueDateCalendarOpen] = React.useState(false);
+            
+            return (
+              <FormItem className="flex flex-col">
+                <FormLabel>Data de Vencimento (Opcional)</FormLabel>
+                <Popover open={isDueDateCalendarOpen} onOpenChange={setIsDueDateCalendarOpen}>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        variant={"outline"}
+                        className={cn(
+                          "w-full pl-3 text-left font-normal",
+                          !field.value && "text-muted-foreground"
+                        )}
+                      >
+                        {field.value ? (
+                          format(field.value, "dd/MM/yyyy", { locale: ptBR })
+                        ) : (
+                          <span>Escolha a data de vencimento</span>
+                        )}
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={field.value}
+                      onSelect={(date) => {
+                        field.onChange(date);
+                        setIsDueDateCalendarOpen(false);
+                      }}
+                      captionLayout="dropdown-buttons"
+                      fromYear={new Date().getFullYear() - 1}
+                      toYear={new Date().getFullYear() + 5}
+                      initialFocus
+                      locale={ptBR}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <FormDescription>
+                  Data específica de vencimento da fatura ou pagamento.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             );

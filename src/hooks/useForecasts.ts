@@ -90,6 +90,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               acc.push({
                 ...item,
                 date: startOfMonth(dateObj).toISOString(), 
+                dueDate: item.dueDate ? new Date(item.dueDate).toISOString() : undefined,
                 isFixed: typeof item.isFixed === 'boolean' ? item.isFixed : false,
               });
             }
@@ -122,6 +123,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 type: itemData.type,
                 category: itemData.category,
                 date: installmentDate.toISOString(),
+                dueDate: itemData.dueDate,
                 creditCardId: itemData.creditCardId,
                 explicitBankName: itemData.explicitBankName,
                 bankAccountId: itemData.bankAccountId,
@@ -144,6 +146,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 type: itemData.type,
                 category: itemData.category,
                 date: recurringDate.toISOString(),
+                dueDate: itemData.dueDate,
                 creditCardId: itemData.creditCardId ? itemData.creditCardId : undefined,
                 explicitBankName: itemData.creditCardId ? undefined : itemData.explicitBankName,
                 bankAccountId: itemData.bankAccountId,
@@ -158,6 +161,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           type: itemData.type,
           category: itemData.category,
           date: startOfMonth(new Date(itemData.date)).toISOString(),
+          dueDate: itemData.dueDate,
           creditCardId: itemData.creditCardId ? itemData.creditCardId : undefined,
           explicitBankName: itemData.creditCardId ? undefined : itemData.explicitBankName,
           bankAccountId: itemData.bankAccountId,
@@ -179,6 +183,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 ...updatedItemData, 
                 amount: Number(updatedItemData.amount), 
                 date: startOfMonth(new Date(updatedItemData.date)).toISOString(),
+                dueDate: updatedItemData.dueDate ? new Date(updatedItemData.dueDate).toISOString() : undefined,
                 creditCardId: updatedItemData.creditCardId ? updatedItemData.creditCardId : undefined,
                 explicitBankName: updatedItemData.creditCardId ? undefined : updatedItemData.explicitBankName,
                 bankAccountId: updatedItemData.bankAccountId,
