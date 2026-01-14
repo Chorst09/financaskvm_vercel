@@ -375,39 +375,13 @@ export async function DELETE(
       console.log('✅ DELETE: Referências removidas das transações');
     }
 
-    // Excluir o cartão
-    let deleteResult;
-    try {
-      deleteResult = await prisma.creditCard.delete({
-        where: { id: trimmedId },
-      });
-      console.log('✅ DELETE: Cartão excluído com sucesso usando ID simples');
-    } catch (deleteError) {
-      console.error('❌ DELETE: Erro no delete com ID simples:', deleteError);
-      
-      // Se falhar, tentar com a chave composta userId + cardNumber
-      if (existingCard.cardNumber) {
-        console.log('🔄 DELETE: Tentando delete com chave composta...');
-        try {
-          deleteResult = await prisma.creditCard.delete({
-            where: { 
-              userId_cardNumber: {
-                userId: session.user.id,
-                cardNumber: existingCard.cardNumber
-              }
-            },
-          });
-          console.log('✅ DELETE: Cartão excluído com sucesso usando chave composta');
-        } catch (compoundError) {
-          console.error('❌ DELETE: Erro no delete com chave composta:', compoundError);
-          throw deleteError; // Lançar o erro original
-        }
-      } else {
-        throw deleteError; // Lançar o erro original
-      }
-    }
-
-    console.log('✅ DELETE: Operação concluída com sucesso para cartão:', trimmedId);
+    // Excluir o cartão usando apenas o ID
+    console.log('🗑️ DELETE: Executando delete com ID:', trimmedId);
+    const deleteResult = await prisma.creditCard.delete({
+      where: { id: trimmedId },
+    });
+    
+    console.log('✅ DELETE: Cartão excluído com sucesso:', deleteResult);
 
     return NextResponse.json({ 
       success: true, 
