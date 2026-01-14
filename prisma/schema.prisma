@@ -108,7 +108,7 @@ model User {
 model SharedAccess {
   id          String   @id @default(cuid())
   ownerId     String   // Usuário que está compartilhando
-  granteeId   String   // Usuário que recebe o acesso
+  granteeId   String?  // Usuário que recebe o acesso (opcional até aceitar)
   role        String   @default("viewer") // viewer, editor, admin
   status      String   @default("pending") // pending, active, revoked
   inviteEmail String?  // Email do convite (antes de aceitar)

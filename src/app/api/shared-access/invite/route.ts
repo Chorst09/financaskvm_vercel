@@ -82,7 +82,6 @@ export async function POST(request: NextRequest) {
     const sharedAccess = await prisma.sharedAccess.create({
       data: {
         ownerId: session.user.id,
-        granteeId: '', // Será preenchido quando aceitar
         inviteEmail: email.toLowerCase(),
         inviteToken,
         role,
