@@ -94,6 +94,8 @@ export default function HomePage() {
   const [plans, setPlans] = useState<LicensePlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [appLogo, setAppLogo] = useState<string | null>(null);
+  const [appName, setAppName] = useState('Finanças Zen');
 
   // Array de imagens financeiras para transição
   const financialImages = [
@@ -124,6 +126,24 @@ export default function HomePage() {
       router.push('/dashboard');
     }
   }, [status, router]);
+
+  // Carregar logo e nome do banco de dados
+  useEffect(() => {
+    const loadBranding = async () => {
+      try {
+        const response = await fetch('/api/settings/branding');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.logo) setAppLogo(data.logo);
+          if (data.appName) setAppName(data.appName);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar branding:', error);
+      }
+    };
+
+    loadBranding();
+  }, []);
 
   // Transição automática de imagens
   useEffect(() => {
@@ -157,8 +177,8 @@ export default function HomePage() {
           setPlans([
             {
               id: '1',
-              name: '30_days',
-              displayName: '30 Dias',
+              name: '1_month',
+              displayName: 'Mensal',
               durationDays: 30,
               price: 29.90,
               features: [
@@ -171,46 +191,47 @@ export default function HomePage() {
             },
             {
               id: '2',
-              name: '12_months',
-              displayName: '12 Meses',
-              durationDays: 365,
-              price: 299.90,
+              name: '3_months',
+              displayName: 'Trimestral',
+              durationDays: 90,
+              price: 82.50,
               features: [
-                'Acesso completo por 12 meses',
+                'Acesso completo por 3 meses',
                 'Backup automático no Google Drive',
                 'Suporte prioritário',
                 'Todas as funcionalidades',
-                '2 meses grátis'
+                '💰 Economia de R$ 2,40 por mês'
               ],
               isActive: true
             },
             {
               id: '3',
-              name: '24_months',
-              displayName: '24 Meses',
-              durationDays: 730,
-              price: 499.90,
+              name: '6_months',
+              displayName: 'Semestral',
+              durationDays: 180,
+              price: 152.40,
               features: [
-                'Acesso completo por 24 meses',
+                'Acesso completo por 6 meses',
                 'Backup automático no Google Drive',
                 'Suporte prioritário',
                 'Todas as funcionalidades',
-                '6 meses grátis'
+                '💰 Economia de R$ 4,50 por mês'
               ],
               isActive: true
             },
             {
               id: '4',
-              name: '36_months',
-              displayName: '36 Meses',
-              durationDays: 1095,
-              price: 699.90,
+              name: '12_months',
+              displayName: 'Anual',
+              durationDays: 365,
+              price: 286.80,
               features: [
-                'Acesso completo por 36 meses',
+                'Acesso completo por 12 meses',
                 'Backup automático no Google Drive',
                 'Suporte VIP',
                 'Todas as funcionalidades',
-                '12 meses grátis'
+                '💰 Economia de R$ 6,00 por mês',
+                '🏆 Melhor Preço'
               ],
               isActive: true
             }
@@ -222,8 +243,8 @@ export default function HomePage() {
         setPlans([
           {
             id: '1',
-            name: '30_days',
-            displayName: '30 Dias',
+            name: '1_month',
+            displayName: 'Mensal',
             durationDays: 30,
             price: 29.90,
             features: [
@@ -236,46 +257,47 @@ export default function HomePage() {
           },
           {
             id: '2',
-            name: '12_months',
-            displayName: '12 Meses',
-            durationDays: 365,
-            price: 299.90,
+            name: '3_months',
+            displayName: 'Trimestral',
+            durationDays: 90,
+            price: 82.50,
             features: [
-              'Acesso completo por 12 meses',
+              'Acesso completo por 3 meses',
               'Backup automático no Google Drive',
               'Suporte prioritário',
               'Todas as funcionalidades',
-              '2 meses grátis'
+              '💰 Economia de R$ 2,40 por mês'
             ],
             isActive: true
           },
           {
             id: '3',
-            name: '24_months',
-            displayName: '24 Meses',
-            durationDays: 730,
-            price: 499.90,
+            name: '6_months',
+            displayName: 'Semestral',
+            durationDays: 180,
+            price: 152.40,
             features: [
-              'Acesso completo por 24 meses',
+              'Acesso completo por 6 meses',
               'Backup automático no Google Drive',
               'Suporte prioritário',
               'Todas as funcionalidades',
-              '6 meses grátis'
+              '💰 Economia de R$ 4,50 por mês'
             ],
             isActive: true
           },
           {
             id: '4',
-            name: '36_months',
-            displayName: '36 Meses',
-            durationDays: 1095,
-            price: 699.90,
+            name: '12_months',
+            displayName: 'Anual',
+            durationDays: 365,
+            price: 286.80,
             features: [
-              'Acesso completo por 36 meses',
+              'Acesso completo por 12 meses',
               'Backup automático no Google Drive',
               'Suporte VIP',
               'Todas as funcionalidades',
-              '12 meses grátis'
+              '💰 Economia de R$ 6,00 por mês',
+              '🏆 Melhor Preço'
             ],
             isActive: true
           }
@@ -314,7 +336,7 @@ export default function HomePage() {
         <div className="absolute top-1/2 right-1/3 w-1 h-1 bg-white/30 rounded-full animate-twinkle delay-2000"></div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-4 py-12 pb-20 relative z-10">
         {/* Hero Section */}
         <section className="mb-20 animate-fade-in">
           <div className="grid md:grid-cols-2 gap-6 md:gap-12 items-center">
@@ -324,9 +346,20 @@ export default function HomePage() {
                 Controle Financeiro Inteligente
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up">
-                Finanças Zen
-              </h1>
+              <div className="flex items-center justify-center md:justify-start gap-4 mb-6">
+                {appLogo && (
+                  <div className="relative w-16 h-16 md:w-20 md:h-20">
+                    <img
+                      src={appLogo}
+                      alt="Logo"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
+                <h1 className="text-5xl md:text-7xl font-display font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent animate-slide-up tracking-wider">
+                  {appName}
+                </h1>
+              </div>
               
               <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">
                 Transforme sua relação com o dinheiro
@@ -450,7 +483,7 @@ export default function HomePage() {
                   Teste Gratuito
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                  Experimente por 7 Dias
+                  Experimente por 30 Dias
                 </h2>
                 <p className="text-xl mb-6 opacity-95">
                   Teste todas as funcionalidades gratuitamente. 
@@ -912,6 +945,51 @@ export default function HomePage() {
           </section>
         )}
       </div>
+
+      {/* Rodapé */}
+      <footer className="border-t border-white/20 bg-slate-900/90 backdrop-blur-md py-10 relative z-10 w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+            <div className="text-center md:text-left">
+              <div className="flex items-center justify-center md:justify-start gap-3 mb-3">
+                {appLogo && (
+                  <div className="relative w-10 h-10">
+                    <img
+                      src={appLogo}
+                      alt="Logo"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                )}
+                <span className="text-lg font-display font-bold text-white tracking-wide">{appName}</span>
+              </div>
+              <p className="text-sm text-white/90">
+                © {new Date().getFullYear()} {appName}. Todos os direitos reservados.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-8 text-center sm:text-left">
+              <Link 
+                href="/privacy" 
+                className="text-base text-white hover:text-blue-300 font-medium transition-colors underline-offset-4 hover:underline"
+              >
+                📋 Política de Privacidade
+              </Link>
+              <Link 
+                href="/terms" 
+                className="text-base text-white hover:text-blue-300 font-medium transition-colors underline-offset-4 hover:underline"
+              >
+                📄 Termos de Serviço
+              </Link>
+              <a 
+                href="mailto:chorstconsult@gmail.com" 
+                className="text-base text-white hover:text-blue-300 font-medium transition-colors underline-offset-4 hover:underline"
+              >
+                ✉️ Contato
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       <style jsx global>{`
         @keyframes fade-in {

@@ -91,7 +91,16 @@ export async function POST(request: NextRequest) {
     });
 
     // Enviar email com link de convite
+    let emailSent = false;
+    let emailError = null;
+    
     try {
+      console.log('🔄 Tentando enviar email de convite...');
+      console.log('📧 Para:', email);
+      console.log('👤 De:', session.user.name, '(', session.user.email, ')');
+      console.log('🔑 Token:', inviteToken);
+      console.log('🎭 Role:', role);
+      
       const { sendSharedAccessInvite } = await import('@/lib/email');
       await sendSharedAccessInvite(
         email,
@@ -100,8 +109,17 @@ export async function POST(request: NextRequest) {
         role,
         inviteToken
       );
-    } catch (emailError) {
-      console.error('Erro ao enviar email de convite:', emailError);
+      
+      emailSent = true;
+      console.log('✅ Email de convite enviado com sucesso!');
+    } catch (error: any) {
+      emailError = error.message || 'Erro desconhecido';
+      console.error('❌ Erro ao enviar email de convite:', error);
+      console.error('📋 Detalhes do erro:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      });
       // Não falha a operação se o email não for enviado
     }
 
@@ -109,7 +127,11 @@ export async function POST(request: NextRequest) {
       success: true,
       inviteId: sharedAccess.id,
       inviteToken: sharedAccess.inviteToken,
-      expiresAt: sharedAccess.expiresAt
+      expiresAt: sharedAccess.expiresAt,
+      emailSent,
+      emailError,
+      // Incluir link direto para o usuário poder copiar manualmente se necessário
+      inviteLink: `${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/shared-access/accept/${inviteToken}`
     });
 
   } catch (error) {

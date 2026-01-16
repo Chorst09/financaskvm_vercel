@@ -35,13 +35,28 @@ export async function POST(request: NextRequest) {
       transaction_amount: paymentInfo.transaction_amount,
     });
 
-    // Extrair informações do metadata
+    // Extrair informações do metadata ou external_reference
     const metadata = paymentInfo.metadata || {};
-    const userId = metadata.userId || metadata.user_id;
-    const planId = metadata.planId || metadata.plan_id;
+    let userId = metadata.userId || metadata.user_id;
+    let planId = metadata.planId || metadata.plan_id;
+    
+    // Se não tiver metadata, tentar buscar pela licença usando external_reference
+    if ((!userId || !planId) && paymentInfo.external_reference) {
+      console.log('Buscando licença pelo external_reference:', paymentInfo.external_reference);
+      const license = await prisma.license.findUnique({
+        where: { id: paymentInfo.external_reference },
+        include: { user: true, plan: true }
+      });
+      
+      if (license) {
+        userId = license.userId;
+        planId = license.planId;
+        console.log('Licença encontrada:', { userId, planId });
+      }
+    }
     
     if (!userId || !planId) {
-      console.error('Metadata incompleto:', { userId, planId, metadata });
+      console.error('Metadata incompleto:', { userId, planId, metadata, external_reference: paymentInfo.external_reference });
       return NextResponse.json({ error: 'Metadata incompleto' }, { status: 400 });
     }
 
@@ -67,7 +82,7 @@ export async function POST(request: NextRequest) {
 
     // Processar baseado no status do pagamento
     if (isPaymentApproved(paymentInfo.status)) {
-      console.log('Pagamento aprovado, criando licença...');
+      console.log('Pagamento aprovado, ativando licença...');
       
       // Calcular data de expiração
       const startDate = new Date();
@@ -77,37 +92,86 @@ export async function POST(request: NextRequest) {
       const licenseKey = `LIC_${userId.substring(0, 8)}_${planId.substring(0, 8)}_${Date.now()}`;
 
       try {
-        // Criar licença no banco de dados
-        const license = await prisma.license.create({
-          data: {
+        // Verificar se já existe uma licença pendente
+        const existingLicense = await prisma.license.findFirst({
+          where: {
             userId,
             planId,
-            licenseKey,
-            status: 'active',
-            startDate,
-            expiryDate,
-            paymentStatus: 'paid',
-            paymentAmount: paymentInfo.transaction_amount,
-            paymentDate: new Date(paymentInfo.date_approved || paymentInfo.date_created),
-            notes: `Pagamento MP: ${paymentInfo.id}`,
+            status: 'pending'
           }
         });
 
-        // Atualizar status do usuário
+        let license;
+        
+        if (existingLicense) {
+          // Atualizar licença existente
+          console.log('Atualizando licença pendente:', existingLicense.id);
+          license = await prisma.license.update({
+            where: { id: existingLicense.id },
+            data: {
+              licenseKey,
+              status: 'active',
+              startDate,
+              expiryDate,
+              paymentStatus: 'paid',
+              paymentAmount: paymentInfo.transaction_amount,
+              paymentDate: new Date(paymentInfo.date_approved || paymentInfo.date_created),
+              notes: `Pagamento MP: ${paymentInfo.id}`,
+            }
+          });
+        } else {
+          // Criar nova licença
+          console.log('Criando nova licença');
+          license = await prisma.license.create({
+            data: {
+              userId,
+              planId,
+              licenseKey,
+              status: 'active',
+              startDate,
+              expiryDate,
+              paymentStatus: 'paid',
+              paymentAmount: paymentInfo.transaction_amount,
+              paymentDate: new Date(paymentInfo.date_approved || paymentInfo.date_created),
+              notes: `Pagamento MP: ${paymentInfo.id}`,
+            }
+          });
+        }
+
+        // Atualizar status do usuário para ATIVO e APROVADO
         await prisma.user.update({
           where: { id: userId },
           data: {
+            status: 'active', // Aprovar automaticamente
             licenseStatus: 'active',
             licenseExpiry: expiryDate,
           }
         });
 
-        console.log('Licença criada com sucesso:', {
+        console.log('✅ Licença ativada e usuário aprovado automaticamente:', {
           licenseId: license.id,
           licenseKey: license.licenseKey,
           userId,
           planId,
+          userStatus: 'active',
         });
+
+        // Enviar email de boas-vindas para o usuário
+        try {
+          const { sendEmail, getNewLicenseEmailTemplate } = await import('@/lib/email');
+          await sendEmail({
+            to: user.email,
+            subject: '🎉 Pagamento Aprovado - Acesso Liberado!',
+            html: getNewLicenseEmailTemplate(
+              user.name || user.email,
+              license.licenseKey,
+              license.expiryDate
+            ),
+          });
+          console.log('✅ Email de confirmação enviado para o usuário');
+        } catch (emailError) {
+          console.error('❌ Erro ao enviar email para o usuário:', emailError);
+        }
 
         // Enviar notificação para o admin
         try {

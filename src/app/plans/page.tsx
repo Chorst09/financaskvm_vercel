@@ -324,7 +324,7 @@ export default function PlansPage() {
               </div>
               
               <CardTitle className="text-3xl font-bold text-green-800 dark:text-green-200">
-                Teste por 7 Dias
+                Teste por 30 Dias
               </CardTitle>
               
               <CardDescription className="text-lg text-green-600 dark:text-green-400">
@@ -339,7 +339,7 @@ export default function PlansPage() {
                   GRÁTIS
                 </div>
                 <div className="text-lg text-gray-600 dark:text-gray-400">
-                  Por 7 dias corridos
+                  Por 30 dias corridos
                 </div>
                 <div className="text-sm text-green-600 font-medium mt-2">
                   Sem cartão de crédito • Sem compromisso
@@ -349,7 +349,7 @@ export default function PlansPage() {
               {/* Features */}
               <div className="space-y-4">
                 {[
-                  'Acesso completo por 7 dias',
+                  'Acesso completo por 30 dias',
                   'Todas as funcionalidades premium',
                   'Backup automático no Google Drive',
                   'Suporte por email',

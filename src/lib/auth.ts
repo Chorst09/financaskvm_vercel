@@ -98,7 +98,7 @@ if (googleClientId && googleClientSecret &&
       clientSecret: googleClientSecret,
       authorization: {
         params: {
-          prompt: "consent",
+          prompt: "consent select_account",
           access_type: "offline",
           response_type: "code",
           scope: "openid email profile https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/calendar.events"
@@ -236,6 +236,22 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
     async redirect({ url, baseUrl }) {
+      // Se a URL contém callbackUrl, usar ela
+      if (url.includes('callbackUrl=')) {
+        const urlObj = new URL(url);
+        const callbackUrl = urlObj.searchParams.get('callbackUrl');
+        if (callbackUrl) {
+          // Se for URL relativa, adicionar baseUrl
+          if (callbackUrl.startsWith('/')) {
+            return `${baseUrl}${callbackUrl}`;
+          }
+          // Se for URL completa do mesmo domínio, permitir
+          if (callbackUrl.startsWith(baseUrl)) {
+            return callbackUrl;
+          }
+        }
+      }
+      
       // Se a URL contém callback do Google, redirecionar para dashboard
       if (url.includes('/api/auth/callback/google')) {
         return `${baseUrl}/dashboard`;
@@ -267,6 +283,31 @@ export const authOptions: NextAuthOptions = {
   },
   events: {
     async signIn({ user, account, isNewUser }) {
+      // Criar família padrão APENAS para novos usuários que NÃO foram convidados
+      if (isNewUser && user.id && !isBuildTime()) {
+        try {
+          // Verificar se usuário tem convites pendentes
+          const pendingInvites = await prisma.familyInvitation.findMany({
+            where: {
+              email: user.email || '',
+              status: 'pending',
+            },
+          });
+
+          // Se NÃO tem convites pendentes, criar família padrão
+          if (pendingInvites.length === 0) {
+            const { createDefaultFamily } = await import('./family-helper');
+            await createDefaultFamily(user.id, user.name || undefined);
+            console.log(`✅ Família padrão criada para usuário ${user.id}`);
+          } else {
+            console.log(`ℹ️ Usuário ${user.id} tem convites pendentes, não criando família padrão`);
+          }
+        } catch (error) {
+          console.error('❌ Erro ao criar família padrão:', error);
+          // Não bloquear o login se falhar
+        }
+      }
+
       // Log apenas em desenvolvimento
       if (process.env.NODE_ENV === 'development') {
         console.log('🔐 Sign in event:', {

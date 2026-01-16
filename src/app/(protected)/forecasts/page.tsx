@@ -40,7 +40,7 @@ import { ForecastForm } from '@/components/forecasts/forecast-form';
 import type { ForecastItem, CreditCard as CreditCardType } from '@/lib/types';
 import { format, parseISO, startOfMonth, subMonths, startOfYear, endOfYear, startOfDay, endOfDay, endOfMonth, addMonths, endOfMonth as endOfMonthFns } from 'date-fns';
 import { ptBR } from 'date-fns/locale'; // Keep only one import for ptBR
-import { PlusCircle, Edit, Trash2, Scale, Landmark, DollarSign, CreditCard as CreditCardIconLucide, CalendarIcon, Filter, ChevronLeftIcon, ChevronRightIcon, TrendingUp, RefreshCw } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Scale, Landmark, DollarSign, CreditCard as CreditCardIconLucide, CalendarIcon, Filter, ChevronLeftIcon, ChevronRightIcon, TrendingUp, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { getCategoryIcon, getCategoryByName, TRANSACTION_CATEGORIES } from '@/components/transactions/categories';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -83,6 +83,11 @@ export default function ForecastsPage() {
   const [deleteTarget, setDeleteTarget] = React.useState<ForecastItem | null>(null);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
   const { toast } = useToast();
+
+  // Estados para controlar collapse das seções
+  const [isReceitasExpanded, setIsReceitasExpanded] = React.useState(true);
+  const [isOutrasDespesasExpanded, setIsOutrasDespesasExpanded] = React.useState(true);
+  const [isParceladasExpanded, setIsParceladasExpanded] = React.useState(true);
 
   const [selectedMonth, setSelectedMonth] = React.useState(startOfMonth(new Date()));
   const [selectedCategories, setSelectedCategories] = React.useState<Set<string>>(new Set()); // Renamed for clarity
@@ -308,14 +313,14 @@ export default function ForecastsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[100px]">Mês/Ano</TableHead>
-              <TableHead className="min-w-[100px]">Vencimento</TableHead>
-              <TableHead className="min-w-[150px]">Descrição</TableHead>
-              <TableHead className="hidden sm:table-cell min-w-[120px]">Categoria</TableHead>
-              <TableHead className="hidden md:table-cell min-w-[150px]">Cartão/Banco</TableHead>
-              <TableHead className="text-right min-w-[100px]">Valor</TableHead>
-              <TableHead className="hidden lg:table-cell">Fixo?</TableHead>
-              <TableHead className="text-center min-w-[80px]">Ações</TableHead>
+              <TableHead className="py-3 px-4 min-w-[100px]">Mês/Ano</TableHead>
+              <TableHead className="py-3 px-4 min-w-[100px]">Vencimento</TableHead>
+              <TableHead className="py-3 px-4 min-w-[150px]">Descrição</TableHead>
+              <TableHead className="py-3 px-4 hidden sm:table-cell min-w-[120px]">Categoria</TableHead>
+              <TableHead className="py-3 px-4 hidden md:table-cell min-w-[150px]">Cartão/Banco</TableHead>
+              <TableHead className="py-3 px-4 text-right min-w-[100px]">Valor</TableHead>
+              <TableHead className="py-3 px-4 hidden lg:table-cell">Fixo?</TableHead>
+              <TableHead className="py-3 px-4 text-center min-w-[80px]">Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -388,8 +393,8 @@ export default function ForecastsPage() {
 
               return (
                 <TableRow key={item.id}>
-                  <TableCell className="text-xs sm:text-sm">{format(parseISO(String(item.date)), 'MMM/yy', { locale: ptBR })}</TableCell>
-                  <TableCell className="text-xs sm:text-sm">
+                  <TableCell className="py-4 px-4 text-xs sm:text-sm">{format(parseISO(String(item.date)), 'MMM/yy', { locale: ptBR })}</TableCell>
+                  <TableCell className="py-4 px-4 text-xs sm:text-sm">
                     {item.dueDate ? (
                       <span className="text-orange-600 dark:text-orange-400 font-medium">
                         {format(parseISO(String(item.dueDate)), 'dd/MM', { locale: ptBR })}
@@ -398,8 +403,8 @@ export default function ForecastsPage() {
                       <span className="text-muted-foreground">-</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs sm:text-sm">
-                    <div className="w-full p-8 [150px] sm:max-w-none truncate">
+                  <TableCell className="py-4 px-4 text-xs sm:text-sm">
+                    <div className="w-full max-w-[150px] sm:max-w-none truncate">
                       {item.description}
                       {isInstallment && <span className="text-muted-foreground ml-1 text-xs">{`(${item.currentInstallment}/${item.totalInstallments})`}</span>}
                     </div>
@@ -410,21 +415,21 @@ export default function ForecastsPage() {
                       </Badge>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
+                  <TableCell className="py-4 px-4 hidden sm:table-cell">
                     <Badge variant="outline" className="flex items-center gap-1 w-fit text-xs">
                       <Icon className="h-3 w-3" />
                       {item.category}
                     </Badge>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell text-xs">{cardDetailsElement}</TableCell>
-                  <TableCell className={`text-right font-medium text-xs sm:text-sm ${itemAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'} bg-white/50 dark:bg-slate-800/50 rounded px-2 py-1`}>
+                  <TableCell className="py-4 px-4 hidden md:table-cell text-xs">{cardDetailsElement}</TableCell>
+                  <TableCell className={`py-4 px-4 text-right font-medium text-xs sm:text-sm ${itemAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
                     R$ {Math.abs(itemAmount).toFixed(2)}
                   </TableCell>
-                  <TableCell className="hidden lg:table-cell text-xs">
+                  <TableCell className="py-4 px-4 hidden lg:table-cell text-xs">
                     {item.type === 'expense' && item.isFixed ? 'Sim' : 'Não'}
                   </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex gap-1">
+                  <TableCell className="py-4 px-4 text-center">
+                    <div className="flex gap-1 justify-center">
                       <Button variant="ghost" size="sm" onClick={() => handleOpenFormForEdit(item)} className="h-8 w-8 p-0">
                         <Edit className="h-3 w-3 sm:h-4 sm:w-4" />
                         <span className="sr-only">Editar</span>
@@ -442,11 +447,11 @@ export default function ForecastsPage() {
           {total !== undefined && (
             <TableFooter>
               <TableRow>
-                <TableCell colSpan={4} className="text-right font-bold text-lg">Total da Seção</TableCell>
-                <TableCell className="text-right font-bold text-base">
+                <TableCell colSpan={5} className="py-4 px-4 text-right font-bold text-base">Total da Seção</TableCell>
+                <TableCell className="py-4 px-4 text-right font-bold text-base">
                   R$ {total.toFixed(2)}
                 </TableCell>
-                <TableCell colSpan={2}></TableCell>
+                <TableCell colSpan={2} className="py-4 px-4"></TableCell>
               </TableRow>
             </TableFooter>
           )}
@@ -456,7 +461,7 @@ export default function ForecastsPage() {
   };
 
   return (
-    <div className="w-full p-8 space-y-8">
+    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
       <div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6 animate-fade-in">
           <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight gradient-text">Dashboard de Previsões</h1>
@@ -635,18 +640,33 @@ export default function ForecastsPage() {
           {/* Seção 1: Receitas Previstas */}
           <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 rounded-full bg-green-500">
-                  <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-2 rounded-full bg-green-500">
+                    <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                  </div>
+                  <CardTitle className="font-headline text-base sm:text-lg text-green-800 dark:text-green-200">
+                    Receitas Previstas
+                  </CardTitle>
                 </div>
-                <CardTitle className="font-headline text-base sm:text-lg text-green-800 dark:text-green-200">
-                  Receitas Previstas
-                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsReceitasExpanded(!isReceitasExpanded)}
+                  className="h-8 w-8 p-0"
+                >
+                  {isReceitasExpanded ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </Button>
               </div>
               <CardDescription className="text-xs sm:text-sm text-green-600 dark:text-green-400">
                 Visualize e gerencie suas previsões de receitas e entradas financeiras.
               </CardDescription>
             </CardHeader>
+            {isReceitasExpanded && (
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-1 sm:gap-2 bg-muted rounded-lg p-1">
@@ -705,23 +725,39 @@ export default function ForecastsPage() {
                 sectionTotals.incomeTotal
               )}
             </CardContent>
+            )}
           </Card>
 
           {/* Seção 2: Outras Despesas (Moradia, Financiamento, etc.) */}
           <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 rounded-full bg-orange-500">
-                  <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-2 rounded-full bg-orange-500">
+                    <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                  </div>
+                  <CardTitle className="font-headline text-base sm:text-lg text-orange-800 dark:text-orange-200">
+                    Outras Despesas
+                  </CardTitle>
                 </div>
-                <CardTitle className="font-headline text-base sm:text-lg text-orange-800 dark:text-orange-200">
-                  Outras Despesas
-                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsOutrasDespesasExpanded(!isOutrasDespesasExpanded)}
+                  className="h-8 w-8 p-0"
+                >
+                  {isOutrasDespesasExpanded ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </Button>
               </div>
               <CardDescription className="text-xs sm:text-sm text-orange-600 dark:text-orange-400">
                 Despesas gerais como moradia, financiamento, contas fixas e outras categorias.
               </CardDescription>
             </CardHeader>
+            {isOutrasDespesasExpanded && (
             <CardContent>
               {renderForecastTable(
                 otherExpenseItems,
@@ -729,23 +765,39 @@ export default function ForecastsPage() {
                 sectionTotals.otherExpensesTotal
               )}
             </CardContent>
+            )}
           </Card>
 
           {/* Seção 3: Compras Parceladas no Cartão */}
           <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardHeader className="pb-3 sm:pb-4">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 rounded-full bg-indigo-500">
-                  <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-2 rounded-full bg-indigo-500">
+                    <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                  </div>
+                  <CardTitle className="font-headline text-base sm:text-lg text-indigo-800 dark:text-indigo-200">
+                    Compras Parceladas no Cartão
+                  </CardTitle>
                 </div>
-                <CardTitle className="font-headline text-base sm:text-lg text-indigo-800 dark:text-indigo-200">
-                  Compras Parceladas no Cartão
-                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsParceladasExpanded(!isParceladasExpanded)}
+                  className="h-8 w-8 p-0"
+                >
+                  {isParceladasExpanded ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </Button>
               </div>
               <CardDescription className="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400">
                 Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
               </CardDescription>
             </CardHeader>
+            {isParceladasExpanded && (
             <CardContent>
               {renderForecastTable(
                 creditCardInstallmentItems,
@@ -753,6 +805,7 @@ export default function ForecastsPage() {
                 sectionTotals.cardInstallmentTotal
               )}
             </CardContent>
+            )}
           </Card>
         </div>
 

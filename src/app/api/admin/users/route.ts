@@ -100,9 +100,9 @@ export async function POST(request: NextRequest) {
     // Hash da senha
     const hashedPassword = await bcrypt.hash(validatedData.password, 12);
 
-    // Calcular data de expiração do trial (7 dias)
+    // Calcular data de expiração do trial (30 dias)
     const trialEndsAt = new Date();
-    trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+    trialEndsAt.setDate(trialEndsAt.getDate() + 30);
 
     // Criar usuário
     const user = await prisma.user.create({

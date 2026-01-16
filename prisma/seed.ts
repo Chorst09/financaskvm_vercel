@@ -7,6 +7,48 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Iniciando seed do banco de dados...');
 
+  // Criar planos de licença
+  console.log('📋 Criando planos de licença...');
+  const plans = [
+    {
+      name: 'monthly',
+      displayName: 'Mensal',
+      durationDays: 30,
+      price: 29.90,
+      features: ['Acesso completo', 'Suporte por email', 'Backup automático']
+    },
+    {
+      name: 'quarterly',
+      displayName: 'Trimestral',
+      durationDays: 90,
+      price: 82.50,
+      features: ['Acesso completo', 'Suporte por email', 'Backup automático', 'Economia de R$ 7,20']
+    },
+    {
+      name: 'semiannual',
+      displayName: 'Semestral',
+      durationDays: 180,
+      price: 152.40,
+      features: ['Acesso completo', 'Suporte prioritário', 'Backup automático', 'Economia de R$ 27,00']
+    },
+    {
+      name: 'annual',
+      displayName: 'Anual',
+      durationDays: 365,
+      price: 286.80,
+      features: ['Acesso completo', 'Suporte VIP', 'Backup automático', 'Economia de R$ 72,00', 'Melhor Preço']
+    }
+  ];
+
+  for (const planData of plans) {
+    await prisma.licensePlan.upsert({
+      where: { name: planData.name },
+      update: planData,
+      create: planData
+    });
+  }
+  console.log('✅ Planos de licença criados:', plans.length);
+
   // Limpar dados existentes (opcional - comentar se quiser preservar)
   // await prisma.transaction.deleteMany({});
   // await prisma.category.deleteMany({});
@@ -296,6 +338,7 @@ async function main() {
   console.log('✅ Viagem criada:', travel.name);
 
   console.log('\n📊 Resumo do Seed:');
+  console.log('   - Planos de licença: 4');
   console.log('   - Usuários: 2');
   console.log('   - Categorias: 5');
   console.log('   - Contas bancárias: 2 (com saldos calculados automaticamente)');
@@ -306,12 +349,18 @@ async function main() {
   console.log('   - Veículos: 1');
   console.log('   - Renovações: 1');
   console.log('   - Viagens: 1');
+  console.log('\n💰 Planos disponíveis:');
+  console.log('   - Mensal: R$ 29,90 (base)');
+  console.log('   - Trimestral: R$ 82,50 (R$ 27,50/mês - economia de R$ 7,20)');
+  console.log('   - Semestral: R$ 152,40 (R$ 25,40/mês - economia de R$ 27,00)');
+  console.log('   - Anual: R$ 286,80 (R$ 23,90/mês - economia de R$ 72,00) ⭐ Melhor Preço');
   console.log('\n💡 Funcionalidades implementadas:');
   console.log('   ✅ Atualização automática de saldo das contas');
   console.log('   ✅ Cálculo de saldo baseado em transações');
   console.log('   ✅ Suporte a limite de conta (cheque especial)');
   console.log('   ✅ Projeção de saldo futuro');
   console.log('   ✅ Transações pendentes e completadas');
+  console.log('   ✅ Sistema de licenças e planos');
 
   console.log('\n🎉 Seed concluído com sucesso!');
 }

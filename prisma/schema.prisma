@@ -96,15 +96,102 @@ model User {
   materials Material[]
   simulatedRoutes SimulatedRoute[]
   renovationExpenses RenovationExpense[]
-  // Compartilhamento de acesso
+  // Compartilhamento de acesso (LEGADO)
   sharedAccessesOwned SharedAccess[] @relation("AccessOwner")
   sharedAccessesGranted SharedAccess[] @relation("AccessGrantee")
+  // Sistema de Famílias
+  familyMemberships FamilyMember[]
+  familyInvitationsSent FamilyInvitation[] @relation("FamilyInvitationsSent")
+  familyInvitationsReceived FamilyInvitation[] @relation("FamilyInvitationsReceived")
 
   @@map("users")
   @@schema("public")
 }
 
-// Modelo para compartilhamento de acesso
+// ============================================
+// SISTEMA DE FAMÍLIAS (MULTI-TENANT)
+// ============================================
+
+// Representa um grupo familiar que compartilha dados financeiros
+model Family {
+  id          String   @id @default(cuid())
+  name        String   // Nome da família (ex: "Família Silva")
+  description String?  // Descrição opcional
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relações
+  members            FamilyMember[]
+  invitations        FamilyInvitation[]
+  bankAccounts       BankAccount[]
+  creditCards        CreditCard[]
+  transactions       Transaction[]
+  categories         Category[]
+  financialGoals     FinancialGoal[]
+  investments        Investment[]
+  vehicles           Vehicle[]
+  renovations        Renovation[]
+  travels            Travel[]
+  forecastItems      ForecastItem[]
+  vehicleExpenses    VehicleExpense[]
+  scheduledMaintenances ScheduledMaintenance[]
+  suppliers          Supplier[]
+  materials          Material[]
+  simulatedRoutes    SimulatedRoute[]
+  renovationExpenses RenovationExpense[]
+
+  @@map("families")
+  @@schema("public")
+}
+
+// Relacionamento N:N entre usuários e famílias
+model FamilyMember {
+  id        String   @id @default(cuid())
+  familyId  String
+  userId    String
+  role      String   @default("member") // owner, admin, member, viewer
+  joinedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+  @@index([userId])
+  @@index([familyId, role])
+  @@map("family_members")
+  @@schema("public")
+}
+
+// Convites para entrar em uma família
+model FamilyInvitation {
+  id          String    @id @default(cuid())
+  familyId    String
+  invitedBy   String    // ID do usuário que enviou o convite
+  email       String    // Email do convidado
+  token       String    @unique // Token único para aceitar
+  role        String    @default("member") // Papel que terá ao aceitar
+  status      String    @default("pending") // pending, accepted, expired, revoked
+  expiresAt   DateTime  // Data de expiração (48h)
+  acceptedAt  DateTime? // Data de aceitação
+  revokedAt   DateTime? // Data de revogação
+  granteeId   String?   // ID do usuário que aceitou o convite
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  family     Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  inviter    User   @relation("FamilyInvitationsSent", fields: [invitedBy], references: [id], onDelete: Cascade)
+  grantee    User?  @relation("FamilyInvitationsReceived", fields: [granteeId], references: [id], onDelete: SetNull)
+
+  @@index([token])
+  @@index([email, status])
+  @@index([familyId, status])
+  @@map("family_invitations")
+  @@schema("public")
+}
+
+// Modelo LEGADO para compatibilidade (será removido após migração)
 model SharedAccess {
   id          String   @id @default(cuid())
   ownerId     String   // Usuário que está compartilhando
@@ -173,7 +260,8 @@ model License {
 
 model BankAccount {
   id            String   @id @default(cuid())
-  userId        String
+  userId        String   // Mantido para auditoria (quem criou)
+  familyId      String   // NOVO: Pertence à família
   name          String
   accountNumber String
   agency        String? // Agência do banco
@@ -186,16 +274,19 @@ model BankAccount {
   updatedAt     DateTime @updatedAt
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family       Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
-  @@unique([userId, accountNumber])
+  @@unique([familyId, accountNumber])
+  @@index([familyId])
   @@map("bank_accounts")
   @@schema("public")
 }
 
 model CreditCard {
   id             String   @id @default(cuid())
-  userId         String
+  userId         String   // Mantido para auditoria (quem criou)
+  familyId       String   // NOVO: Pertence à família
   name           String
   cardNumber     String // Last 4 digits or masked
   limit          Float    @default(0)
@@ -208,15 +299,18 @@ model CreditCard {
   updatedAt      DateTime @updatedAt
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family       Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
+  @@index([familyId])
   @@map("credit_cards")
   @@schema("public")
 }
 
 model Category {
   id        String   @id @default(cuid())
-  userId    String
+  userId    String   // Mantido para auditoria (quem criou)
+  familyId  String   // NOVO: Pertence à família
   name      String
   type      String // "income", "expense"
   color     String?  @default("#3b82f6")
@@ -225,16 +319,19 @@ model Category {
   updatedAt DateTime @updatedAt
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family       Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
-  @@unique([userId, name])
+  @@unique([familyId, name])
+  @@index([familyId])
   @@map("categories")
   @@schema("public")
 }
 
 model Transaction {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String   // Mantido para auditoria (quem criou)
+  familyId    String   // NOVO: Pertence à família
   description String
   amount      Float
   type        String // "income", "expense"
@@ -250,18 +347,21 @@ model Transaction {
   updatedAt DateTime @updatedAt
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family      Family       @relation(fields: [familyId], references: [id], onDelete: Cascade)
   category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   bankAccount BankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
   creditCard  CreditCard?  @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
 
-  @@index([userId, date])
+  @@index([familyId, date])
+  @@index([userId])
   @@map("transactions")
   @@schema("public")
 }
 
 model FinancialGoal {
   id            String   @id @default(cuid())
-  userId        String
+  userId        String   // Mantido para auditoria
+  familyId      String   // NOVO: Pertence à família
   name          String
   targetAmount  Float
   currentAmount Float    @default(0)
@@ -270,15 +370,18 @@ model FinancialGoal {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("financial_goals")
   @@schema("public")
 }
 
 model Investment {
   id            String   @id @default(cuid())
-  userId        String
+  userId        String   // Mantido para auditoria
+  familyId      String   // NOVO: Pertence à família
   name          String
   type          String // "renda_fixa", "renda_variavel", etc
   initialAmount Float
@@ -287,15 +390,18 @@ model Investment {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("investments")
   @@schema("public")
 }
 
 model Vehicle {
   id               String   @id @default(cuid())
-  userId           String
+  userId           String   // Mantido para auditoria
+  familyId         String   // NOVO: Pertence à família
   name             String
   brand            String
   model            String
@@ -311,17 +417,20 @@ model Vehicle {
   updatedAt        DateTime @updatedAt
 
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family   Family          @relation(fields: [familyId], references: [id], onDelete: Cascade)
   expenses VehicleExpense[]
   scheduledMaintenances ScheduledMaintenance[]
 
-  @@unique([userId, licensePlate])
+  @@unique([familyId, licensePlate])
+  @@index([familyId])
   @@map("vehicles")
   @@schema("public")
 }
 
 model Renovation {
   id          String    @id @default(cuid())
-  userId      String
+  userId      String    // Mantido para auditoria
+  familyId    String    // NOVO: Pertence à família
   name        String
   description String?
   budget      Float
@@ -333,15 +442,18 @@ model Renovation {
   updatedAt   DateTime  @updatedAt
 
   user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family   Family             @relation(fields: [familyId], references: [id], onDelete: Cascade)
   expenses RenovationExpense[]
 
+  @@index([familyId])
   @@map("renovations")
   @@schema("public")
 }
 
 model Travel {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String   // Mantido para auditoria
+  familyId    String   // NOVO: Pertence à família
   name        String
   destination String
   budget      Float
@@ -351,8 +463,10 @@ model Travel {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("travels")
   @@schema("public")
 }
@@ -360,7 +474,8 @@ model Travel {
 // Novos modelos para migração do localStorage
 model ForecastItem {
   id                String   @id @default(cuid())
-  userId            String
+  userId            String   // Mantido para auditoria
+  familyId          String   // NOVO: Pertence à família
   description       String
   amount            Float
   type              String   // "income", "expense"
@@ -378,15 +493,18 @@ model ForecastItem {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("forecast_items")
   @@schema("public")
 }
 
 model VehicleExpense {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String   // Mantido para auditoria
+  familyId    String   // NOVO: Pertence à família
   vehicleId   String
   description String
   amount      Float
@@ -400,15 +518,18 @@ model VehicleExpense {
   updatedAt   DateTime @updatedAt
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family  Family  @relation(fields: [familyId], references: [id], onDelete: Cascade)
   vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("vehicle_expenses")
   @@schema("public")
 }
 
 model ScheduledMaintenance {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String   // Mantido para auditoria
+  familyId    String   // NOVO: Pertence à família
   vehicleId   String
   title       String
   description String?
@@ -419,15 +540,18 @@ model ScheduledMaintenance {
   updatedAt   DateTime @updatedAt
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family  Family  @relation(fields: [familyId], references: [id], onDelete: Cascade)
   vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("scheduled_maintenances")
   @@schema("public")
 }
 
 model Supplier {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String   // Mantido para auditoria
+  familyId    String   // NOVO: Pertence à família
   name        String
   contact     String?
   phone       String?
@@ -438,16 +562,19 @@ model Supplier {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, name])
+  @@unique([familyId, name])
+  @@index([familyId])
   @@map("suppliers")
   @@schema("public")
 }
 
 model Material {
   id          String   @id @default(cuid())
-  userId      String
+  userId      String   // Mantido para auditoria
+  familyId    String   // NOVO: Pertence à família
   name        String
   category    String?
   unit        String?  // "kg", "m", "unidade", etc
@@ -457,16 +584,19 @@ model Material {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, name])
+  @@unique([familyId, name])
+  @@index([familyId])
   @@map("materials")
   @@schema("public")
 }
 
 model SimulatedRoute {
   id            String   @id @default(cuid())
-  userId        String
+  userId        String   // Mantido para auditoria
+  familyId      String   // NOVO: Pertence à família
   name          String
   origin        String
   destination   String
@@ -479,15 +609,18 @@ model SimulatedRoute {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("simulated_routes")
   @@schema("public")
 }
 
 model RenovationExpense {
   id           String   @id @default(cuid())
-  userId       String
+  userId       String   // Mantido para auditoria
+  familyId     String   // NOVO: Pertence à família
   renovationId String
   description  String
   amount       Float
@@ -499,8 +632,22 @@ model RenovationExpense {
   updatedAt    DateTime @updatedAt
 
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family     Family     @relation(fields: [familyId], references: [id], onDelete: Cascade)
   renovation Renovation @relation(fields: [renovationId], references: [id], onDelete: Cascade)
 
+  @@index([familyId])
   @@map("renovation_expenses")
+  @@schema("public")
+}
+
+// Configurações globais do aplicativo
+model AppSettings {
+  id        String   @id @default("default")
+  appName   String   @default("Finanças Zen")
+  appLogo   String?  // Base64 ou URL do logo
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
   @@schema("public")
 }

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurar Despesas de Veículos - Finanças Zen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .icon {
+            font-size: 24px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .info-box p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+        
+        .success {
+            background: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        
+        .error {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        
+        #result {
+            margin-top: 20px;
+        }
+        
+        .data-preview {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .data-preview pre {
+            margin: 0;
+            font-size: 12px;
+            color: #333;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .expense-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        
+        .expense-item strong {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Restaurar Despesas de Veículos</h1>
+        <p class="subtitle">Recupere suas despesas de veículos do localStorage do navegador</p>
+        
+        <div class="section">
+            <div class="section-title">
+                <span class="icon">📋</span>
+                Instruções
+            </div>
+            <div class="info-box">
+                <p><strong>1.</strong> Clique no botão abaixo para verificar se há despesas de veículos no localStorage</p>
+                <p><strong>2.</strong> Se encontrar dados, você poderá visualizá-los e enviá-los para o banco de dados</p>
+                <p><strong>3.</strong> Certifique-se de estar logado no sistema antes de enviar os dados</p>
+            </div>
+        </div>
+        
+        <div class="section">
+            <button onclick="checkLocalStorage()">🔍 Verificar Dados no LocalStorage</button>
+            <button id="sendBtn" onclick="sendToDatabase()" style="display: none;">📤 Enviar para Banco de Dados</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        let vehicleExpensesData = null;
+
+        function checkLocalStorage() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="info-box">🔍 Verificando localStorage...</div>';
+            
+            try {
+                // Procurar por chaves relacionadas a veículos
+                const keys = Object.keys(localStorage);
+                const vehicleKeys = keys.filter(k => 
+                    k.includes('vehicle') || 
+                    k.includes('Vehicle') || 
+                    k.includes('expense') ||
+                    k.includes('Expense')
+                );
+                
+                if (vehicleKeys.length === 0) {
+                    resultDiv.innerHTML = `
+                        <div class="info-box warning">
+                            <p><strong>⚠️ Nenhuma chave relacionada a veículos encontrada</strong></p>
+                            <p>Chaves disponíveis no localStorage: ${keys.length}</p>
+                            <p>Chaves encontradas: ${keys.join(', ')}</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Tentar encontrar dados de despesas
+                let foundData = null;
+                let foundKey = null;
+                
+                for (const key of vehicleKeys) {
+                    try {
+                        const data = JSON.parse(localStorage.getItem(key));
+                        if (Array.isArray(data) && data.length > 0) {
+                            foundData = data;
+                            foundKey = key;
+                            break;
+                        }
+                    } catch (e) {
+                        // Ignorar erros de parse
+                    }
+                }
+                
+                if (!foundData) {
+                    resultDiv.innerHTML = `
+                        <div class="info-box warning">
+                            <p><strong>⚠️ Nenhum dado de despesas encontrado</strong></p>
+                            <p>Chaves verificadas: ${vehicleKeys.join(', ')}</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                vehicleExpensesData = foundData;
+                
+                let html = `
+                    <div class="info-box success">
+                        <p><strong>✅ Dados encontrados!</strong></p>
+                        <p>Chave: ${foundKey}</p>
+                        <p>Total de despesas: ${foundData.length}</p>
+                    </div>
+                    <div class="data-preview">
+                `;
+                
+                foundData.forEach((expense, index) => {
+                    html += `
+                        <div class="expense-item">
+                            <strong>${index + 1}.</strong> ${expense.description || 'Sem descrição'}<br>
+                            Valor: R$ ${expense.amount || 0}<br>
+                            Data: ${expense.date || 'Sem data'}<br>
+                            Tipo: ${expense.type || 'Não especificado'}
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                resultDiv.innerHTML = html;
+                
+                document.getElementById('sendBtn').style.display = 'block';
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="info-box error">
+                        <p><strong>❌ Erro ao verificar localStorage</strong></p>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        async function sendToDatabase() {
+            if (!vehicleExpensesData) {
+                alert('Nenhum dado para enviar');
+                return;
+            }
+            
+            const resultDiv = document.getElementById('result');
+            const sendBtn = document.getElementById('sendBtn');
+            
+            sendBtn.disabled = true;
+            resultDiv.innerHTML = '<div class="info-box">📤 Enviando dados para o banco...</div>';
+            
+            try {
+                const response = await fetch('/api/vehicle-expenses/import', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ expenses: vehicleExpensesData })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="info-box success">
+                            <p><strong>✅ Dados enviados com sucesso!</strong></p>
+                            <p>Despesas importadas: ${result.count || vehicleExpensesData.length}</p>
+                            <p>Você pode fechar esta página e verificar seus veículos no sistema.</p>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(result.error || 'Erro ao enviar dados');
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="info-box error">
+                        <p><strong>❌ Erro ao enviar dados</strong></p>
+                        <p>${error.message}</p>
+                        <p>Tente fazer login no sistema e tente novamente.</p>
+                    </div>
+                `;
+                sendBtn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>

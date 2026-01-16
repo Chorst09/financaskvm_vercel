@@ -5,7 +5,7 @@ import { prisma } from './prisma';
  */
 export async function calculateBankAccountBalance(
   bankAccountId: string,
-  userId: string,
+  familyId: string,
   upToDate?: Date
 ): Promise<number> {
   try {
@@ -13,7 +13,7 @@ export async function calculateBankAccountBalance(
     const account = await prisma.bankAccount.findFirst({
       where: {
         id: bankAccountId,
-        userId: userId,
+        familyId: familyId,
       },
     });
 
@@ -24,7 +24,7 @@ export async function calculateBankAccountBalance(
     // Buscar todas as transações da conta até a data especificada
     const whereClause: any = {
       bankAccountId: bankAccountId,
-      userId: userId,
+      familyId: familyId,
       status: 'completed', // Apenas transações completadas
     };
 
@@ -42,16 +42,19 @@ export async function calculateBankAccountBalance(
       },
     });
 
-    console.log(`💰 [Balance Calculator] Conta ${account.name}: saldo inicial R$ ${account.balance}, ${transactions.length} transações`);
+    console.log(`💰 [Balance Calculator] Conta ${account.name}: ${transactions.length} transações`);
 
-    // Calcular o saldo baseado no saldo inicial + transações
-    let calculatedBalance = account.balance; // Saldo inicial da conta (pode ser diferente de 0)
+    // IMPORTANTE: Recalcular do ZERO, ignorando o saldo atual que pode estar errado
+    // O saldo inicial deve ser 0, e calculamos baseado apenas nas transações
+    let calculatedBalance = 0; // Sempre começar do zero
 
     for (const transaction of transactions) {
-      // O amount já vem com o sinal correto: positivo para receitas, negativo para despesas
-      calculatedBalance += transaction.amount;
-      const sign = transaction.amount >= 0 ? '+' : '';
-      console.log(`  ${transaction.type === 'income' ? '➕' : '➖'} ${transaction.type}: ${sign}R$ ${transaction.amount} (novo saldo: R$ ${calculatedBalance})`);
+      // Aplicar o sinal correto baseado no tipo da transação
+      const amount = transaction.type === 'income' ? transaction.amount : -transaction.amount;
+      calculatedBalance += amount;
+      
+      const sign = amount >= 0 ? '+' : '';
+      console.log(`  ${transaction.type === 'income' ? '➕' : '➖'} ${transaction.type}: ${sign}R$ ${amount} (novo saldo: R$ ${calculatedBalance})`);
     }
 
     console.log(`✅ [Balance Calculator] Saldo final calculado: R$ ${calculatedBalance}`);
@@ -67,35 +70,42 @@ export async function calculateBankAccountBalance(
  */
 export async function updateBankAccountBalance(
   bankAccountId: string,
-  userId: string
+  familyId: string
 ): Promise<number> {
   try {
-    const newBalance = await calculateBankAccountBalance(bankAccountId, userId);
-
-    await prisma.bankAccount.update({
+    console.log(`🔄 [updateBankAccountBalance] Iniciando para conta ${bankAccountId}, família ${familyId}`);
+    
+    const newBalance = await calculateBankAccountBalance(bankAccountId, familyId);
+    
+    console.log(`💾 [updateBankAccountBalance] Atualizando saldo no banco para R$ ${newBalance}`);
+    
+    const updatedAccount = await prisma.bankAccount.update({
       where: { id: bankAccountId },
       data: { balance: newBalance },
     });
-
+    
+    console.log(`✅ [updateBankAccountBalance] Saldo atualizado com sucesso: R$ ${updatedAccount.balance}`);
+    
     return newBalance;
   } catch (error) {
-    console.error('Erro ao atualizar saldo da conta:', error);
+    console.error('❌ [updateBankAccountBalance] Erro ao atualizar saldo da conta:', error);
+    console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
     throw error;
   }
 }
 
 /**
- * Atualiza os saldos de todas as contas bancárias de um usuário
+ * Atualiza os saldos de todas as contas bancárias de uma família
  */
-export async function updateAllBankAccountBalances(userId: string): Promise<void> {
+export async function updateAllBankAccountBalances(familyId: string): Promise<void> {
   try {
     const accounts = await prisma.bankAccount.findMany({
-      where: { userId },
+      where: { familyId },
       select: { id: true },
     });
 
     for (const account of accounts) {
-      await updateBankAccountBalance(account.id, userId);
+      await updateBankAccountBalance(account.id, familyId);
     }
   } catch (error) {
     console.error('Erro ao atualizar saldos das contas:', error);
@@ -108,7 +118,7 @@ export async function updateAllBankAccountBalances(userId: string): Promise<void
  */
 export async function calculateProjectedBalance(
   bankAccountId: string,
-  userId: string,
+  familyId: string,
   projectionDate: Date
 ): Promise<{
   currentBalance: number;
@@ -116,13 +126,13 @@ export async function calculateProjectedBalance(
   pendingTransactions: number;
 }> {
   try {
-    const currentBalance = await calculateBankAccountBalance(bankAccountId, userId, new Date());
+    const currentBalance = await calculateBankAccountBalance(bankAccountId, familyId, new Date());
     
     // Buscar transações pendentes e futuras
     const pendingTransactions = await prisma.transaction.findMany({
       where: {
         bankAccountId: bankAccountId,
-        userId: userId,
+        familyId: familyId,
         OR: [
           { status: 'pending' },
           {

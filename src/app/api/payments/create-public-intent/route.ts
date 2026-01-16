@@ -1,121 +1,188 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createPaymentPreference } from '@/lib/mercadopago';
 import { prisma } from '@/lib/prisma';
+import { MercadoPagoConfig, Preference } from 'mercadopago';
+
+// Inicializar Mercado Pago
+const client = new MercadoPagoConfig({
+  accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.MERCADO_PAGO_ACCESS_TOKEN || '',
+});
 
 export async function POST(request: NextRequest) {
-  console.log('[API-PAYMENT] Iniciando criação de intenção de pagamento público');
-  
   try {
-    const body = await request.json();
-    console.log('[API-PAYMENT] Body recebido:', body);
-    
-    const { planId, userEmail } = body;
+    const { planId, userEmail } = await request.json();
+
+    console.log('[PUBLIC PAYMENT] Iniciando criação de preferência:', { planId, userEmail });
 
     if (!planId || !userEmail) {
-      console.error('[API-PAYMENT] Parâmetros obrigatórios ausentes:', { planId, userEmail });
+      console.error('[PUBLIC PAYMENT] Parâmetros faltando:', { planId, userEmail });
       return NextResponse.json(
         { error: 'planId e userEmail são obrigatórios' },
         { status: 400 }
       );
     }
 
-    console.log('[API-PAYMENT] Buscando plano:', planId);
+    // Verificar se o token do Mercado Pago está configurado
+    const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN || process.env.MERCADO_PAGO_ACCESS_TOKEN;
+    if (!mpToken) {
+      console.error('[PUBLIC PAYMENT] MERCADOPAGO_ACCESS_TOKEN não configurado');
+      return NextResponse.json(
+        { error: 'Gateway de pagamento não configurado' },
+        { status: 500 }
+      );
+    }
+
+    console.log('[PUBLIC PAYMENT] Token MP configurado:', mpToken ? 'Sim' : 'Não');
 
     // Buscar o plano
+    console.log('[PUBLIC PAYMENT] Buscando plano:', planId);
     const plan = await prisma.licensePlan.findUnique({
       where: { id: planId },
     });
 
-    if (!plan || !plan.isActive) {
-      console.error('[API-PAYMENT] Plano não encontrado ou inativo:', { plan });
+    if (!plan) {
+      console.error('[PUBLIC PAYMENT] Plano não encontrado:', planId);
       return NextResponse.json(
-        { error: 'Plano não encontrado ou inativo' },
+        { error: 'Plano não encontrado' },
         { status: 404 }
       );
     }
 
-    console.log('[API-PAYMENT] Plano encontrado:', { id: plan.id, name: plan.displayName, price: plan.price });
+    console.log('[PUBLIC PAYMENT] Plano encontrado:', { id: plan.id, name: plan.name, price: plan.price });
 
-    // Verificar se o usuário existe, se não existir, criar um temporário
-    let user = await prisma.user.findUnique({
+    // Buscar usuário pelo email
+    console.log('[PUBLIC PAYMENT] Buscando usuário:', userEmail);
+    const user = await prisma.user.findUnique({
       where: { email: userEmail },
     });
 
     if (!user) {
-      console.log('[API-PAYMENT] Usuário não encontrado, criando temporário');
-      // Criar usuário temporário para o pagamento
-      user = await prisma.user.create({
-        data: {
-          email: userEmail,
-          name: userEmail.split('@')[0], // Nome temporário baseado no email
-          status: 'pending',
-          licenseStatus: 'inactive',
-        },
-      });
-      console.log('[API-PAYMENT] Usuário temporário criado:', user.id);
-    } else {
-      console.log('[API-PAYMENT] Usuário existente encontrado:', user.id);
-    }
-
-    // Gerar ID único para o pedido
-    const orderId = `order_${Date.now()}_${user.id}`;
-    console.log('[API-PAYMENT] Order ID gerado:', orderId);
-
-    // Verificar configuração do Mercado Pago
-    const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-    const mpPublicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
-    console.log('[API-PAYMENT] MP Token configurado:', !!mpToken);
-    console.log('[API-PAYMENT] MP Public Key configurado:', !!mpPublicKey);
-    
-    if (!mpToken) {
-      console.error('[API-PAYMENT] MERCADOPAGO_ACCESS_TOKEN não configurado');
+      console.error('[PUBLIC PAYMENT] Usuário não encontrado:', userEmail);
       return NextResponse.json(
-        { error: 'Configuração de pagamento não disponível' },
-        { status: 500 }
+        { error: 'Usuário não encontrado' },
+        { status: 404 }
       );
     }
 
-    // Criar preferência de pagamento
-    console.log('[API-PAYMENT] Chamando createPaymentPreference');
-    const preference = await createPaymentPreference(
-      `${plan.displayName} - Finanças Zen`,
-      plan.price,
-      1,
-      {
-        planId: plan.id,
+    console.log('[PUBLIC PAYMENT] Usuário encontrado:', { id: user.id, email: user.email });
+
+    // Verificar se já existe uma licença pendente para este usuário e plano
+    console.log('[PUBLIC PAYMENT] Verificando licença pendente...');
+    let license = await prisma.license.findFirst({
+      where: {
         userId: user.id,
-        userEmail: user.email,
-        userName: user.name,
-        orderId,
+        planId: planId,
+        status: 'pending',
+      },
+    });
+
+    // Se não existe, criar uma nova licença pendente
+    if (!license) {
+      console.log('[PUBLIC PAYMENT] Criando nova licença pendente');
+      
+      // Gerar chave temporária da licença
+      const tempLicenseKey = `TEMP_${user.id.substring(0, 8)}_${planId.substring(0, 8)}_${Date.now()}`;
+      
+      // Calcular data de expiração
+      const startDate = new Date();
+      const expiryDate = new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000);
+      
+      console.log('[PUBLIC PAYMENT] Dados da licença:', {
+        userId: user.id,
+        planId: planId,
+        licenseKey: tempLicenseKey,
+        startDate,
+        expiryDate,
+        paymentAmount: plan.price,
+      });
+      
+      try {
+        license = await prisma.license.create({
+          data: {
+            userId: user.id,
+            planId: planId,
+            licenseKey: tempLicenseKey,
+            status: 'pending',
+            startDate: startDate,
+            expiryDate: expiryDate,
+            paymentStatus: 'pending',
+            paymentAmount: plan.price,
+          },
+        });
+        console.log('[PUBLIC PAYMENT] Licença criada com sucesso:', license.id);
+      } catch (dbError) {
+        console.error('[PUBLIC PAYMENT] Erro ao criar licença no banco:', dbError);
+        throw new Error(`Erro ao criar licença: ${dbError instanceof Error ? dbError.message : 'Erro desconhecido'}`);
       }
-    );
+    } else {
+      console.log('[PUBLIC PAYMENT] Licença pendente já existe:', license.id);
+    }
 
-    console.log('[API-PAYMENT] Preferência criada:', preference.id);
+    console.log('[PUBLIC PAYMENT] Licença:', license.id);
 
-    const response = {
-      initPoint: preference.init_point,
-      sandboxInitPoint: preference.sandbox_init_point,
-      orderId,
-      publicKey: mpPublicKey,
+    // Criar preferência de pagamento no Mercado Pago
+    const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.com.br';
+
+    const preferenceData = {
+      items: [
+        {
+          id: plan.id,
+          title: plan.displayName,
+          description: `Licença ${plan.displayName} - ${plan.durationDays} dias`,
+          quantity: 1,
+          unit_price: plan.price,
+          currency_id: 'BRL',
+        },
+      ],
+      payer: {
+        email: userEmail,
+        name: user.name || undefined,
+      },
+      back_urls: {
+        success: `${baseUrl}/checkout-result/success?licenseId=${license.id}`,
+        failure: `${baseUrl}/checkout-result/failure`,
+        pending: `${baseUrl}/checkout-result/pending`,
+      },
+      auto_return: 'approved' as const,
+      notification_url: `${baseUrl}/api/webhooks/mercadopago`,
+      external_reference: license.id,
+      metadata: {
+        license_id: license.id,
+        user_id: user.id,
+        plan_id: plan.id,
+      },
     };
 
-    console.log('[API-PAYMENT] Resposta preparada:', { ...response, initPoint: response.initPoint ? 'presente' : 'ausente' });
+    console.log('[PUBLIC PAYMENT] Criando preferência no Mercado Pago:', {
+      planId: plan.id,
+      price: plan.price,
+      licenseId: license.id,
+      baseUrl,
+    });
 
-    return NextResponse.json(response);
+    try {
+      const preference = new Preference(client);
+      const result = await preference.create({ body: preferenceData });
 
-  } catch (error) {
-    console.error('[API-PAYMENT] Erro ao criar intenção de pagamento público:', error);
-    
-    if (error instanceof Error) {
-      console.error('[API-PAYMENT] Stack trace:', error.stack);
-      return NextResponse.json(
-        { error: `Erro interno: ${error.message}` },
-        { status: 500 }
-      );
+      console.log('[PUBLIC PAYMENT] Preferência criada com sucesso:', result.id);
+
+      return NextResponse.json({
+        preferenceId: result.id,
+        initPoint: result.init_point,
+        licenseId: license.id,
+      });
+    } catch (mpError) {
+      console.error('[PUBLIC PAYMENT] Erro ao criar preferência no Mercado Pago:', mpError);
+      throw new Error(`Erro no Mercado Pago: ${mpError instanceof Error ? mpError.message : 'Erro desconhecido'}`);
     }
-    
+  } catch (error) {
+    console.error('[PUBLIC PAYMENT] Erro geral:', error);
+    console.error('[PUBLIC PAYMENT] Stack trace:', error instanceof Error ? error.stack : 'N/A');
     return NextResponse.json(
-      { error: 'Erro interno do servidor' },
+      { 
+        error: 'Erro ao criar preferência de pagamento',
+        details: error instanceof Error ? error.message : 'Erro desconhecido',
+        stack: error instanceof Error ? error.stack : undefined,
+      },
       { status: 500 }
     );
   }

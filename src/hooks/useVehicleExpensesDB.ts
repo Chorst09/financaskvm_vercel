@@ -1,164 +1,151 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import { useSession } from 'next-auth/react';
-import * as apiClient from '@/lib/api-client';
-
-export interface VehicleExpenseDB {
-  id: string;
-  vehicleId: string;
-  description: string;
-  amount: number;
-  type: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
-  date: string;
-  odometer?: number;
-  fuelType?: 'gasoline' | 'ethanol' | 'diesel';
-  quantity?: number;
-  pricePerLiter?: number;
-  vehicle?: {
-    id: string;
-    name: string;
-    brand: string;
-    model: string;
-    licensePlate: string;
-  };
-}
-
-export interface VehicleExpenseFormDataDB {
-  vehicleId: string;
-  description: string;
-  amount: number;
-  type: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
-  date: string;
-  odometer?: number;
-  fuelType?: 'gasoline' | 'ethanol' | 'diesel';
-  quantity?: number;
-  pricePerLiter?: number;
-}
+import type { VehicleExpense, VehicleExpenseFormData } from '@/lib/types';
 
 export function useVehicleExpensesDB() {
-  const { data: session } = useSession();
-  const [vehicleExpenses, setVehicleExpenses] = useState<VehicleExpenseDB[]>([]);
+  const [vehicleExpenses, setVehicleExpenses] = useState<VehicleExpense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVehicleExpenses = useCallback(async (vehicleId?: string, startDate?: string, endDate?: string) => {
-    if (!session?.user) return;
-
-    setLoading(true);
-    setError(null);
-
+  const fetchExpenses = useCallback(async () => {
     try {
-      const response = await apiClient.getVehicleExpenses(vehicleId, startDate, endDate);
+      setLoading(true);
+      setError(null);
       
-      if (response.error) {
-        setError(response.error);
-        return;
+      const response = await fetch('/api/vehicle-expenses');
+      
+      if (!response.ok) {
+        throw new Error('Erro ao buscar despesas de veículos');
       }
-
-      setVehicleExpenses(response.data || []);
+      
+      const data = await response.json();
+      setVehicleExpenses(data);
     } catch (err) {
-      setError('Erro ao carregar despesas de veículos');
       console.error('Erro ao buscar despesas:', err);
+      setError(err instanceof Error ? err.message : 'Erro desconhecido');
     } finally {
       setLoading(false);
     }
-  }, [session]);
+  }, []);
 
   useEffect(() => {
-    fetchVehicleExpenses();
-  }, [fetchVehicleExpenses]);
+    fetchExpenses();
+  }, [fetchExpenses]);
 
-  const addVehicleExpense = useCallback(async (data: VehicleExpenseFormDataDB) => {
-    if (!session?.user) return false;
-
+  const addVehicleExpense = useCallback(async (expenseData: VehicleExpenseFormData) => {
     try {
-      const response = await apiClient.createVehicleExpense(
-        data.vehicleId,
-        data.description,
-        data.amount,
-        data.type,
-        data.date,
-        data.odometer,
-        data.fuelType,
-        data.quantity,
-        data.pricePerLiter
+      const response = await fetch('/api/vehicle-expenses', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(expenseData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Erro ao adicionar despesa');
+      }
+
+      const newExpense = await response.json();
+      setVehicleExpenses(prev => [newExpense, ...prev].sort((a, b) => 
+        new Date(b.date).getTime() - new Date(a.date).getTime()
+      ));
+      
+      return newExpense;
+    } catch (err) {
+      console.error('Erro ao adicionar despesa:', err);
+      throw err;
+    }
+  }, []);
+
+  const updateVehicleExpense = useCallback(async (updatedExpense: VehicleExpense) => {
+    try {
+      const response = await fetch(`/api/vehicle-expenses/${updatedExpense.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updatedExpense),
+      });
+
+      if (!response.ok) {
+        throw new Error('Erro ao atualizar despesa');
+      }
+
+      const updated = await response.json();
+      setVehicleExpenses(prev =>
+        prev.map(expense => expense.id === updated.id ? updated : expense)
+          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       );
-
-      if (response.error) {
-        setError(response.error);
-        return false;
-      }
-
-      if (response.data) {
-        setVehicleExpenses(prev => [response.data!, ...prev]);
-        return true;
-      }
+      
+      return updated;
     } catch (err) {
-      setError('Erro ao criar despesa de veículo');
-      console.error('Erro ao criar despesa:', err);
-    }
-
-    return false;
-  }, [session]);
-
-  const updateVehicleExpense = useCallback(async (id: string, data: Partial<VehicleExpenseFormDataDB>) => {
-    if (!session?.user) return false;
-
-    try {
-      const response = await apiClient.updateVehicleExpense(id, data);
-
-      if (response.error) {
-        setError(response.error);
-        return false;
-      }
-
-      if (response.data) {
-        setVehicleExpenses(prev => 
-          prev.map(expense => expense.id === id ? response.data! : expense)
-        );
-        return true;
-      }
-    } catch (err) {
-      setError('Erro ao atualizar despesa de veículo');
       console.error('Erro ao atualizar despesa:', err);
+      throw err;
     }
+  }, []);
 
-    return false;
-  }, [session]);
-
-  const deleteVehicleExpense = useCallback(async (id: string) => {
-    if (!session?.user) return false;
-
+  const deleteVehicleExpense = useCallback(async (expenseId: string) => {
     try {
-      const response = await apiClient.deleteVehicleExpense(id);
+      const response = await fetch(`/api/vehicle-expenses/${expenseId}`, {
+        method: 'DELETE',
+      });
 
-      if (response.error) {
-        setError(response.error);
-        return false;
+      if (!response.ok) {
+        throw new Error('Erro ao excluir despesa');
       }
 
-      setVehicleExpenses(prev => prev.filter(expense => expense.id !== id));
-      return true;
+      setVehicleExpenses(prev => prev.filter(expense => expense.id !== expenseId));
     } catch (err) {
-      setError('Erro ao deletar despesa de veículo');
-      console.error('Erro ao deletar despesa:', err);
+      console.error('Erro ao excluir despesa:', err);
+      throw err;
     }
+  }, []);
 
-    return false;
-  }, [session]);
-
-  const getExpensesForVehicle = useCallback((vehicleId: string): VehicleExpenseDB[] => {
+  const getExpensesForVehicle = useCallback((vehicleId: string): VehicleExpense[] => {
     return vehicleExpenses.filter(expense => expense.vehicleId === vehicleId);
   }, [vehicleExpenses]);
 
   const deleteExpensesForVehicle = useCallback(async (vehicleId: string) => {
-    const expensesToDelete = vehicleExpenses.filter(expense => expense.vehicleId === vehicleId);
+    const expensesToDelete = vehicleExpenses.filter(e => e.vehicleId === vehicleId);
     
-    for (const expense of expensesToDelete) {
-      await deleteVehicleExpense(expense.id);
+    try {
+      await Promise.all(
+        expensesToDelete.map(expense => 
+          fetch(`/api/vehicle-expenses/${expense.id}`, { method: 'DELETE' })
+        )
+      );
+      
+      setVehicleExpenses(prev => prev.filter(expense => expense.vehicleId !== vehicleId));
+    } catch (err) {
+      console.error('Erro ao excluir despesas do veículo:', err);
+      throw err;
     }
-  }, [vehicleExpenses, deleteVehicleExpense]);
+  }, [vehicleExpenses]);
+
+  const deleteAllMaintenanceForVehicle = useCallback(async (vehicleId: string) => {
+    const maintenanceToDelete = vehicleExpenses.filter(
+      e => e.vehicleId === vehicleId && e.expenseType === 'maintenance'
+    );
+    
+    try {
+      await Promise.all(
+        maintenanceToDelete.map(expense => 
+          fetch(`/api/vehicle-expenses/${expense.id}`, { method: 'DELETE' })
+        )
+      );
+      
+      setVehicleExpenses(prev => 
+        prev.filter(expense => 
+          expense.vehicleId !== vehicleId || expense.expenseType !== 'maintenance'
+        )
+      );
+    } catch (err) {
+      console.error('Erro ao excluir manutenções do veículo:', err);
+      throw err;
+    }
+  }, [vehicleExpenses]);
 
   return {
     vehicleExpenses,
@@ -169,6 +156,7 @@ export function useVehicleExpensesDB() {
     deleteVehicleExpense,
     getExpensesForVehicle,
     deleteExpensesForVehicle,
-    refetch: fetchVehicleExpenses,
+    deleteAllMaintenanceForVehicle,
+    refetch: fetchExpenses,
   };
 }

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateBankAccountBalance } from '@/lib/balance-calculator';
+import { getEffectiveFamilyId } from '@/lib/family-helper';
 import { z } from 'zod';
 
 const transactionSchema = z.object({
@@ -29,8 +30,19 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
     const categoryId = searchParams.get('categoryId');
+    const requestedFamilyId = searchParams.get('familyId');
 
-    const where: any = { userId: session.user.id };
+    // Obter familyId efetivo e verificar permissões
+    const { familyId, access } = await getEffectiveFamilyId(session.user.id, requestedFamilyId);
+
+    if (!access.canView) {
+      return NextResponse.json(
+        { error: 'Você não tem permissão para visualizar estas transações' },
+        { status: 403 }
+      );
+    }
+
+    const where: any = { familyId };
 
     if (startDate && endDate) {
       where.date = {
@@ -49,6 +61,14 @@ export async function GET(request: NextRequest) {
         category: true,
         bankAccount: true,
         creditCard: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true
+          }
+        }
       },
       orderBy: { date: 'desc' },
     });
@@ -72,16 +92,28 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const validatedData = transactionSchema.parse(body);
+    const { familyId: requestedFamilyId, ...transactionData } = body;
+    const validatedData = transactionSchema.parse(transactionData);
+
+    // Obter familyId efetivo e verificar permissões
+    const { familyId, access } = await getEffectiveFamilyId(session.user.id, requestedFamilyId);
+
+    // Verificar se pode editar
+    if (!access.canEdit) {
+      return NextResponse.json(
+        { error: 'Você não tem permissão para criar transações' },
+        { status: 403 }
+      );
+    }
 
     // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
     let finalCategoryId = validatedData.categoryId;
     
     if (!finalCategoryId && validatedData.categoryName) {
-      // Tentar encontrar categoria existente com este nome
+      // Tentar encontrar categoria existente com este nome na família
       let category = await prisma.category.findFirst({
         where: {
-          userId: session.user.id,
+          familyId,
           name: validatedData.categoryName,
         },
       });
@@ -91,6 +123,7 @@ export async function POST(request: NextRequest) {
         category = await prisma.category.create({
           data: {
             userId: session.user.id,
+            familyId,
             name: validatedData.categoryName,
             type: validatedData.type,
             color: '#3b82f6',
@@ -102,12 +135,12 @@ export async function POST(request: NextRequest) {
       finalCategoryId = category.id;
     }
 
-    // Validar que categoria, conta e cartão pertencem ao usuário
+    // Validar que categoria, conta e cartão pertencem à família
     if (finalCategoryId) {
       const category = await prisma.category.findFirst({
         where: {
           id: finalCategoryId,
-          userId: session.user.id,
+          familyId,
         },
       });
 
@@ -123,7 +156,7 @@ export async function POST(request: NextRequest) {
       const account = await prisma.bankAccount.findFirst({
         where: {
           id: validatedData.bankAccountId,
-          userId: session.user.id,
+          familyId,
         },
       });
 
@@ -139,7 +172,7 @@ export async function POST(request: NextRequest) {
       const card = await prisma.creditCard.findFirst({
         where: {
           id: validatedData.creditCardId,
-          userId: session.user.id,
+          familyId,
         },
       });
 
@@ -153,7 +186,8 @@ export async function POST(request: NextRequest) {
 
     const transaction = await prisma.transaction.create({
       data: {
-        userId: session.user.id,
+        userId: session.user.id, // Quem criou (auditoria)
+        familyId, // Pertence à família
         description: validatedData.description,
         amount: validatedData.amount,
         type: validatedData.type,
@@ -167,18 +201,30 @@ export async function POST(request: NextRequest) {
         category: true,
         bankAccount: true,
         creditCard: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true
+          }
+        }
       },
     });
 
     // Atualizar saldo da conta bancária se a transação estiver associada a uma
     if (validatedData.bankAccountId && validatedData.status === 'completed') {
       try {
-        await updateBankAccountBalance(validatedData.bankAccountId, session.user.id);
-        console.log(`✅ Saldo da conta ${validatedData.bankAccountId} atualizado automaticamente`);
+        console.log(`🔄 Iniciando atualização de saldo para conta ${validatedData.bankAccountId}`);
+        const newBalance = await updateBankAccountBalance(validatedData.bankAccountId, familyId);
+        console.log(`✅ Saldo da conta ${validatedData.bankAccountId} atualizado para R$ ${newBalance}`);
       } catch (error) {
         console.error('⚠️ Erro ao atualizar saldo da conta:', error);
+        console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
         // Não falhar a criação da transação por causa do erro de saldo
       }
+    } else {
+      console.log(`ℹ️ Saldo não atualizado - bankAccountId: ${validatedData.bankAccountId}, status: ${validatedData.status}`);
     }
 
     return NextResponse.json(transaction, { status: 201 });

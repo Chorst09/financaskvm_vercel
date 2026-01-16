@@ -37,8 +37,13 @@ export async function GET(
 
     const trimmedId = id.trim();
     
-    // Validar formato básico do CUID
-    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
+    // Validar formato básico do ID (CUID ou UUID)
+    // CUID: começa com 'c' e tem ~25 caracteres
+    // UUID: formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (36 caracteres)
+    const isCUID = trimmedId.startsWith('c') && trimmedId.length >= 20 && trimmedId.length <= 30;
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmedId);
+    
+    if (!trimmedId || (!isCUID && !isUUID)) {
       return NextResponse.json(
         { error: 'ID do cartão tem formato inválido' },
         { status: 400 }
@@ -106,8 +111,13 @@ export async function PATCH(
 
     const trimmedId = id.trim();
     
-    // Validar formato básico do CUID (começa com 'c' e tem pelo menos 20 caracteres)
-    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
+    // Validar formato básico do ID (CUID ou UUID)
+    // CUID: começa com 'c' e tem ~25 caracteres
+    // UUID: formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (36 caracteres)
+    const isCUID = trimmedId.startsWith('c') && trimmedId.length >= 20 && trimmedId.length <= 30;
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmedId);
+    
+    if (!trimmedId || (!isCUID && !isUUID)) {
       console.error('❌ ID do cartão com formato inválido:', trimmedId);
       return NextResponse.json(
         { error: 'ID do cartão tem formato inválido' },
@@ -324,12 +334,18 @@ export async function DELETE(
     const trimmedId = id.trim();
     console.log('🗑️ DELETE: ID após trim:', trimmedId, 'Comprimento:', trimmedId.length, 'Primeiro char:', trimmedId[0]);
     
-    // Validar formato básico do CUID
-    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
+    // Validar formato básico do ID (CUID ou UUID)
+    // CUID: começa com 'c' e tem ~25 caracteres
+    // UUID: formato xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (36 caracteres)
+    const isCUID = trimmedId.startsWith('c') && trimmedId.length >= 20 && trimmedId.length <= 30;
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmedId);
+    
+    if (!trimmedId || (!isCUID && !isUUID)) {
       console.error('❌ DELETE: ID do cartão com formato inválido:', {
         id: trimmedId,
         length: trimmedId.length,
-        startsWithC: trimmedId.startsWith('c')
+        isCUID,
+        isUUID
       });
       return NextResponse.json(
         { error: 'ID do cartão tem formato inválido' },

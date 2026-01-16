@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 import { useVehicles } from '@/hooks/useVehicles';
-import { useVehicleExpenses } from '@/hooks/useVehicleExpenses';
+import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
 import { useScheduledMaintenances } from '@/hooks/useScheduledMaintenances';
 import type { Vehicle, VehicleExpense, ScheduledMaintenance } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -54,7 +54,7 @@ export default function VehiclesPage() {
     deleteVehicleExpense, 
     deleteExpensesForVehicle,
     deleteAllMaintenanceForVehicle,
-  } = useVehicleExpenses();
+  } = useVehicleExpensesDB();
   const {
     getMaintenancesForVehicle,
     addMaintenance,

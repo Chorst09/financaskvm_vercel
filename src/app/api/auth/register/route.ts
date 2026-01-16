@@ -9,6 +9,7 @@ const registerSchema = z.object({
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
   isTrial: z.boolean().optional(),
+  isInvite: z.boolean().optional(), // NOVO: Marca se é convite
 });
 
 export async function POST(request: NextRequest) {
@@ -17,6 +18,7 @@ export async function POST(request: NextRequest) {
     const validatedData = registerSchema.parse(body);
     const planId = body.planId;
     const isTrial = validatedData.isTrial || false;
+    const isInvite = validatedData.isInvite || false; // NOVO
 
     // Verificar se usuário já existe
     const existingUser = await prisma.user.findUnique({
@@ -33,38 +35,48 @@ export async function POST(request: NextRequest) {
     // Hash da senha
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
 
-    // Configurar trial de 7 dias
+    // Configurar trial de 30 dias
     const trialEndsAt = new Date();
-    trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+    trialEndsAt.setDate(trialEndsAt.getDate() + 30);
 
-    // Criar usuário com status pending (aguardando aprovação do admin)
+    // Se é convite, criar usuário ATIVO (não precisa aprovação)
+    const userStatus = isInvite ? 'active' : 'pending';
+
+    // Criar usuário
     const user = await prisma.user.create({
       data: {
         name: validatedData.name,
         email: validatedData.email,
         password: hashedPassword,
-        status: 'pending', // Usuário precisa ser aprovado pelo admin
-        licenseStatus: 'trial',
-        trialEndsAt,
+        status: userStatus, // ATIVO se for convite, PENDING se for cadastro normal
+        licenseStatus: isInvite ? 'active' : 'trial', // ATIVO se for convite (herda da família)
+        trialEndsAt: isInvite ? null : trialEndsAt, // Sem trial se for convite
       },
     });
 
-    // Se um plano pago foi selecionado (não trial), criar uma licença pendente
-    if (planId && planId !== 'trial') {
+    // Se um plano pago foi selecionado (não trial e não convite), criar uma licença pendente
+    if (planId && planId !== 'trial' && !isInvite) {
       const plan = await prisma.licensePlan.findUnique({
         where: { id: planId },
       });
 
       if (plan) {
+        // Gerar chave temporária da licença
+        const tempLicenseKey = `TEMP_${user.id.substring(0, 8)}_${planId.substring(0, 8)}_${Date.now()}`;
+        
+        // Calcular data de expiração
+        const startDate = new Date();
+        const expiryDate = new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000);
+        
         // Criar licença pendente (será ativada após aprovação e pagamento)
         await prisma.license.create({
           data: {
             userId: user.id,
             planId: plan.id,
-            licenseKey: `PENDING-${user.id.slice(0, 8)}`,
+            licenseKey: tempLicenseKey,
             status: 'pending',
-            startDate: new Date(),
-            expiryDate: new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000),
+            startDate: startDate,
+            expiryDate: expiryDate,
             paymentStatus: 'pending',
             paymentAmount: plan.price,
             notes: `Aguardando aprovação do administrador e pagamento - Plano: ${plan.displayName}`,
@@ -73,33 +85,35 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Enviar email de boas-vindas ao usuário
-    try {
-      await sendEmail({
-        to: user.email,
-        subject: '🎉 Bem-vindo ao Finanças Zen!',
-        html: getWelcomeEmailTemplate(user.name || 'Usuário'),
-      });
-    } catch (emailError) {
-      console.error('Erro ao enviar email de boas-vindas:', emailError);
-      // Não falhar o registro se o email não for enviado
-    }
+    // Enviar email de boas-vindas ao usuário (apenas se não for convite)
+    if (!isInvite) {
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: '🎉 Bem-vindo ao Finanças Zen!',
+          html: getWelcomeEmailTemplate(user.name || 'Usuário'),
+        });
+      } catch (emailError) {
+        console.error('Erro ao enviar email de boas-vindas:', emailError);
+        // Não falhar o registro se o email não for enviado
+      }
 
-    // Enviar email de notificação ao administrador
-    try {
-      const adminEmail = process.env.ADMIN_EMAIL || 'chorstconsult@gmail.com';
-      await sendEmail({
-        to: adminEmail,
-        subject: '🔔 Novo Usuário Cadastrado - Aprovação Necessária',
-        html: getAdminNewUserNotificationTemplate(
-          user.name || 'Usuário',
-          user.email,
-          user.id
-        ),
-      });
-    } catch (emailError) {
-      console.error('Erro ao enviar email ao administrador:', emailError);
-      // Não falhar o registro se o email não for enviado
+      // Enviar email de notificação ao administrador
+      try {
+        const adminEmail = process.env.ADMIN_EMAIL || 'chorstconsult@gmail.com';
+        await sendEmail({
+          to: adminEmail,
+          subject: '🔔 Novo Usuário Cadastrado - Aprovação Necessária',
+          html: getAdminNewUserNotificationTemplate(
+            user.name || 'Usuário',
+            user.email,
+            user.id
+          ),
+        });
+      } catch (emailError) {
+        console.error('Erro ao enviar email ao administrador:', emailError);
+        // Não falhar o registro se o email não for enviado
+      }
     }
 
     // Retornar dados do usuário (sem a senha)
@@ -109,11 +123,13 @@ export async function POST(request: NextRequest) {
           id: user.id,
           email: user.email,
           name: user.name,
-          imageUrl: user.imageUrl,
+          image: user.image,
         },
-        message: isTrial 
-          ? 'Conta criada com sucesso! Aguarde a aprovação do administrador para iniciar seu teste gratuito de 7 dias.'
-          : 'Conta criada com sucesso! Aguarde a aprovação do administrador.',
+        message: isInvite
+          ? 'Conta criada com sucesso! Você já pode fazer login e aceitar o convite.'
+          : isTrial 
+            ? 'Conta criada com sucesso! Aguarde a aprovação do administrador para iniciar seu teste gratuito de 30 dias.'
+            : 'Conta criada com sucesso! Aguarde a aprovação do administrador.',
       },
       { status: 201 }
     );

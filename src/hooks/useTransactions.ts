@@ -7,6 +7,7 @@ import {
   bulkCreateTransactions,
   Transaction,
 } from '@/lib/api-client';
+import { useActiveUserId } from './useActiveUserId';
 
 export function useTransactions(
   startDate?: string,
@@ -16,8 +17,14 @@ export function useTransactions(
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { userId, canEdit } = useActiveUserId();
 
   const fetchTransactions = useCallback(async () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -30,7 +37,7 @@ export function useTransactions(
     }
 
     setLoading(false);
-  }, [startDate, endDate, categoryId]);
+  }, [startDate, endDate, categoryId, userId]);
 
   useEffect(() => {
     fetchTransactions();
@@ -48,6 +55,10 @@ export function useTransactions(
       creditCardId?: string,
       status: 'pending' | 'completed' | 'cancelled' = 'completed'
     ) => {
+      if (!canEdit) {
+        setError('Você não tem permissão para editar');
+        return { error: 'Você não tem permissão para editar' };
+      }
       const result = await createTransaction(
         description,
         amount,
@@ -89,6 +100,11 @@ export function useTransactions(
         status?: 'pending' | 'completed' | 'cancelled';
       }
     ) => {
+      if (!canEdit) {
+        setError('Você não tem permissão para editar');
+        return false;
+      }
+
       const result = await updateTransaction(id, data);
 
       if (result.error) {
@@ -106,11 +122,16 @@ export function useTransactions(
 
       return true;
     },
-    []
+    [canEdit]
   );
 
   const removeTransaction = useCallback(
     async (id: string) => {
+      if (!canEdit) {
+        setError('Você não tem permissão para editar');
+        return false;
+      }
+
       const result = await deleteTransaction(id);
 
       if (result.error) {
@@ -121,7 +142,7 @@ export function useTransactions(
       setTransactions((prev) => prev.filter((transaction) => transaction.id !== id));
       return true;
     },
-    []
+    [canEdit]
   );
 
   const addMultipleTransactions = useCallback(
@@ -135,6 +156,11 @@ export function useTransactions(
       creditCardId?: string;
       status?: 'pending' | 'completed' | 'cancelled';
     }>) => {
+      if (!canEdit) {
+        setError('Você não tem permissão para editar');
+        return { success: false, error: 'Você não tem permissão para editar' };
+      }
+
       const result = await bulkCreateTransactions(transactionsData);
 
       if (result.error) {
@@ -155,7 +181,7 @@ export function useTransactions(
 
       return { success: false, error: 'Erro desconhecido' };
     },
-    []
+    [canEdit]
   );
 
   return {
@@ -169,5 +195,6 @@ export function useTransactions(
     addMultipleTransactions,
     refetch: fetchTransactions,
     isReady: !loading,
+    canEdit, // Exportar permissão
   };
 }

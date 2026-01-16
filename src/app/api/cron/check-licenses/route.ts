@@ -4,6 +4,8 @@ import {
   sendEmail,
   getLicenseExpiringEmailTemplate,
   getLicenseExpiredEmailTemplate,
+  getTrialExpiringEmailTemplate,
+  getTrialExpiredEmailTemplate,
 } from '@/lib/email';
 
 // Esta rota deve ser chamada por um cron job (ex: Vercel Cron, GitHub Actions, etc)
@@ -17,6 +19,7 @@ export async function GET(request: Request) {
     }
 
     const now = new Date();
+    const fiveDaysFromNow = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
     const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
@@ -115,12 +118,46 @@ export async function GET(request: Request) {
       });
     }
 
-    // 4. Verificar trials expirando
-    const trialsExpiringSoon = await prisma.user.findMany({
+    // 4. Verificar trials expirando em 5 dias
+    const trialsExpiring5Days = await prisma.user.findMany({
       where: {
         licenseStatus: 'trial',
         trialEndsAt: {
           gte: now,
+          lte: fiveDaysFromNow,
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        trialEndsAt: true,
+      },
+    });
+
+    for (const user of trialsExpiring5Days) {
+      if (user.trialEndsAt) {
+        const daysRemaining = Math.ceil(
+          (user.trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        
+        // Enviar email apenas se for exatamente 5 dias ou menos
+        if (daysRemaining <= 5 && daysRemaining > 0) {
+          await sendEmail({
+            to: user.email,
+            subject: `⚠️ Seu período de teste expira em ${daysRemaining} ${daysRemaining === 1 ? 'dia' : 'dias'}`,
+            html: getTrialExpiringEmailTemplate(user.name || 'Usuário', daysRemaining),
+          });
+        }
+      }
+    }
+
+    // 5. Verificar trials expirando em 7 dias (aviso adicional)
+    const trialsExpiringSoon = await prisma.user.findMany({
+      where: {
+        licenseStatus: 'trial',
+        trialEndsAt: {
+          gte: fiveDaysFromNow,
           lte: sevenDaysFromNow,
         },
       },
@@ -138,15 +175,18 @@ export async function GET(request: Request) {
           (user.trialEndsAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
         );
         
-        await sendEmail({
-          to: user.email,
-          subject: `⚠️ Seu trial expira em ${daysRemaining} ${daysRemaining === 1 ? 'dia' : 'dias'}`,
-          html: getLicenseExpiringEmailTemplate(user.name || 'Usuário', daysRemaining),
-        });
+        // Enviar apenas se for exatamente 7 dias
+        if (daysRemaining === 7) {
+          await sendEmail({
+            to: user.email,
+            subject: `⚠️ Seu período de teste expira em 7 dias`,
+            html: getTrialExpiringEmailTemplate(user.name || 'Usuário', 7),
+          });
+        }
       }
     }
 
-    // 5. Verificar e atualizar trials expirados
+    // 6. Verificar e atualizar trials expirados
     const expiredTrials = await prisma.user.findMany({
       where: {
         licenseStatus: 'trial',
@@ -171,8 +211,8 @@ export async function GET(request: Request) {
       // Enviar email
       await sendEmail({
         to: user.email,
-        subject: '❌ Seu trial expirou',
-        html: getLicenseExpiredEmailTemplate(user.name || 'Usuário'),
+        subject: '❌ Seu período de teste expirou',
+        html: getTrialExpiredEmailTemplate(user.name || 'Usuário'),
       });
     }
 
@@ -182,6 +222,7 @@ export async function GET(request: Request) {
         licensesExpiringSoon: licensesExpiringSoon.length,
         licensesExpiring30Days: licensesExpiring30Days.length,
         expiredLicenses: expiredLicenses.length,
+        trialsExpiring5Days: trialsExpiring5Days.length,
         trialsExpiringSoon: trialsExpiringSoon.length,
         expiredTrials: expiredTrials.length,
       },

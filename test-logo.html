@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Logo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            border: 1px solid #ccc;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0051cc;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+        }
+        img {
+            max-width: 200px;
+            border: 1px solid #ccc;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Teste de Logo - Finanças Zen</h1>
+    
+    <div class="test-section">
+        <h2>1. Salvar Logo de Teste no localStorage</h2>
+        <p>Este teste simula o upload de um logo e salva no localStorage</p>
+        <button onclick="saveTestLogo()">Salvar Logo de Teste</button>
+        <button onclick="clearLogo()">Limpar Logo</button>
+        <div id="save-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Verificar Logo Salvo</h2>
+        <p>Verifica se o logo está salvo no localStorage e exibe</p>
+        <button onclick="checkLogo()">Verificar Logo</button>
+        <div id="check-result" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Testar na Página Principal</h2>
+        <p>Após salvar o logo, acesse estas páginas para verificar:</p>
+        <a href="http://localhost:3005/" target="_blank">
+            <button>Abrir Página Principal (Landing Page)</button>
+        </a>
+        <a href="http://localhost:3005/home" target="_blank">
+            <button>Abrir Página Home (Área Logada)</button>
+        </a>
+    </div>
+
+    <script>
+        // Logo de teste em base64 (um ícone simples)
+        const testLogoBase64 = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzAwNzBmMyIvPgogIDx0ZXh0IHg9IjUwIiB5PSI2MCIgZm9udC1zaXplPSI0MCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCI+RjwvdGV4dD4KPC9zdmc+';
+
+        function saveTestLogo() {
+            try {
+                localStorage.setItem('app_logo', testLogoBase64);
+                localStorage.setItem('app_name', 'Finanças Zen');
+                
+                const resultDiv = document.getElementById('save-result');
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `
+                    <strong>✅ Logo salvo com sucesso!</strong><br>
+                    <small>Logo e nome salvos no localStorage</small><br>
+                    <img src="${testLogoBase64}" alt="Logo" style="margin-top: 10px;">
+                `;
+            } catch (error) {
+                const resultDiv = document.getElementById('save-result');
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `<strong>❌ Erro:</strong> ${error.message}`;
+            }
+        }
+
+        function clearLogo() {
+            localStorage.removeItem('app_logo');
+            localStorage.removeItem('app_name');
+            
+            const resultDiv = document.getElementById('save-result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<strong>🗑️ Logo removido do localStorage</strong>';
+        }
+
+        function checkLogo() {
+            const logo = localStorage.getItem('app_logo');
+            const name = localStorage.getItem('app_name');
+            
+            const resultDiv = document.getElementById('check-result');
+            resultDiv.style.display = 'block';
+            
+            if (logo) {
+                resultDiv.innerHTML = `
+                    <strong>✅ Logo encontrado!</strong><br>
+                    <strong>Nome:</strong> ${name || 'Não definido'}<br>
+                    <strong>Tamanho:</strong> ${(logo.length / 1024).toFixed(2)} KB<br>
+                    <img src="${logo}" alt="Logo" style="margin-top: 10px;">
+                `;
+            } else {
+                resultDiv.innerHTML = '<strong>❌ Nenhum logo encontrado no localStorage</strong>';
+            }
+        }
+
+        // Verificar automaticamente ao carregar
+        window.onload = function() {
+            checkLogo();
+        };
+    </script>
+</body>
+</html>

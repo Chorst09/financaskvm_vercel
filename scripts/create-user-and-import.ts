@@ -36,7 +36,7 @@ async function createUserAndImport() {
           role: 'user',
           status: 'active',
           licenseStatus: 'trial',
-          trialEndsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 dias
+          trialEndsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 dias
         },
       })
       console.log(`✅ Usuário criado: ${user.email} (ID: ${user.id})`)

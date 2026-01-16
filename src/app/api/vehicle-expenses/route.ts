@@ -51,3 +51,53 @@ export async function GET(request: NextRequest) {
     }, { status: 500 });
   }
 }
+
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
+
+    const userId = (session.user as any).id;
+    const data = await request.json();
+
+    // Criar despesa
+    const expense = await prisma.vehicleExpense.create({
+      data: {
+        userId,
+        vehicleId: data.vehicleId,
+        description: data.description,
+        amount: parseFloat(data.amount),
+        type: data.expenseType || 'other',
+        date: new Date(data.date),
+        odometer: data.odometer ? parseInt(data.odometer) : null,
+        fuelType: data.fuelType || null,
+        quantity: data.liters ? parseFloat(data.liters) : null,
+        pricePerLiter: data.pricePerLiter ? parseFloat(data.pricePerLiter) : null,
+      }
+    });
+
+    // Retornar no formato esperado
+    return NextResponse.json({
+      id: expense.id,
+      vehicleId: expense.vehicleId,
+      description: expense.description,
+      amount: expense.amount,
+      expenseType: expense.type,
+      date: expense.date.toISOString(),
+      odometer: expense.odometer || undefined,
+      fuelType: expense.fuelType || undefined,
+      liters: expense.quantity || undefined,
+      pricePerLiter: expense.pricePerLiter || undefined
+    });
+
+  } catch (error) {
+    console.error('❌ [VEHICLE-EXPENSES API] Erro ao criar:', error);
+    return NextResponse.json({
+      error: 'Erro ao criar despesa',
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
+    }, { status: 500 });
+  }
+}

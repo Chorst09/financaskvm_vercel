@@ -15,6 +15,7 @@ export default {
       fontFamily: {
         body: ['PT Sans', 'sans-serif'],
         headline: ['Poppins', 'sans-serif'],
+        display: ['Bebas Neue', 'sans-serif'],
         code: ['monospace', 'monospace'],
       },
       colors: {

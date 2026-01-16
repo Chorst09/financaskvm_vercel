@@ -121,7 +121,7 @@ export async function PATCH(
       // Se aprovando usuário, definir trial
       if (data.status === 'active' && existingUser.licenseStatus === 'trial' && !existingUser.trialEndsAt) {
         const trialEndsAt = new Date();
-        trialEndsAt.setDate(trialEndsAt.getDate() + 7); // 7 dias de trial
+        trialEndsAt.setDate(trialEndsAt.getDate() + 30); // 30 dias de trial
         updateData.trialEndsAt = trialEndsAt;
         console.log('✅ Definindo trial para usuário aprovado');
       }
@@ -141,8 +141,38 @@ export async function PATCH(
         status: true,
         licenseStatus: true,
         trialEndsAt: true,
+        licenses: {
+          where: { status: 'pending' },
+          include: { plan: true }
+        }
       },
     });
+
+    // Se aprovando usuário, enviar email
+    if (data.status === 'active' && existingUser.status === 'pending') {
+      try {
+        const { sendEmail, getApprovalEmailTemplate } = await import('@/lib/email');
+        
+        // Verificar se tem licença pendente (plano pago)
+        const pendingLicense = user.licenses?.[0];
+        
+        await sendEmail({
+          to: user.email,
+          subject: '✅ Sua conta foi aprovada no Finanças Zen!',
+          html: getApprovalEmailTemplate(
+            user.name || 'Usuário',
+            pendingLicense?.planId,
+            pendingLicense?.plan?.displayName,
+            pendingLicense?.plan?.price
+          ),
+        });
+        
+        console.log('✅ Email de aprovação enviado para:', user.email);
+      } catch (emailError) {
+        console.error('❌ Erro ao enviar email de aprovação:', emailError);
+        // Não falhar a aprovação se o email não for enviado
+      }
+    }
 
     console.log('✅ Usuário atualizado com sucesso');
     return NextResponse.json(user);
@@ -237,7 +267,7 @@ export async function PUT(
     // Se mudando para trial, definir data de expiração
     if (validatedData.licenseStatus === 'trial') {
       const trialEndsAt = new Date();
-      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
+      trialEndsAt.setDate(trialEndsAt.getDate() + 30);
       updateData.trialEndsAt = trialEndsAt;
     }
 

@@ -20,7 +20,7 @@ export async function sendEmail({ to, subject, html }: EmailOptions) {
 
   try {
     const result = await resend.emails.send({
-      from: 'Finanças Zen <onboarding@resend.dev>', // Use seu domínio verificado em produção
+      from: 'Finanças Zen <noreply@financaszen.com.br>',
       to,
       subject,
       html,
@@ -57,7 +57,7 @@ export function getWelcomeEmailTemplate(name: string) {
             <p>Olá <strong>${name}</strong>,</p>
             <p>Sua conta foi criada com sucesso! Estamos felizes em tê-lo conosco.</p>
             <p>Sua conta está aguardando aprovação do administrador. Você receberá um email quando sua conta for aprovada.</p>
-            <p>Você terá <strong>7 dias de trial gratuito</strong> para explorar todas as funcionalidades do sistema.</p>
+            <p>Você terá <strong>30 dias de trial gratuito</strong> para explorar todas as funcionalidades do sistema.</p>
             <p>Se tiver alguma dúvida, não hesite em entrar em contato conosco.</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -70,7 +70,11 @@ export function getWelcomeEmailTemplate(name: string) {
   `;
 }
 
-export function getApprovalEmailTemplate(name: string) {
+export function getApprovalEmailTemplate(name: string, planId?: string | null, planName?: string, planPrice?: number) {
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.com.br';
+  const hasPayment = planId && planId !== 'trial';
+  const checkoutUrl = hasPayment ? `${baseUrl}/checkout?planId=${planId}` : null;
+  
   return `
     <!DOCTYPE html>
     <html>
@@ -81,6 +85,8 @@ export function getApprovalEmailTemplate(name: string) {
           .header { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
           .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
           .button { display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+          .button-payment { background: #8b5cf6; }
+          .payment-box { background: #faf5ff; border: 2px solid #8b5cf6; padding: 20px; border-radius: 8px; margin: 20px 0; }
           .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
         </style>
       </head>
@@ -92,9 +98,25 @@ export function getApprovalEmailTemplate(name: string) {
           <div class="content">
             <p>Olá <strong>${name}</strong>,</p>
             <p>Ótimas notícias! Sua conta foi aprovada pelo administrador.</p>
-            <p>Agora você pode acessar o sistema e começar a gerenciar suas finanças.</p>
-            <p>Você tem <strong>7 dias de trial gratuito</strong> para explorar todas as funcionalidades.</p>
-            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/home" class="button">Acessar o Sistema</a>
+            
+            ${hasPayment ? `
+              <div class="payment-box">
+                <h3 style="color: #7c3aed; margin-top: 0;">💳 Finalize seu Pagamento</h3>
+                <p>Você escolheu o plano <strong>${planName}</strong> no valor de <strong>R$ ${planPrice?.toFixed(2).replace('.', ',')}</strong>.</p>
+                <p>Para ativar seu acesso completo, clique no botão abaixo para efetuar o pagamento:</p>
+                <div style="text-align: center;">
+                  <a href="${checkoutUrl}" class="button button-payment">Efetuar Pagamento</a>
+                </div>
+                <p style="font-size: 14px; color: #6b7280; margin-top: 15px;">
+                  Após a confirmação do pagamento, seu acesso será liberado automaticamente.
+                </p>
+              </div>
+            ` : `
+              <p>Agora você pode acessar o sistema e começar a gerenciar suas finanças.</p>
+              <p>Você tem <strong>30 dias de trial gratuito</strong> para explorar todas as funcionalidades.</p>
+            `}
+            
+            <a href="${baseUrl}/auth/signin" class="button">Acessar o Sistema</a>
             <p>Aproveite!</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -470,8 +492,11 @@ export function getSharedAccessInviteTemplate(
   role: 'viewer' | 'editor' | 'admin',
   inviteToken: string
 ) {
-  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app';
+  // Forçar uso da URL correta do Vercel
+  const baseUrl = 'https://financas-neon.vercel.app';
   const acceptUrl = `${baseUrl}/shared-access/accept/${inviteToken}`;
+  
+  console.log('🔗 URL do convite:', acceptUrl);
   
   const roleLabels = {
     viewer: 'Visualizador',
@@ -716,17 +741,45 @@ export async function sendSharedAccessInvite(
   role: 'viewer' | 'editor' | 'admin',
   inviteToken: string
 ) {
-  const roleLabels = {
-    viewer: 'Visualizador',
-    editor: 'Editor',
-    admin: 'Administrador'
-  };
-  
-  const subject = `${inviterName} convidou você para acessar suas finanças no Finanças Zen`;
-  const html = getSharedAccessInviteTemplate(inviterName, inviterEmail, role, inviteToken);
+  try {
+    console.log('📧 sendSharedAccessInvite - Iniciando...');
+    console.log('   Para:', toEmail);
+    console.log('   De:', inviterName, '(', inviterEmail, ')');
+    console.log('   Role:', role);
+    console.log('   Token:', inviteToken);
+    
+    const roleLabels = {
+      viewer: 'Visualizador',
+      editor: 'Editor',
+      admin: 'Administrador'
+    };
+    
+    const subject = `${inviterName} convidou você para acessar suas finanças no Finanças Zen`;
+    console.log('   Subject:', subject);
+    
+    console.log('📝 Gerando template HTML...');
+    const html = getSharedAccessInviteTemplate(inviterName, inviterEmail, role, inviteToken);
+    console.log('   Template gerado com sucesso, tamanho:', html.length, 'caracteres');
 
-  await sendEmail({ to: toEmail, subject, html });
-  console.log(`✅ Email de convite enviado para ${toEmail} (${roleLabels[role]})`);
+    console.log('📤 Enviando email via sendEmail (mesmo método que funciona no registro)...');
+    
+    // Usar exatamente o mesmo padrão que funciona no registro de usuário
+    const result = await sendEmail({ 
+      to: toEmail, 
+      subject, 
+      html 
+    });
+    
+    console.log('✅ Email de convite enviado para', toEmail, '(', roleLabels[role], ')');
+    console.log('   Resultado:', result);
+    
+    return result;
+  } catch (error: any) {
+    console.error('❌ Erro em sendSharedAccessInvite:', error);
+    console.error('   Message:', error.message);
+    console.error('   Stack:', error.stack);
+    throw error; // Re-throw para que o caller possa tratar
+  }
 }
 
 export async function sendSharedAccessAccepted(
@@ -753,4 +806,116 @@ export async function sendSharedAccessRevoked(
 
   await sendEmail({ to: toEmail, subject, html });
   console.log(`✅ Email de revogação enviado para ${toEmail}`);
+}
+
+// Template de email para trial expirando
+export function getTrialExpiringEmailTemplate(name: string, daysRemaining: number) {
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+          .alert { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+          .highlight { background: #fef3c7; padding: 2px 6px; border-radius: 3px; font-weight: bold; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>⏰ Seu Período de Teste Está Terminando</h1>
+          </div>
+          <div class="content">
+            <p>Olá <strong>${name}</strong>,</p>
+            <div class="alert">
+              <strong>Atenção!</strong> Seu período de teste gratuito expira em <span class="highlight">${daysRemaining} ${daysRemaining === 1 ? 'dia' : 'dias'}</span>.
+            </div>
+            <p>Esperamos que você esteja aproveitando o Finanças Zen! 🎉</p>
+            <p>Para continuar usando todas as funcionalidades sem interrupções, escolha um de nossos planos:</p>
+            <ul>
+              <li>✅ Gestão completa de finanças pessoais</li>
+              <li>✅ Relatórios e análises detalhadas</li>
+              <li>✅ Previsões financeiras inteligentes</li>
+              <li>✅ Backup automático no Google Drive</li>
+              <li>✅ Suporte prioritário</li>
+            </ul>
+            <p><strong>Não perca o acesso!</strong> Escolha seu plano agora e continue organizando suas finanças com tranquilidade.</p>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.com.br'}/plans" class="button">Ver Planos e Preços</a>
+            <p>Se tiver alguma dúvida ou precisar de ajuda, estamos aqui para você.</p>
+            <p>Atenciosamente,<br>Equipe Finanças Zen</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+}
+
+// Template de email para trial expirado
+export function getTrialExpiredEmailTemplate(name: string) {
+  return `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9fafb; padding: 30px; border-radius: 0 0 10px 10px; }
+          .button { display: inline-block; background: #3b82f6; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+          .alert { background: #fee2e2; border-left: 4px solid #ef4444; padding: 15px; margin: 20px 0; }
+          .footer { text-align: center; margin-top: 30px; color: #6b7280; font-size: 14px; }
+          .benefits { background: #f0fdf4; border: 1px solid #86efac; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>❌ Seu Período de Teste Expirou</h1>
+          </div>
+          <div class="content">
+            <p>Olá <strong>${name}</strong>,</p>
+            <div class="alert">
+              <strong>Seu período de teste gratuito expirou.</strong> Para continuar usando o Finanças Zen, você precisa adquirir uma licença.
+            </div>
+            <p>Obrigado por experimentar o Finanças Zen! Esperamos que você tenha gostado da experiência. 😊</p>
+            
+            <div class="benefits">
+              <h3 style="margin-top: 0; color: #16a34a;">🎯 Por que continuar com o Finanças Zen?</h3>
+              <ul style="margin: 10px 0;">
+                <li>✅ Controle total das suas finanças</li>
+                <li>✅ Relatórios detalhados e insights</li>
+                <li>✅ Previsões financeiras inteligentes</li>
+                <li>✅ Backup automático e seguro</li>
+                <li>✅ Suporte dedicado</li>
+              </ul>
+            </div>
+
+            <p><strong>Escolha o plano ideal para você:</strong></p>
+            <ul>
+              <li>📅 <strong>30 Dias</strong> - R$ 29,90</li>
+              <li>📅 <strong>12 Meses</strong> - R$ 299,90 (2 meses grátis!)</li>
+              <li>📅 <strong>24 Meses</strong> - R$ 499,90 (6 meses grátis!)</li>
+              <li>📅 <strong>36 Meses</strong> - R$ 699,90 (12 meses grátis!)</li>
+            </ul>
+
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.com.br'}/plans" class="button">Escolher Meu Plano</a>
+            
+            <p>Tem alguma dúvida? Entre em contato conosco, estamos aqui para ajudar!</p>
+            <p>Atenciosamente,<br>Equipe Finanças Zen</p>
+          </div>
+          <div class="footer">
+            <p>© ${new Date().getFullYear()} Finanças Zen. Todos os direitos reservados.</p>
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
 }

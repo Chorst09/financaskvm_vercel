@@ -213,6 +213,87 @@ export default function Transactions() {
         </Button>
       </div>
 
+      {/* Resumo Financeiro */}
+      {(() => {
+        const totalReceitas = filteredTransactions
+          .filter(t => t.type === 'income' && t.status === 'completed')
+          .reduce((sum, t) => sum + t.amount, 0);
+        
+        const totalDespesas = filteredTransactions
+          .filter(t => t.type === 'expense' && t.status === 'completed')
+          .reduce((sum, t) => sum + t.amount, 0);
+        
+        const saldoMes = totalReceitas - totalDespesas;
+        
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Total de Receitas */}
+            <Card className="bg-gradient-to-r from-green-600 to-green-700 border-green-500">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-green-100 text-sm font-medium">Total de Receitas</p>
+                    <p className="text-white text-2xl font-bold">
+                      R$ {totalReceitas.toFixed(2).replace('.', ',')}
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 bg-green-500/20 rounded-full flex items-center justify-center">
+                    <span className="text-white text-xl">↗</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total de Despesas */}
+            <Card className="bg-gradient-to-r from-red-600 to-red-700 border-red-500">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-red-100 text-sm font-medium">Total de Despesas</p>
+                    <p className="text-white text-2xl font-bold">
+                      R$ {totalDespesas.toFixed(2).replace('.', ',')}
+                    </p>
+                  </div>
+                  <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center">
+                    <span className="text-white text-xl">↙</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Saldo do Mês */}
+            <Card className={`bg-gradient-to-r ${
+              saldoMes >= 0 
+                ? 'from-blue-600 to-blue-700 border-blue-500' 
+                : 'from-orange-600 to-orange-700 border-orange-500'
+            }`}>
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`${saldoMes >= 0 ? 'text-blue-100' : 'text-orange-100'} text-sm font-medium`}>
+                      Saldo do Mês
+                    </p>
+                    <p className="text-white text-2xl font-bold">
+                      R$ {Math.abs(saldoMes).toFixed(2).replace('.', ',')}
+                    </p>
+                    {saldoMes < 0 && (
+                      <p className="text-orange-200 text-xs mt-1">Déficit</p>
+                    )}
+                  </div>
+                  <div className={`w-12 h-12 ${
+                    saldoMes >= 0 ? 'bg-blue-500/20' : 'bg-orange-500/20'
+                  } rounded-full flex items-center justify-center`}>
+                    <span className="text-white text-xl">
+                      {saldoMes >= 0 ? '💰' : '⚠️'}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      })()}
+
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
           {error}

@@ -9,6 +9,17 @@ interface ApiResponse<T> {
   details?: any;
 }
 
+// Contexto global para viewAsUserId (será definido pelo hook useActiveUserId)
+let globalViewAsUserId: string | null = null;
+
+export function setGlobalViewAsUserId(userId: string | null) {
+  globalViewAsUserId = userId;
+}
+
+export function getGlobalViewAsUserId() {
+  return globalViewAsUserId;
+}
+
 async function apiCall<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -82,6 +93,7 @@ export async function getTransactions(
   if (startDate) params.append('startDate', startDate);
   if (endDate) params.append('endDate', endDate);
   if (categoryId) params.append('categoryId', categoryId);
+  if (globalViewAsUserId) params.append('viewAsUserId', globalViewAsUserId);
 
   return apiCall<Transaction[]>(
     `/api/transactions?${params.toString()}`,
@@ -112,6 +124,7 @@ export async function createTransaction(
       bankAccountId,
       creditCardId,
       status,
+      viewAsUserId: globalViewAsUserId,
     }),
   });
 }
@@ -132,7 +145,10 @@ export async function updateTransaction(
 ) {
   return apiCall<Transaction>(`/api/transactions/${id}`, {
     method: 'PATCH',
-    body: JSON.stringify(data),
+    body: JSON.stringify({
+      ...data,
+      viewAsUserId: globalViewAsUserId,
+    }),
   });
 }
 
