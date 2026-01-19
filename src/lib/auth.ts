@@ -283,27 +283,37 @@ export const authOptions: NextAuthOptions = {
   },
   events: {
     async signIn({ user, account, isNewUser }) {
-      // Criar família padrão APENAS para novos usuários que NÃO foram convidados
-      if (isNewUser && user.id && !isBuildTime()) {
+      // Garantir que TODOS os usuários tenham família (novos e existentes)
+      if (user.id && !isBuildTime()) {
         try {
-          // Verificar se usuário tem convites pendentes
-          const pendingInvites = await prisma.familyInvitation.findMany({
-            where: {
-              email: user.email || '',
-              status: 'pending',
-            },
+          // Verificar se usuário já tem família
+          const existingFamily = await prisma.familyMember.findFirst({
+            where: { userId: user.id },
+            select: { familyId: true }
           });
 
-          // Se NÃO tem convites pendentes, criar família padrão
-          if (pendingInvites.length === 0) {
-            const { createDefaultFamily } = await import('./family-helper');
-            await createDefaultFamily(user.id, user.name || undefined);
-            console.log(`✅ Família padrão criada para usuário ${user.id}`);
+          // Se não tem família, verificar se tem convites pendentes
+          if (!existingFamily) {
+            const pendingInvites = await prisma.familyInvitation.findMany({
+              where: {
+                email: user.email || '',
+                status: 'pending',
+              },
+            });
+
+            // Se NÃO tem convites pendentes, criar família padrão
+            if (pendingInvites.length === 0) {
+              const { createDefaultFamily } = await import('./family-helper');
+              await createDefaultFamily(user.id, user.name || undefined);
+              console.log(`✅ Família padrão criada para usuário ${user.id} (${isNewUser ? 'novo' : 'existente'})`);
+            } else {
+              console.log(`ℹ️ Usuário ${user.id} tem convites pendentes, não criando família padrão`);
+            }
           } else {
-            console.log(`ℹ️ Usuário ${user.id} tem convites pendentes, não criando família padrão`);
+            console.log(`ℹ️ Usuário ${user.id} já possui família: ${existingFamily.familyId}`);
           }
         } catch (error) {
-          console.error('❌ Erro ao criar família padrão:', error);
+          console.error('❌ Erro ao verificar/criar família:', error);
           // Não bloquear o login se falhar
         }
       }

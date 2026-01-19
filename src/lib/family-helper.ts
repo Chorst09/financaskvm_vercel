@@ -157,10 +157,25 @@ export async function getEffectiveFamilyId(
   }
 
   // Caso contrário, usar a família padrão do usuário
-  const familyId = await getUserFamilyId(userId);
+  let familyId = await getUserFamilyId(userId);
   
   if (!familyId) {
-    throw new Error('Usuário não pertence a nenhuma família');
+    // Se não tem família, criar uma automaticamente
+    console.log('⚠️ Usuário sem família, criando família padrão...');
+    try {
+      // Buscar dados do usuário para criar família
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true }
+      });
+      
+      const family = await createDefaultFamily(userId, user?.name || undefined);
+      familyId = family.id;
+      console.log(`✅ Família criada automaticamente: ${family.name} (${family.id})`);
+    } catch (error) {
+      console.error('❌ Erro ao criar família padrão:', error);
+      throw new Error('Erro ao configurar família do usuário. Tente fazer logout e login novamente.');
+    }
   }
 
   const access = await checkFamilyAccess(userId, familyId);

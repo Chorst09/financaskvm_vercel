@@ -46,6 +46,40 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = investmentSchema.parse(body);
 
+<<<<<<< Updated upstream
+=======
+    // Buscar o familyId do usuário através de FamilyMember
+    let familyMember = await prisma.familyMember.findFirst({
+      where: { userId: session.user.id },
+      select: { familyId: true },
+    });
+
+    // Se não tem família, criar uma automaticamente
+    if (!familyMember?.familyId) {
+      console.log('⚠️ Usuário sem família, criando família padrão...');
+      try {
+        const { createDefaultFamily } = await import('@/lib/family-helper');
+        
+        // Buscar dados do usuário para criar família
+        const user = await prisma.user.findUnique({
+          where: { id: session.user.id },
+          select: { name: true }
+        });
+        
+        const family = await createDefaultFamily(session.user.id, user?.name || undefined);
+        
+        familyMember = { familyId: family.id };
+        console.log(`✅ Família criada automaticamente: ${family.name} (${family.id})`);
+      } catch (error) {
+        console.error('❌ Erro ao criar família padrão:', error);
+        return NextResponse.json(
+          { error: 'Erro ao configurar família do usuário. Tente fazer logout e login novamente.' },
+          { status: 500 }
+        );
+      }
+    }
+
+>>>>>>> Stashed changes
     const investment = await prisma.investment.create({
       data: {
         ...validatedData,

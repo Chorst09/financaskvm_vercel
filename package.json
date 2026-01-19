@@ -7,8 +7,9 @@
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "postinstall": "prisma generate",
-    "vercel-build": "prisma migrate deploy && node scripts/seed-preview.js && node scripts/build.js",
-    "build": "node scripts/build.js",
+    "prebuild": "prisma migrate deploy",
+    "build": "next build",
+    "vercel-build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -33,7 +34,9 @@
     "activate-production-user": "tsx scripts/activate-production-user.ts",
     "create-production-user": "tsx scripts/create-production-user.ts",
     "check-production-schema": "tsx scripts/check-production-schema.ts",
-    "create-test-admin": "tsx scripts/create-test-admin.ts"
+    "create-test-admin": "tsx scripts/create-test-admin.ts",
+    "fix-users-family": "tsx scripts/fix-users-without-family.ts",
+    "test-user-family": "tsx scripts/test-user-family-creation.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed-preview.ts"

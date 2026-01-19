@@ -54,6 +54,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    // NOVO: Criar família automaticamente para TODOS os novos usuários (exceto convites)
+    if (!isInvite) {
+      try {
+        const { createDefaultFamily } = await import('@/lib/family-helper');
+        const family = await createDefaultFamily(user.id, user.name || undefined);
+        console.log(`✅ Família criada automaticamente no registro: ${family.name} (${family.id})`);
+      } catch (familyError) {
+        console.error('❌ Erro ao criar família no registro:', familyError);
+        // Não falhar o registro se a família não for criada - será criada no primeiro login
+      }
+    }
+
     // Se um plano pago foi selecionado (não trial e não convite), criar uma licença pendente
     if (planId && planId !== 'trial' && !isInvite) {
       const plan = await prisma.licensePlan.findUnique({
