@@ -46,8 +46,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = investmentSchema.parse(body);
 
-<<<<<<< Updated upstream
-=======
     // Buscar o familyId do usuário através de FamilyMember
     let familyMember = await prisma.familyMember.findFirst({
       where: { userId: session.user.id },
@@ -79,11 +77,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
->>>>>>> Stashed changes
     const investment = await prisma.investment.create({
       data: {
         ...validatedData,
         userId: session.user.id,
+        familyId: familyMember.familyId,
       },
     });
 

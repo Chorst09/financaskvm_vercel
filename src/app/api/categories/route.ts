@@ -82,9 +82,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = categorySchema.parse(body);
 
-<<<<<<< Updated upstream
-    // Verificar se já existe categoria com este nome
-=======
     // Buscar o familyId do usuário através de FamilyMember
     let familyMember = await prisma.familyMember.findFirst({
       where: { userId: session.user.id },
@@ -117,10 +114,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Verificar se já existe categoria com este nome na família
->>>>>>> Stashed changes
     const existingCategory = await prisma.category.findFirst({
       where: {
-        userId: session.user.id,
+        familyId: familyMember.familyId,
         name: validatedData.name,
       },
     });

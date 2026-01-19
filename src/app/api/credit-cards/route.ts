@@ -84,8 +84,6 @@ export async function POST(request: NextRequest) {
     // Não verificar duplicatas por bandeira - usuário pode ter múltiplos cartões da mesma bandeira
     console.log('🔍 Prosseguindo sem verificação de duplicata por bandeira...');
     
-<<<<<<< Updated upstream
-=======
     // Buscar o familyId do usuário através de FamilyMember
     let familyMember = await prisma.familyMember.findFirst({
       where: { userId: session.user.id },
@@ -119,9 +117,9 @@ export async function POST(request: NextRequest) {
 
     console.log('👨‍👩‍👧‍👦 Família do usuário:', familyMember.familyId);
     
->>>>>>> Stashed changes
     const cardData = {
       userId: session.user.id,
+      familyId: familyMember.familyId,
       name: validatedData.name,
       cardNumber: validatedData.cardNumber,
       limit: validatedData.limit || 0,

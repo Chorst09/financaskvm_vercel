@@ -147,9 +147,6 @@ export async function POST(request: NextRequest) {
     const validatedData = bankAccountSchema.parse(cleanData);
     console.log('✅ Dados validados:', validatedData);
 
-<<<<<<< Updated upstream
-    // Verificar se já existe conta com este número
-=======
     // Buscar o familyId do usuário através de FamilyMember
     let familyMember = await prisma.familyMember.findFirst({
       where: { userId: session.user.id },
@@ -177,10 +174,9 @@ export async function POST(request: NextRequest) {
     console.log('👨‍👩‍👧‍👦 Família do usuário:', familyMember.familyId);
 
     // Verificar se já existe conta com este número na família
->>>>>>> Stashed changes
     const existingAccount = await prisma.bankAccount.findFirst({
       where: {
-        userId: session.user.id,
+        familyId: familyMember.familyId,
         accountNumber: validatedData.accountNumber,
       },
     });
