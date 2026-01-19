@@ -20,6 +20,14 @@ export function getGlobalViewAsUserId() {
   return globalViewAsUserId;
 }
 
+// Helper para adicionar viewAsUserId ao body das requisições
+function addViewAsUserIdToBody(body: any) {
+  if (globalViewAsUserId) {
+    return { ...body, viewAsUserId: globalViewAsUserId };
+  }
+  return body;
+}
+
 async function apiCall<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -112,20 +120,21 @@ export async function createTransaction(
   creditCardId?: string,
   status: 'pending' | 'completed' | 'cancelled' = 'completed'
 ) {
+  const body = addViewAsUserIdToBody({
+    description,
+    amount,
+    type,
+    date,
+    categoryId,
+    categoryName,
+    bankAccountId,
+    creditCardId,
+    status,
+  });
+
   return apiCall<Transaction>('/api/transactions', {
     method: 'POST',
-    body: JSON.stringify({
-      description,
-      amount,
-      type,
-      date,
-      categoryId,
-      categoryName,
-      bankAccountId,
-      creditCardId,
-      status,
-      viewAsUserId: globalViewAsUserId,
-    }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -217,18 +226,20 @@ export async function createBankAccount(
   logoKey?: string,
   photoUrl?: string
 ) {
+  const body = addViewAsUserIdToBody({
+    name,
+    accountNumber,
+    accountType,
+    balance,
+    agency,
+    accountLimit,
+    logoKey,
+    photoUrl,
+  });
+
   return apiCall<BankAccount>('/api/bank-accounts', {
     method: 'POST',
-    body: JSON.stringify({
-      name,
-      accountNumber,
-      accountType,
-      balance,
-      agency,
-      accountLimit,
-      logoKey,
-      photoUrl,
-    }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -491,9 +502,13 @@ export interface Vehicle {
 }
 
 export async function getVehicles() {
-  return apiCall<Vehicle[]>('/api/vehicles', {
-    method: 'GET',
-  });
+  const params = new URLSearchParams();
+  if (globalViewAsUserId) params.append('viewAsUserId', globalViewAsUserId);
+
+  return apiCall<Vehicle[]>(
+    `/api/vehicles?${params.toString()}`,
+    { method: 'GET' }
+  );
 }
 
 export async function createVehicle(
@@ -585,6 +600,7 @@ export async function getVehicleExpenses(
   if (vehicleId) params.append('vehicleId', vehicleId);
   if (startDate) params.append('startDate', startDate);
   if (endDate) params.append('endDate', endDate);
+  if (globalViewAsUserId) params.append('viewAsUserId', globalViewAsUserId);
 
   return apiCall<VehicleExpense[]>(
     `/api/vehicle-expenses?${params.toString()}`,
@@ -603,19 +619,21 @@ export async function createVehicleExpense(
   quantity?: number,
   pricePerLiter?: number
 ) {
+  const body = addViewAsUserIdToBody({
+    vehicleId,
+    description,
+    amount,
+    expenseType: type, // API espera 'expenseType'
+    date,
+    odometer,
+    fuelType,
+    liters: quantity, // API espera 'liters'
+    pricePerLiter,
+  });
+
   return apiCall<VehicleExpense>('/api/vehicle-expenses', {
     method: 'POST',
-    body: JSON.stringify({
-      vehicleId,
-      description,
-      amount,
-      type,
-      date,
-      odometer,
-      fuelType,
-      quantity,
-      pricePerLiter,
-    }),
+    body: JSON.stringify(body),
   });
 }
 

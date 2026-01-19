@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getEffectiveFamilyIdWithSharedAccess } from '@/lib/shared-access-helper';
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,15 +18,32 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
     }
 
-    console.log('🚗 [VEHICLES API] Buscando veículos para:', session.user.email);
+    // Obter parâmetro viewAsUserId da query string
+    const { searchParams } = new URL(request.url);
+    const viewAsUserId = searchParams.get('viewAsUserId');
 
-    // Buscar veículos do banco
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      userId, 
+      viewAsUserId
+    );
+
+    if (!access.allowed) {
+      return NextResponse.json(
+        { error: 'Você não tem permissão para visualizar estes veículos' },
+        { status: 403 }
+      );
+    }
+
+    console.log(`🚗 [GET Vehicles] User: ${userId}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
+
+    // Buscar veículos do banco por família
     const vehicles = await prisma.vehicle.findMany({
-      where: { userId },
+      where: { familyId },
       orderBy: { name: 'asc' }
     });
 
-    console.log(`✅ [VEHICLES API] ${vehicles.length} veículos encontrados`);
+    console.log(`✅ [VEHICLES API] ${vehicles.length} veículos encontrados para família ${familyId}`);
 
     // Transformar para o formato esperado pelo frontend
     const formattedVehicles = vehicles.map(v => ({

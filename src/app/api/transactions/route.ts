@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateBankAccountBalance } from '@/lib/balance-calculator';
-import { getEffectiveFamilyId } from '@/lib/family-helper';
+import { getEffectiveFamilyIdWithSharedAccess } from '@/lib/shared-access-helper';
 import { z } from 'zod';
 
 const transactionSchema = z.object({
@@ -30,17 +30,22 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
     const categoryId = searchParams.get('categoryId');
-    const requestedFamilyId = searchParams.get('familyId');
+    const viewAsUserId = searchParams.get('viewAsUserId');
 
-    // Obter familyId efetivo e verificar permissões
-    const { familyId, access } = await getEffectiveFamilyId(session.user.id, requestedFamilyId);
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      session.user.id, 
+      viewAsUserId
+    );
 
-    if (!access.canView) {
+    if (!access.allowed) {
       return NextResponse.json(
         { error: 'Você não tem permissão para visualizar estas transações' },
         { status: 403 }
       );
     }
+
+    console.log(`🔍 [GET Transactions] User: ${session.user.id}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
 
     const where: any = { familyId };
 
@@ -92,11 +97,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { familyId: requestedFamilyId, ...transactionData } = body;
+    const { familyId: requestedFamilyId, viewAsUserId, ...transactionData } = body;
     const validatedData = transactionSchema.parse(transactionData);
 
-    // Obter familyId efetivo e verificar permissões
-    const { familyId, access } = await getEffectiveFamilyId(session.user.id, requestedFamilyId);
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      session.user.id, 
+      viewAsUserId
+    );
 
     // Verificar se pode editar
     if (!access.canEdit) {
@@ -105,6 +113,8 @@ export async function POST(request: NextRequest) {
         { status: 403 }
       );
     }
+
+    console.log(`💰 [POST Transaction] User: ${session.user.id}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
 
     // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
     let finalCategoryId = validatedData.categoryId;

@@ -36,7 +36,11 @@
     "check-production-schema": "tsx scripts/check-production-schema.ts",
     "create-test-admin": "tsx scripts/create-test-admin.ts",
     "fix-users-family": "tsx scripts/fix-users-without-family.ts",
-    "test-user-family": "tsx scripts/test-user-family-creation.ts"
+    "test-user-family": "tsx scripts/test-user-family-creation.ts",
+    "test-all-apis": "tsx scripts/test-all-apis-family.ts",
+    "test-apis-http": "tsx scripts/test-apis-http.ts",
+    "test-shared-access": "tsx scripts/test-shared-access.ts",
+    "test-vehicle-expenses": "tsx scripts/test-vehicle-expenses.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed-preview.ts"

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getEffectiveFamilyIdWithSharedAccess } from '@/lib/shared-access-helper';
 import { z } from 'zod';
 
 const bankAccountSchema = z.object({
@@ -46,22 +47,28 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    console.log('🔍 [GET] Verificando se usuário existe no banco...');
-    const userExists = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { id: true, email: true, name: true }
-    });
-    
-    console.log('👤 [GET] Usuário no banco:', userExists);
+    // Obter parâmetro viewAsUserId da query string
+    const { searchParams } = new URL(request.url);
+    const viewAsUserId = searchParams.get('viewAsUserId');
 
-    if (!userExists) {
-      console.log('❌ [GET] Usuário não encontrado no banco');
-      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 400 });
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      session.user.id, 
+      viewAsUserId
+    );
+
+    if (!access.allowed) {
+      return NextResponse.json(
+        { error: 'Você não tem permissão para visualizar estas contas' },
+        { status: 403 }
+      );
     }
+
+    console.log(`🏦 [GET Bank Accounts] User: ${session.user.id}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
 
     console.log('🔍 [GET] Buscando contas bancárias...');
     const accounts = await prisma.bankAccount.findMany({
-      where: { userId: session.user.id },
+      where: { familyId },
       include: {
         transactions: {
           select: { id: true },
@@ -70,7 +77,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' }
     });
 
-    console.log(`✅ [GET] Encontradas ${accounts.length} contas para usuário ${session.user.id}`);
+    console.log(`✅ [GET] Encontradas ${accounts.length} contas para família ${familyId}`);
     accounts.forEach((account, index) => {
       console.log(`  ${index + 1}. ${account.name} (${account.accountNumber}) - Saldo: R$ ${account.balance}`);
     });
@@ -110,36 +117,37 @@ export async function POST(request: NextRequest) {
     }
 
     console.log('🔍 Session user ID:', session.user.id);
+
+    const body = await request.json();
+    const { viewAsUserId, ...accountData } = body;
+    console.log('📝 Dados recebidos no POST:', body);
     
-    // Verificar se o usuário existe
-    const userExists = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { id: true, email: true, name: true }
-    });
-    
-    console.log('👤 Usuário encontrado:', userExists);
-    
-    if (!userExists) {
-      console.error('❌ Usuário não existe no banco:', session.user.id);
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      session.user.id, 
+      viewAsUserId
+    );
+
+    // Verificar se pode editar
+    if (!access.canEdit) {
       return NextResponse.json(
-        { error: 'Usuário não encontrado. Por favor, faça logout e login novamente.' },
-        { status: 400 }
+        { error: 'Você não tem permissão para criar contas bancárias' },
+        { status: 403 }
       );
     }
 
-    const body = await request.json();
-    console.log('📝 Dados recebidos no POST:', body);
+    console.log(`🏦 [POST Bank Account] User: ${session.user.id}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
     
     // Limpar e preparar dados
     const cleanData = {
-      name: body.name?.trim(),
-      accountNumber: body.accountNumber?.trim(),
-      agency: body.agency?.trim() || null,
-      accountType: mapAccountType(body.accountType),
-      balance: parseFloat(body.balance) || 0,
-      accountLimit: body.accountLimit ? parseFloat(body.accountLimit) : null,
-      logoKey: body.logoKey || null,
-      photoUrl: body.photoUrl || null,
+      name: accountData.name?.trim(),
+      accountNumber: accountData.accountNumber?.trim(),
+      agency: accountData.agency?.trim() || null,
+      accountType: mapAccountType(accountData.accountType),
+      balance: parseFloat(accountData.balance) || 0,
+      accountLimit: accountData.accountLimit ? parseFloat(accountData.accountLimit) : null,
+      logoKey: accountData.logoKey || null,
+      photoUrl: accountData.photoUrl || null,
     };
     
     console.log('🧹 Dados limpos:', cleanData);
@@ -147,36 +155,10 @@ export async function POST(request: NextRequest) {
     const validatedData = bankAccountSchema.parse(cleanData);
     console.log('✅ Dados validados:', validatedData);
 
-    // Buscar o familyId do usuário através de FamilyMember
-    let familyMember = await prisma.familyMember.findFirst({
-      where: { userId: session.user.id },
-      select: { familyId: true },
-    });
-
-    // Se não tem família, criar uma automaticamente
-    if (!familyMember?.familyId) {
-      console.log('⚠️ Usuário sem família, criando família padrão...');
-      try {
-        const { createDefaultFamily } = await import('@/lib/family-helper');
-        const family = await createDefaultFamily(session.user.id, userExists.name || undefined);
-        
-        familyMember = { familyId: family.id };
-        console.log(`✅ Família criada automaticamente: ${family.name} (${family.id})`);
-      } catch (error) {
-        console.error('❌ Erro ao criar família padrão:', error);
-        return NextResponse.json(
-          { error: 'Erro ao configurar família do usuário. Tente fazer logout e login novamente.' },
-          { status: 500 }
-        );
-      }
-    }
-
-    console.log('👨‍👩‍👧‍👦 Família do usuário:', familyMember.familyId);
-
     // Verificar se já existe conta com este número na família
     const existingAccount = await prisma.bankAccount.findFirst({
       where: {
-        familyId: familyMember.familyId,
+        familyId,
         accountNumber: validatedData.accountNumber,
       },
     });
@@ -191,6 +173,7 @@ export async function POST(request: NextRequest) {
     const account = await prisma.bankAccount.create({
       data: {
         userId: session.user.id,
+        familyId,
         ...validatedData,
       },
     });

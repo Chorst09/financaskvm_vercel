@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { getEffectiveFamilyIdWithSharedAccess } from '@/lib/shared-access-helper';
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,15 +18,32 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
     }
 
-    console.log('⛽ [VEHICLE-EXPENSES API] Buscando despesas para:', session.user.email);
+    // Obter parâmetro viewAsUserId da query string
+    const { searchParams } = new URL(request.url);
+    const viewAsUserId = searchParams.get('viewAsUserId');
 
-    // Buscar despesas de veículos do banco
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      userId, 
+      viewAsUserId
+    );
+
+    if (!access.allowed) {
+      return NextResponse.json(
+        { error: 'Você não tem permissão para visualizar estas despesas' },
+        { status: 403 }
+      );
+    }
+
+    console.log(`⛽ [GET Vehicle Expenses] User: ${userId}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
+
+    // Buscar despesas de veículos do banco por família
     const expenses = await prisma.vehicleExpense.findMany({
-      where: { userId },
+      where: { familyId },
       orderBy: { date: 'desc' }
     });
 
-    console.log(`✅ [VEHICLE-EXPENSES API] ${expenses.length} despesas encontradas`);
+    console.log(`✅ [VEHICLE-EXPENSES API] ${expenses.length} despesas encontradas para família ${familyId}`);
 
     // Transformar para o formato esperado pelo frontend
     const formattedExpenses = expenses.map(e => ({
@@ -61,12 +79,30 @@ export async function POST(request: NextRequest) {
     }
 
     const userId = (session.user as any).id;
-    const data = await request.json();
+    const body = await request.json();
+    const { viewAsUserId, ...data } = body;
+
+    // Obter familyId efetivo considerando acesso compartilhado
+    const { familyId, access, isSharedAccess } = await getEffectiveFamilyIdWithSharedAccess(
+      userId, 
+      viewAsUserId
+    );
+
+    // Verificar se pode editar
+    if (!access.canEdit) {
+      return NextResponse.json(
+        { error: 'Você não tem permissão para criar despesas de veículos' },
+        { status: 403 }
+      );
+    }
+
+    console.log(`⛽ [POST Vehicle Expense] User: ${userId}, ViewAs: ${viewAsUserId}, Family: ${familyId}, Shared: ${isSharedAccess}`);
 
     // Criar despesa
     const expense = await prisma.vehicleExpense.create({
       data: {
         userId,
+        familyId,
         vehicleId: data.vehicleId,
         description: data.description,
         amount: parseFloat(data.amount),

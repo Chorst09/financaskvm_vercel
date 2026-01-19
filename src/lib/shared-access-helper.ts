@@ -1,4 +1,5 @@
 import { prisma } from './prisma';
+import { getUserFamilyId } from './family-helper';
 
 /**
  * Verifica se o usuário tem acesso aos dados de outro usuário
@@ -82,5 +83,51 @@ export async function getEffectiveUserId(
   return {
     userId: targetUserId,
     access,
+  };
+}
+
+/**
+ * NOVA FUNÇÃO: Obtém o familyId efetivo considerando acesso compartilhado
+ * Esta função integra o sistema de compartilhamento com o sistema de famílias
+ */
+export async function getEffectiveFamilyIdWithSharedAccess(
+  requestingUserId: string,
+  viewAsUserId?: string | null
+): Promise<{
+  familyId: string;
+  access: Awaited<ReturnType<typeof checkSharedAccess>>;
+  isSharedAccess: boolean;
+}> {
+  // 1. Determinar o usuário efetivo (próprio ou compartilhado)
+  const { userId: effectiveUserId, access } = await getEffectiveUserId(requestingUserId, viewAsUserId);
+
+  // 2. Obter a família do usuário efetivo
+  let familyId = await getUserFamilyId(effectiveUserId);
+
+  // 3. Se não tem família, criar uma automaticamente
+  if (!familyId) {
+    console.log('⚠️ Usuário sem família, criando família padrão...');
+    try {
+      const { createDefaultFamily } = await import('./family-helper');
+      
+      // Buscar dados do usuário para criar família
+      const user = await prisma.user.findUnique({
+        where: { id: effectiveUserId },
+        select: { name: true }
+      });
+      
+      const family = await createDefaultFamily(effectiveUserId, user?.name || undefined);
+      familyId = family.id;
+      console.log(`✅ Família criada automaticamente: ${family.name} (${family.id})`);
+    } catch (error) {
+      console.error('❌ Erro ao criar família padrão:', error);
+      throw new Error('Erro ao configurar família do usuário. Tente fazer logout e login novamente.');
+    }
+  }
+
+  return {
+    familyId,
+    access,
+    isSharedAccess: !access.isOwnData,
   };
 }
