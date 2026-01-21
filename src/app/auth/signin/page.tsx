@@ -56,7 +56,18 @@ export default function SignIn() {
       });
 
       if (result?.error) {
-        setError('Email ou senha inválidos');
+        console.log('❌ NextAuth error:', result.error);
+        
+        // Mapear erros específicos
+        if (result.error === 'CredentialsSignin') {
+          setError('Email ou senha inválidos');
+        } else if (result.error.includes('aguardando aprovação')) {
+          setError('Sua conta está aguardando aprovação do administrador');
+        } else if (result.error.includes('suspensa')) {
+          setError('Sua conta foi suspensa. Entre em contato com o administrador');
+        } else {
+          setError(result.error || 'Erro ao fazer login');
+        }
         return;
       }
 
