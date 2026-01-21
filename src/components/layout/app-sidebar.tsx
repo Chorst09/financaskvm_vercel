@@ -183,16 +183,16 @@ export function AppSidebar() {
               />
             </div>
           ) : (
-            <Package2 className="h-8 w-8 text-primary" />
-          )}
-          {!branding.logoUrl && (
-            <h1 className={cn(
-              "font-headline text-xl font-semibold text-primary",
-              !open && "hidden",
-              isMobile && "block"
-            )}>
-              {branding.companyName || 'Finanças Zen'}
-            </h1>
+            <>
+              <Package2 className="h-8 w-8 text-primary" />
+              <h1 className={cn(
+                "font-headline text-xl font-semibold text-primary",
+                !open && "hidden",
+                isMobile && "block"
+              )}>
+                {branding.companyName || 'Finanças Zen'}
+              </h1>
+            </>
           )}
         </Link>
       </SidebarHeader>

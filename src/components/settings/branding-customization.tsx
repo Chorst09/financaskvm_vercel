@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { Upload, X, Check } from 'lucide-react';
+import { Upload, X, Check, Save } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +18,8 @@ export function BrandingCustomization() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
-  const [branding, setBranding] = useState<BrandingSettings>(() => {
+  const [saved, setSaved] = useState(true);
+  const [tempBranding, setTempBranding] = useState<BrandingSettings>(() => {
     // Load from localStorage
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('branding-settings');
@@ -57,14 +58,9 @@ export function BrandingCustomization() {
       const reader = new FileReader();
       reader.onload = (e) => {
         const base64 = e.target?.result as string;
-        const newBranding = { ...branding, logoUrl: base64 };
-        setBranding(newBranding);
-        localStorage.setItem('branding-settings', JSON.stringify(newBranding));
-        
-        toast({
-          title: 'Sucesso',
-          description: 'Logo atualizado com sucesso',
-        });
+        const newBranding = { ...tempBranding, logoUrl: base64 };
+        setTempBranding(newBranding);
+        setSaved(false);
       };
       reader.readAsDataURL(file);
     } catch (error) {
@@ -79,24 +75,28 @@ export function BrandingCustomization() {
   };
 
   const handleCompanyNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newBranding = { ...branding, companyName: e.target.value };
-    setBranding(newBranding);
-    localStorage.setItem('branding-settings', JSON.stringify(newBranding));
+    const newBranding = { ...tempBranding, companyName: e.target.value };
+    setTempBranding(newBranding);
+    setSaved(false);
+  };
+
+  const handleSave = () => {
+    localStorage.setItem('branding-settings', JSON.stringify(tempBranding));
+    setSaved(true);
+    toast({
+      title: 'Sucesso',
+      description: 'Configurações salvas com sucesso',
+    });
   };
 
   const handleRemoveLogo = () => {
-    const newBranding = { ...branding, logoUrl: undefined };
-    setBranding(newBranding);
-    localStorage.setItem('branding-settings', JSON.stringify(newBranding));
+    const newBranding = { ...tempBranding, logoUrl: undefined };
+    setTempBranding(newBranding);
+    setSaved(false);
     
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    
-    toast({
-      title: 'Sucesso',
-      description: 'Logo removido',
-    });
   };
 
   return (
@@ -129,10 +129,10 @@ export function BrandingCustomization() {
                 {/* Logo Preview Box */}
                 <div className="flex-shrink-0">
                   <div className="w-32 h-32 rounded-lg border-2 border-dashed border-muted-foreground/25 flex items-center justify-center bg-muted/50">
-                    {branding.logoUrl ? (
+                    {tempBranding.logoUrl ? (
                       <div className="relative w-full h-full">
                         <Image
-                          src={branding.logoUrl}
+                          src={tempBranding.logoUrl}
                           alt="Logo"
                           fill
                           className="object-contain p-2"
@@ -158,7 +158,7 @@ export function BrandingCustomization() {
                     Trocar Imagem
                   </Button>
 
-                  {branding.logoUrl && (
+                  {tempBranding.logoUrl && (
                     <Button
                       onClick={handleRemoveLogo}
                       variant="destructive"
@@ -193,7 +193,7 @@ export function BrandingCustomization() {
               <Input
                 id="company-name"
                 placeholder="Ex: Minha Empresa"
-                value={branding.companyName || ''}
+                value={tempBranding.companyName || ''}
                 onChange={handleCompanyNameChange}
                 className="max-w-md"
               />
@@ -204,22 +204,22 @@ export function BrandingCustomization() {
           <div className="space-y-3 pt-4 border-t">
             <Label className="text-sm font-medium">Pré-visualização</Label>
             <div className="bg-slate-900 rounded-lg p-4 flex items-center gap-3 h-20">
-              {branding.logoUrl ? (
+              {tempBranding.logoUrl ? (
                 <div className="relative w-16 h-16 flex-shrink-0">
                   <Image
-                    src={branding.logoUrl}
+                    src={tempBranding.logoUrl}
                     alt="Logo Preview"
                     fill
                     className="object-contain"
                   />
                 </div>
               ) : null}
-              {branding.companyName && !branding.logoUrl && (
+              {!tempBranding.logoUrl && tempBranding.companyName && (
                 <span className="text-white text-lg font-semibold">
-                  {branding.companyName}
+                  {tempBranding.companyName}
                 </span>
               )}
-              {!branding.logoUrl && !branding.companyName && (
+              {!tempBranding.logoUrl && !tempBranding.companyName && (
                 <span className="text-muted-foreground text-sm">
                   Sua personalização aparecerá aqui
                 </span>
@@ -239,6 +239,29 @@ export function BrandingCustomization() {
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Save Button */}
+          <div className="flex gap-2 pt-4 border-t">
+            <Button
+              onClick={handleSave}
+              disabled={saved || loading}
+              className="gap-2"
+              size="lg"
+            >
+              <Save className="w-4 h-4" />
+              Salvar Configurações
+            </Button>
+            {!saved && (
+              <p className="text-sm text-amber-600 dark:text-amber-400 flex items-center">
+                ⚠️ Você tem alterações não salvas
+              </p>
+            )}
+            {saved && (
+              <p className="text-sm text-green-600 dark:text-green-400 flex items-center gap-1">
+                <Check className="w-4 h-4" /> Configurações salvas
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
