@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Final - Sem FamilyId</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 10px 5px; }
+        button:hover { background: #0056b3; }
+        .status { background: #e7f3ff; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Teste Final - Sem FamilyId</h1>
+    
+    <div class="status">
+        <strong>✅ Correções aplicadas:</strong>
+        <ul>
+            <li>Removido arquivo invite-helper.ts</li>
+            <li>Removidas referências familyId dos arquivos de API</li>
+            <li>Prisma Client regenerado</li>
+            <li>Schema limpo sem familyId</li>
+        </ul>
+    </div>
+    
+    <button onclick="testCreateForecast()">🧪 Criar Previsão</button>
+    <button onclick="testGetForecasts()">📥 Buscar Previsões</button>
+    
+    <div id="result" class="result"></div>
+
+    <script>
+        async function testCreateForecast() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Criando previsão sem familyId...';
+            resultDiv.className = 'result';
+            
+            const testData = {
+                description: 'TESTE SEM FAMILYID - ' + new Date().toLocaleTimeString(),
+                amount: -99.99,
+                type: 'expense',
+                category: 'Teste',
+                date: new Date().toISOString(),
+                isFixed: false
+            };
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(testData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.textContent = `🎉 SUCESSO TOTAL!\n\nPrevisão criada sem erros de familyId!\n\nDetalhes:\nID: ${data.id}\nDescrição: ${data.description}\nValor: R$ ${Math.abs(data.amount).toFixed(2)}\nStatus HTTP: ${response.status}\nData: ${new Date(data.date).toLocaleDateString()}\n\nTodos os dados:\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ ERRO:\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ ERRO DE REDE: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+
+        async function testGetForecasts() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Buscando previsões...';
+            resultDiv.className = 'result';
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const count = Array.isArray(data) ? data.length : 0;
+                    resultDiv.textContent = `✅ SUCESSO!\n\n${count} previsões encontradas\nStatus: ${response.status}\n\nÚltimas 3 previsões:\n${JSON.stringify(data.slice(0, 3), null, 2)}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ ERRO:\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ ERRO: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html>

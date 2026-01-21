@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Auth e Forecast</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        .info { background-color: #e7f3ff; border: 1px solid #b3d9ff; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 10px 5px; }
+        button:hover { background: #0056b3; }
+        .login-form { background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0; }
+        input { width: 100%; padding: 8px; margin: 5px 0; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>🔐 Teste - Autenticação e Forecast</h1>
+    
+    <div class="login-form">
+        <h3>1. Fazer Login</h3>
+        <input type="email" id="email" placeholder="Email" value="teste@financaszen.com.br">
+        <input type="password" id="password" placeholder="Senha" value="123456">
+        <button onclick="doLogin()">🔑 Fazer Login</button>
+    </div>
+    
+    <div>
+        <h3>2. Testar Sessão e API</h3>
+        <button onclick="checkSession()">👤 Verificar Sessão</button>
+        <button onclick="testForecastAPI()">📊 Testar API Forecast</button>
+        <button onclick="window.open('/forecasts', '_blank')">🌐 Abrir Página Forecasts</button>
+    </div>
+    
+    <div id="result" class="result info">Pronto para testar...</div>
+
+    <script>
+        async function doLogin() {
+            const resultDiv = document.getElementById('result');
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            resultDiv.textContent = 'Fazendo login...';
+            resultDiv.className = 'result info';
+            
+            try {
+                const response = await fetch('/api/auth/signin/credentials', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email, password, redirect: false })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.ok) {
+                    resultDiv.textContent = `✅ Login realizado com sucesso!\nUsuário: ${data.user?.email || email}\nAgora teste a sessão e a API.`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ Erro no login:\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+        
+        async function checkSession() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Verificando sessão...';
+            resultDiv.className = 'result info';
+            
+            try {
+                const response = await fetch('/api/auth/session', {
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (data.user) {
+                        resultDiv.textContent = `✅ Sessão ativa!\nUsuário: ${data.user.email}\nID: ${data.user.id}\nNome: ${data.user.name || 'Sem nome'}`;
+                        resultDiv.className = 'result success';
+                    } else {
+                        resultDiv.textContent = `⚠️ Nenhuma sessão ativa.\nFaça login primeiro.`;
+                        resultDiv.className = 'result error';
+                    }
+                } else {
+                    resultDiv.textContent = `❌ Erro ao verificar sessão:\nStatus: ${response.status}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+        
+        async function testForecastAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Testando API de previsões...';
+            resultDiv.className = 'result info';
+            
+            const testData = {
+                description: 'TESTE COM AUTH - ' + new Date().toLocaleTimeString(),
+                amount: 150.00,
+                type: 'income',
+                category: 'Teste Autenticado',
+                date: new Date().toISOString(),
+                isFixed: false
+            };
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(testData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.textContent = `🎉 API FUNCIONOU!\n\nPrevisão criada:\nID: ${data.id}\nDescrição: ${data.description}\nValor: R$ ${Math.abs(data.amount).toFixed(2)}\nTipo: ${data.type}\nStatus: ${response.status}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ Erro na API:\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples Final</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 10px 5px; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste Simples Final</h1>
+    
+    <p><strong>Status:</strong> Cache limpo, servidor reiniciado</p>
+    
+    <button onclick="testAPI()">Testar API Agora</button>
+    
+    <div id="result" class="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Testando API após limpeza de cache...';
+            resultDiv.className = 'result';
+            
+            const testData = {
+                description: 'TESTE CACHE LIMPO - ' + new Date().toLocaleTimeString(),
+                amount: -25.50,
+                type: 'expense',
+                category: 'Teste Cache',
+                date: new Date().toISOString(),
+                isFixed: false
+            };
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(testData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.textContent = `🎉 FUNCIONOU!\n\nCache limpo resolveu o problema!\n\nPrevisão criada:\nID: ${data.id}\nDescrição: ${data.description}\nValor: R$ ${Math.abs(data.amount).toFixed(2)}\nStatus: ${response.status}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ Ainda com erro:\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html>

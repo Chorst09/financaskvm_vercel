@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Sessão de Autenticação</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { border-color: #4CAF50; background-color: #f8fff8; }
+        .error { border-color: #f44336; background-color: #fff8f8; }
+        .info { border-color: #2196F3; background-color: #f8f9ff; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Teste - Sessão de Autenticação</h1>
+        <p><strong>Problema:</strong> As previsões não estão sendo salvas no banco porque a API retorna 401 (Não autorizado).</p>
+        
+        <div class="test-section info">
+            <h3>🔍 Diagnóstico</h3>
+            <p>Vamos verificar se a sessão do NextAuth está funcionando corretamente.</p>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Teste 1: Verificar Sessão Atual</h3>
+            <p>Vamos verificar se existe uma sessão ativa no NextAuth.</p>
+            <button onclick="checkSession()">Verificar Sessão</button>
+            <div id="session-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔑 Teste 2: Testar API com Sessão</h3>
+            <p>Vamos tentar chamar a API de previsões para ver se a autenticação funciona.</p>
+            <button onclick="testAPIWithSession()">Testar API Autenticada</button>
+            <div id="api-session-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Teste 3: Verificar Cookies</h3>
+            <p>Vamos verificar se os cookies de sessão estão sendo enviados.</p>
+            <button onclick="checkCookies()">Verificar Cookies</button>
+            <div id="cookies-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🌐 Instruções</h3>
+            <ol>
+                <li>Primeiro, faça login no sistema em: <a href="http://localhost:3003/auth/signin" target="_blank">http://localhost:3003/auth/signin</a></li>
+                <li>Use as credenciais: <code>teste@financaszen.com.br</code></li>
+                <li>Depois volte aqui e execute os testes</li>
+                <li>Se a sessão estiver funcionando, o problema pode estar na implementação do hook</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        async function checkSession() {
+            const resultDiv = document.getElementById('session-result');
+            resultDiv.textContent = 'Verificando sessão...';
+            
+            try {
+                const response = await fetch('/api/auth/session', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                const session = await response.json();
+                
+                if (session && session.user) {
+                    resultDiv.textContent = `✅ Sessão ativa encontrada!\nUsuário: ${session.user.email}\nID: ${session.user.id}\nRole: ${session.user.role}\nStatus: ${session.user.status}`;
+                    resultDiv.style.backgroundColor = '#d4edda';
+                } else {
+                    resultDiv.textContent = `❌ Nenhuma sessão ativa encontrada.\nResposta: ${JSON.stringify(session, null, 2)}`;
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro ao verificar sessão:\n${error.message}`;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            }
+        }
+
+        async function testAPIWithSession() {
+            const resultDiv = document.getElementById('api-session-result');
+            resultDiv.textContent = 'Testando API com sessão...';
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'GET',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ API funcionando com autenticação!\nStatus: ${response.status}\nPrevisões encontradas: ${Array.isArray(data) ? data.length : 'N/A'}\nPrimeiras 3 previsões: ${JSON.stringify(data.slice(0, 3), null, 2)}`;
+                    resultDiv.style.backgroundColor = '#d4edda';
+                } else {
+                    resultDiv.textContent = `❌ API retornou erro:\nStatus: ${response.status}\nErro: ${JSON.stringify(data, null, 2)}`;
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro na requisição:\n${error.message}`;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            }
+        }
+
+        async function checkCookies() {
+            const resultDiv = document.getElementById('cookies-result');
+            
+            const cookies = document.cookie;
+            const nextAuthCookies = cookies.split(';').filter(cookie => 
+                cookie.trim().startsWith('next-auth') || 
+                cookie.trim().startsWith('__Secure-next-auth')
+            );
+            
+            if (nextAuthCookies.length > 0) {
+                resultDiv.textContent = `✅ Cookies de sessão encontrados:\n${nextAuthCookies.join('\n')}`;
+                resultDiv.style.backgroundColor = '#d4edda';
+            } else {
+                resultDiv.textContent = `❌ Nenhum cookie de sessão encontrado.\nTodos os cookies: ${cookies || 'Nenhum cookie'}`;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            }
+        }
+    </script>
+</body>
+</html>

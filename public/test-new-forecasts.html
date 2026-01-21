@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Sistema de Previsões Novo</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 10px 5px; }
+        button:hover { background: #0056b3; }
+        .status { background: #e7f3ff; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>🆕 Teste - Sistema de Previsões Novo</h1>
+    
+    <div class="status">
+        <strong>✅ Sistema Recriado:</strong>
+        <ul>
+            <li>API completamente nova e limpa</li>
+            <li>Hook simplificado</li>
+            <li>Formulário recriado do zero</li>
+            <li>Página nova e moderna</li>
+            <li>Sem referências ao familyId</li>
+        </ul>
+    </div>
+    
+    <button onclick="testNewAPI()">🧪 Testar Nova API</button>
+    <button onclick="window.open('/forecasts', '_blank')">🌐 Abrir Página Nova</button>
+    
+    <div id="result" class="result"></div>
+
+    <script>
+        async function testNewAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Testando nova API de previsões...';
+            resultDiv.className = 'result';
+            
+            const testData = {
+                description: 'TESTE SISTEMA NOVO - ' + new Date().toLocaleTimeString(),
+                amount: 200.00,
+                type: 'income',
+                category: 'Teste Sistema Novo',
+                date: new Date().toISOString(),
+                isFixed: false
+            };
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(testData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.textContent = `🎉 SISTEMA NOVO FUNCIONOU!\n\nPrevisão criada:\nID: ${data.id}\nDescrição: ${data.description}\nValor: R$ ${Math.abs(data.amount).toFixed(2)}\nTipo: ${data.type}\nStatus: ${response.status}\n\nAgora teste a interface em /forecasts!`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ Erro na nova API:\nStatus: ${response.status}\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html>

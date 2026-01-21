@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Final - Correção de Previsões</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { border-color: #4CAF50; background-color: #f8fff8; }
+        .error { border-color: #f44336; background-color: #fff8f8; }
+        .info { border-color: #2196F3; background-color: #f8f9ff; }
+        .warning { border-color: #ff9800; background-color: #fff8e1; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            border-left: 4px solid #007bff;
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Teste Final - Correção de Previsões</h1>
+        
+        <div class="test-section warning">
+            <h3>⚠️ PROBLEMA IDENTIFICADO E CORRIGIDO</h3>
+            <p><strong>Causa raiz:</strong> As requisições fetch nos hooks não estavam enviando <code>credentials: 'include'</code>, impedindo que os cookies de sessão do NextAuth fossem enviados para a API.</p>
+            
+            <h4>🔧 Correções aplicadas:</h4>
+            <ul>
+                <li>✅ <code>src/hooks/useForecasts.ts</code> - Adicionado <code>credentials: 'include'</code> em todas as requisições</li>
+                <li>✅ <code>src/hooks/useVehiclesNew.ts</code> - Adicionado <code>credentials: 'include'</code> em todas as requisições</li>
+                <li>✅ <code>src/hooks/useVehicleExpensesDB.ts</code> - Adicionado <code>credentials: 'include'</code> em todas as requisições</li>
+            </ul>
+        </div>
+
+        <div class="test-section info">
+            <h3>📋 Fluxo de Teste</h3>
+            <div class="step">
+                <strong>Passo 1:</strong> Verificar se você está logado no sistema
+            </div>
+            <div class="step">
+                <strong>Passo 2:</strong> Testar se a API de previsões agora funciona com autenticação
+            </div>
+            <div class="step">
+                <strong>Passo 3:</strong> Testar criação de previsão via API
+            </div>
+            <div class="step">
+                <strong>Passo 4:</strong> Testar o formulário real na interface
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔐 Teste 1: Verificar Sessão</h3>
+            <button onclick="checkSession()">Verificar Sessão Atual</button>
+            <div id="session-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📥 Teste 2: Buscar Previsões (GET)</h3>
+            <button onclick="testGetForecasts()">Buscar Previsões</button>
+            <div id="get-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📤 Teste 3: Criar Previsão (POST)</h3>
+            <button onclick="testCreateForecast()">Criar Previsão de Teste</button>
+            <div id="create-result" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🌐 Teste 4: Interface Real</h3>
+            <p>Agora teste na interface real:</p>
+            <ol>
+                <li>Abra a página de previsões: <button onclick="window.open('/forecasts', '_blank')">Abrir Previsões</button></li>
+                <li>Clique em "Adicionar Nova Previsão"</li>
+                <li>Preencha o formulário e clique em "Adicionar Previsão"</li>
+                <li>Verifique se a previsão aparece na lista E é salva no banco</li>
+            </ol>
+        </div>
+
+        <div class="test-section success">
+            <h3>✅ Resultado Esperado</h3>
+            <p>Após as correções, o formulário deve:</p>
+            <ul>
+                <li>✅ Submeter sem erros 401</li>
+                <li>✅ Salvar a previsão no banco de dados</li>
+                <li>✅ Mostrar a previsão na interface imediatamente</li>
+                <li>✅ Fechar o modal automaticamente</li>
+                <li>✅ Exibir mensagem de sucesso</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function checkSession() {
+            const resultDiv = document.getElementById('session-result');
+            resultDiv.textContent = 'Verificando sessão...';
+            
+            try {
+                const response = await fetch('/api/auth/session', {
+                    credentials: 'include'
+                });
+                
+                const session = await response.json();
+                
+                if (session && session.user) {
+                    resultDiv.textContent = `✅ SESSÃO ATIVA!\nUsuário: ${session.user.email}\nID: ${session.user.id}\nRole: ${session.user.role || 'N/A'}\nStatus: ${session.user.status || 'N/A'}`;
+                    resultDiv.style.backgroundColor = '#d4edda';
+                } else {
+                    resultDiv.textContent = `❌ NENHUMA SESSÃO ATIVA\nVocê precisa fazer login primeiro.\nResposta: ${JSON.stringify(session, null, 2)}`;
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ ERRO AO VERIFICAR SESSÃO:\n${error.message}`;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            }
+        }
+
+        async function testGetForecasts() {
+            const resultDiv = document.getElementById('get-result');
+            resultDiv.textContent = 'Buscando previsões...';
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const count = Array.isArray(data) ? data.length : 0;
+                    resultDiv.textContent = `✅ SUCESSO! API FUNCIONANDO!\nStatus: ${response.status}\nPrevisões encontradas: ${count}\n\nPrimeiras 3 previsões:\n${JSON.stringify(data.slice(0, 3), null, 2)}`;
+                    resultDiv.style.backgroundColor = '#d4edda';
+                } else {
+                    resultDiv.textContent = `❌ ERRO NA API:\nStatus: ${response.status}\nErro: ${JSON.stringify(data, null, 2)}`;
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ ERRO NA REQUISIÇÃO:\n${error.message}`;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            }
+        }
+
+        async function testCreateForecast() {
+            const resultDiv = document.getElementById('create-result');
+            resultDiv.textContent = 'Criando previsão de teste...';
+            
+            const testData = {
+                description: 'TESTE CORREÇÃO FINAL - ' + new Date().toLocaleTimeString(),
+                amount: -99.99,
+                type: 'expense',
+                category: 'Teste',
+                date: new Date().toISOString(),
+                isFixed: false
+            };
+            
+            try {
+                const response = await fetch('/api/forecasts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(testData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.textContent = `✅ PREVISÃO CRIADA COM SUCESSO!\nStatus: ${response.status}\nID: ${data.id}\nDescrição: ${data.description}\nValor: R$ ${Math.abs(data.amount).toFixed(2)}\nData: ${new Date(data.date).toLocaleDateString()}\n\nDados completos:\n${JSON.stringify(data, null, 2)}`;
+                    resultDiv.style.backgroundColor = '#d4edda';
+                } else {
+                    resultDiv.textContent = `❌ ERRO AO CRIAR PREVISÃO:\nStatus: ${response.status}\nErro: ${JSON.stringify(data, null, 2)}`;
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ ERRO NA REQUISIÇÃO:\n${error.message}`;
+                resultDiv.style.backgroundColor = '#f8d7da';
+            }
+        }
+    </script>
+</body>
+</html>

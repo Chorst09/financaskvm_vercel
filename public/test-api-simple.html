@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste API Simples</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 10px 5px; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste API Simples</h1>
+    
+    <p><strong>Objetivo:</strong> Testar uma API completamente nova e simples para isolar o problema.</p>
+    
+    <button onclick="testSimpleAPI()">Testar API Simples</button>
+    
+    <div id="result" class="result"></div>
+
+    <script>
+        async function testSimpleAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = 'Testando API simples...';
+            resultDiv.className = 'result';
+            
+            try {
+                const response = await fetch('/api/test-forecast', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include'
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.textContent = `🎉 API SIMPLES FUNCIONOU!\n\nPrevisão criada:\nID: ${data.forecast.id}\nDescrição: ${data.forecast.description}\nValor: R$ ${Math.abs(data.forecast.amount).toFixed(2)}\nMensagem: ${data.message}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    resultDiv.textContent = `❌ Erro na API simples:\nStatus: ${response.status}\nSucesso: ${data.success}\nErro: ${data.error}\nCódigo: ${data.code}\nMeta: ${JSON.stringify(data.meta, null, 2)}`;
+                    resultDiv.className = 'result error';
+                }
+            } catch (error) {
+                resultDiv.textContent = `❌ Erro de rede: ${error.message}`;
+                resultDiv.className = 'result error';
+            }
+        }
+    </script>
+</body>
+</html>

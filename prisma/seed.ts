@@ -24,7 +24,7 @@ async function main() {
       email: 'usuario1@example.com',
       name: 'João Silva',
       password: hashedPassword,
-      imageUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=joao',
+      image: 'https://api.dicebear.com/7.x/avataaars/svg?seed=joao',
     },
   });
 
@@ -35,7 +35,7 @@ async function main() {
       email: 'usuario2@example.com',
       name: 'Maria Santos',
       password: hashedPassword,
-      imageUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=maria',
+      image: 'https://api.dicebear.com/7.x/avataaars/svg?seed=maria',
     },
   });
 
@@ -131,9 +131,10 @@ async function main() {
 
   // Criar cartões de crédito
   const creditCard1 = await prisma.creditCard.upsert({
-    where: { userId_cardNumber: { userId: user1.id, cardNumber: '1234' } },
+    where: { id: 'credit-card-1' },
     update: {},
     create: {
+      id: 'credit-card-1',
       userId: user1.id,
       name: 'Cartão Principal',
       cardNumber: '1234',
