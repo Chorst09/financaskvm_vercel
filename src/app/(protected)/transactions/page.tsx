@@ -31,6 +31,7 @@ export default function Transactions() {
   const [showForm, setShowForm] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any>(null);
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [transactionTypeFilter, setTransactionTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [formData, setFormData] = useState({
     description: '',
     amount: '',
@@ -170,9 +171,23 @@ export default function Transactions() {
 
   const filteredTransactions = transactions.filter(t => {
     const transactionDate = new Date(t.date);
-    return transactionDate.getMonth() === currentDate.getMonth() &&
+    const isInMonth = transactionDate.getMonth() === currentDate.getMonth() &&
            transactionDate.getFullYear() === currentDate.getFullYear();
+    
+    if (transactionTypeFilter === 'all') return isInMonth;
+    return isInMonth && t.type === transactionTypeFilter;
   });
+
+  // Calcular totais
+  const totalIncome = filteredTransactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalExpenses = filteredTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+  const balance = totalIncome - totalExpenses;
 
   return (
     <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
@@ -211,6 +226,42 @@ export default function Transactions() {
         >
           <ChevronRight className="w-5 h-5" />
         </Button>
+      </div>
+
+      {/* Cards de Totais */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <Card className="bg-green-600 border-green-700">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-white text-sm font-medium">Total de Receitas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl sm:text-3xl font-bold text-white">
+              R$ {totalIncome.toFixed(2)}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-red-600 border-red-700">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-white text-sm font-medium">Total de Despesas</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl sm:text-3xl font-bold text-white">
+              R$ {totalExpenses.toFixed(2)}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-blue-600 border-blue-700">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-white text-sm font-medium">Saldo do Mês</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl sm:text-3xl font-bold ${balance >= 0 ? 'text-green-300' : 'text-red-300'}`}>
+              R$ {balance.toFixed(2)}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {error && (
@@ -403,10 +454,40 @@ export default function Transactions() {
       {/* Histórico de Transações */}
       <Card className="bg-slate-800 border-slate-700">
         <CardHeader>
-          <CardTitle className="text-white">Histórico de Transações</CardTitle>
-          <CardDescription className="text-gray-400">
-            Visualize e gerencie suas receitas e despesas do mês selecionado.
-          </CardDescription>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <CardTitle className="text-white">Histórico de Transações</CardTitle>
+              <CardDescription className="text-gray-400">
+                Visualize e gerencie suas receitas e despesas do mês selecionado.
+              </CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={transactionTypeFilter === 'all' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setTransactionTypeFilter('all')}
+                className={transactionTypeFilter === 'all' ? 'bg-blue-600 hover:bg-blue-700' : 'border-slate-600 text-gray-400 hover:bg-slate-700'}
+              >
+                Todos
+              </Button>
+              <Button
+                variant={transactionTypeFilter === 'income' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setTransactionTypeFilter('income')}
+                className={transactionTypeFilter === 'income' ? 'bg-green-600 hover:bg-green-700' : 'border-slate-600 text-gray-400 hover:bg-slate-700'}
+              >
+                Receitas
+              </Button>
+              <Button
+                variant={transactionTypeFilter === 'expense' ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setTransactionTypeFilter('expense')}
+                className={transactionTypeFilter === 'expense' ? 'bg-red-600 hover:bg-red-700' : 'border-slate-600 text-gray-400 hover:bg-slate-700'}
+              >
+                Despesas
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           {filteredTransactions.length === 0 ? (

@@ -82,7 +82,7 @@ export default function ForecastsPage() {
   const [editingForecastItem, setEditingForecastItem] = React.useState<ForecastItem | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<ForecastItem | null>(null);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
-  const [isCompactView, setIsCompactView] = React.useState(true); // Novo estado para controlar vista compacta
+  const [expandedSections, setExpandedSections] = React.useState<Set<string>>(new Set(['income', 'expenses', 'installments']));
   const { toast } = useToast();
 
   const [selectedMonth, setSelectedMonth] = React.useState(startOfMonth(new Date()));
@@ -283,6 +283,18 @@ export default function ForecastsPage() {
     setEditingForecastItem(null);
   };
 
+  const toggleSection = (sectionId: string) => {
+    setExpandedSections(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(sectionId)) {
+        newSet.delete(sectionId);
+      } else {
+        newSet.add(sectionId);
+      }
+      return newSet;
+    });
+  };
+
   const handleDeleteConfirmation = (item: ForecastItem) => {
     setDeleteTarget(item);
   };
@@ -400,11 +412,11 @@ export default function ForecastsPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-xs sm:text-sm">
-                    <div className="w-full p-8 [150px] sm:max-w-none truncate">
+                    <div className="w-full [150px] sm:max-w-none truncate">
                       {item.description}
                       {isInstallment && <span className="text-muted-foreground ml-1 text-xs">{`(${item.currentInstallment}/${item.totalInstallments})`}</span>}
                     </div>
-                    <div className="sm:hidden mt-1">
+                    <div className="sm:hidden">
                       <Badge variant="outline" className="text-xs">
                         <Icon className="h-3 w-3 mr-1" />
                         {item.category}
@@ -418,7 +430,7 @@ export default function ForecastsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-xs">{cardDetailsElement}</TableCell>
-                  <TableCell className={`text-right font-medium text-xs sm:text-sm ${itemAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'} bg-white/50 dark:bg-slate-800/50 rounded px-2 py-0.5`}>
+                  <TableCell className={`text-right font-medium text-xs sm:text-sm ${itemAmount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'} bg-white/50 dark:bg-slate-800/50 rounded px-2`}>
                     R$ {Math.abs(itemAmount).toFixed(2)}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell text-xs">
@@ -648,18 +660,19 @@ export default function ForecastsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsCompactView(!isCompactView)}
+                  onClick={() => toggleSection('income')}
                   className="h-8 w-8 p-0 rounded-full bg-green-500 hover:bg-green-600 text-white"
-                  title={isCompactView ? "Expandir" : "Ocultar"}
+                  title={expandedSections.has('income') ? "Ocultar" : "Expandir"}
                 >
-                  {isCompactView ? "▼" : "▲"}
+                  {expandedSections.has('income') ? "▼" : "▲"}
                 </Button>
               </div>
               <CardDescription className="text-xs sm:text-sm text-green-600 dark:text-green-400">
                 Visualize e gerencie suas previsões de receitas e entradas financeiras.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            {expandedSections.has('income') && (
+              <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-1 sm:gap-2 bg-muted rounded-lg p-1">
                   <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}>
@@ -716,7 +729,8 @@ export default function ForecastsPage() {
                 hasFilters ? 'Nenhuma receita encontrada para o período/filtros selecionados.' : 'Nenhuma receita registrada ainda.',
                 sectionTotals.incomeTotal
               )}
-            </CardContent>
+              </CardContent>
+            )}
           </Card>
 
           {/* Seção 2: Outras Despesas (Moradia, Financiamento, etc.) */}
@@ -734,24 +748,26 @@ export default function ForecastsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsCompactView(!isCompactView)}
+                  onClick={() => toggleSection('expenses')}
                   className="h-8 w-8 p-0 rounded-full bg-orange-500 hover:bg-orange-600 text-white"
-                  title={isCompactView ? "Expandir" : "Ocultar"}
+                  title={expandedSections.has('expenses') ? "Ocultar" : "Expandir"}
                 >
-                  {isCompactView ? "▼" : "▲"}
+                  {expandedSections.has('expenses') ? "▼" : "▲"}
                 </Button>
               </div>
               <CardDescription className="text-xs sm:text-sm text-orange-600 dark:text-orange-400">
                 Despesas gerais como moradia, financiamento, contas fixas e outras categorias.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            {expandedSections.has('expenses') && (
+              <CardContent>
               {renderForecastTable(
                 otherExpenseItems,
                 hasFilters ? 'Nenhuma despesa encontrada para o período/filtros selecionados.' : 'Nenhuma despesa registrada ainda.',
                 sectionTotals.otherExpensesTotal
               )}
-            </CardContent>
+              </CardContent>
+            )}
           </Card>
 
           {/* Seção 3: Compras Parceladas no Cartão */}
@@ -769,24 +785,26 @@ export default function ForecastsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsCompactView(!isCompactView)}
+                  onClick={() => toggleSection('installments')}
                   className="h-8 w-8 p-0 rounded-full bg-indigo-500 hover:bg-indigo-600 text-white"
-                  title={isCompactView ? "Expandir" : "Ocultar"}
+                  title={expandedSections.has('installments') ? "Ocultar" : "Expandir"}
                 >
-                  {isCompactView ? "▼" : "▲"}
+                  {expandedSections.has('installments') ? "▼" : "▲"}
                 </Button>
               </div>
               <CardDescription className="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400">
                 Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            {expandedSections.has('installments') && (
+              <CardContent>
               {renderForecastTable(
                 creditCardInstallmentItems,
                 hasFilters ? 'Nenhuma compra parcelada encontrada para o período/filtros selecionados.' : 'Nenhuma compra parcelada registrada ainda.',
                 sectionTotals.cardInstallmentTotal
               )}
-            </CardContent>
+              </CardContent>
+            )}
           </Card>
         </div>
 
