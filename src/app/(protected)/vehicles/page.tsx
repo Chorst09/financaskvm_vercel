@@ -7,7 +7,7 @@ import { PlusCircle, Car, Edit, Trash2, Fuel, Calculator } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { useVehiclesDB } from '@/hooks/useVehiclesDB';
+import { useVehiclesBackend } from '@/hooks/useVehiclesBackend';
 import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
 import { useScheduledMaintenances } from '@/hooks/useScheduledMaintenances';
 import type { ScheduledMaintenance } from '@/lib/types';
@@ -48,7 +48,7 @@ import { BankLogo } from '@/components/layout/BankLogo';
 
 export default function VehiclesPage() {
   const router = useRouter();
-  const { vehicles, addVehicle, updateVehicle, deleteVehicle: deleteVehicleData, loading: vehiclesLoading } = useVehiclesDB();
+  const { vehicles, addVehicle, updateVehicle, deleteVehicle: deleteVehicleData, loading: vehiclesLoading } = useVehiclesBackend();
   const { 
     vehicleExpenses,
     getExpensesForVehicle, 

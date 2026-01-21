@@ -10,13 +10,26 @@ export interface Vehicle {
   model: string;
   year: number;
   licensePlate: string;
-  plate?: string | null;
+  plate?: string | null; // For frontend compatibility
   color?: string | null;
   purchaseOdometer?: number | null;
   photoUrl?: string | null;
   logoKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
+}
+
+// Frontend form data interface
+export interface VehicleFormData {
+  name: string;
+  brand: string;
+  model: string;
+  year: number;
+  plate?: string; // Frontend uses plate
+  color?: string;
+  purchaseOdometer?: number;
+  photoUrl?: string;
+  logoKey?: string;
 }
 
 export function useVehiclesBackend() {
@@ -48,9 +61,22 @@ export function useVehiclesBackend() {
     }
   };
 
-  const addVehicle = async (vehicleData: Omit<Vehicle, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
+  const addVehicle = async (vehicleData: VehicleFormData) => {
     try {
-      const response = await apiClient.createVehicle(vehicleData);
+      // Convert plate to licensePlate for backend compatibility
+      const backendData = {
+        name: vehicleData.name,
+        brand: vehicleData.brand,
+        model: vehicleData.model,
+        year: vehicleData.year,
+        licensePlate: vehicleData.plate || '',
+        color: vehicleData.color,
+        purchaseOdometer: vehicleData.purchaseOdometer,
+        photoUrl: vehicleData.photoUrl,
+        logoKey: vehicleData.logoKey,
+      };
+      
+      const response = await apiClient.createVehicle(backendData);
       
       if (response.data) {
         setVehicles(prev => [...prev, response.data]);
@@ -64,7 +90,14 @@ export function useVehiclesBackend() {
 
   const updateVehicle = async (id: string, vehicleData: Partial<Vehicle>) => {
     try {
-      const response = await apiClient.updateVehicle(id, vehicleData);
+      // Convert plate to licensePlate for backend compatibility
+      const backendData = { ...vehicleData };
+      if (vehicleData.plate) {
+        (backendData as any).licensePlate = vehicleData.plate;
+        delete (backendData as any).plate;
+      }
+      
+      const response = await apiClient.updateVehicle(id, backendData);
       
       if (response.data) {
         setVehicles(prev => 
