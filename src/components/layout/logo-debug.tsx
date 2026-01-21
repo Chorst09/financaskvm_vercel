@@ -20,8 +20,9 @@ export function LogoDebug() {
     const branding = localStorage.getItem('branding-settings');
     const parsed = branding ? JSON.parse(branding) : null;
 
-    // Verificar elemento img
-    const logoImg = document.querySelector('img[alt="Logo"]');
+    // Verificar elemento img (procurar em qualquer lugar)
+    const logoImg = document.querySelector('img[alt="Logo"]') || 
+                    document.querySelector('aside img');
 
     // Verificar "Finanças Zen"
     const financasZen = Array.from(document.querySelectorAll('h1')).find(el =>

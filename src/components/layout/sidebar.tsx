@@ -87,6 +87,7 @@ export default function Sidebar() {
             console.log('✅ Sidebar: Branding carregado:', parsed);
           } else {
             setBranding({});
+            console.log('ℹ️ Sidebar: Nenhum branding salvo');
           }
         } catch (error) {
           console.error('❌ Sidebar: Erro ao carregar branding:', error);
@@ -127,17 +128,19 @@ export default function Sidebar() {
         } bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-300 flex flex-col`}
       >
         {/* Header */}
-        <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+        <div className="p-2 sm:p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between gap-3">
           {branding && branding.logoUrl ? (
-            <img
-              src={branding.logoUrl}
-              alt="Logo"
-              className="h-8 sm:h-10 object-contain flex-shrink-0"
-              onError={(e) => console.error('❌ Erro ao carregar logo:', e)}
-              onLoad={() => console.log('✅ Logo carregado com sucesso')}
-            />
+            <div className="flex-1 flex items-center justify-center py-2">
+              <img
+                src={branding.logoUrl}
+                alt="Logo"
+                className="h-20 sm:h-24 object-contain"
+                onError={(e) => console.error('❌ Erro ao carregar logo:', e)}
+                onLoad={() => console.log('✅ Logo carregado com sucesso')}
+              />
+            </div>
           ) : (isOpen || !isMobile) && (
-            <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate">
+            <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate flex-1">
               {branding?.companyName || 'Finanças Zen'}
             </h1>
           )}
@@ -150,7 +153,7 @@ export default function Sidebar() {
         </div>
 
         {/* Menu Items */}
-        <nav className="flex-1 p-2 sm:p-4 space-y-1 sm:space-y-2 overflow-y-auto overflow-x-hidden">
+        <nav className="flex-1 p-2 sm:p-3 space-y-0.5 sm:space-y-1 overflow-y-auto overflow-x-hidden">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = pathname === item.href;
@@ -158,7 +161,7 @@ export default function Sidebar() {
           return (
             <Link key={item.id} href={item.href} onClick={() => isMobile && setIsOpen(false)}>
               <div
-                className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg transition-colors min-w-0 ${
+                className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg transition-colors min-w-0 ${
                   isActive
                     ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400'
                     : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
