@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Dados do Usuário</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #0056b3;
+        }
+        .success {
+            color: #28a745;
+        }
+        .error {
+            color: #dc3545;
+        }
+        .result {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .clear-btn {
+            background: #dc3545;
+        }
+        .clear-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug - Dados do Usuário</h1>
+        <p>Esta página testa as APIs e verifica os dados do usuário logado.</p>
+        
+        <div>
+            <button class="button" onclick="testAuth()">🔐 Testar Autenticação</button>
+            <button class="button" onclick="testVehicles()">🚗 Testar Veículos</button>
+            <button class="button" onclick="testForecasts()">📊 Testar Previsões</button>
+            <button class="button" onclick="testGoals()">🎯 Testar Metas</button>
+            <button class="button" onclick="testRenovations()">🏠 Testar Reformas</button>
+            <button class="button" onclick="testExpenses()">⛽ Testar Despesas</button>
+        </div>
+        
+        <div>
+            <button class="button clear-btn" onclick="clearLocalStorage()">🗑️ Limpar localStorage</button>
+            <button class="button clear-btn" onclick="clearCache()">🧹 Limpar Cache</button>
+            <button class="button" onclick="reloadPage()">🔄 Recarregar Página</button>
+        </div>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            results.appendChild(div);
+            results.scrollTop = results.scrollHeight;
+        }
+
+        function logObject(obj, title) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = 'result';
+            div.innerHTML = `<strong>${title}</strong>\n${JSON.stringify(obj, null, 2)}`;
+            results.appendChild(div);
+            results.scrollTop = results.scrollHeight;
+        }
+
+        async function testAuth() {
+            try {
+                log('🔐 Testando autenticação...');
+                const response = await fetch('/api/auth/session');
+                const session = await response.json();
+                
+                if (session?.user) {
+                    log('✅ Usuário autenticado!', 'success');
+                    logObject(session.user, '👤 Dados do usuário:');
+                } else {
+                    log('❌ Usuário não autenticado!', 'error');
+                }
+            } catch (error) {
+                log(`❌ Erro na autenticação: ${error.message}`, 'error');
+            }
+        }
+
+        async function testVehicles() {
+            try {
+                log('🚗 Testando API de veículos...');
+                const response = await fetch('/api/vehicles');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const vehicles = await response.json();
+                log(`✅ ${vehicles.length} veículos encontrados!`, 'success');
+                logObject(vehicles, '🚗 Veículos:');
+            } catch (error) {
+                log(`❌ Erro nos veículos: ${error.message}`, 'error');
+            }
+        }
+
+        async function testForecasts() {
+            try {
+                log('📊 Testando API de previsões...');
+                const response = await fetch('/api/forecasts');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const forecasts = await response.json();
+                log(`✅ ${forecasts.length} previsões encontradas!`, 'success');
+                logObject(forecasts.slice(0, 5), '📊 Primeiras 5 previsões:');
+            } catch (error) {
+                log(`❌ Erro nas previsões: ${error.message}`, 'error');
+            }
+        }
+
+        async function testGoals() {
+            try {
+                log('🎯 Testando API de metas...');
+                const response = await fetch('/api/financial-goals');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const goals = await response.json();
+                log(`✅ ${goals.length} metas encontradas!`, 'success');
+                logObject(goals, '🎯 Metas financeiras:');
+            } catch (error) {
+                log(`❌ Erro nas metas: ${error.message}`, 'error');
+            }
+        }
+
+        async function testRenovations() {
+            try {
+                log('🏠 Testando API de reformas...');
+                const response = await fetch('/api/renovations');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const renovations = await response.json();
+                log(`✅ ${renovations.length} reformas encontradas!`, 'success');
+                logObject(renovations, '🏠 Reformas:');
+            } catch (error) {
+                log(`❌ Erro nas reformas: ${error.message}`, 'error');
+            }
+        }
+
+        async function testExpenses() {
+            try {
+                log('⛽ Testando API de despesas...');
+                const response = await fetch('/api/vehicle-expenses');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const expenses = await response.json();
+                log(`✅ ${expenses.length} despesas encontradas!`, 'success');
+                logObject(expenses.slice(0, 5), '⛽ Primeiras 5 despesas:');
+            } catch (error) {
+                log(`❌ Erro nas despesas: ${error.message}`, 'error');
+            }
+        }
+
+        function clearLocalStorage() {
+            const keys = Object.keys(localStorage);
+            keys.forEach(key => localStorage.removeItem(key));
+            log(`🗑️ localStorage limpo! ${keys.length} itens removidos.`, 'success');
+        }
+
+        function clearCache() {
+            if ('caches' in window) {
+                caches.keys().then(names => {
+                    names.forEach(name => {
+                        caches.delete(name);
+                    });
+                });
+            }
+            log('🧹 Cache limpo!', 'success');
+        }
+
+        function reloadPage() {
+            window.location.reload();
+        }
+
+        // Testar autenticação automaticamente ao carregar
+        window.onload = () => {
+            log('🚀 Página carregada. Testando autenticação...');
+            testAuth();
+        };
+    </script>
+</body>
+</html>
