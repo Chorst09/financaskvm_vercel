@@ -241,6 +241,20 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="w-full grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
+          <Link href="/settings/personalization" className="block group">
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col">
+              <div className="flex items-center gap-3 mb-1">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                </svg>
+                <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">Personalização</h3>
+              </div>
+              <p className="text-sm text-muted-foreground flex-grow">
+                Adicione seu logo e personalize o nome do aplicativo.
+              </p>
+            </div>
+          </Link>
+
           <Link href="/categories" className="block group">
             <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col">
               <div className="flex items-center gap-3 mb-1">

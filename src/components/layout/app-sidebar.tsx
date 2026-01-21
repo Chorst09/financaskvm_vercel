@@ -2,8 +2,10 @@
 "use client";
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { useEffect, useState } from 'react';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -18,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, CreditCard, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer, Shield, Users, Key, Calculator } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SimpleThemeToggle } from '@/components/theme/theme-toggle';
+import { useBrandingSettings } from '@/hooks/useBrandingSettings';
 
 
 const navItems = [
@@ -92,8 +95,13 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { open, isMobile, setOpenMobile }
-    = useSidebar();
+  const { open, isMobile, setOpenMobile } = useSidebar();
+  const { branding, isLoading } = useBrandingSettings();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleLinkClick = () => {
     if (isMobile) {
@@ -101,18 +109,91 @@ export function AppSidebar() {
     }
   };
 
+  // Show default logo while loading
+  if (!mounted || isLoading) {
+    return (
+      <>
+        <SidebarHeader className="p-4">
+          <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
+            <Package2 className="h-8 w-8 text-primary" />
+            <h1 className={cn(
+              "font-headline text-xl font-semibold text-primary",
+              !open && "hidden",
+              isMobile && "block"
+            )}>
+              Finanças Zen
+            </h1>
+          </Link>
+        </SidebarHeader>
+        <Separator />
+        <SidebarContent className="p-2">
+          <SidebarMenu>
+            {navItems.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <Link href={item.href} onClick={handleLinkClick}>
+                  <SidebarMenuButton
+                    isActive={pathname === item.href}
+                    tooltip={item.label}
+                    className="justify-start w-full min-w-0"
+                  >
+                    <item.icon className="h-5 w-5" />
+                    <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>{item.label}</span>
+                  </SidebarMenuButton>
+                </Link>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+        <Separator />
+        <SidebarFooter className="p-4 mt-auto">
+          <AdminMenu onLinkClick={handleLinkClick} />
+          <Link href="/settings" onClick={handleLinkClick}>
+            <Button variant="ghost" className={cn("w-full justify-start gap-2 min-w-0", !open && "justify-center", isMobile && "justify-start")}>
+              <Settings className="h-5 w-5" />
+              <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>Configurações</span>
+            </Button>
+          </Link>
+          <Separator className="my-2" />
+          <div className="flex items-center justify-center">
+            <SimpleThemeToggle />
+          </div>
+          <div className={cn(
+            "pt-4 text-center text-xs text-muted-foreground",
+            !open && "hidden",
+            isMobile && "block"
+          )}>
+            Carlos Horst®
+          </div>
+        </SidebarFooter>
+      </>
+    );
+  }
+
   return (
     <>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
-          <Package2 className="h-8 w-8 text-primary" />
-          <h1 className={cn(
-            "font-headline text-xl font-semibold text-primary",
-            !open && "hidden",
-            isMobile && "block"
-          )}>
-            Finanças Zen
-          </h1>
+          {branding.logoUrl ? (
+            <div className="relative w-8 h-8 flex-shrink-0">
+              <Image
+                src={branding.logoUrl}
+                alt="Logo"
+                fill
+                className="object-contain"
+              />
+            </div>
+          ) : (
+            <Package2 className="h-8 w-8 text-primary" />
+          )}
+          {!branding.logoUrl && (
+            <h1 className={cn(
+              "font-headline text-xl font-semibold text-primary",
+              !open && "hidden",
+              isMobile && "block"
+            )}>
+              {branding.companyName || 'Finanças Zen'}
+            </h1>
+          )}
         </Link>
       </SidebarHeader>
       <Separator />
@@ -155,8 +236,7 @@ export function AppSidebar() {
           "pt-4 text-center text-xs text-muted-foreground",
           !open && "hidden",
           isMobile && "block"
-        )}
-        >
+        )}>
           Carlos Horst®
         </div>
       </SidebarFooter>
