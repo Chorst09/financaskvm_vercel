@@ -1,0 +1,91 @@
+{
+  "financasZenVehicles": [
+    {
+      "id": "vehicle-1",
+      "name": "Toyota Rav4",
+      "brand": "Toyota",
+      "model": "Rav4",
+      "year": 2020,
+      "licensePlate": "ABC-1234",
+      "plate": "ABC-1234",
+      "color": "Branco",
+      "purchaseOdometer": 50000,
+      "photoUrl": null
+    }
+  ],
+  "financasZenForecastItems": [
+    {
+      "id": "forecast-1",
+      "description": "Salário",
+      "amount": 5000,
+      "type": "income",
+      "category": "Salário",
+      "date": "2025-02-01T00:00:00.000Z",
+      "dueDate": null,
+      "creditCardId": null,
+      "bankAccountId": null,
+      "explicitBankName": null,
+      "isFixed": true,
+      "installmentId": null,
+      "currentInstallment": null,
+      "totalInstallments": null
+    },
+    {
+      "id": "forecast-2",
+      "description": "Aluguel",
+      "amount": -1200,
+      "type": "expense",
+      "category": "Moradia",
+      "date": "2025-02-05T00:00:00.000Z",
+      "dueDate": "2025-02-05T00:00:00.000Z",
+      "creditCardId": null,
+      "bankAccountId": null,
+      "explicitBankName": null,
+      "isFixed": true,
+      "installmentId": null,
+      "currentInstallment": null,
+      "totalInstallments": null
+    }
+  ],
+  "financasZenVehicleExpenses": [
+    {
+      "id": "expense-1",
+      "description": "Combustível",
+      "amount": 80,
+      "type": "fuel",
+      "date": "2025-01-15T00:00:00.000Z",
+      "odometer": 51000,
+      "fuelType": "gasoline",
+      "quantity": 40,
+      "pricePerLiter": 2.0,
+      "vehicleId": "vehicle-1"
+    }
+  ],
+  "financasZenFinancialGoals": [
+    {
+      "id": "goal-1",
+      "name": "Viagem para Europa",
+      "targetAmount": 15000,
+      "currentAmount": 2500,
+      "deadline": "2025-12-31T00:00:00.000Z",
+      "category": "Viagem"
+    }
+  ],
+  "financasZenRenovations": [
+    {
+      "id": "renovation-1",
+      "name": "Expansão do Quarto",
+      "description": "Ampliação do quarto principal",
+      "budget": 25000,
+      "spent": 5000,
+      "status": "in_progress",
+      "startDate": "2025-01-01T00:00:00.000Z",
+      "endDate": "2025-06-30T00:00:00.000Z"
+    }
+  ],
+  "metadata": {
+    "totalItems": 332,
+    "exportDate": "2025-01-20T00:00:00.000Z",
+    "domain": "financas-neon.vercel.app"
+  }
+}
