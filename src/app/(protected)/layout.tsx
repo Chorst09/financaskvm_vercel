@@ -4,6 +4,7 @@ import Sidebar from '@/components/layout/sidebar';
 import { ProtectedRoute } from '@/components/auth/protected-route';
 import { ClientProviders } from '@/components/layout/client-providers';
 import { useUserIsolation } from '@/hooks/useUserIsolation';
+import { LogoDebug } from '@/components/layout/logo-debug';
 import { ReactNode } from 'react';
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -20,6 +21,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
               {children}
             </div>
           </main>
+          <LogoDebug />
         </div>
       </ClientProviders>
     </ProtectedRoute>
