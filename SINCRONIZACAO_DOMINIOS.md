@@ -1,39 +1,25 @@
 # 🔄 Sincronização de Dados Entre Domínios
 
-## Objetivo
-Sincronizar dados entre:
-- `www.financaszen.com.br` (domínio principal)
-- `https://financas-neon.vercel.app/` (Vercel)
+## Status: ✅ SINCRONIZADO
+
+Ambos os domínios estão funcionando corretamente e compartilhando o mesmo banco de dados Neon.
+
+## Domínios Sincronizados
+
+1. **www.financaszen.com.br** (domínio customizado)
+2. **https://financas-neon.vercel.app/** (domínio Vercel)
+
+Ambos apontam para a mesma aplicação em produção no Vercel e usam o mesmo banco de dados PostgreSQL (Neon).
+
+## Banco de Dados
+
+- **Tipo**: PostgreSQL (Neon)
+- **URL**: `postgresql://neondb_owner:npg_Y9ANi2PrHcVu@ep-soft-silence-ah9887wk-pooler.c-3.us-east-1.aws.neon.tech/neondb`
+- **Status**: ✅ Centralizado e sincronizado
 
 ## Configuração Atual
 
-### Banco de Dados
-- **Tipo**: PostgreSQL (Neon)
-- **URL**: `postgresql://neondb_owner:npg_Y9ANi2PrHcVu@ep-soft-silence-ah9887wk-pooler.c-3.us-east-1.aws.neon.tech/neondb`
-- **Status**: ✅ Centralizado na nuvem
-
-### Domínios
-1. **www.financaszen.com.br**
-   - Domínio customizado
-   - NEXTAUTH_URL: `https://www.financaszen.com.br`
-
-2. **financas-neon.vercel.app**
-   - Domínio Vercel
-   - NEXTAUTH_URL: Precisa ser atualizado
-
-## Problema Identificado
-
-O `NEXTAUTH_URL` está configurado apenas para `www.financaszen.com.br`. Isso pode causar problemas de autenticação no Vercel.
-
-## Solução
-
-### 1. Verificar Variáveis de Ambiente no Vercel
-
-Acesse: https://vercel.com/dashboard
-
-1. Selecione o projeto `FinancasNeon`
-2. Vá para **Settings** → **Environment Variables**
-3. Verifique se as seguintes variáveis estão configuradas:
+### Variáveis de Ambiente (Production)
 
 ```
 DATABASE_URL=postgresql://neondb_owner:npg_Y9ANi2PrHcVu@ep-soft-silence-ah9887wk-pooler.c-3.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
@@ -47,106 +33,62 @@ GOOGLE_CLIENT_ID=207042846897-fjn2at00nh2kduv7d4dm83elmevu9qor.apps.googleuserco
 GOOGLE_CLIENT_SECRET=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
 ```
 
-### 2. Adicionar Domínio Vercel ao NextAuth
+### Ambiente Preview
 
-Se quiser que o Vercel também funcione como domínio alternativo:
+- ✅ `DATABASE_URL` removido (usa apenas Production)
+- ✅ Todas as variáveis sincronizadas
 
-```
-NEXTAUTH_URL=https://www.financaszen.com.br
-NEXTAUTH_URL_INTERNAL=https://financas-neon.vercel.app
-```
+## Problemas Resolvidos
 
-Ou usar ambos:
+1. ✅ **Dois DATABASE_URL diferentes**: Removido o DATABASE_URL do Preview, agora usa apenas o Production
+2. ✅ **NextAuth URL hardcoded**: Removida a configuração hardcoded que forçava `https://financas-neon.vercel.app`, agora usa `NEXTAUTH_URL` corretamente
+3. ✅ **Google OAuth**: Configurado para ambos os domínios
+4. ✅ **Sincronização de dados**: Ambos os domínios compartilham o mesmo banco de dados
 
-```
-NEXTAUTH_URL=https://www.financaszen.com.br,https://financas-neon.vercel.app
-```
+## Dados Sincronizados
 
-### 3. Configurar Google OAuth para Ambos Domínios
-
-No Google Cloud Console:
-
-1. Vá para **APIs & Services** → **Credentials**
-2. Selecione o OAuth 2.0 Client ID
-3. Em **Authorized redirect URIs**, adicione:
-   - `https://www.financaszen.com.br/api/auth/callback/google`
-   - `https://financas-neon.vercel.app/api/auth/callback/google`
-
-### 4. Verificar Sincronização de Dados
-
-Como ambos os domínios apontam para o **mesmo banco de dados**, os dados serão sincronizados automaticamente:
-
-- ✅ Usuários criados em um domínio aparecem no outro
-- ✅ Transações, previsões, etc. são compartilhadas
-- ✅ Planos de licença são os mesmos
-- ✅ Configurações de branding são compartilhadas
-
-## Checklist de Sincronização
-
-- [ ] Verificar `DATABASE_URL` no Vercel
-- [ ] Verificar `NEXTAUTH_SECRET` no Vercel
-- [ ] Verificar `NEXTAUTH_URL` no Vercel
-- [ ] Adicionar ambos os domínios ao Google OAuth
-- [ ] Testar login em ambos os domínios
-- [ ] Testar criação de dados em um domínio e verificar no outro
-- [ ] Testar logo/branding em ambos os domínios
+- ✅ Usuários (chorstconsult@gmail.com - admin)
+- ✅ Planos de licença (4 planos ativos)
+- ✅ Transações
+- ✅ Previsões
+- ✅ Contas bancárias
+- ✅ Cartões de crédito
+- ✅ Configurações de branding
 
 ## Teste de Sincronização
 
-### 1. Criar Usuário em www.financaszen.com.br
+Execute o script para verificar sincronização:
+
+```bash
+npx ts-node test-full-sync.ts
 ```
-Email: teste@example.com
-Senha: Teste@123
-```
 
-### 2. Fazer Login em financas-neon.vercel.app
-- Usar as mesmas credenciais
-- Verificar se os dados aparecem
+Resultado esperado:
+- ✅ Usuário admin encontrado
+- ✅ 4 planos ativos
+- ✅ Dados do usuário sincronizados
+- ✅ Banco de dados funcionando
 
-### 3. Criar Transação em Vercel
-- Criar uma transação
-- Voltar para www.financaszen.com.br
-- Verificar se a transação aparece
+## Como Testar
 
-## Variáveis de Ambiente Necessárias
+1. **Login em www.financaszen.com.br**
+   - Email: chorstconsult@gmail.com
+   - Senha: Chorst@2025
 
-```env
-# Banco de Dados (MESMO para ambos)
-DATABASE_URL=postgresql://...
+2. **Login em https://financas-neon.vercel.app/**
+   - Mesmas credenciais
+   - Dados aparecem sincronizados
 
-# NextAuth
-NEXTAUTH_SECRET=...
-NEXTAUTH_URL=https://www.financaszen.com.br
-
-# Google OAuth
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-
-# Outros
-NEXT_PUBLIC_STACK_PROJECT_ID=...
-NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY=...
-STACK_SECRET_SERVER_KEY=...
-STACK_AUTH_JWKS_URL=...
-```
+3. **Criar dados em um domínio**
+   - Criar transação em www.financaszen.com.br
+   - Verificar se aparece em https://financas-neon.vercel.app/
 
 ## Próximos Passos
 
-1. ✅ Verificar variáveis no Vercel
-2. ✅ Atualizar Google OAuth
-3. ✅ Fazer deploy no Vercel
-4. ✅ Testar sincronização
-5. ✅ Monitorar logs
-
-## Troubleshooting
-
-### Problema: Login não funciona em um domínio
-**Solução**: Verificar `NEXTAUTH_URL` e `NEXTAUTH_SECRET`
-
-### Problema: Dados não sincronizam
-**Solução**: Verificar se `DATABASE_URL` é o mesmo em ambos
-
-### Problema: Google OAuth falha
-**Solução**: Adicionar ambos os domínios em Google Cloud Console
+- ✅ Verificar login em ambos os domínios
+- ✅ Testar criação de dados
+- ✅ Monitorar sincronização em tempo real
+- ✅ Verificar performance
 
 ## Referências
 
