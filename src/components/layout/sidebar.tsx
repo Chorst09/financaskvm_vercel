@@ -57,6 +57,7 @@ export default function Sidebar() {
   const { theme, setTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false); // Fechado por padrão no mobile
   const [isMobile, setIsMobile] = useState(false);
+  const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string } | null>(null);
 
   // Detectar se é mobile
   useEffect(() => {
@@ -72,6 +73,38 @@ export default function Sidebar() {
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Carregar branding do localStorage
+  useEffect(() => {
+    const loadBranding = () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = localStorage.getItem('branding-settings');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            setBranding(parsed);
+            console.log('✅ Sidebar: Branding carregado:', parsed);
+          } else {
+            setBranding({});
+          }
+        } catch (error) {
+          console.error('❌ Sidebar: Erro ao carregar branding:', error);
+          setBranding({});
+        }
+      }
+    };
+
+    loadBranding();
+
+    // Escutar evento de atualização
+    const handleBrandingUpdate = () => {
+      console.log('🔄 Sidebar: Evento branding-updated recebido');
+      loadBranding();
+    };
+    
+    window.addEventListener('branding-updated', handleBrandingUpdate);
+    return () => window.removeEventListener('branding-updated', handleBrandingUpdate);
   }, []);
 
   return (
@@ -95,9 +128,17 @@ export default function Sidebar() {
       >
         {/* Header */}
         <div className="p-3 sm:p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
-          {(isOpen || !isMobile) && (
+          {branding && branding.logoUrl ? (
+            <img
+              src={branding.logoUrl}
+              alt="Logo"
+              className="h-8 sm:h-10 object-contain flex-shrink-0"
+              onError={(e) => console.error('❌ Erro ao carregar logo:', e)}
+              onLoad={() => console.log('✅ Logo carregado com sucesso')}
+            />
+          ) : (isOpen || !isMobile) && (
             <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate">
-              Finanças Zen
+              {branding?.companyName || 'Finanças Zen'}
             </h1>
           )}
           <button
