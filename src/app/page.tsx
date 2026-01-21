@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { LogoDisplay } from '@/components/branding/logo-display';
 import { 
   ArrowRight, 
   LogIn, 
@@ -325,7 +326,11 @@ export default function HomePage() {
               </div>
               
               <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up">
-                Finanças Zen
+                <LogoDisplay 
+                  className="h-20 md:h-28 w-auto inline-block"
+                  textClassName="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent"
+                  showText={true}
+                />
               </h1>
               
               <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { LogoDisplay } from '@/components/branding/logo-display';
 import { registerUser } from '@/lib/api-client';
 import { Check } from 'lucide-react';
 
@@ -159,11 +160,18 @@ export default function SignUp() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
+          <div className="flex justify-center mb-4">
+            <LogoDisplay 
+              className="h-16 w-auto"
+              textClassName="text-2xl font-bold text-blue-600"
+              showText={true}
+            />
+          </div>
           <CardTitle className="text-2xl">Criar Conta</CardTitle>
           <CardDescription>
             {callbackUrl ? 
               'Crie sua conta para continuar com a compra do plano selecionado' : 
-              'Crie sua conta Finanças Zen'
+              'Crie sua conta'
             }
           </CardDescription>
           {callbackUrl && (
