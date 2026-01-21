@@ -131,10 +131,6 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60, // 30 dias
   },
-  // Forçar URL correta para produção
-  ...(process.env.NODE_ENV === 'production' && {
-    url: 'https://financas-neon.vercel.app'
-  }),
   callbacks: {
     async signIn({ user, account }) {
       // Durante o build, permitir sempre
