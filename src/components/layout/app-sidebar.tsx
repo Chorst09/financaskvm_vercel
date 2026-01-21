@@ -20,7 +20,6 @@ import { Separator } from '@/components/ui/separator';
 import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, CreditCard, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer, Shield, Users, Key, Calculator } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SimpleThemeToggle } from '@/components/theme/theme-toggle';
-import { useBrandingSettings } from '@/hooks/useBrandingSettings';
 
 
 const navItems = [
@@ -54,17 +53,10 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
   const pathname = usePathname();
   const { open, isMobile } = useSidebar();
   
-  // Debug: verificar sessão
-  console.log('AdminMenu - Session:', session);
-  console.log('AdminMenu - User role:', (session?.user as any)?.role);
-  
   // Só mostra para admins
   if (!session?.user || (session.user as any).role !== 'admin') {
-    console.log('AdminMenu - Não é admin, ocultando menu');
     return null;
   }
-  
-  console.log('AdminMenu - É admin, mostrando menu');
 
   return (
     <>
@@ -96,16 +88,33 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
 export function AppSidebar() {
   const pathname = usePathname();
   const { open, isMobile, setOpenMobile } = useSidebar();
-  const { branding, isLoading } = useBrandingSettings();
   const [mounted, setMounted] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string }>({});
 
   useEffect(() => {
     setMounted(true);
     
-    // Escutar evento de atualização de branding
+    // Carregar branding do localStorage
+    const loadBranding = () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = localStorage.getItem('branding-settings');
+          if (saved) {
+            setBranding(JSON.parse(saved));
+            console.log('✅ Branding carregado:', JSON.parse(saved));
+          }
+        } catch (error) {
+          console.error('Erro ao carregar branding:', error);
+        }
+      }
+    };
+
+    loadBranding();
+
+    // Escutar evento de atualização
     const handleBrandingUpdate = () => {
-      setRefreshKey(prev => prev + 1);
+      console.log('🔄 Evento branding-updated recebido');
+      loadBranding();
     };
     
     window.addEventListener('branding-updated', handleBrandingUpdate);
@@ -118,82 +127,23 @@ export function AppSidebar() {
     }
   };
 
-  // Show default logo while loading
-  if (!mounted || isLoading) {
-    return (
-      <>
-        <SidebarHeader className="p-4">
-          <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
-            <Package2 className="h-8 w-8 text-primary" />
-            <h1 className={cn(
-              "font-headline text-xl font-semibold text-primary",
-              !open && "hidden",
-              isMobile && "block"
-            )}>
-              Finanças Zen
-            </h1>
-          </Link>
-        </SidebarHeader>
-        <Separator />
-        <SidebarContent className="p-2">
-          <SidebarMenu>
-            {navItems.map((item) => (
-              <SidebarMenuItem key={item.href}>
-                <Link href={item.href} onClick={handleLinkClick}>
-                  <SidebarMenuButton
-                    isActive={pathname === item.href}
-                    tooltip={item.label}
-                    className="justify-start w-full min-w-0"
-                  >
-                    <item.icon className="h-5 w-5" />
-                    <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>{item.label}</span>
-                  </SidebarMenuButton>
-                </Link>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarContent>
-        <Separator />
-        <SidebarFooter className="p-4 mt-auto">
-          <AdminMenu onLinkClick={handleLinkClick} />
-          <Link href="/settings" onClick={handleLinkClick}>
-            <Button variant="ghost" className={cn("w-full justify-start gap-2 min-w-0", !open && "justify-center", isMobile && "justify-start")}>
-              <Settings className="h-5 w-5" />
-              <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>Configurações</span>
-            </Button>
-          </Link>
-          <Separator className="my-2" />
-          <div className="flex items-center justify-center">
-            <SimpleThemeToggle />
-          </div>
-          <div className={cn(
-            "pt-4 text-center text-xs text-muted-foreground",
-            !open && "hidden",
-            isMobile && "block"
-          )}>
-            Carlos Horst®
-          </div>
-        </SidebarFooter>
-      </>
-    );
-  }
-
   return (
     <>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
           {branding.logoUrl ? (
-            <div className="relative w-8 h-8 flex-shrink-0">
+            <div className="relative w-12 h-12 flex-shrink-0">
               <Image
                 src={branding.logoUrl}
                 alt="Logo"
                 fill
                 className="object-contain"
+                priority
               />
             </div>
           ) : (
             <>
-              <Package2 className="h-8 w-8 text-primary" />
+              <Package2 className="h-8 w-8 text-primary flex-shrink-0" />
               <h1 className={cn(
                 "font-headline text-xl font-semibold text-primary",
                 !open && "hidden",
