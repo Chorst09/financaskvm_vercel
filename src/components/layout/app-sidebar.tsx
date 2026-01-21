@@ -98,9 +98,18 @@ export function AppSidebar() {
   const { open, isMobile, setOpenMobile } = useSidebar();
   const { branding, isLoading } = useBrandingSettings();
   const [mounted, setMounted] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     setMounted(true);
+    
+    // Escutar evento de atualização de branding
+    const handleBrandingUpdate = () => {
+      setRefreshKey(prev => prev + 1);
+    };
+    
+    window.addEventListener('branding-updated', handleBrandingUpdate);
+    return () => window.removeEventListener('branding-updated', handleBrandingUpdate);
   }, []);
 
   const handleLinkClick = () => {

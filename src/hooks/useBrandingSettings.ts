@@ -11,17 +11,29 @@ export function useBrandingSettings() {
 
   useEffect(() => {
     // Load from localStorage
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('branding-settings');
-        if (saved) {
-          setBranding(JSON.parse(saved));
+    const loadBranding = () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = localStorage.getItem('branding-settings');
+          if (saved) {
+            setBranding(JSON.parse(saved));
+          }
+        } catch (error) {
+          console.error('Error loading branding settings:', error);
         }
-      } catch (error) {
-        console.error('Error loading branding settings:', error);
       }
-    }
-    setIsLoading(false);
+      setIsLoading(false);
+    };
+
+    loadBranding();
+
+    // Escutar evento de atualização
+    const handleUpdate = () => {
+      loadBranding();
+    };
+
+    window.addEventListener('branding-updated', handleUpdate);
+    return () => window.removeEventListener('branding-updated', handleUpdate);
   }, []);
 
   const updateBranding = (newBranding: BrandingSettings) => {

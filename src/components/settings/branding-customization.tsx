@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Upload, X, Check, Save } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -83,6 +83,12 @@ export function BrandingCustomization() {
   const handleSave = () => {
     localStorage.setItem('branding-settings', JSON.stringify(tempBranding));
     setSaved(true);
+    
+    // Dispatch custom event para atualizar o sidebar
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('branding-updated'));
+    }
+    
     toast({
       title: 'Sucesso',
       description: 'Configurações salvas com sucesso',
