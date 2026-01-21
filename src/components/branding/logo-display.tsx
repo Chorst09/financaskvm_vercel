@@ -28,11 +28,18 @@ export function LogoDisplay({
             const parsed = JSON.parse(saved);
             setBranding(parsed);
           } else {
-            setBranding({});
+            // Se não houver no localStorage, usar valores padrão
+            setBranding({
+              companyName: 'Finanças Zen',
+              logoUrl: null
+            });
           }
         } catch (error) {
           console.error('Erro ao carregar branding:', error);
-          setBranding({});
+          setBranding({
+            companyName: 'Finanças Zen',
+            logoUrl: null
+          });
         }
       }
     };
@@ -51,16 +58,19 @@ export function LogoDisplay({
     return <div className={className} />;
   }
 
+  // Se houver logo URL, mostrar imagem
   if (branding?.logoUrl) {
     return (
       <img
         src={branding.logoUrl}
         alt="Logo"
         className={className}
+        style={{ maxHeight: '100%', width: 'auto' }}
       />
     );
   }
 
+  // Se showText for true, mostrar texto
   if (showText) {
     return (
       <span className={textClassName}>
