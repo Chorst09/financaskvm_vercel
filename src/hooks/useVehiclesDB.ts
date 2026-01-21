@@ -14,8 +14,7 @@ export interface VehicleFormData {
   brand: string;
   model: string;
   year: number;
-  licensePlate: string;
-  plate?: string;
+  plate?: string; // This will be mapped to licensePlate
   color?: string;
   purchaseOdometer?: number;
   photoUrl?: string;
@@ -53,7 +52,7 @@ export function useVehiclesDB() {
         vehicleData.brand,
         vehicleData.model,
         vehicleData.year,
-        vehicleData.licensePlate,
+        vehicleData.plate || '', // Map plate to licensePlate
         vehicleData.plate,
         vehicleData.color,
         vehicleData.purchaseOdometer,
@@ -80,7 +79,7 @@ export function useVehiclesDB() {
         brand: updatedVehicleData.brand,
         model: updatedVehicleData.model,
         year: updatedVehicleData.year,
-        licensePlate: updatedVehicleData.licensePlate,
+        licensePlate: updatedVehicleData.licensePlate || updatedVehicleData.plate || '',
         plate: updatedVehicleData.plate,
         color: updatedVehicleData.color,
         purchaseOdometer: updatedVehicleData.purchaseOdometer,

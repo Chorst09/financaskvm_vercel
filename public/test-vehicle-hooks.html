@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Vehicle Hooks</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; }
+        .error { background-color: #f8d7da; }
+        pre { background-color: #f8f9fa; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Vehicle Hooks Test</h1>
+    <p>This page tests if the vehicle and expense data is loading correctly after switching to database hooks.</p>
+    
+    <div class="section">
+        <h2>Instructions</h2>
+        <ol>
+            <li>Make sure you're logged in as chorstconsult@gmail.com</li>
+            <li>Go to <a href="http://localhost:3003/vehicles" target="_blank">http://localhost:3003/vehicles</a></li>
+            <li>Check if you can see:</li>
+            <ul>
+                <li>1 vehicle in the dropdown</li>
+                <li>17 vehicle expenses when you select the vehicle</li>
+                <li>Data in the fuel dashboard and charts</li>
+            </ul>
+        </ol>
+    </div>
+
+    <div class="section">
+        <h2>Expected Data</h2>
+        <p>Based on the database check, you should see:</p>
+        <ul>
+            <li><strong>Vehicles:</strong> 1</li>
+            <li><strong>Vehicle Expenses:</strong> 17</li>
+            <li><strong>Forecasts:</strong> 310</li>
+            <li><strong>Financial Goals:</strong> 1</li>
+            <li><strong>Renovations:</strong> 1</li>
+        </ul>
+    </div>
+
+    <div class="section">
+        <h2>What Changed</h2>
+        <p>The following components were updated to use database hooks instead of localStorage:</p>
+        <ul>
+            <li><code>src/app/(protected)/vehicles/page.tsx</code> - Now uses <code>useVehiclesDB</code> and <code>useVehicleExpensesDB</code></li>
+            <li><code>src/app/(protected)/vehicles/trip-simulator/page.tsx</code> - Now uses <code>useVehiclesDB</code></li>
+        </ul>
+        <p>The database hooks automatically map the API response format to match what the components expect.</p>
+    </div>
+
+    <div class="section">
+        <h2>Troubleshooting</h2>
+        <p>If you don't see the data:</p>
+        <ol>
+            <li>Check browser console for errors</li>
+            <li>Verify you're logged in with the correct user</li>
+            <li>Check if the APIs are returning data (Network tab in DevTools)</li>
+            <li>Look for any TypeScript compilation errors in the terminal</li>
+        </ol>
+    </div>
+</body>
+</html>

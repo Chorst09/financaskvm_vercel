@@ -9,12 +9,19 @@ export interface VehicleExpenseDB {
   vehicleId: string;
   description: string;
   amount: number;
-  type: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
+  expenseType: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other'; // Mapped from 'type'
   date: string;
   odometer?: number;
   fuelType?: 'gasoline' | 'ethanol' | 'diesel';
   quantity?: number;
   pricePerLiter?: number;
+  // Additional fields to match localStorage format
+  liters?: number; // Mapped from quantity for fuel
+  station?: string; // Not in DB, will be undefined
+  maintenanceType?: string; // Not in DB, will be undefined
+  fileDataUri?: string; // Not in DB, will be undefined
+  fileName?: string; // Not in DB, will be undefined
+  fileType?: string; // Not in DB, will be undefined
   vehicle?: {
     id: string;
     name: string;
@@ -28,7 +35,7 @@ export interface VehicleExpenseFormDataDB {
   vehicleId: string;
   description: string;
   amount: number;
-  type: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
+  expenseType: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other'; // Mapped from 'type'
   date: string;
   odometer?: number;
   fuelType?: 'gasoline' | 'ethanol' | 'diesel';
@@ -41,6 +48,27 @@ export function useVehicleExpensesDB() {
   const [vehicleExpenses, setVehicleExpenses] = useState<VehicleExpenseDB[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Helper function to map API response to expected format
+  const mapExpenseFromAPI = (apiExpense: any): VehicleExpenseDB => ({
+    id: apiExpense.id,
+    vehicleId: apiExpense.vehicleId,
+    description: apiExpense.description,
+    amount: apiExpense.amount,
+    expenseType: apiExpense.type, // Map 'type' to 'expenseType'
+    date: apiExpense.date,
+    odometer: apiExpense.odometer,
+    fuelType: apiExpense.fuelType,
+    quantity: apiExpense.quantity,
+    pricePerLiter: apiExpense.pricePerLiter,
+    liters: apiExpense.quantity, // Map quantity to liters for fuel expenses
+    station: undefined, // Not available in DB
+    maintenanceType: undefined, // Not available in DB
+    fileDataUri: undefined, // Not available in DB
+    fileName: undefined, // Not available in DB
+    fileType: undefined, // Not available in DB
+    vehicle: apiExpense.vehicle,
+  });
 
   const fetchVehicleExpenses = useCallback(async (vehicleId?: string, startDate?: string, endDate?: string) => {
     if (!session?.user) return;
@@ -56,7 +84,7 @@ export function useVehicleExpensesDB() {
         return;
       }
 
-      setVehicleExpenses(response.data || []);
+      setVehicleExpenses((response.data || []).map(mapExpenseFromAPI));
     } catch (err) {
       setError('Erro ao carregar despesas de veículos');
       console.error('Erro ao buscar despesas:', err);
@@ -77,7 +105,7 @@ export function useVehicleExpensesDB() {
         data.vehicleId,
         data.description,
         data.amount,
-        data.type,
+        data.expenseType as any, // Map expenseType back to type for API
         data.date,
         data.odometer,
         data.fuelType,
@@ -91,7 +119,7 @@ export function useVehicleExpensesDB() {
       }
 
       if (response.data) {
-        setVehicleExpenses(prev => [response.data!, ...prev]);
+        setVehicleExpenses(prev => [mapExpenseFromAPI(response.data!), ...prev]);
         return true;
       }
     } catch (err) {
@@ -106,7 +134,14 @@ export function useVehicleExpensesDB() {
     if (!session?.user) return false;
 
     try {
-      const response = await apiClient.updateVehicleExpense(id, data);
+      // Map expenseType back to type for API
+      const apiData = { ...data };
+      if (data.expenseType) {
+        (apiData as any).type = data.expenseType;
+        delete (apiData as any).expenseType;
+      }
+
+      const response = await apiClient.updateVehicleExpense(id, apiData as any);
 
       if (response.error) {
         setError(response.error);
@@ -115,7 +150,7 @@ export function useVehicleExpensesDB() {
 
       if (response.data) {
         setVehicleExpenses(prev => 
-          prev.map(expense => expense.id === id ? response.data! : expense)
+          prev.map(expense => expense.id === id ? mapExpenseFromAPI(response.data!) : expense)
         );
         return true;
       }

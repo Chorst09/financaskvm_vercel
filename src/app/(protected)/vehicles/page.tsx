@@ -6,10 +6,11 @@ import { PlusCircle, Car, Edit, Trash2, Fuel, Calculator } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
-import { useVehicles } from '@/hooks/useVehicles';
-import { useVehicleExpenses } from '@/hooks/useVehicleExpenses';
+import { useVehiclesDB } from '@/hooks/useVehiclesDB';
+import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
 import { useScheduledMaintenances } from '@/hooks/useScheduledMaintenances';
-import type { Vehicle, VehicleExpense, ScheduledMaintenance } from '@/lib/types';
+import type { ScheduledMaintenance } from '@/lib/types';
+import type { Vehicle, VehicleExpense } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -46,15 +47,16 @@ import { BankLogo } from '@/components/layout/BankLogo';
 
 export default function VehiclesPage() {
   const router = useRouter();
-  const { vehicles, addVehicle, updateVehicle, deleteVehicle } = useVehicles();
+  const { vehicles, addVehicle, updateVehicle, deleteVehicle: deleteVehicleData, loading: vehiclesLoading } = useVehiclesDB();
   const { 
+    vehicleExpenses,
     getExpensesForVehicle, 
     addVehicleExpense, 
     updateVehicleExpense, 
     deleteVehicleExpense, 
     deleteExpensesForVehicle,
-    deleteAllMaintenanceForVehicle,
-  } = useVehicleExpenses();
+    loading: expensesLoading
+  } = useVehicleExpensesDB();
   const {
     getMaintenancesForVehicle,
     addMaintenance,
@@ -131,9 +133,20 @@ export default function VehiclesPage() {
     return futureMaintenances[0];
   }, [maintenancesForSelectedVehicle]);
 
+  // Custom function to delete all maintenance expenses for a vehicle
+  const deleteAllMaintenanceForVehicle = useCallback(async (vehicleId: string) => {
+    const maintenanceExpenses = vehicleExpenses.filter(expense => 
+      expense.vehicleId === vehicleId && expense.expenseType === 'maintenance'
+    );
+    
+    for (const expense of maintenanceExpenses) {
+      await deleteVehicleExpense(expense.id);
+    }
+  }, [vehicleExpenses, deleteVehicleExpense]);
+
   const handleDeleteVehicle = (id: string) => {
     const vehicleName = vehicles.find(v => v.id === id)?.name || "Veículo";
-    deleteVehicle(id);
+    deleteVehicleData(id);
     deleteExpensesForVehicle(id);
     deleteAllMaintenancesForVehicle(id);
     toast({ title: "Veículo excluído", description: `O veículo "${vehicleName}" e todos os seus dados foram removidos.`});

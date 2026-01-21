@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { useVehicles } from '@/hooks/useVehicles';
+import { useVehiclesDB } from '@/hooks/useVehiclesDB';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, Calculator, Fuel, DollarSign, Clock, Navigation, BookmarkIcon } from 'lucide-react';
@@ -15,8 +15,32 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function TripSimulatorPage() {
   const router = useRouter();
-  const { vehicles } = useVehicles();
+  const { vehicles, loading } = useVehiclesDB();
   const [simulationResult, setSimulationResult] = React.useState<any>(null);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Button
+          variant="ghost"
+          onClick={() => router.push('/vehicles')}
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Voltar
+        </Button>
+
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <Calculator className="h-16 w-16 text-muted-foreground mb-4 animate-pulse" />
+            <h3 className="text-xl font-semibold mb-2">Carregando veículos...</h3>
+            <p className="text-muted-foreground text-center">
+              Aguarde enquanto carregamos seus veículos
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (vehicles.length === 0) {
     return (

@@ -4,6 +4,7 @@ import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
 import { prisma } from './prisma';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 
 const credentialsSchema = z.object({
@@ -15,6 +16,16 @@ const credentialsSchema = z.object({
 const isBuildTime = () => {
   return process.env.SKIP_ENV_VALIDATION === 'true' || 
          process.env.CI === 'true';
+};
+
+// Função para gerar JWT token para o backend
+const generateBackendToken = (userId: string, email: string) => {
+  const secret = process.env.NEXTAUTH_SECRET || 'fallback-secret';
+  return jwt.sign(
+    { userId, email },
+    secret,
+    { expiresIn: '30d' }
+  );
 };
 
 // Configurar providers dinamicamente
@@ -75,7 +86,7 @@ const providers = [
           id: user.id,
           email: user.email,
           name: user.name,
-          image: user.imageUrl,
+          image: user.image,
         };
       } catch (error) {
         console.error('❌ [AUTH] Error in credentials provider:', error);
@@ -186,6 +197,9 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         
+        // Generate backend JWT token
+        token.backendToken = generateBackendToken(user.id, user.email!);
+        
         // Marcar se veio do Google para verificar primeiro login depois
         if (account?.provider === 'google') {
           token.isGoogleLogin = true;
@@ -232,6 +246,7 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).licenseStatus = token.licenseStatus;
         (session.user as any).googleDriveConnected = token.googleDriveConnected;
         (session.user as any).isGoogleLogin = token.isGoogleLogin;
+        (session.user as any).token = token.backendToken; // Add backend token to session
       }
       return session;
     },
