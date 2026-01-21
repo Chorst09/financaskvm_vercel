@@ -84,8 +84,11 @@ export function BrandingCustomization() {
     localStorage.setItem('branding-settings', JSON.stringify(tempBranding));
     setSaved(true);
     
+    console.log('💾 BrandingCustomization: Salvando branding:', tempBranding);
+    
     // Dispatch custom event para atualizar o sidebar
     if (typeof window !== 'undefined') {
+      console.log('📢 BrandingCustomization: Disparando evento branding-updated');
       window.dispatchEvent(new Event('branding-updated'));
     }
     
