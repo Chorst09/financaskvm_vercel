@@ -50,7 +50,7 @@ export default function PlansPage() {
           {
             id: '1',
             name: '30_days',
-            displayName: '30 Dias',
+            displayName: 'Mensal',
             durationDays: 30,
             price: 29.90,
             features: [
@@ -63,46 +63,47 @@ export default function PlansPage() {
           },
           {
             id: '2',
-            name: '12_months',
-            displayName: '12 Meses',
-            durationDays: 365,
-            price: 299.90,
+            name: '90_days',
+            displayName: 'Trimestral',
+            durationDays: 90,
+            price: 82.50,
             features: [
-              'Acesso completo por 12 meses',
+              'Acesso completo por 90 dias',
               'Backup automático no Google Drive',
               'Suporte prioritário',
               'Todas as funcionalidades',
-              '2 meses grátis'
+              'Economia: R$ 2,40/mês'
             ],
             isActive: true
           },
           {
             id: '3',
-            name: '24_months',
-            displayName: '24 Meses',
-            durationDays: 730,
-            price: 499.90,
+            name: '180_days',
+            displayName: 'Semestral',
+            durationDays: 180,
+            price: 152.40,
             features: [
-              'Acesso completo por 24 meses',
+              'Acesso completo por 180 dias',
               'Backup automático no Google Drive',
               'Suporte prioritário',
               'Todas as funcionalidades',
-              '6 meses grátis'
+              'Economia: R$ 4,50/mês'
             ],
             isActive: true
           },
           {
             id: '4',
-            name: '36_months',
-            displayName: '36 Meses',
-            durationDays: 1095,
-            price: 699.90,
+            name: '365_days',
+            displayName: 'Anual',
+            durationDays: 365,
+            price: 286.80,
             features: [
-              'Acesso completo por 36 meses',
+              'Acesso completo por 365 dias',
               'Backup automático no Google Drive',
               'Suporte VIP',
               'Todas as funcionalidades',
-              '12 meses grátis'
+              'Economia: R$ 6,00/mês',
+              '🏆 Melhor Preço'
             ],
             isActive: true
           }
@@ -115,7 +116,7 @@ export default function PlansPage() {
         {
           id: '1',
           name: '30_days',
-          displayName: '30 Dias',
+          displayName: 'Mensal',
           durationDays: 30,
           price: 29.90,
           features: [
@@ -128,46 +129,47 @@ export default function PlansPage() {
         },
         {
           id: '2',
-          name: '12_months',
-          displayName: '12 Meses',
-          durationDays: 365,
-          price: 299.90,
+          name: '90_days',
+          displayName: 'Trimestral',
+          durationDays: 90,
+          price: 82.50,
           features: [
-            'Acesso completo por 12 meses',
+            'Acesso completo por 90 dias',
             'Backup automático no Google Drive',
             'Suporte prioritário',
             'Todas as funcionalidades',
-            '2 meses grátis'
+            'Economia: R$ 2,40/mês'
           ],
           isActive: true
         },
         {
           id: '3',
-          name: '24_months',
-          displayName: '24 Meses',
-          durationDays: 730,
-          price: 499.90,
+          name: '180_days',
+          displayName: 'Semestral',
+          durationDays: 180,
+          price: 152.40,
           features: [
-            'Acesso completo por 24 meses',
+            'Acesso completo por 180 dias',
             'Backup automático no Google Drive',
             'Suporte prioritário',
             'Todas as funcionalidades',
-            '6 meses grátis'
+            'Economia: R$ 4,50/mês'
           ],
           isActive: true
         },
         {
           id: '4',
-          name: '36_months',
-          displayName: '36 Meses',
-          durationDays: 1095,
-          price: 699.90,
+          name: '365_days',
+          displayName: 'Anual',
+          durationDays: 365,
+          price: 286.80,
           features: [
-            'Acesso completo por 36 meses',
+            'Acesso completo por 365 dias',
             'Backup automático no Google Drive',
             'Suporte VIP',
             'Todas as funcionalidades',
-            '12 meses grátis'
+            'Economia: R$ 6,00/mês',
+            '🏆 Melhor Preço'
           ],
           isActive: true
         }
