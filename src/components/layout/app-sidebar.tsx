@@ -87,12 +87,9 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
 export function AppSidebar() {
   const pathname = usePathname();
   const { open, isMobile, setOpenMobile } = useSidebar();
-  const [mounted, setMounted] = useState(false);
-  const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string }>({});
+  const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string } | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    
     // Carregar branding do localStorage
     const loadBranding = () => {
       if (typeof window !== 'undefined') {
@@ -104,9 +101,11 @@ export function AppSidebar() {
             console.log('✅ AppSidebar: Branding carregado:', parsed);
           } else {
             console.log('ℹ️ AppSidebar: Nenhum branding salvo');
+            setBranding({});
           }
         } catch (error) {
           console.error('❌ AppSidebar: Erro ao carregar branding:', error);
+          setBranding({});
         }
       }
     };
@@ -133,17 +132,18 @@ export function AppSidebar() {
     <>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
-          {branding.logoUrl ? (
+          {branding && branding.logoUrl ? (
             <>
               <img
                 src={branding.logoUrl}
                 alt="Logo"
                 className="w-12 h-12 object-contain flex-shrink-0"
-                onError={(e) => console.error('Erro ao carregar logo:', e)}
+                onError={(e) => console.error('❌ Erro ao carregar logo:', e)}
+                onLoad={() => console.log('✅ Logo carregado com sucesso')}
               />
               {/* Logo aparece aqui - sem texto */}
             </>
-          ) : branding.companyName ? (
+          ) : branding && branding.companyName ? (
             <h1 className={cn(
               "font-headline text-xl font-semibold text-primary",
               !open && "hidden",

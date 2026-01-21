@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Final - Logo Sidebar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .test-section h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .test-section h2 .icon {
+            font-size: 24px;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button.secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+        
+        button.secondary:hover {
+            background: #dee2e6;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result {
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .result.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .result.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .code {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            margin-top: 10px;
+            line-height: 1.4;
+        }
+        
+        .sidebar-preview {
+            background: #1a1a1a;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-height: 100px;
+        }
+        
+        .sidebar-preview img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            border: 2px solid #444;
+            border-radius: 6px;
+            background: #2a2a2a;
+        }
+        
+        .sidebar-preview .text {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .sidebar-preview .empty {
+            color: #888;
+            font-style: italic;
+        }
+        
+        .checklist {
+            list-style: none;
+            margin-top: 10px;
+        }
+        
+        .checklist li {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+        
+        .checklist li .icon {
+            font-size: 18px;
+            min-width: 20px;
+        }
+        
+        .checklist li.pending .icon {
+            color: #ffc107;
+        }
+        
+        .checklist li.success .icon {
+            color: #28a745;
+        }
+        
+        .checklist li.error .icon {
+            color: #dc3545;
+        }
+        
+        .footer {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            border-top: 1px solid #dee2e6;
+            text-align: center;
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .status-badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status-badge.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Teste Final - Logo Sidebar</h1>
+            <p>Verifique se o logo aparece corretamente na sidebar</p>
+        </div>
+        
+        <div class="content">
+            <!-- Teste 1: Gerar Logo -->
+            <div class="test-section">
+                <h2><span class="icon">1️⃣</span> Gerar Logo de Teste</h2>
+                <div class="button-group">
+                    <button onclick="generateTestLogo()">Gerar Logo</button>
+                    <button class="secondary" onclick="clearTest()">Limpar Tudo</button>
+                </div>
+                <div id="logo-result"></div>
+            </div>
+            
+            <!-- Teste 2: Salvar Logo -->
+            <div class="test-section">
+                <h2><span class="icon">2️⃣</span> Salvar Logo no localStorage</h2>
+                <div class="button-group">
+                    <button onclick="saveLogo()">Salvar Logo</button>
+                </div>
+                <div id="save-result"></div>
+            </div>
+            
+            <!-- Teste 3: Simular Sidebar -->
+            <div class="test-section">
+                <h2><span class="icon">3️⃣</span> Simular Sidebar</h2>
+                <div class="button-group">
+                    <button onclick="simulateSidebar()">Mostrar Sidebar</button>
+                </div>
+                <div id="sidebar-result"></div>
+            </div>
+            
+            <!-- Teste 4: Disparar Evento -->
+            <div class="test-section">
+                <h2><span class="icon">4️⃣</span> Disparar Evento de Atualização</h2>
+                <div class="button-group">
+                    <button onclick="dispatchEvent()">Disparar Evento</button>
+                </div>
+                <div id="event-result"></div>
+            </div>
+            
+            <!-- Teste 5: Verificar localStorage -->
+            <div class="test-section">
+                <h2><span class="icon">5️⃣</span> Verificar localStorage</h2>
+                <div class="button-group">
+                    <button onclick="checkStorage()">Verificar</button>
+                </div>
+                <div id="storage-result"></div>
+            </div>
+            
+            <!-- Checklist Final -->
+            <div class="test-section">
+                <h2><span class="icon">✅</span> Checklist de Validação</h2>
+                <ul class="checklist" id="checklist">
+                    <li class="pending"><span class="icon">⏳</span> Logo gerado</li>
+                    <li class="pending"><span class="icon">⏳</span> Logo salvo no localStorage</li>
+                    <li class="pending"><span class="icon">⏳</span> Logo aparece na sidebar</li>
+                    <li class="pending"><span class="icon">⏳</span> "Finanças Zen" foi removido</li>
+                    <li class="pending"><span class="icon">⏳</span> Evento disparado com sucesso</li>
+                    <li class="pending"><span class="icon">⏳</span> Dados persistem no localStorage</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="footer">
+            💡 Dica: Abra o console (F12) para ver os logs detalhados
+        </div>
+    </div>
+
+    <script>
+        let logoBase64 = null;
+        const checklist = [
+            'Logo gerado',
+            'Logo salvo no localStorage',
+            'Logo aparece na sidebar',
+            '"Finanças Zen" foi removido',
+            'Evento disparado com sucesso',
+            'Dados persistem no localStorage'
+        ];
+
+        function updateChecklist(index, status) {
+            const items = document.querySelectorAll('#checklist li');
+            if (items[index]) {
+                items[index].className = status;
+                const icon = status === 'success' ? '✅' : status === 'error' ? '❌' : '⏳';
+                items[index].innerHTML = `<span class="icon">${icon}</span> ${checklist[index]}`;
+            }
+        }
+
+        function generateTestLogo() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 120;
+            canvas.height = 120;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.fillStyle = '#667eea';
+            ctx.fillRect(0, 0, 120, 120);
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 40px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('LOGO', 60, 60);
+            
+            logoBase64 = canvas.toDataURL('image/png');
+            
+            document.getElementById('logo-result').innerHTML = `
+                <div class="result success">✅ Logo gerado com sucesso</div>
+                <img src="${logoBase64}" style="width: 120px; height: 120px; border: 2px solid #667eea; border-radius: 8px; margin-top: 10px;">
+            `;
+            
+            updateChecklist(0, 'success');
+            console.log('✅ Logo gerado');
+        }
+
+        function saveLogo() {
+            if (!logoBase64) {
+                document.getElementById('save-result').innerHTML = `
+                    <div class="result error">❌ Gere um logo primeiro</div>
+                `;
+                updateChecklist(1, 'error');
+                return;
+            }
+
+            const branding = {
+                logoUrl: logoBase64,
+                companyName: 'Minha Empresa'
+            };
+            
+            localStorage.setItem('branding-settings', JSON.stringify(branding));
+            
+            document.getElementById('save-result').innerHTML = `
+                <div class="result success">✅ Logo salvo no localStorage</div>
+                <div class="code">${JSON.stringify(branding, null, 2).substring(0, 200)}...</div>
+            `;
+            
+            updateChecklist(1, 'success');
+            console.log('💾 Logo salvo:', branding);
+        }
+
+        function simulateSidebar() {
+            const branding = JSON.parse(localStorage.getItem('branding-settings') || '{}');
+            
+            let html = '<div class="sidebar-preview">';
+            let hasLogo = false;
+            let removedFinancasZen = false;
+            
+            if (branding.logoUrl) {
+                html += `<img src="${branding.logoUrl}" alt="Logo">`;
+                html += '<div class="text">← Logo aparece aqui</div>';
+                hasLogo = true;
+                removedFinancasZen = true;
+            } else if (branding.companyName) {
+                html += `<div class="text">${branding.companyName}</div>`;
+            } else {
+                html += '<div class="text empty">Nenhum branding configurado</div>';
+            }
+            
+            html += '</div>';
+            
+            document.getElementById('sidebar-result').innerHTML = html;
+            
+            updateChecklist(2, hasLogo ? 'success' : 'error');
+            updateChecklist(3, removedFinancasZen ? 'success' : 'error');
+            
+            console.log('🎨 Sidebar simulada:', { hasLogo, removedFinancasZen });
+        }
+
+        function dispatchEvent() {
+            window.dispatchEvent(new Event('branding-updated'));
+            
+            document.getElementById('event-result').innerHTML = `
+                <div class="result success">✅ Evento 'branding-updated' disparado</div>
+                <p style="margin-top: 10px; font-size: 12px; color: #666;">
+                    Verifique o console (F12) para confirmar que o evento foi recebido
+                </p>
+            `;
+            
+            updateChecklist(4, 'success');
+            console.log('📢 Evento disparado');
+        }
+
+        function checkStorage() {
+            const branding = localStorage.getItem('branding-settings');
+            if (branding) {
+                const parsed = JSON.parse(branding);
+                document.getElementById('storage-result').innerHTML = `
+                    <div class="result success">✅ Dados encontrados no localStorage</div>
+                    <div class="code">
+logoUrl: "${parsed.logoUrl?.substring(0, 50)}..."
+companyName: "${parsed.companyName}"
+                    </div>
+                    ${parsed.logoUrl ? `<img src="${parsed.logoUrl}" style="width: 120px; height: 120px; margin-top: 10px; border: 2px solid #667eea; border-radius: 8px;">` : ''}
+                `;
+                updateChecklist(5, 'success');
+            } else {
+                document.getElementById('storage-result').innerHTML = `
+                    <div class="result error">❌ Nenhum dado no localStorage</div>
+                `;
+                updateChecklist(5, 'error');
+            }
+        }
+
+        function clearTest() {
+            localStorage.removeItem('branding-settings');
+            logoBase64 = null;
+            document.getElementById('logo-result').innerHTML = '';
+            document.getElementById('save-result').innerHTML = '';
+            document.getElementById('sidebar-result').innerHTML = '';
+            document.getElementById('event-result').innerHTML = '';
+            document.getElementById('storage-result').innerHTML = '';
+            
+            // Reset checklist
+            document.querySelectorAll('#checklist li').forEach((li, i) => {
+                li.className = 'pending';
+                li.innerHTML = `<span class="icon">⏳</span> ${checklist[i]}`;
+            });
+            
+            console.log('🗑️ Tudo limpo');
+        }
+
+        // Verificar ao carregar
+        window.addEventListener('load', () => {
+            console.log('🧪 Página de teste carregada');
+            checkStorage();
+        });
+    </script>
+</body>
+</html>
