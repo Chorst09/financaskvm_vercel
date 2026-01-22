@@ -8,7 +8,7 @@ async function seedPlans() {
   const plans = [
     {
       name: '30_days',
-      displayName: 'Mensal',
+      displayName: '30 Dias',
       durationDays: 30,
       price: 29.90,
       features: [
@@ -18,40 +18,39 @@ async function seedPlans() {
       ],
     },
     {
-      name: '90_days',
-      displayName: 'Trimestral',
-      durationDays: 90,
-      price: 82.50,
-      features: [
-        'Acesso completo por 90 dias',
-        'Backup automático',
-        'Suporte prioritário',
-        'Economia: R$ 2,40/mês',
-      ],
-    },
-    {
-      name: '180_days',
-      displayName: 'Semestral',
-      durationDays: 180,
-      price: 152.40,
-      features: [
-        'Acesso completo por 180 dias',
-        'Backup automático',
-        'Suporte prioritário',
-        'Economia: R$ 4,50/mês',
-      ],
-    },
-    {
-      name: '365_days',
-      displayName: 'Anual',
+      name: '12_months',
+      displayName: '12 Meses',
       durationDays: 365,
-      price: 286.80,
+      price: 299.90,
       features: [
-        'Acesso completo por 365 dias',
+        'Acesso completo por 12 meses',
+        'Backup automático',
+        'Suporte prioritário',
+        'Economize 17%',
+      ],
+    },
+    {
+      name: '24_months',
+      displayName: '24 Meses',
+      durationDays: 730,
+      price: 499.90,
+      features: [
+        'Acesso completo por 24 meses',
+        'Backup automático',
+        'Suporte prioritário',
+        'Economize 30%',
+      ],
+    },
+    {
+      name: '36_months',
+      displayName: '36 Meses',
+      durationDays: 1095,
+      price: 699.90,
+      features: [
+        'Acesso completo por 36 meses',
         'Backup automático',
         'Suporte VIP',
-        'Economia: R$ 6,00/mês',
-        '🏆 Melhor Preço',
+        'Economize 35%',
       ],
     },
   ];

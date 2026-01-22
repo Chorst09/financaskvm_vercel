@@ -9,8 +9,8 @@ const vehicleSchema = z.object({
   brand: z.string().min(1),
   model: z.string().min(1),
   year: z.number().int().min(1900).max(new Date().getFullYear() + 1),
-  licensePlate: z.string().min(1),
   plate: z.string().optional(),
+  licensePlate: z.string().optional(),
   color: z.string().optional(),
   purchaseOdometer: z.number().int().min(0).optional(),
   photoUrl: z.string().optional(),
@@ -40,24 +40,31 @@ export async function PUT(
       return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
     }
 
-    // Verificar se já existe outro veículo com a mesma placa
-    const duplicateVehicle = await prisma.vehicle.findFirst({
-      where: {
-        userId: session.user.id,
-        licensePlate: validatedData.licensePlate,
-        id: { not: params.id },
-      },
-    });
+    // Verificar se já existe outro veículo com a mesma placa (se fornecida)
+    const plateToCheck = validatedData.plate || validatedData.licensePlate;
+    if (plateToCheck) {
+      const duplicateVehicle = await prisma.vehicle.findFirst({
+        where: {
+          userId: session.user.id,
+          OR: [
+            { licensePlate: plateToCheck },
+            { plate: plateToCheck }
+          ],
+          id: { not: params.id },
+        },
+      });
 
-    if (duplicateVehicle) {
-      return NextResponse.json({ error: 'Já existe outro veículo com esta placa' }, { status: 400 });
+      if (duplicateVehicle) {
+        return NextResponse.json({ error: 'Já existe outro veículo com esta placa' }, { status: 400 });
+      }
     }
 
     const updatedVehicle = await prisma.vehicle.update({
       where: { id: params.id },
       data: {
         ...validatedData,
-        plate: validatedData.plate || validatedData.licensePlate, // Compatibilidade
+        plate: validatedData.plate || validatedData.licensePlate,
+        licensePlate: validatedData.plate || validatedData.licensePlate,
       },
     });
 

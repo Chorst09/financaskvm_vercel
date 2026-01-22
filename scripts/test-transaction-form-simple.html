@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples - Formulário de Transação</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        select, input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .debug { background: #f8f9fa; padding: 10px; margin: 10px 0; border-radius: 4px; font-size: 12px; }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Simples - Formulário de Transação</h1>
+        
+        <div class="form-group">
+            <label>Tipo de Transação:</label>
+            <select id="transactionType" onchange="updateForm()">
+                <option value="expense">Despesa</option>
+                <option value="income">Receita</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Categoria:</label>
+            <select id="category" onchange="updateForm()">
+                <option value="">Selecione uma categoria</option>
+                <option value="Alimentação">Alimentação</option>
+                <option value="Cartão de Crédito">Cartão de Crédito</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Salário">Salário</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="creditCardGroup" style="display: none;">
+            <label>Cartão de Crédito Associado:</label>
+            <select id="creditCard">
+                <option value="">Carregando cartões...</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="bankAccountGroup">
+            <label>Conta Bancária Associada:</label>
+            <select id="bankAccount">
+                <option value="">Carregando contas...</option>
+            </select>
+        </div>
+
+        <button onclick="loadData()">🔄 Recarregar Dados</button>
+
+        <div id="debug" class="debug">
+            <h3>🔍 Debug Info</h3>
+            <div id="debugContent">Carregando...</div>
+        </div>
+    </div>
+
+    <script>
+        let creditCards = [];
+        let bankAccounts = [];
+
+        async function loadCreditCards() {
+            try {
+                console.log('🔄 Carregando cartões de crédito...');
+                const response = await fetch('/api/credit-cards');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('💳 Cartões recebidos:', data);
+                
+                creditCards = Array.isArray(data) ? data : [];
+                updateCreditCardDropdown();
+                
+                return creditCards;
+            } catch (error) {
+                console.error('❌ Erro ao carregar cartões:', error);
+                creditCards = [];
+                updateCreditCardDropdown();
+                return [];
+            }
+        }
+
+        async function loadBankAccounts() {
+            try {
+                console.log('🔄 Carregando contas bancárias...');
+                const response = await fetch('/api/bank-accounts');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('🏦 Contas recebidas:', data);
+                
+                bankAccounts = Array.isArray(data) ? data : [];
+                updateBankAccountDropdown();
+                
+                return bankAccounts;
+            } catch (error) {
+                console.error('❌ Erro ao carregar contas:', error);
+                bankAccounts = [];
+                updateBankAccountDropdown();
+                return [];
+            }
+        }
+
+        function updateCreditCardDropdown() {
+            const select = document.getElementById('creditCard');
+            select.innerHTML = '';
+            
+            // Opção padrão
+            const defaultOption = document.createElement('option');
+            defaultOption.value = 'NO_CARD_SELECTED';
+            defaultOption.textContent = 'Nenhum / Entrada Manual de Bandeira';
+            select.appendChild(defaultOption);
+            
+            // Adicionar cartões
+            creditCards.forEach(card => {
+                const option = document.createElement('option');
+                option.value = card.id;
+                
+                const cardName = card.bankName || card.name || 'Cartão sem nome';
+                const cardFlag = card.cardFlag || card.cardNumber || 'Bandeira desconhecida';
+                
+                option.textContent = `${cardName} (${cardFlag})`;
+                select.appendChild(option);
+            });
+            
+            updateDebug();
+        }
+
+        function updateBankAccountDropdown() {
+            const select = document.getElementById('bankAccount');
+            select.innerHTML = '';
+            
+            // Opção padrão
+            const defaultOption = document.createElement('option');
+            defaultOption.value = 'NO_BANK_ACCOUNT_SELECTED';
+            defaultOption.textContent = 'Nenhuma';
+            select.appendChild(defaultOption);
+            
+            // Adicionar contas
+            bankAccounts.forEach(account => {
+                const option = document.createElement('option');
+                option.value = account.id;
+                
+                const accountName = account.bankName || account.name || 'Conta sem nome';
+                const accountType = account.accountType || 'corrente';
+                
+                option.textContent = `${accountName} (${accountType})`;
+                select.appendChild(option);
+            });
+            
+            updateDebug();
+        }
+
+        function updateForm() {
+            const transactionType = document.getElementById('transactionType').value;
+            const category = document.getElementById('category').value;
+            
+            const isCreditCardCategory = category === 'Cartão de Crédito';
+            const showCardFields = isCreditCardCategory && transactionType === 'expense';
+            
+            // Mostrar/ocultar campos
+            document.getElementById('creditCardGroup').style.display = showCardFields ? 'block' : 'none';
+            document.getElementById('bankAccountGroup').style.display = showCardFields ? 'none' : 'block';
+            
+            updateDebug();
+        }
+
+        function updateDebug() {
+            const debugContent = document.getElementById('debugContent');
+            const transactionType = document.getElementById('transactionType').value;
+            const category = document.getElementById('category').value;
+            
+            debugContent.innerHTML = `
+                <p><strong>Tipo:</strong> ${transactionType}</p>
+                <p><strong>Categoria:</strong> ${category}</p>
+                <p><strong>É categoria de cartão:</strong> ${category === 'Cartão de Crédito'}</p>
+                <p><strong>Mostrar campos de cartão:</strong> ${category === 'Cartão de Crédito' && transactionType === 'expense'}</p>
+                <p><strong>Cartões carregados:</strong> ${creditCards.length}</p>
+                <p><strong>Contas carregadas:</strong> ${bankAccounts.length}</p>
+                <hr>
+                <p><strong>Cartões:</strong></p>
+                <pre>${JSON.stringify(creditCards, null, 2)}</pre>
+                <p><strong>Contas:</strong></p>
+                <pre>${JSON.stringify(bankAccounts, null, 2)}</pre>
+            `;
+        }
+
+        async function loadData() {
+            await Promise.all([
+                loadCreditCards(),
+                loadBankAccounts()
+            ]);
+            updateForm();
+        }
+
+        // Carregar dados ao inicializar
+        window.addEventListener('load', () => {
+            console.log('🚀 Página carregada');
+            loadData();
+        });
+    </script>
+</body>
+</html>

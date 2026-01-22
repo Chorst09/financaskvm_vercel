@@ -325,15 +325,12 @@ export default function HomePage() {
                 Controle Financeiro Inteligente
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up flex items-center justify-center md:justify-start gap-4">
+              <div className="flex justify-center md:justify-start mb-6 animate-slide-up">
                 <LogoDisplay 
-                  className="h-16 md:h-20 w-auto flex-shrink-0"
+                  className="h-24 md:h-30 w-auto flex-shrink-0"
                   showText={false}
                 />
-                <span className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-                  Finanças Zen
-                </span>
-              </h1>
+              </div>
               
               <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">
                 Transforme sua relação com o dinheiro

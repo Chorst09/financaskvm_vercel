@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Cartões de Crédito Frontend</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .debug { font-size: 12px; color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste - Cartões de Crédito Frontend</h1>
+        
+        <div class="card info">
+            <h3>📋 Status dos Testes</h3>
+            <div id="status">Aguardando testes...</div>
+        </div>
+
+        <div class="card">
+            <h3>🔧 Controles</h3>
+            <button onclick="testCreditCardsAPI()">🧪 Testar API de Cartões</button>
+            <button onclick="testTransactionForm()">📝 Testar Formulário de Transação</button>
+            <button onclick="clearResults()">🧹 Limpar Resultados</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let testResults = [];
+
+        function addResult(title, content, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            testResults.push({
+                timestamp,
+                title,
+                content,
+                type
+            });
+            updateResults();
+        }
+
+        function updateResults() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = testResults.map(result => `
+                <div class="card ${result.type}">
+                    <h4>${result.timestamp} - ${result.title}</h4>
+                    <div>${result.content}</div>
+                </div>
+            `).join('');
+        }
+
+        function clearResults() {
+            testResults = [];
+            updateResults();
+            document.getElementById('status').textContent = 'Resultados limpos';
+        }
+
+        async function testCreditCardsAPI() {
+            document.getElementById('status').textContent = 'Testando API de cartões...';
+            
+            try {
+                console.log('🔄 Iniciando teste da API de cartões...');
+                
+                const response = await fetch('/api/credit-cards', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                console.log('📡 Response status:', response.status);
+                console.log('📡 Response headers:', response.headers);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('📦 Dados recebidos:', data);
+
+                if (Array.isArray(data)) {
+                    addResult(
+                        '✅ API de Cartões - Sucesso',
+                        `
+                        <p><strong>Total de cartões:</strong> ${data.length}</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <div class="debug">
+                            <p><strong>Estrutura dos cartões:</strong></p>
+                            ${data.map((card, i) => `
+                                <p>Cartão ${i + 1}:</p>
+                                <ul>
+                                    <li>ID: ${card.id}</li>
+                                    <li>bankName: ${card.bankName}</li>
+                                    <li>cardFlag: ${card.cardFlag}</li>
+                                    <li>name: ${card.name}</li>
+                                    <li>cardNumber: ${card.cardNumber}</li>
+                                </ul>
+                            `).join('')}
+                        </div>
+                        `,
+                        'success'
+                    );
+                } else {
+                    addResult(
+                        '⚠️ API de Cartões - Formato Inesperado',
+                        `<pre>${JSON.stringify(data, null, 2)}</pre>`,
+                        'error'
+                    );
+                }
+
+                document.getElementById('status').textContent = 'Teste da API concluído';
+
+            } catch (error) {
+                console.error('❌ Erro no teste da API:', error);
+                addResult(
+                    '❌ API de Cartões - Erro',
+                    `<p><strong>Erro:</strong> ${error.message}</p>`,
+                    'error'
+                );
+                document.getElementById('status').textContent = 'Erro no teste da API';
+            }
+        }
+
+        async function testTransactionForm() {
+            document.getElementById('status').textContent = 'Testando formulário de transação...';
+            
+            try {
+                // Simular o comportamento do hook useCreditCards
+                const response = await fetch('/api/credit-cards');
+                const creditCards = await response.json();
+                
+                console.log('💳 Cartões para o formulário:', creditCards);
+                
+                // Simular renderização do dropdown
+                let dropdownHTML = '<select>';
+                dropdownHTML += '<option value="NO_CARD_SELECTED">Nenhum / Entrada Manual de Bandeira</option>';
+                
+                if (Array.isArray(creditCards) && creditCards.length > 0) {
+                    creditCards.forEach(card => {
+                        const cardName = card.bankName || card.name || 'Cartão sem nome';
+                        const cardFlag = card.cardFlag || card.cardNumber || 'Bandeira desconhecida';
+                        dropdownHTML += `<option value="${card.id}">${cardName} (${cardFlag})</option>`;
+                    });
+                } else {
+                    dropdownHTML += '<option disabled>Nenhum cartão encontrado</option>';
+                }
+                
+                dropdownHTML += '</select>';
+                
+                addResult(
+                    '📝 Formulário de Transação - Simulação',
+                    `
+                    <p><strong>Dropdown de cartões simulado:</strong></p>
+                    ${dropdownHTML}
+                    <p><strong>Cartões disponíveis:</strong> ${creditCards.length}</p>
+                    <div class="debug">
+                        <pre>${JSON.stringify(creditCards, null, 2)}</pre>
+                    </div>
+                    `,
+                    'success'
+                );
+                
+                document.getElementById('status').textContent = 'Teste do formulário concluído';
+                
+            } catch (error) {
+                console.error('❌ Erro no teste do formulário:', error);
+                addResult(
+                    '❌ Formulário de Transação - Erro',
+                    `<p><strong>Erro:</strong> ${error.message}</p>`,
+                    'error'
+                );
+                document.getElementById('status').textContent = 'Erro no teste do formulário';
+            }
+        }
+
+        // Executar teste inicial
+        window.addEventListener('load', () => {
+            console.log('🚀 Página carregada, iniciando testes...');
+            testCreditCardsAPI();
+        });
+    </script>
+</body>
+</html>

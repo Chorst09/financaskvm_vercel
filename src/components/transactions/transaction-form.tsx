@@ -69,8 +69,16 @@ interface TransactionFormProps {
 
 export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction, onUpdateTransaction }: TransactionFormProps) {
   const { toast } = useToast();
-  const { creditCards, getCreditCardById } = useCreditCards();
+  const { cards: creditCards, getCreditCardById } = useCreditCards();
   const { bankAccounts } = useBankAccounts();
+  
+  // Debug temporário
+  React.useEffect(() => {
+    console.log('💳 [DEBUG] creditCards:', creditCards);
+    console.log('💳 [DEBUG] creditCards length:', creditCards?.length);
+    console.log('💳 [DEBUG] creditCards type:', typeof creditCards);
+    console.log('💳 [DEBUG] is array:', Array.isArray(creditCards));
+  }, [creditCards]);
   
   // Debug temporário
   React.useEffect(() => {
@@ -408,11 +416,28 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                     </FormControl>
                     <SelectContent>
                       <SelectItem value={NO_CARD_SELECTED_VALUE}>Nenhum / Entrada Manual de Bandeira</SelectItem>
-                      {creditCards.map((card: CreditCardType) => (
-                        <SelectItem key={card.id} value={card.id}>
-                          {card.bankName} ({card.cardFlag})
-                        </SelectItem>
-                      ))}
+                      {(() => {
+                        console.log('💳 [RENDER] Renderizando dropdown, creditCards:', creditCards);
+                        
+                        if (!creditCards || !Array.isArray(creditCards) || creditCards.length === 0) {
+                          console.log('❌ [RENDER] Sem cartões para renderizar');
+                          return <SelectItem value="debug" disabled>Nenhum cartão encontrado</SelectItem>;
+                        }
+                        
+                        return creditCards.map((card: CreditCardType) => {
+                          console.log('💳 [RENDER] Renderizando cartão:', card);
+                          
+                          // Garantir compatibilidade com cartões antigos e novos
+                          const cardName = card.bankName || (card as any).name || 'Cartão sem nome';
+                          const cardFlag = card.cardFlag || (card as any).cardNumber || 'Bandeira desconhecida';
+                          
+                          return (
+                            <SelectItem key={card.id} value={card.id}>
+                              {cardName} ({cardFlag})
+                            </SelectItem>
+                          );
+                        });
+                      })()}
                     </SelectContent>
                   </Select>
                   <FormMessage />

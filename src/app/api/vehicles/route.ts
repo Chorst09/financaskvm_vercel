@@ -51,3 +51,73 @@ export async function GET(request: NextRequest) {
     }, { status: 500 });
   }
 }
+
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session || !session.user) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
+
+    const userId = (session.user as any).id;
+    
+    if (!userId) {
+      return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { name, brand, model, year, plate, color, purchaseOdometer, photoUrl, logoKey } = body;
+
+    // Validações básicas
+    if (!name || !brand || !model || !year) {
+      return NextResponse.json({ 
+        error: 'Campos obrigatórios: name, brand, model, year' 
+      }, { status: 400 });
+    }
+
+    console.log('🚗 [VEHICLES API] Criando veículo:', { name, brand, model, year });
+
+    // Criar veículo no banco
+    const newVehicle = await prisma.vehicle.create({
+      data: {
+        userId,
+        name,
+        brand,
+        model,
+        year: parseInt(year),
+        plate: plate || null,
+        licensePlate: plate || null, // Manter compatibilidade
+        color: color || null,
+        purchaseOdometer: purchaseOdometer ? parseInt(purchaseOdometer) : null,
+        photoUrl: photoUrl || null,
+        logoKey: logoKey || null,
+      }
+    });
+
+    console.log('✅ [VEHICLES API] Veículo criado:', newVehicle.id);
+
+    // Retornar no formato esperado pelo frontend
+    const formattedVehicle = {
+      id: newVehicle.id,
+      name: newVehicle.name,
+      brand: newVehicle.brand,
+      model: newVehicle.model,
+      year: newVehicle.year,
+      plate: newVehicle.plate || newVehicle.licensePlate,
+      color: newVehicle.color || undefined,
+      purchaseOdometer: newVehicle.purchaseOdometer || undefined,
+      photoUrl: newVehicle.photoUrl || undefined,
+      logoKey: newVehicle.logoKey || undefined
+    };
+
+    return NextResponse.json(formattedVehicle, { status: 201 });
+
+  } catch (error) {
+    console.error('❌ [VEHICLES API] Erro ao criar veículo:', error);
+    return NextResponse.json({
+      error: 'Erro ao criar veículo',
+      details: error instanceof Error ? error.message : 'Erro desconhecido'
+    }, { status: 500 });
+  }
+}

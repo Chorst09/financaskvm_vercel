@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ProfilePhotoUpload } from '@/components/profile/profile-photo-upload';
+import { ProfileEditForm } from '@/components/profile/profile-edit-form';
 import {
   User,
   Mail,
@@ -121,6 +123,14 @@ export default function ProfilePage() {
     return days;
   };
 
+  const handleImageUpdate = (newImageUrl: string) => {
+    setProfile(prev => prev ? { ...prev, imageUrl: newImageUrl } : null);
+  };
+
+  const handleNameUpdate = (newName: string) => {
+    setProfile(prev => prev ? { ...prev, name: newName } : null);
+  };
+
   if (loading) {
     return (
       <div className="w-full px-6 py-8 space-y-6">
@@ -161,16 +171,23 @@ export default function ProfilePage() {
       {/* Profile Card */}
       <Card>
         <CardHeader>
-          <CardTitle>Informações Pessoais</CardTitle>
+          <CardTitle className="flex items-center justify-between">
+            Informações Pessoais
+            <ProfileEditForm
+              currentName={profile.name}
+              onNameUpdate={handleNameUpdate}
+            />
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-start gap-6">
-            <Avatar className="w-20 h-20">
-              <AvatarImage src={profile.imageUrl || undefined} />
-              <AvatarFallback className="text-2xl">
-                {profile.name ? profile.name.charAt(0).toUpperCase() : 'U'}
-              </AvatarFallback>
-            </Avatar>
+            <div className="flex-shrink-0">
+              <ProfilePhotoUpload
+                currentImage={profile.imageUrl}
+                userName={profile.name}
+                onImageUpdate={handleImageUpdate}
+              />
+            </div>
             <div className="flex-1 space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="flex items-center gap-3">
