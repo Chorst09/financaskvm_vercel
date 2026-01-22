@@ -98,9 +98,7 @@ export function AppSidebar() {
           if (saved) {
             const parsed = JSON.parse(saved);
             setBranding(parsed);
-            console.log('✅ AppSidebar: Branding carregado:', parsed);
           } else {
-            console.log('ℹ️ AppSidebar: Nenhum branding salvo');
             setBranding({});
           }
         } catch (error) {
@@ -114,7 +112,6 @@ export function AppSidebar() {
 
     // Escutar evento de atualização
     const handleBrandingUpdate = () => {
-      console.log('🔄 AppSidebar: Evento branding-updated recebido');
       loadBranding();
     };
     
@@ -132,27 +129,31 @@ export function AppSidebar() {
     <>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
-          {branding && branding.logoUrl ? (
-            <>
+          {branding?.logoUrl ? (
+            <div className="flex items-center gap-2">
               <img
                 src={branding.logoUrl}
-                alt="Logo"
-                className="w-12 h-12 object-contain flex-shrink-0"
-                onError={(e) => console.error('❌ Erro ao carregar logo:', e)}
-                onLoad={() => console.log('✅ Logo carregado com sucesso')}
+                alt="Logo da Empresa"
+                className="w-8 h-8 object-contain flex-shrink-0"
+                onError={(e) => {
+                  console.error('❌ Erro ao carregar logo:', e);
+                  (e.target as HTMLImageElement).style.display = 'none';
+                }}
               />
-              {/* Logo aparece aqui - sem texto */}
-            </>
-          ) : branding && branding.companyName ? (
-            <h1 className={cn(
-              "font-headline text-xl font-semibold text-primary",
-              !open && "hidden",
-              isMobile && "block"
-            )}>
-              {branding.companyName}
-            </h1>
+            </div>
+          ) : branding?.companyName ? (
+            <div className="flex items-center gap-2">
+              <Package2 className="h-8 w-8 text-primary flex-shrink-0" />
+              <h1 className={cn(
+                "font-headline text-xl font-semibold text-primary",
+                !open && "hidden",
+                isMobile && "block"
+              )}>
+                {branding.companyName}
+              </h1>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center gap-2">
               <Package2 className="h-8 w-8 text-primary flex-shrink-0" />
               <h1 className={cn(
                 "font-headline text-xl font-semibold text-primary",
@@ -161,7 +162,7 @@ export function AppSidebar() {
               )}>
                 Finanças Zen
               </h1>
-            </>
+            </div>
           )}
         </Link>
       </SidebarHeader>
