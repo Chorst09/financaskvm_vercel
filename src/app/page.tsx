@@ -325,12 +325,14 @@ export default function HomePage() {
                 Controle Financeiro Inteligente
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up">
+              <h1 className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-6 animate-slide-up flex items-center justify-center md:justify-start gap-4">
                 <LogoDisplay 
-                  className="h-20 md:h-28 w-auto inline-block"
-                  textClassName="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent"
-                  showText={true}
+                  className="h-16 md:h-20 w-auto flex-shrink-0"
+                  showText={false}
                 />
+                <span className="text-5xl md:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+                  Finanças Zen
+                </span>
               </h1>
               
               <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">

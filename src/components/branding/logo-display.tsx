@@ -58,7 +58,7 @@ export function LogoDisplay({
     return <div className={className} />;
   }
 
-  // Se houver logo URL, mostrar imagem
+  // Se houver logo URL personalizado, mostrar imagem personalizada
   if (branding?.logoUrl) {
     return (
       <img
@@ -70,11 +70,23 @@ export function LogoDisplay({
     );
   }
 
-  // Se showText for true, mostrar texto
-  if (showText) {
+  // Se não houver logo personalizado, mostrar logo padrão
+  if (!showText || !branding?.companyName) {
+    return (
+      <img
+        src="/logo.svg"
+        alt="Finanças Zen"
+        className={className}
+        style={{ maxHeight: '100%', width: 'auto' }}
+      />
+    );
+  }
+
+  // Se showText for true e houver nome personalizado, mostrar texto
+  if (showText && branding?.companyName) {
     return (
       <span className={textClassName}>
-        {branding?.companyName || 'Finanças Zen'}
+        {branding.companyName}
       </span>
     );
   }

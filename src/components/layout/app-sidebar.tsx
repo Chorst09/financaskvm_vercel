@@ -129,8 +129,8 @@ export function AppSidebar() {
     <>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
-          {branding?.logoUrl ? (
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
+            {branding?.logoUrl ? (
               <img
                 src={branding.logoUrl}
                 alt="Logo da Empresa"
@@ -140,30 +140,21 @@ export function AppSidebar() {
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
               />
-            </div>
-          ) : branding?.companyName ? (
-            <div className="flex items-center gap-2">
-              <Package2 className="h-8 w-8 text-primary flex-shrink-0" />
-              <h1 className={cn(
-                "font-headline text-xl font-semibold text-primary",
-                !open && "hidden",
-                isMobile && "block"
+            ) : (
+              <img
+                src="/logo.svg"
+                alt="Finanças Zen"
+                className="w-8 h-8 object-contain flex-shrink-0"
+              />
+            )}
+            <h1 className={cn(
+              "font-headline text-xl font-semibold text-primary",
+              !open && "hidden",
+              isMobile && "block"
               )}>
-                {branding.companyName}
+                {branding?.companyName || 'Finanças Zen'}
               </h1>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Package2 className="h-8 w-8 text-primary flex-shrink-0" />
-              <h1 className={cn(
-                "font-headline text-xl font-semibold text-primary",
-                !open && "hidden",
-                isMobile && "block"
-              )}>
-                Finanças Zen
-              </h1>
-            </div>
-          )}
+          </div>
         </Link>
       </SidebarHeader>
       <Separator />

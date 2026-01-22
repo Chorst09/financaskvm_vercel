@@ -161,11 +161,13 @@ export default function SignUp() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-2">
           <div className="flex justify-center mb-4">
-            <LogoDisplay 
-              className="h-16 w-auto"
-              textClassName="text-2xl font-bold text-blue-600"
-              showText={true}
-            />
+            <div className="flex items-center gap-3">
+              <LogoDisplay 
+                className="h-12 w-auto"
+                showText={false}
+              />
+              <span className="text-2xl font-bold text-blue-600">Finanças Zen</span>
+            </div>
           </div>
           <CardTitle className="text-2xl">Criar Conta</CardTitle>
           <CardDescription>

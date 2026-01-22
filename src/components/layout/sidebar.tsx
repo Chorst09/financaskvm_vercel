@@ -140,9 +140,16 @@ export default function Sidebar() {
               />
             </div>
           ) : (isOpen || !isMobile) && (
-            <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate flex-1">
-              {branding?.companyName || 'Finanças Zen'}
-            </h1>
+            <div className="flex-1 flex items-center justify-center gap-3 py-2">
+              <img
+                src="/logo.svg"
+                alt="Finanças Zen"
+                className="h-12 sm:h-14 object-contain flex-shrink-0"
+              />
+              <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate">
+                {branding?.companyName || 'Finanças Zen'}
+              </h1>
+            </div>
           )}
           <button
             onClick={() => setIsOpen(!isOpen)}
