@@ -1,22 +1,17 @@
-import { useState, useEffect } from 'react';
-import { apiClient } from '@/lib/api-client-backend';
+import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 
 export interface Vehicle {
   id: string;
-  userId: string;
   name: string;
   brand: string;
   model: string;
   year: number;
-  licensePlate: string;
-  plate?: string | null; // For frontend compatibility
-  color?: string | null;
-  purchaseOdometer?: number | null;
-  photoUrl?: string | null;
-  logoKey?: string | null;
-  createdAt: Date;
-  updatedAt: Date;
+  plate?: string;
+  color?: string;
+  purchaseOdometer?: number;
+  photoUrl?: string;
+  logoKey?: string;
 }
 
 // Frontend form data interface
@@ -25,7 +20,7 @@ export interface VehicleFormData {
   brand: string;
   model: string;
   year: number;
-  plate?: string; // Frontend uses plate
+  plate?: string;
   color?: string;
   purchaseOdometer?: number;
   photoUrl?: string;
@@ -38,8 +33,8 @@ export function useVehiclesBackend() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVehicles = async () => {
-    if (!session?.user?.id) {
+  const fetchVehicles = useCallback(async () => {
+    if (!session?.user) {
       setLoading(false);
       return;
     }
@@ -48,10 +43,17 @@ export function useVehiclesBackend() {
       setLoading(true);
       setError(null);
       
-      const response = await apiClient.getVehicles();
+      const response = await fetch('/api/vehicles', {
+        credentials: 'include'
+      });
       
-      if (response.data) {
-        setVehicles(response.data);
+      if (response.ok) {
+        const data = await response.json();
+        setVehicles(data || []);
+        console.log(`✅ Carregados ${data?.length || 0} veículos`);
+      } else {
+        const errorData = await response.text();
+        setError(`Erro ${response.status}: ${errorData}`);
       }
     } catch (err) {
       console.error('Erro ao buscar veículos:', err);
@@ -59,28 +61,23 @@ export function useVehiclesBackend() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [session]);
 
   const addVehicle = async (vehicleData: VehicleFormData) => {
     try {
-      // Convert plate to licensePlate for backend compatibility
-      const backendData = {
-        name: vehicleData.name,
-        brand: vehicleData.brand,
-        model: vehicleData.model,
-        year: vehicleData.year,
-        licensePlate: vehicleData.plate || '',
-        color: vehicleData.color,
-        purchaseOdometer: vehicleData.purchaseOdometer,
-        photoUrl: vehicleData.photoUrl,
-        logoKey: vehicleData.logoKey,
-      };
+      const response = await fetch('/api/vehicles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(vehicleData),
+      });
       
-      const response = await apiClient.createVehicle(backendData);
-      
-      if (response.data) {
-        setVehicles(prev => [...prev, response.data]);
-        return response.data;
+      if (response.ok) {
+        const newVehicle = await response.json();
+        setVehicles(prev => [...prev, newVehicle]);
+        return newVehicle;
+      } else {
+        throw new Error(`Erro ${response.status}`);
       }
     } catch (err) {
       console.error('Erro ao adicionar veículo:', err);
@@ -90,22 +87,23 @@ export function useVehiclesBackend() {
 
   const updateVehicle = async (id: string, vehicleData: Partial<Vehicle>) => {
     try {
-      // Convert plate to licensePlate for backend compatibility
-      const backendData = { ...vehicleData };
-      if (vehicleData.plate) {
-        (backendData as any).licensePlate = vehicleData.plate;
-        delete (backendData as any).plate;
-      }
+      const response = await fetch(`/api/vehicles/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(vehicleData),
+      });
       
-      const response = await apiClient.updateVehicle(id, backendData);
-      
-      if (response.data) {
+      if (response.ok) {
+        const updatedVehicle = await response.json();
         setVehicles(prev => 
           prev.map(vehicle => 
-            vehicle.id === id ? { ...vehicle, ...response.data } : vehicle
+            vehicle.id === id ? { ...vehicle, ...updatedVehicle } : vehicle
           )
         );
-        return response.data;
+        return updatedVehicle;
+      } else {
+        throw new Error(`Erro ${response.status}`);
       }
     } catch (err) {
       console.error('Erro ao atualizar veículo:', err);
@@ -115,8 +113,16 @@ export function useVehiclesBackend() {
 
   const deleteVehicle = async (id: string) => {
     try {
-      await apiClient.deleteVehicle(id);
-      setVehicles(prev => prev.filter(vehicle => vehicle.id !== id));
+      const response = await fetch(`/api/vehicles/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      
+      if (response.ok) {
+        setVehicles(prev => prev.filter(vehicle => vehicle.id !== id));
+      } else {
+        throw new Error(`Erro ${response.status}`);
+      }
     } catch (err) {
       console.error('Erro ao excluir veículo:', err);
       throw err;
@@ -125,7 +131,7 @@ export function useVehiclesBackend() {
 
   useEffect(() => {
     fetchVehicles();
-  }, [session?.user?.id]);
+  }, [fetchVehicles]);
 
   return {
     vehicles,

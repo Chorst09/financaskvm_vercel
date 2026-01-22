@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import * as apiClient from '@/lib/api-client';
 
 export interface VehicleExpenseDB {
   id: string;
@@ -77,14 +76,29 @@ export function useVehicleExpensesDB() {
     setError(null);
 
     try {
-      const response = await apiClient.getVehicleExpenses(vehicleId, startDate, endDate);
+      let url = '/api/vehicle-expenses';
+      const params = new URLSearchParams();
       
-      if (response.error) {
-        setError(response.error);
-        return;
+      if (vehicleId) params.append('vehicleId', vehicleId);
+      if (startDate) params.append('startDate', startDate);
+      if (endDate) params.append('endDate', endDate);
+      
+      if (params.toString()) {
+        url += `?${params.toString()}`;
       }
 
-      setVehicleExpenses((response.data || []).map(mapExpenseFromAPI));
+      const response = await fetch(url, {
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setVehicleExpenses((data || []).map(mapExpenseFromAPI));
+        console.log(`✅ Carregadas ${data?.length || 0} despesas de veículos`);
+      } else {
+        const errorData = await response.text();
+        setError(`Erro ${response.status}: ${errorData}`);
+      }
     } catch (err) {
       setError('Erro ao carregar despesas de veículos');
       console.error('Erro ao buscar despesas:', err);
@@ -101,26 +115,21 @@ export function useVehicleExpensesDB() {
     if (!session?.user) return false;
 
     try {
-      const response = await apiClient.createVehicleExpense(
-        data.vehicleId,
-        data.description,
-        data.amount,
-        data.expenseType as any, // Map expenseType back to type for API
-        data.date,
-        data.odometer,
-        data.fuelType,
-        data.quantity,
-        data.pricePerLiter
-      );
+      const response = await fetch('/api/vehicle-expenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
 
-      if (response.error) {
-        setError(response.error);
-        return false;
-      }
-
-      if (response.data) {
-        setVehicleExpenses(prev => [mapExpenseFromAPI(response.data!), ...prev]);
+      if (response.ok) {
+        const newExpense = await response.json();
+        setVehicleExpenses(prev => [mapExpenseFromAPI(newExpense), ...prev]);
         return true;
+      } else {
+        const errorData = await response.text();
+        setError(`Erro ${response.status}: ${errorData}`);
+        return false;
       }
     } catch (err) {
       setError('Erro ao criar despesa de veículo');
@@ -134,25 +143,23 @@ export function useVehicleExpensesDB() {
     if (!session?.user) return false;
 
     try {
-      // Map expenseType back to type for API
-      const apiData = { ...data };
-      if (data.expenseType) {
-        (apiData as any).type = data.expenseType;
-        delete (apiData as any).expenseType;
-      }
+      const response = await fetch(`/api/vehicle-expenses/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
 
-      const response = await apiClient.updateVehicleExpense(id, apiData as any);
-
-      if (response.error) {
-        setError(response.error);
-        return false;
-      }
-
-      if (response.data) {
+      if (response.ok) {
+        const updatedExpense = await response.json();
         setVehicleExpenses(prev => 
-          prev.map(expense => expense.id === id ? mapExpenseFromAPI(response.data!) : expense)
+          prev.map(expense => expense.id === id ? mapExpenseFromAPI(updatedExpense) : expense)
         );
         return true;
+      } else {
+        const errorData = await response.text();
+        setError(`Erro ${response.status}: ${errorData}`);
+        return false;
       }
     } catch (err) {
       setError('Erro ao atualizar despesa de veículo');
@@ -166,15 +173,19 @@ export function useVehicleExpensesDB() {
     if (!session?.user) return false;
 
     try {
-      const response = await apiClient.deleteVehicleExpense(id);
+      const response = await fetch(`/api/vehicle-expenses/${id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
 
-      if (response.error) {
-        setError(response.error);
+      if (response.ok) {
+        setVehicleExpenses(prev => prev.filter(expense => expense.id !== id));
+        return true;
+      } else {
+        const errorData = await response.text();
+        setError(`Erro ${response.status}: ${errorData}`);
         return false;
       }
-
-      setVehicleExpenses(prev => prev.filter(expense => expense.id !== id));
-      return true;
     } catch (err) {
       setError('Erro ao deletar despesa de veículo');
       console.error('Erro ao deletar despesa:', err);
