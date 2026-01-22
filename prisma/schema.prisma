@@ -393,9 +393,11 @@ model VehicleExpense {
   type        String   // "fuel", "maintenance", "documents", "insurance", "other"
   date        DateTime
   odometer    Int?
-  fuelType    String?  // "gasoline", "ethanol", "diesel"
-  quantity    Float?   // Quantidade de combustível
+  fuelType    String?  // "gasoline", "ethanol", "diesel", "alcohol", "common_gasoline", "additive_gasoline", "premium_gasoline"
+  quantity    Float?   // Quantidade de combustível (litros)
   pricePerLiter Float? // Preço por litro
+  station     String?  // Nome do posto de combustível
+  maintenanceType String? // Tipo de manutenção
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

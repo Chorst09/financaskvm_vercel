@@ -38,7 +38,12 @@ export async function GET(request: NextRequest) {
       odometer: e.odometer || undefined,
       fuelType: e.fuelType || undefined,
       liters: e.quantity || undefined,
-      pricePerLiter: e.pricePerLiter || undefined
+      pricePerLiter: e.pricePerLiter || undefined,
+      // Campos adicionais para compatibilidade
+      type: e.type,
+      quantity: e.quantity,
+      station: e.station || undefined,
+      maintenanceType: e.maintenanceType || undefined
     }));
 
     return NextResponse.json(formattedExpenses);

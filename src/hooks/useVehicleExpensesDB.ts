@@ -54,18 +54,18 @@ export function useVehicleExpensesDB() {
     vehicleId: apiExpense.vehicleId,
     description: apiExpense.description,
     amount: apiExpense.amount,
-    expenseType: apiExpense.type, // Map 'type' to 'expenseType'
+    expenseType: apiExpense.expenseType || apiExpense.type, // Map 'type' to 'expenseType'
     date: apiExpense.date,
-    odometer: apiExpense.odometer,
+    odometer: apiExpense.odometer || 0,
     fuelType: apiExpense.fuelType,
-    quantity: apiExpense.quantity,
+    quantity: apiExpense.quantity || apiExpense.liters,
     pricePerLiter: apiExpense.pricePerLiter,
-    liters: apiExpense.quantity, // Map quantity to liters for fuel expenses
-    station: undefined, // Not available in DB
-    maintenanceType: undefined, // Not available in DB
-    fileDataUri: undefined, // Not available in DB
-    fileName: undefined, // Not available in DB
-    fileType: undefined, // Not available in DB
+    liters: apiExpense.liters || apiExpense.quantity, // Map quantity to liters for fuel expenses
+    station: apiExpense.station,
+    maintenanceType: apiExpense.maintenanceType,
+    fileDataUri: apiExpense.fileDataUri,
+    fileName: apiExpense.fileName,
+    fileType: apiExpense.fileType,
     vehicle: apiExpense.vehicle,
   });
 
