@@ -58,11 +58,20 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
     }
   }, [syncing, setStoredForecastItems]);
 
-  // Sincronizar automaticamente se não houver dados no localStorage
+  // Sincronizar automaticamente se não houver dados no localStorage OU forçar sync
   useEffect(() => {
-    if (isReady && storedForecastItems.length === 0 && !syncing) {
-      console.log('📊 Nenhuma previsão no localStorage, sincronizando do banco...');
-      syncFromDatabase();
+    if (isReady && !syncing) {
+      // Verificar se precisa forçar sincronização
+      const forceSync = localStorage.getItem('financasZen_forceSync') === 'true';
+      
+      if (storedForecastItems.length === 0 || forceSync) {
+        console.log('📊 Sincronizando previsões do banco...', forceSync ? '(forçado)' : '(localStorage vazio)');
+        syncFromDatabase().then(() => {
+          if (forceSync) {
+            localStorage.removeItem('financasZen_forceSync');
+          }
+        });
+      }
     }
   }, [isReady, storedForecastItems.length, syncing, syncFromDatabase]);
 

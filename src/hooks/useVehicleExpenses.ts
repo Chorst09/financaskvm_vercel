@@ -16,6 +16,7 @@ type UseVehicleExpensesReturn = {
   getExpensesForVehicle: (vehicleId: string) => VehicleExpense[];
   deleteExpensesForVehicle: (vehicleId: string) => void;
   deleteAllMaintenanceForVehicle: (vehicleId: string) => void;
+  syncFromDatabase: () => Promise<void>;
 };
 
 type UseVehicleExpensesBackupReturn = {
@@ -33,6 +34,65 @@ export function useVehicleExpenses(isBackupInstance = false): UseVehicleExpenses
   );
 
   const [internalExpenses, setInternalExpenses] = useState<VehicleExpense[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  // Função para sincronizar do banco
+  const syncFromDatabase = useCallback(async () => {
+    if (syncing) return;
+    
+    try {
+      setSyncing(true);
+      const response = await fetch('/api/vehicle-expenses');
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          // Mapear do formato da API para o formato esperado
+          const mappedData = data.map(expense => ({
+            id: expense.id,
+            vehicleId: expense.vehicleId,
+            description: expense.description,
+            amount: expense.amount,
+            expenseType: expense.expenseType,
+            date: expense.date,
+            odometer: expense.odometer || 0,
+            fuelType: expense.fuelType || undefined,
+            liters: expense.liters || undefined,
+            station: expense.station || undefined,
+            maintenanceType: expense.maintenanceType || undefined,
+            quantity: expense.quantity || undefined,
+            fileDataUri: expense.fileDataUri || undefined,
+            fileName: expense.fileName || undefined,
+            fileType: expense.fileType || undefined
+          }));
+          
+          setStoredExpenses(mappedData);
+          console.log(`✅ Sincronizadas ${mappedData.length} despesas de veículos do banco`);
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao sincronizar despesas de veículos:', error);
+    } finally {
+      setSyncing(false);
+    }
+  }, [syncing, setStoredExpenses]);
+
+  // Sincronizar automaticamente se não houver dados no localStorage OU forçar sync
+  useEffect(() => {
+    if (isReady && !syncing) {
+      // Verificar se precisa forçar sincronização
+      const forceSync = localStorage.getItem('financasZen_forceSync') === 'true';
+      
+      if (storedExpenses.length === 0 || forceSync) {
+        console.log('⛽ Sincronizando despesas de veículos do banco...', forceSync ? '(forçado)' : '(localStorage vazio)');
+        syncFromDatabase().then(() => {
+          if (forceSync) {
+            localStorage.removeItem('financasZen_forceSync');
+          }
+        });
+      }
+    }
+  }, [isReady, storedExpenses.length, syncing, syncFromDatabase]);
 
   useEffect(() => {
     if (Array.isArray(storedExpenses)) {
@@ -151,5 +211,6 @@ export function useVehicleExpenses(isBackupInstance = false): UseVehicleExpenses
     getExpensesForVehicle,
     deleteExpensesForVehicle,
     deleteAllMaintenanceForVehicle,
+    syncFromDatabase,
   };
 }

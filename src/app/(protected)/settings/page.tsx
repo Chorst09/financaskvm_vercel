@@ -29,7 +29,7 @@ import { Separator } from "@/components/ui/separator";
 import { GoogleOAuthDiagnostic } from '@/components/settings/google-oauth-diagnostic';
 import { BackupHistoryDialog } from '@/components/settings/backup-history-dialog';
 import { SelectiveBackupDialog } from '@/components/backup/selective-backup-dialog';
-import { QuickBackupButtons } from '@/components/backup/quick-backup-buttons';
+import { SyncButton } from '@/components/sync-button';
 
 export default function SettingsPage() {
   const {
@@ -316,6 +316,18 @@ export default function SettingsPage() {
               </p>
             </div>
           </Link>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-headline">Sincronização de Dados</CardTitle>
+          <CardDescription>
+            Force a sincronização dos dados do banco de dados com o frontend.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SyncButton />
         </CardContent>
       </Card>
 
