@@ -29,6 +29,7 @@ import { Separator } from "@/components/ui/separator";
 import { GoogleOAuthDiagnostic } from '@/components/settings/google-oauth-diagnostic';
 import { BackupHistoryDialog } from '@/components/settings/backup-history-dialog';
 import { SelectiveBackupDialog } from '@/components/backup/selective-backup-dialog';
+import { QuickBackupButtons } from '@/components/backup/quick-backup-buttons';
 import { SyncButton } from '@/components/sync-button';
 
 export default function SettingsPage() {
