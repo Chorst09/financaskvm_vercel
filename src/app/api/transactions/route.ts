@@ -47,17 +47,30 @@ export async function GET(request: NextRequest) {
       where,
       include: {
         category: true,
-        bankAccount: true,
-        creditCard: true,
+        bankAccount: {
+          select: {
+            id: true,
+            name: true,
+            accountNumber: true,
+          }
+        },
+        creditCard: {
+          select: {
+            id: true,
+            name: true,
+            cardNumber: true,
+          }
+        },
       },
       orderBy: { date: 'desc' },
     });
 
     return NextResponse.json(transactions);
-  } catch (error) {
+  } catch (error: any) {
     console.error('Erro ao buscar transações:', error);
+    console.error('Stack:', error.stack);
     return NextResponse.json(
-      { error: 'Erro ao buscar transações' },
+      { error: 'Erro ao buscar transações', details: error.message },
       { status: 500 }
     );
   }
