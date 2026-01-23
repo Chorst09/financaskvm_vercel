@@ -85,6 +85,11 @@ export default function FinancialGoalsPage() {
     const pending = Math.max(0, target - current);
     const percentage = target > 0 ? Math.min(100, (current / target) * 100) : 0;
     
+    // Verificar se deadline é válido
+    if (!selectedGoal.deadline || isNaN(new Date(selectedGoal.deadline).getTime())) {
+      return { current, target, pending, percentage, monthlyNeeded: 0 };
+    }
+    
     const endDate = new Date(selectedGoal.deadline);
     const today = startOfDay(new Date());
     const startDate = today; // Usar hoje como data inicial
@@ -201,7 +206,11 @@ export default function FinancialGoalsPage() {
                 <CardHeader className="flex-row items-start justify-between">
                     <div>
                         <CardTitle className="font-headline text-2xl text-blue-800 dark:text-blue-200">{selectedGoal.name}</CardTitle>
-                        <CardDescription className="text-blue-600 dark:text-blue-400">Até {format(new Date(selectedGoal.deadline), 'dd/MM/yyyy', { locale: ptBR })}</CardDescription>
+                        <CardDescription className="text-blue-600 dark:text-blue-400">
+                          {selectedGoal.deadline && !isNaN(new Date(selectedGoal.deadline).getTime()) 
+                            ? `Até ${format(new Date(selectedGoal.deadline), 'dd/MM/yyyy', { locale: ptBR })}`
+                            : 'Data não definida'}
+                        </CardDescription>
                     </div>
                     <div className="flex items-center">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenGoalForm(selectedGoal)} className="mr-1">
