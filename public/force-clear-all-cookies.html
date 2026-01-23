@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Limpar Cookies - Erro 494</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #dc3545;
+            margin-bottom: 10px;
+        }
+        .error-box {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            color: #721c24;
+        }
+        .success-box {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+            color: #155724;
+        }
+        button {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #c82333;
+        }
+        .step {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        .step-number {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚨 Erro 494: Headers Muito Grandes</h1>
+        
+        <div class="error-box">
+            <strong>❌ REQUEST_HEADER_TOO_LARGE</strong><br>
+            Seus cookies estão muito grandes e precisam ser limpos completamente.
+        </div>
+
+        <h2>Solução Rápida:</h2>
+        
+        <button onclick="clearEverything()">
+            🗑️ LIMPAR TUDO AGORA
+        </button>
+
+        <div id="result"></div>
+
+        <h2 style="margin-top: 30px;">Ou siga estes passos manualmente:</h2>
+
+        <div class="step">
+            <span class="step-number">1</span>
+            <strong>Abra o DevTools</strong><br>
+            Pressione F12 ou Cmd+Option+I (Mac)
+        </div>
+
+        <div class="step">
+            <span class="step-number">2</span>
+            <strong>Vá para Application</strong><br>
+            Clique na aba "Application" no DevTools
+        </div>
+
+        <div class="step">
+            <span class="step-number">3</span>
+            <strong>Limpe Storage</strong><br>
+            No menu lateral, clique em "Storage" → "Clear site data"
+        </div>
+
+        <div class="step">
+            <span class="step-number">4</span>
+            <strong>Feche o navegador</strong><br>
+            Feche TODAS as abas e janelas do navegador
+        </div>
+
+        <div class="step">
+            <span class="step-number">5</span>
+            <strong>Abra novamente</strong><br>
+            Abra o navegador e acesse o site novamente
+        </div>
+
+        <div class="error-box" style="margin-top: 30px;">
+            <strong>⚠️ IMPORTANTE:</strong><br>
+            • Você será deslogado de todos os sites<br>
+            • Todos os cookies serão removidos<br>
+            • Você precisará fazer login novamente<br>
+            • Isso é necessário para resolver o erro 494
+        </div>
+    </div>
+
+    <script>
+        function clearEverything() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // 1. Limpar todos os cookies
+                const cookies = document.cookie.split(';');
+                let clearedCookies = 0;
+                
+                cookies.forEach(cookie => {
+                    const name = cookie.split('=')[0].trim();
+                    // Limpar para todos os paths e domínios possíveis
+                    const domains = [
+                        window.location.hostname,
+                        '.' + window.location.hostname,
+                        window.location.hostname.replace('www.', ''),
+                        '.' + window.location.hostname.replace('www.', '')
+                    ];
+                    
+                    const paths = ['/', '/auth', '/api', '/dashboard'];
+                    
+                    domains.forEach(domain => {
+                        paths.forEach(path => {
+                            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=${path}; domain=${domain}`;
+                            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=${path}`;
+                        });
+                    });
+                    
+                    clearedCookies++;
+                });
+
+                // 2. Limpar localStorage
+                localStorage.clear();
+
+                // 3. Limpar sessionStorage
+                sessionStorage.clear();
+
+                // 4. Limpar IndexedDB (se existir)
+                if (window.indexedDB) {
+                    indexedDB.databases().then(dbs => {
+                        dbs.forEach(db => {
+                            if (db.name) {
+                                indexedDB.deleteDatabase(db.name);
+                            }
+                        });
+                    });
+                }
+
+                // 5. Limpar Cache Storage
+                if ('caches' in window) {
+                    caches.keys().then(names => {
+                        names.forEach(name => {
+                            caches.delete(name);
+                        });
+                    });
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="success-box">
+                        <strong>✅ Limpeza Concluída!</strong><br><br>
+                        <strong>Dados removidos:</strong><br>
+                        • ${clearedCookies} cookies limpos<br>
+                        • localStorage limpo<br>
+                        • sessionStorage limpo<br>
+                        • IndexedDB limpo<br>
+                        • Cache limpo<br><br>
+                        <strong>Próximos passos:</strong><br>
+                        1. Feche TODAS as abas do navegador<br>
+                        2. Feche o navegador completamente<br>
+                        3. Abra o navegador novamente<br>
+                        4. Acesse o site e faça login<br><br>
+                        Redirecionando em 5 segundos...
+                    </div>
+                `;
+
+                // Redirecionar após 5 segundos
+                setTimeout(() => {
+                    window.location.href = '/auth/signin';
+                }, 5000);
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error-box">
+                        <strong>❌ Erro ao limpar:</strong><br>
+                        ${error.message}<br><br>
+                        Por favor, siga os passos manuais acima.
+                    </div>
+                `;
+            }
+        }
+
+        // Mostrar informações sobre cookies atuais
+        window.onload = () => {
+            const cookies = document.cookie.split(';').filter(c => c.trim());
+            let totalSize = 0;
+            cookies.forEach(c => totalSize += c.length);
+            
+            if (totalSize > 0) {
+                console.log('🍪 Cookies encontrados:', cookies.length);
+                console.log('📊 Tamanho total:', totalSize, 'bytes');
+                console.log('⚠️ Limite seguro: 4096 bytes');
+                
+                if (totalSize > 4096) {
+                    console.error('❌ COOKIES MUITO GRANDES! Limpe agora!');
+                }
+            }
+        };
+    </script>
+</body>
+</html>
