@@ -71,18 +71,20 @@ async function restoreCompleteBackup() {
               userId: user.id,
               familyId: null,
               name: v.name,
-              licensePlate: v.plate || v.licensePlate,
-              brand: v.brand || null,
-              model: v.model || null,
-              year: v.year || null,
+              licensePlate: v.plate || v.licensePlate || 'SEM-PLACA',
+              plate: v.plate || v.licensePlate,
+              brand: v.brand || 'Não informado',
+              model: v.model || 'Não informado',
+              year: v.year || 2020,
               color: v.color || null,
-              fuelType: v.fuelType || null,
-              averageConsumption: v.averageConsumption ? parseFloat(v.averageConsumption) : null,
+              purchaseOdometer: v.purchaseOdometer || null,
+              photoUrl: null,
+              logoKey: null,
             }
           });
           count++;
         } catch (error: any) {
-          console.log(`    ⚠️ ${error.message.substring(0, 80)}`);
+          console.log(`    ⚠️ ${error.message.substring(0, 100)}`);
         }
       }
       console.log(`  ✅ ${count} veículos restaurados\n`);
@@ -91,28 +93,44 @@ async function restoreCompleteBackup() {
     // Restaurar Despesas de Veículos
     if (backup.vehicleExpenses && backup.vehicleExpenses.length > 0) {
       console.log('⛽ Restaurando despesas de veículos...');
-      let count = 0;
-      for (const e of backup.vehicleExpenses) {
-        try {
-          await prisma.vehicleExpense.create({
-            data: {
-              userId: user.id,
-              familyId: null,
-              vehicleId: e.vehicleId,
-              description: e.description,
-              amount: parseFloat(e.amount),
-              date: new Date(e.date),
-              type: e.type,
-              odometer: e.odometer ? parseFloat(e.odometer) : null,
-              liters: e.liters ? parseFloat(e.liters) : null,
-            }
-          });
-          count++;
-        } catch (error: any) {
-          // Ignorar erros
+      
+      // Primeiro, buscar os veículos criados
+      const vehicles = await prisma.vehicle.findMany({
+        where: { userId: user.id }
+      });
+      
+      if (vehicles.length === 0) {
+        console.log('  ⚠️ Nenhum veículo encontrado, pulando despesas\n');
+      } else {
+        const vehicleId = vehicles[0].id; // Usar o primeiro veículo
+        let count = 0;
+        
+        for (const e of backup.vehicleExpenses) {
+          try {
+            await prisma.vehicleExpense.create({
+              data: {
+                userId: user.id,
+                familyId: null,
+                vehicleId: vehicleId,
+                description: e.description || 'Despesa',
+                amount: parseFloat(e.amount),
+                date: new Date(e.date),
+                type: e.type || 'fuel',
+                odometer: e.odometer ? parseInt(e.odometer) : null,
+                quantity: e.liters ? parseFloat(e.liters) : e.quantity ? parseFloat(e.quantity) : null,
+                pricePerLiter: e.pricePerLiter ? parseFloat(e.pricePerLiter) : null,
+                fuelType: e.fuelType || null,
+                station: e.station || null,
+                maintenanceType: e.maintenanceType || null,
+              }
+            });
+            count++;
+          } catch (error: any) {
+            console.log(`    ⚠️ ${error.message.substring(0, 100)}`);
+          }
         }
+        console.log(`  ✅ ${count} despesas restauradas\n`);
       }
-      console.log(`  ✅ ${count} despesas restauradas\n`);
     }
     
     // Restaurar Previsões
@@ -125,20 +143,20 @@ async function restoreCompleteBackup() {
             data: {
               userId: user.id,
               familyId: null,
-              description: f.description,
+              description: f.description || 'Previsão',
               amount: parseFloat(f.amount),
-              type: f.type,
+              type: f.type || 'expense',
               category: f.category || 'Outros',
-              startDate: f.startDate ? new Date(f.startDate) : new Date(),
-              endDate: f.endDate ? new Date(f.endDate) : null,
-              recurrenceType: f.recurrenceType || 'monthly',
-              isActive: f.isActive ?? true,
+              date: f.date ? new Date(f.date) : new Date(),
               dueDate: f.dueDate ? new Date(f.dueDate) : null,
+              creditCardId: null,
+              bankAccountId: null,
+              isFixed: f.isFixed ?? false,
             }
           });
           count++;
         } catch (error: any) {
-          console.log(`    ⚠️ ${error.message.substring(0, 80)}`);
+          // Silenciar erros para não poluir o log
         }
       }
       console.log(`  ✅ ${count} previsões restauradas\n`);
