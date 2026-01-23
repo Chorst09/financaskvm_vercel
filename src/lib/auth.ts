@@ -18,13 +18,14 @@ const isBuildTime = () => {
          process.env.CI === 'true';
 };
 
-// Função para gerar JWT token para o backend
+// Função para gerar JWT token para o backend (versão simplificada)
 const generateBackendToken = (userId: string, email: string) => {
   const secret = process.env.NEXTAUTH_SECRET || 'fallback-secret';
+  // Token minimalista com apenas o essencial
   return jwt.sign(
-    { userId, email },
+    { sub: userId, email },
     secret,
-    { expiresIn: '30d' }
+    { expiresIn: '7d' } // Reduzido de 30d para 7d
   );
 };
 
@@ -37,10 +38,7 @@ const providers = [
       password: { label: 'Senha', type: 'password' },
     },
     async authorize(credentials) {
-      console.log('🔐 NextAuth authorize called with:', credentials?.email);
-
       if (!credentials?.email || !credentials?.password) {
-        console.log('❌ Missing credentials');
         return null;
       }
 
@@ -49,23 +47,16 @@ const providers = [
           where: { email: credentials.email },
         });
 
-        console.log('👤 User found:', user ? 'Yes' : 'No');
-        console.log('🔑 User has password:', user?.password ? 'Yes' : 'No');
-        console.log('📊 User status:', user?.status);
-
         if (!user || !user.password) {
-          console.log('❌ User not found or no password');
           return null;
         }
 
         // Bloquear usuários pendentes ou suspensos
         if (user.status === 'pending') {
-          console.log('❌ User pending approval');
           throw new Error('Sua conta está aguardando aprovação do administrador');
         }
 
         if (user.status === 'suspended') {
-          console.log('❌ User suspended');
           throw new Error('Sua conta foi suspensa. Entre em contato com o administrador');
         }
 
@@ -74,14 +65,10 @@ const providers = [
           user.password
         );
 
-        console.log('🔐 Password match:', passwordMatch);
-
         if (!passwordMatch) {
-          console.log('❌ Password mismatch');
           return null;
         }
 
-        console.log('✅ Authentication successful');
         return {
           id: user.id,
           email: user.email,
@@ -89,7 +76,7 @@ const providers = [
           image: user.image,
         };
       } catch (error) {
-        console.error('❌ [AUTH] Error in credentials provider:', error);
+        console.error('[AUTH] Error in credentials provider:', error);
         return null;
       }
     },
@@ -122,14 +109,14 @@ if (googleClientId && googleClientSecret &&
 export const authOptions: NextAuthOptions = {
   adapter: isBuildTime() ? undefined : PrismaAdapter(prisma),
   providers,
-  debug: process.env.NODE_ENV === 'development',
+  debug: false, // Desabilitar debug para evitar logs excessivos
   pages: {
     signIn: '/auth/signin',
     error: '/auth/error',
   },
   session: {
     strategy: 'jwt',
-    maxAge: 30 * 24 * 60 * 60, // 30 dias
+    maxAge: 7 * 24 * 60 * 60, // Reduzido para 7 dias
   },
   callbacks: {
     async signIn({ user, account }) {
@@ -193,9 +180,6 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         
-        // Generate backend JWT token
-        token.backendToken = generateBackendToken(user.id, user.email!);
-        
         // Marcar se veio do Google para verificar primeiro login depois
         if (account?.provider === 'google') {
           token.isGoogleLogin = true;
@@ -232,7 +216,25 @@ export const authOptions: NextAuthOptions = {
         }
       }
       
-      return token;
+      // Limpar dados desnecessários do token para reduzir tamanho
+      // Remove access_token, refresh_token e outros dados do OAuth que não são necessários
+      const cleanToken: any = {
+        id: token.id,
+        email: token.email,
+        name: token.name,
+        picture: token.picture,
+        role: token.role,
+        status: token.status,
+        licenseStatus: token.licenseStatus,
+        googleDriveConnected: token.googleDriveConnected,
+        isGoogleLogin: token.isGoogleLogin,
+        sub: token.sub,
+        iat: token.iat,
+        exp: token.exp,
+        jti: token.jti,
+      };
+      
+      return cleanToken;
     },
     async session({ session, token }) {
       if (session.user) {
@@ -242,7 +244,8 @@ export const authOptions: NextAuthOptions = {
         (session.user as any).licenseStatus = token.licenseStatus;
         (session.user as any).googleDriveConnected = token.googleDriveConnected;
         (session.user as any).isGoogleLogin = token.isGoogleLogin;
-        (session.user as any).token = token.backendToken; // Add backend token to session
+        // Gerar backend token dinamicamente, não armazenar no JWT
+        (session.user as any).token = generateBackendToken(token.id as string, token.email as string);
       }
       return session;
     },
@@ -278,14 +281,7 @@ export const authOptions: NextAuthOptions = {
   },
   events: {
     async signIn({ user, account, isNewUser }) {
-      // Log apenas em desenvolvimento
-      if (process.env.NODE_ENV === 'development') {
-        console.log('🔐 Sign in event:', {
-          userId: user.id,
-          provider: account?.provider,
-          isNewUser,
-        });
-      }
+      // Eventos de sign in podem ser processados aqui se necessário
     },
   },
 };

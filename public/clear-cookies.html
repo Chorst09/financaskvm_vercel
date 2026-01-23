@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Limpar Cookies - Finanças Zen</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .danger {
+            background: #f44336;
+        }
+        .danger:hover {
+            background: #da190b;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .success {
+            background: rgba(76, 175, 80, 0.3);
+        }
+        .info {
+            background: rgba(33, 150, 243, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧹 Limpar Cookies e Sessões</h1>
+        <p>Use esta ferramenta para limpar completamente todos os cookies e dados de sessão do NextAuth.</p>
+        
+        <button onclick="clearAllCookies()">Limpar Todos os Cookies</button>
+        <button onclick="clearNextAuthCookies()">Limpar Apenas Cookies do NextAuth</button>
+        <button onclick="clearLocalStorage()">Limpar LocalStorage</button>
+        <button class="danger" onclick="clearEverything()">🔥 LIMPAR TUDO (Cookies + LocalStorage + SessionStorage)</button>
+        
+        <div id="result"></div>
+        
+        <hr style="margin: 30px 0; border-color: rgba(255,255,255,0.3);">
+        
+        <h3>📊 Cookies Atuais:</h3>
+        <div id="cookieList" style="max-height: 300px; overflow-y: auto; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; font-size: 12px;"></div>
+    </div>
+
+    <script>
+        function showResult(message, type = 'success') {
+            const result = document.getElementById('result');
+            result.innerHTML = message;
+            result.className = type;
+            result.style.display = 'block';
+            updateCookieList();
+        }
+
+        function clearAllCookies() {
+            const cookies = document.cookie.split(";");
+            let count = 0;
+            
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i];
+                const eqPos = cookie.indexOf("=");
+                const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+                
+                // Limpar cookie em todos os paths possíveis
+                document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+                document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" + window.location.hostname;
+                document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=." + window.location.hostname;
+                count++;
+            }
+            
+            showResult(`✅ ${count} cookies foram limpos!`, 'success');
+        }
+
+        function clearNextAuthCookies() {
+            const cookies = document.cookie.split(";");
+            let count = 0;
+            
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i];
+                const eqPos = cookie.indexOf("=");
+                const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+                
+                if (name.includes('next-auth') || name.includes('__Secure-next-auth') || name.includes('__Host-next-auth')) {
+                    document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+                    document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" + window.location.hostname;
+                    document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=." + window.location.hostname;
+                    count++;
+                }
+            }
+            
+            showResult(`✅ ${count} cookies do NextAuth foram limpos!`, 'success');
+        }
+
+        function clearLocalStorage() {
+            const count = localStorage.length;
+            localStorage.clear();
+            showResult(`✅ ${count} itens do LocalStorage foram limpos!`, 'success');
+        }
+
+        function clearEverything() {
+            if (!confirm('⚠️ Isso vai limpar TODOS os dados do navegador para este site. Tem certeza?')) {
+                return;
+            }
+            
+            // Limpar cookies
+            const cookies = document.cookie.split(";");
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i];
+                const eqPos = cookie.indexOf("=");
+                const name = eqPos > -1 ? cookie.substr(0, eqPos).trim() : cookie.trim();
+                document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+                document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=" + window.location.hostname;
+                document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;domain=." + window.location.hostname;
+            }
+            
+            // Limpar storage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            showResult(`🔥 TUDO FOI LIMPO! Recarregue a página para começar do zero.`, 'success');
+            
+            setTimeout(() => {
+                window.location.href = '/';
+            }, 2000);
+        }
+
+        function updateCookieList() {
+            const cookieList = document.getElementById('cookieList');
+            const cookies = document.cookie.split(";");
+            
+            if (cookies.length === 1 && cookies[0] === '') {
+                cookieList.innerHTML = '<em>Nenhum cookie encontrado</em>';
+                return;
+            }
+            
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.2);"><th style="text-align: left; padding: 5px;">Nome</th><th style="text-align: right; padding: 5px;">Tamanho</th></tr>';
+            
+            cookies.forEach(cookie => {
+                const parts = cookie.split('=');
+                const name = parts[0].trim();
+                const value = parts.slice(1).join('=');
+                const size = value.length;
+                
+                html += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <td style="padding: 5px; word-break: break-all;">${name}</td>
+                    <td style="padding: 5px; text-align: right;">${size} bytes</td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            cookieList.innerHTML = html;
+        }
+
+        // Atualizar lista ao carregar
+        updateCookieList();
+        
+        // Atualizar a cada 2 segundos
+        setInterval(updateCookieList, 2000);
+    </script>
+</body>
+</html>
