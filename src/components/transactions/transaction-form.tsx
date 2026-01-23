@@ -41,7 +41,7 @@ import { useAllCategories } from '@/hooks/useAllCategories';
 import { useCreditCards } from '@/hooks/useCreditCards';
 import { useBankAccounts } from '@/hooks/useBankAccounts';
 import { useTravelEvents } from '@/hooks/useTravelEvents';
-import { PlusCircle } from 'lucide-react';
+import { CreditCardPaymentFields } from './credit-card-payment-fields';
 
 const NO_CARD_SELECTED_VALUE = "NO_CARD_SELECTED";
 const NO_BANK_ACCOUNT_SELECTED_VALUE = "NO_BANK_ACCOUNT_SELECTED";
@@ -479,85 +479,12 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
           )}
         />
         
-        {/* Campo ESPECIAL para categoria "Cartão de Crédito" - FORA do bloco showCardFields */}
+        {/* Campos especiais para categoria "Cartão de Crédito" */}
         {selectedCategoryName === 'Cartão de Crédito' && (
-          <>
-            <FormField
-              control={form.control}
-              name="bankAccountId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Conta que Paga a Fatura (Obrigatório)</FormLabel>
-                  <Select 
-                    onValueChange={(value) => {
-                      console.log('🔄 [SELECT BANK SPECIAL] Conta selecionada:', value);
-                      field.onChange(value);
-                    }} 
-                    value={field.value || NO_BANK_ACCOUNT_SELECTED_VALUE}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione a conta que paga" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value={NO_BANK_ACCOUNT_SELECTED_VALUE}>Nenhuma</SelectItem>
-                      {bankAccounts && Array.isArray(bankAccounts) && bankAccounts.map((account: BankAccount) => {
-                        const accountName = account.bankName || (account as any).name || 'Conta sem nome';
-                        const accountType = account.accountType || 'corrente';
-                        return (
-                          <SelectItem key={account.id} value={account.id}>
-                            {accountName} ({accountType})
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            {/* Campo NOVO e INDEPENDENTE para o cartão a ser pago */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium leading-none">
-                Cartão que Está Sendo Pago (Obrigatório)
-              </label>
-              <Select 
-                value={selectedCardToBePaid}
-                onValueChange={(value) => {
-                  console.log('🔄 [SELECT CARD TO PAY] Cartão a ser pago selecionado:', value);
-                  setSelectedCardToBePaid(value);
-                  form.setValue('creditCardId', value);
-                  if (value && value !== NO_CARD_SELECTED_VALUE) {
-                    const card = getCreditCardById(value);
-                    if (card) {
-                      form.setValue('cardBrand', card.cardNumber || card.cardFlag || '');
-                    }
-                  }
-                }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecione o cartão que está sendo pago" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_CARD_SELECTED_VALUE}>Nenhum</SelectItem>
-                  {creditCards && Array.isArray(creditCards) && creditCards.map((card: CreditCardType) => {
-                    const cardName = card.name || card.bankName || 'Cartão sem nome';
-                    const cardFlag = card.cardNumber || card.cardFlag || 'Bandeira desconhecida';
-                    return (
-                      <SelectItem key={card.id} value={card.id}>
-                        {cardName} ({cardFlag})
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
-          </>
+          <CreditCardPaymentFields form={form} />
         )}
         
-        {showCardFields && (
+        {showCardFields && selectedCategoryName !== 'Cartão de Crédito' && (
           <>
             {console.log('🎨 [RENDER] Renderizando campos de cartão, showCardFields:', showCardFields)}
             {console.log('🎨 [RENDER] creditCards:', creditCards)}
