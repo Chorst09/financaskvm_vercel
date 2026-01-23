@@ -170,12 +170,12 @@ model BankAccount {
   photoUrl      String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
-  familyId      String
-  families      families      @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId      String?
+  families      families?     @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions  Transaction[]
 
-  @@unique([familyId, accountNumber])
+  @@unique([userId, accountNumber])
   @@index([familyId])
   @@map("bank_accounts")
   @@schema("public")
@@ -194,8 +194,8 @@ model CreditCard {
   photoUrl       String?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
-  familyId       String
-  families       families      @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId       String?
+  families       families?     @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions   Transaction[]
 
