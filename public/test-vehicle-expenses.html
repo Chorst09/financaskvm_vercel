@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Despesas de Veículos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; margin-bottom: 30px; }
+        button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #0051cc; }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            border-left: 4px solid #0070f3;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background: #fff5f5;
+        }
+        .success {
+            border-left-color: #28a745;
+            background: #f0fff4;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Teste - Despesas de Veículos</h1>
+        
+        <div class="form-group">
+            <label>ID do Veículo:</label>
+            <input type="text" id="vehicleId" placeholder="Cole o ID do veículo aqui">
+        </div>
+
+        <div class="form-group">
+            <label>Tipo de Despesa:</label>
+            <select id="expenseType">
+                <option value="fuel">Combustível</option>
+                <option value="maintenance">Manutenção</option>
+                <option value="documents">Documentação</option>
+                <option value="insurance">Seguro</option>
+                <option value="other">Outro</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Descrição:</label>
+            <input type="text" id="description" value="Abastecimento teste">
+        </div>
+
+        <div class="form-group">
+            <label>Valor (R$):</label>
+            <input type="number" id="amount" value="150.00" step="0.01">
+        </div>
+
+        <div class="form-group">
+            <label>Litros:</label>
+            <input type="number" id="liters" value="30" step="0.01">
+        </div>
+
+        <div class="form-group">
+            <label>Quilometragem:</label>
+            <input type="number" id="odometer" value="50000">
+        </div>
+
+        <div class="form-group">
+            <label>Posto (opcional):</label>
+            <input type="text" id="station" placeholder="Ex: Posto Ipiranga">
+        </div>
+
+        <button onclick="listVehicles()">1. Listar Veículos</button>
+        <button onclick="listExpenses()">2. Listar Despesas</button>
+        <button onclick="createExpense()">3. Criar Despesa</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        function showResult(data, isError = false) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result ' + (isError ? 'error' : 'success');
+            resultDiv.innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+        }
+
+        async function listVehicles() {
+            try {
+                const response = await fetch('/api/vehicles', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult({
+                        message: 'Veículos encontrados',
+                        count: data.length,
+                        vehicles: data.map(v => ({
+                            id: v.id,
+                            name: v.name,
+                            brand: v.brand,
+                            model: v.model
+                        }))
+                    });
+                    
+                    // Auto-preencher o primeiro veículo
+                    if (data.length > 0) {
+                        document.getElementById('vehicleId').value = data[0].id;
+                    }
+                } else {
+                    showResult({ error: 'Erro ao buscar veículos', details: data }, true);
+                }
+            } catch (error) {
+                showResult({ error: 'Erro de rede', details: error.message }, true);
+            }
+        }
+
+        async function listExpenses() {
+            try {
+                const response = await fetch('/api/vehicle-expenses', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult({
+                        message: 'Despesas encontradas',
+                        count: data.length,
+                        expenses: data
+                    });
+                } else {
+                    showResult({ error: 'Erro ao buscar despesas', details: data }, true);
+                }
+            } catch (error) {
+                showResult({ error: 'Erro de rede', details: error.message }, true);
+            }
+        }
+
+        async function createExpense() {
+            const vehicleId = document.getElementById('vehicleId').value;
+            
+            if (!vehicleId) {
+                showResult({ error: 'Por favor, preencha o ID do veículo primeiro' }, true);
+                return;
+            }
+
+            const expenseData = {
+                vehicleId: vehicleId,
+                expenseType: document.getElementById('expenseType').value,
+                description: document.getElementById('description').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                liters: parseFloat(document.getElementById('liters').value),
+                odometer: parseInt(document.getElementById('odometer').value),
+                station: document.getElementById('station').value || undefined,
+                date: new Date().toISOString()
+            };
+
+            try {
+                const response = await fetch('/api/vehicle-expenses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(expenseData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult({
+                        message: '✅ Despesa criada com sucesso!',
+                        expense: data
+                    });
+                } else {
+                    showResult({ 
+                        error: 'Erro ao criar despesa', 
+                        status: response.status,
+                        details: data 
+                    }, true);
+                }
+            } catch (error) {
+                showResult({ error: 'Erro de rede', details: error.message }, true);
+            }
+        }
+
+        // Auto-carregar veículos ao abrir a página
+        window.onload = () => {
+            listVehicles();
+        };
+    </script>
+</body>
+</html>

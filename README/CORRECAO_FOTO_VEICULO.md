@@ -2,30 +2,26 @@
 
 ## Problema Identificado
 
-A foto do veículo não estava sendo salva ao editar um veículo existente. O problema estava na rota de atualização (PUT) da API.
+A foto do veículo não estava sendo salva ao editar um veículo existente. Havia dois problemas:
 
-## Causa Raiz
+1. **API de atualização**: Não estava explicitamente salvando `photoUrl` e `logoKey`
+2. **Formulário**: Estava passando os dados no formato errado para o hook
 
-Na rota `/api/vehicles/[id]/route.ts`, o código estava usando o spread operator `...validatedData` para atualizar o veículo, mas não estava explicitamente incluindo os campos `photoUrl` e `logoKey` no objeto de atualização.
+## Causas Raiz
 
-### Código Anterior (Com Problema)
+### 1. API - Rota PUT
 
-```typescript
-const updatedVehicle = await prisma.vehicle.update({
-  where: { id },
-  data: {
-    ...validatedData,
-    plate: validatedData.plate || validatedData.licensePlate,
-    licensePlate: validatedData.plate || validatedData.licensePlate,
-  },
-});
-```
+Na rota `/api/vehicles/[id]/route.ts`, o código estava usando o spread operator mas não garantia que os campos fossem salvos.
 
-## Solução Implementada
+### 2. Formulário - Chamada Incorreta
 
-Alteramos o código para incluir explicitamente todos os campos, incluindo `photoUrl` e `logoKey`:
+O formulário chamava `onUpdateVehicle({ ...vehicleData, id: initialData.id })` mas o hook esperava `onUpdateVehicle(id, vehicleData)`.
 
-### Código Corrigido
+## Soluções Implementadas
+
+### 1. Corrigida a API
+
+**Arquivo:** `src/app/api/vehicles/[id]/route.ts`
 
 ```typescript
 const updatedVehicle = await prisma.vehicle.update({
@@ -45,50 +41,123 @@ const updatedVehicle = await prisma.vehicle.update({
 });
 ```
 
-## Logs Adicionados
+### 2. Corrigido o Formulário
 
-Também adicionamos logs para facilitar o debug:
+**Arquivo:** `src/components/vehicles/vehicle-form.tsx`
 
+**Antes:**
+```typescript
+interface VehicleFormProps {
+  onUpdateVehicle: (data: Vehicle) => void;
+}
+
+// No onSubmit:
+onUpdateVehicle({ ...vehicleData, id: initialData.id });
+```
+
+**Depois:**
+```typescript
+interface VehicleFormProps {
+  onUpdateVehicle: (id: string, data: VehicleFormData) => void;
+}
+
+// No onSubmit:
+onUpdateVehicle(initialData.id, vehicleData);
+```
+
+### 3. Adicionados Logs de Debug
+
+**No Formulário:**
+```typescript
+console.log('📤 [VEHICLE FORM] Enviando dados:', vehicleData);
+console.log('📸 [VEHICLE FORM] PhotoUrl:', vehicleData.photoUrl ? 'Presente' : 'Ausente');
+console.log('🎨 [VEHICLE FORM] LogoKey:', vehicleData.logoKey || 'Nenhum');
+```
+
+**No Hook:**
+```typescript
+console.log('🔄 [HOOK] Atualizando veículo:', id);
+console.log('📦 [HOOK] Dados recebidos:', vehicleData);
+console.log('📸 [HOOK] PhotoUrl:', vehicleData.photoUrl ? 'Presente' : 'Ausente');
+```
+
+**Na API:**
 ```typescript
 console.log('🚗 [VEHICLES UPDATE] Body recebido:', JSON.stringify(body, null, 2));
 console.log('✅ [VEHICLES UPDATE] Dados validados:', JSON.stringify(validatedData, null, 2));
-console.log('✅ [VEHICLES UPDATE] Veículo atualizado:', updatedVehicle.id);
 console.log('📸 [VEHICLES UPDATE] PhotoUrl salvo:', updatedVehicle.photoUrl ? 'Sim' : 'Não');
-console.log('🎨 [VEHICLES UPDATE] LogoKey salvo:', updatedVehicle.logoKey || 'Nenhum');
 ```
 
-## Arquivo de Teste Criado
+## Testes Criados
 
-Criamos um arquivo HTML para testar a funcionalidade:
+### 1. Teste HTML Interativo
 
 **Arquivo:** `public/test-vehicle-photo-update.html`
 
-### Como Usar o Teste
+Acesse: `http://localhost:3000/test-vehicle-photo-update.html`
 
-1. Acesse: `http://localhost:3000/test-vehicle-photo-update.html`
-2. Clique em "Listar Veículos" para ver os veículos disponíveis
-3. Selecione um veículo no dropdown
-4. Escolha uma das opções:
-   - **Upload de Arquivo**: Selecione uma imagem do seu computador (max 1MB)
-   - **URL da Imagem**: Cole a URL de uma imagem da web
-   - **Logo da Marca**: Selecione um logo pré-definido
-5. Clique em "Atualizar Foto"
-6. Clique em "Verificar Atualização" para confirmar que a foto foi salva
+### 2. Teste com Debug Completo (RECOMENDADO)
 
-## Verificação
+**Arquivo:** `public/test-vehicle-photo-debug.html`
 
-Para verificar se a correção funcionou:
+Acesse: `http://localhost:3000/test-vehicle-photo-debug.html`
 
-1. Edite um veículo existente
-2. Faça upload de uma foto ou selecione um logo
-3. Salve as alterações
-4. Recarregue a página
-5. A foto deve aparecer no card do veículo
+Este teste mostra logs detalhados de cada etapa:
+- Carregamento dos veículos
+- Leitura do arquivo
+- Conversão para base64
+- Envio para API
+- Verificação no banco
+
+### 3. Script de Teste Direto no Banco
+
+**Arquivo:** `SCRIPTS/test-vehicle-photo-simple.ts`
+
+Execute:
+```bash
+npx tsx SCRIPTS/test-vehicle-photo-simple.ts
+```
+
+Este script testa diretamente no banco de dados:
+- Lista todos os veículos
+- Atualiza o primeiro com uma foto de teste
+- Verifica se foi salvo
+- Testa com logoKey
+- Verifica se o logoKey foi salvo
+
+## Como Testar
+
+### Opção 1: Interface Web
+
+1. Acesse a página de veículos
+2. Clique em "Editar" em um veículo
+3. Faça upload de uma foto ou selecione um logo
+4. Salve
+5. Verifique se a foto aparece no card do veículo
+
+### Opção 2: Script de Teste
+
+```bash
+npx tsx SCRIPTS/test-vehicle-photo-simple.ts
+```
+
+### Opção 3: Console do Navegador
+
+1. Abra o console (F12)
+2. Edite um veículo e adicione uma foto
+3. Observe os logs:
+   - `📤 [VEHICLE FORM]` - Dados sendo enviados
+   - `🔄 [HOOK]` - Hook recebendo dados
+   - `🚗 [VEHICLES UPDATE]` - API processando
+   - `✅ [VEHICLES UPDATE]` - Confirmação de salvamento
 
 ## Arquivos Modificados
 
-- ✅ `src/app/api/vehicles/[id]/route.ts` - Corrigida a lógica de atualização
-- ✅ `public/test-vehicle-photo-update.html` - Criado arquivo de teste
+- ✅ `src/app/api/vehicles/[id]/route.ts` - API corrigida
+- ✅ `src/components/vehicles/vehicle-form.tsx` - Formulário corrigido
+- ✅ `src/hooks/useVehiclesBackend.ts` - Logs adicionados
+- ✅ `public/test-vehicle-photo-update.html` - Teste HTML criado
+- ✅ `SCRIPTS/test-vehicle-photo-simple.ts` - Script de teste criado
 
 ## Status
 
@@ -96,6 +165,6 @@ Para verificar se a correção funcionou:
 
 ## Próximos Passos
 
-1. Testar a funcionalidade no ambiente local
-2. Verificar se a foto aparece corretamente após salvar
-3. Fazer deploy das alterações para produção
+1. ✅ Testar localmente com o script
+2. ✅ Testar na interface web
+3. ⏳ Fazer deploy para produção

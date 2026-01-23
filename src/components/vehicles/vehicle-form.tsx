@@ -38,7 +38,7 @@ const vehicleFormSchema = z.object({
   plate: z.string().max(10, { message: 'Placa não pode ter mais de 10 caracteres.' }).optional(),
   color: z.string().max(30, { message: 'Cor não pode ter mais de 30 caracteres.' }).optional(),
   purchaseOdometer: z.coerce.number().int().nonnegative({ message: 'KM da compra deve ser um número positivo.' }).optional().or(z.literal('')),
-  photoUrl: z.string().optional(),
+  photoUrl: z.string().max(2000000, { message: 'Imagem muito grande.' }).optional(), // Aumentado para 2MB em base64
   logoKey: z.string().optional(),
 });
 
@@ -46,7 +46,7 @@ interface VehicleFormProps {
   onSubmitSuccess?: () => void;
   initialData?: Vehicle | null;
   onAddVehicle: (data: VehicleFormData) => void;
-  onUpdateVehicle: (data: Vehicle) => void;
+  onUpdateVehicle: (id: string, data: VehicleFormData) => void;
 }
 
 export function VehicleForm({
@@ -109,10 +109,27 @@ export function VehicleForm({
         });
         return;
       }
+      
+      console.log('📁 [FILE UPLOAD] Arquivo selecionado:', file.name, 'Tamanho:', file.size, 'bytes');
+      
       const reader = new FileReader();
       reader.onloadend = () => {
-        setValue('photoUrl', reader.result as string, { shouldValidate: true });
+        const result = reader.result as string;
+        console.log('📸 [FILE UPLOAD] Imagem convertida, tamanho:', result.length, 'caracteres');
+        console.log('📸 [FILE UPLOAD] Preview:', result.substring(0, 100) + '...');
+        
+        setValue('photoUrl', result, { shouldValidate: true });
         setValue('logoKey', 'none', { shouldValidate: true });
+        
+        console.log('✅ [FILE UPLOAD] Valores definidos no formulário');
+      };
+      reader.onerror = (error) => {
+        console.error('❌ [FILE UPLOAD] Erro ao ler arquivo:', error);
+        toast({
+          variant: "destructive",
+          title: "Erro ao ler arquivo",
+          description: "Não foi possível processar a imagem.",
+        });
       };
       reader.readAsDataURL(file);
     }
@@ -131,11 +148,23 @@ export function VehicleForm({
         logoKey: values.logoKey === 'none' ? undefined : values.logoKey,
     };
 
+    console.log('📤 [VEHICLE FORM] Enviando dados:', vehicleData);
+    console.log('📸 [VEHICLE FORM] PhotoUrl:', vehicleData.photoUrl ? 'Presente' : 'Ausente');
+    console.log('🎨 [VEHICLE FORM] LogoKey:', vehicleData.logoKey || 'Nenhum');
+
     try {
       if (initialData) {
-        onUpdateVehicle({ ...vehicleData, id: initialData.id });
+        console.log('✏️ [VEHICLE FORM] InitialData:', initialData);
+        console.log('✏️ [VEHICLE FORM] InitialData.id tipo:', typeof initialData.id);
+        console.log('✏️ [VEHICLE FORM] InitialData.id valor:', initialData.id);
+        
+        const vehicleId = typeof initialData.id === 'string' ? initialData.id : String(initialData.id);
+        console.log('✏️ [VEHICLE FORM] Atualizando veículo ID:', vehicleId);
+        
+        onUpdateVehicle(vehicleId, vehicleData);
         toast({ title: "Sucesso!", description: "Veículo atualizado." });
       } else {
+        console.log('➕ [VEHICLE FORM] Adicionando novo veículo');
         onAddVehicle(vehicleData);
         toast({ title: "Sucesso!", description: "Veículo adicionado." });
       }

@@ -87,6 +87,11 @@ export function useVehiclesBackend() {
 
   const updateVehicle = async (id: string, vehicleData: Partial<Vehicle>) => {
     try {
+      console.log('🔄 [HOOK] Atualizando veículo:', id);
+      console.log('📦 [HOOK] Dados recebidos:', vehicleData);
+      console.log('📸 [HOOK] PhotoUrl:', vehicleData.photoUrl ? 'Presente' : 'Ausente');
+      console.log('🎨 [HOOK] LogoKey:', vehicleData.logoKey || 'Nenhum');
+      
       const response = await fetch(`/api/vehicles/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -96,6 +101,9 @@ export function useVehiclesBackend() {
       
       if (response.ok) {
         const updatedVehicle = await response.json();
+        console.log('✅ [HOOK] Veículo atualizado:', updatedVehicle);
+        console.log('📸 [HOOK] PhotoUrl retornado:', updatedVehicle.photoUrl ? 'Sim' : 'Não');
+        
         setVehicles(prev => 
           prev.map(vehicle => 
             vehicle.id === id ? { ...vehicle, ...updatedVehicle } : vehicle
@@ -103,10 +111,12 @@ export function useVehiclesBackend() {
         );
         return updatedVehicle;
       } else {
-        throw new Error(`Erro ${response.status}`);
+        const errorText = await response.text();
+        console.error('❌ [HOOK] Erro na resposta:', errorText);
+        throw new Error(`Erro ${response.status}: ${errorText}`);
       }
     } catch (err) {
-      console.error('Erro ao atualizar veículo:', err);
+      console.error('❌ [HOOK] Erro ao atualizar veículo:', err);
       throw err;
     }
   };

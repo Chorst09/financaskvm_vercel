@@ -13,7 +13,7 @@ const vehicleSchema = z.object({
   licensePlate: z.string().optional(),
   color: z.string().optional(),
   purchaseOdometer: z.number().int().min(0).optional(),
-  photoUrl: z.string().optional(),
+  photoUrl: z.string().max(2000000).optional(), // Aumentado para 2MB em base64
   logoKey: z.string().optional(),
 });
 

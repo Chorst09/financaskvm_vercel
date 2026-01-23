@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Foto do Veículo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f0f2f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1a73e8;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #1a73e8;
+        }
+        button {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #1557b0;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .success {
+            color: #0f9d58;
+            font-weight: 600;
+        }
+        .error {
+            color: #d93025;
+            font-weight: 600;
+        }
+        .warning {
+            color: #f9ab00;
+            font-weight: 600;
+        }
+        pre {
+            background: #263238;
+            color: #aed581;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        input[type="file"] {
+            padding: 10px;
+            border: 2px dashed #1a73e8;
+            border-radius: 6px;
+            width: 100%;
+            margin: 10px 0;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+        .log-entry {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+        .log-info { background: #e3f2fd; border-left: 3px solid #2196f3; }
+        .log-success { background: #e8f5e9; border-left: 3px solid #4caf50; }
+        .log-error { background: #ffebee; border-left: 3px solid #f44336; }
+        .log-warning { background: #fff3e0; border-left: 3px solid #ff9800; }
+        #logs {
+            max-height: 400px;
+            overflow-y: auto;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug - Foto do Veículo</h1>
+        <p class="subtitle">Teste completo com logs detalhados</p>
+
+        <div class="section">
+            <h3>1️⃣ Selecione um Veículo</h3>
+            <select id="vehicleSelect">
+                <option value="">Carregando...</option>
+            </select>
+            <button onclick="loadVehicles()">🔄 Recarregar Veículos</button>
+            <div id="vehicleInfo"></div>
+        </div>
+
+        <div class="section">
+            <h3>2️⃣ Selecione uma Foto</h3>
+            <input type="file" id="photoFile" accept="image/*">
+            <div id="fileInfo"></div>
+        </div>
+
+        <div class="section">
+            <h3>3️⃣ Atualizar Veículo</h3>
+            <button onclick="updateVehicle()">💾 Salvar Foto</button>
+            <button onclick="clearLogs()">🗑️ Limpar Logs</button>
+        </div>
+
+        <div class="section">
+            <h3>📋 Logs</h3>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        let vehicles = [];
+        let selectedFile = null;
+        let photoDataUrl = null;
+
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logs.appendChild(entry);
+            logs.scrollTop = logs.scrollHeight;
+            console.log(message);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+            log('Logs limpos', 'info');
+        }
+
+        async function loadVehicles() {
+            log('🔄 Carregando veículos...', 'info');
+            
+            try {
+                const response = await fetch('/api/vehicles');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Erro ao carregar veículos');
+                }
+
+                vehicles = data;
+                log(`✅ ${vehicles.length} veículo(s) carregado(s)`, 'success');
+
+                const select = document.getElementById('vehicleSelect');
+                select.innerHTML = '<option value="">Selecione um veículo</option>';
+                
+                vehicles.forEach(v => {
+                    const option = document.createElement('option');
+                    option.value = v.id;
+                    option.textContent = `${v.name} - ${v.brand} ${v.model}`;
+                    select.appendChild(option);
+                });
+
+                select.onchange = showVehicleInfo;
+
+            } catch (error) {
+                log(`❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        function showVehicleInfo() {
+            const vehicleId = document.getElementById('vehicleSelect').value;
+            if (!vehicleId) return;
+
+            const vehicle = vehicles.find(v => v.id === vehicleId);
+            if (!vehicle) return;
+
+            const info = document.getElementById('vehicleInfo');
+            info.innerHTML = `
+                <pre>${JSON.stringify(vehicle, null, 2)}</pre>
+            `;
+
+            log(`📋 Veículo selecionado: ${vehicle.name}`, 'info');
+            log(`   ID: ${vehicle.id}`, 'info');
+            log(`   PhotoUrl atual: ${vehicle.photoUrl ? 'Presente (' + vehicle.photoUrl.length + ' chars)' : 'Ausente'}`, 'info');
+            log(`   LogoKey atual: ${vehicle.logoKey || 'Nenhum'}`, 'info');
+        }
+
+        document.getElementById('photoFile').addEventListener('change', (e) => {
+            selectedFile = e.target.files[0];
+            
+            if (!selectedFile) {
+                log('❌ Nenhum arquivo selecionado', 'error');
+                return;
+            }
+
+            log(`📁 Arquivo selecionado: ${selectedFile.name}`, 'info');
+            log(`   Tipo: ${selectedFile.type}`, 'info');
+            log(`   Tamanho: ${(selectedFile.size / 1024).toFixed(2)} KB`, 'info');
+
+            if (selectedFile.size > 1024 * 1024) {
+                log('⚠️ AVISO: Arquivo maior que 1MB!', 'warning');
+                document.getElementById('fileInfo').innerHTML = '<p class="error">⚠️ Arquivo muito grande! Máximo 1MB</p>';
+                return;
+            }
+
+            const reader = new FileReader();
+            
+            reader.onloadstart = () => {
+                log('📖 Iniciando leitura do arquivo...', 'info');
+            };
+
+            reader.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percent = ((e.loaded / e.total) * 100).toFixed(0);
+                    log(`📊 Progresso: ${percent}%`, 'info');
+                }
+            };
+
+            reader.onload = (e) => {
+                photoDataUrl = e.target.result;
+                log(`✅ Arquivo lido com sucesso!`, 'success');
+                log(`   Data URL length: ${photoDataUrl.length} caracteres`, 'info');
+                log(`   Preview: ${photoDataUrl.substring(0, 100)}...`, 'info');
+                
+                document.getElementById('fileInfo').innerHTML = `
+                    <p class="success">✅ Arquivo pronto para upload</p>
+                    <p>Tamanho em base64: ${(photoDataUrl.length / 1024).toFixed(2)} KB</p>
+                `;
+            };
+
+            reader.onerror = (error) => {
+                log(`❌ Erro ao ler arquivo: ${error}`, 'error');
+            };
+
+            reader.readAsDataURL(selectedFile);
+        });
+
+        async function updateVehicle() {
+            const vehicleId = document.getElementById('vehicleSelect').value;
+            
+            if (!vehicleId) {
+                log('❌ Selecione um veículo primeiro!', 'error');
+                alert('Selecione um veículo!');
+                return;
+            }
+
+            if (!photoDataUrl) {
+                log('❌ Selecione uma foto primeiro!', 'error');
+                alert('Selecione uma foto!');
+                return;
+            }
+
+            const vehicle = vehicles.find(v => v.id === vehicleId);
+            if (!vehicle) {
+                log('❌ Veículo não encontrado!', 'error');
+                return;
+            }
+
+            log('🚀 Iniciando atualização...', 'info');
+            log(`   Veículo ID: ${vehicleId}`, 'info');
+            log(`   PhotoUrl length: ${photoDataUrl.length}`, 'info');
+
+            const updateData = {
+                name: vehicle.name,
+                brand: vehicle.brand,
+                model: vehicle.model,
+                year: vehicle.year,
+                licensePlate: vehicle.licensePlate || vehicle.plate || 'TEMP',
+                plate: vehicle.plate,
+                color: vehicle.color,
+                purchaseOdometer: vehicle.purchaseOdometer,
+                photoUrl: photoDataUrl,
+                logoKey: undefined
+            };
+
+            log('📦 Dados a enviar:', 'info');
+            log(JSON.stringify({
+                ...updateData,
+                photoUrl: updateData.photoUrl ? `[${updateData.photoUrl.length} chars]` : null
+            }, null, 2), 'info');
+
+            try {
+                log('📤 Enviando requisição PUT...', 'info');
+                
+                const response = await fetch(`/api/vehicles/${vehicleId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(updateData)
+                });
+
+                log(`📥 Resposta recebida: ${response.status} ${response.statusText}`, 'info');
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || `Erro ${response.status}`);
+                }
+
+                log('✅ Veículo atualizado com sucesso!', 'success');
+                log('📋 Resposta da API:', 'success');
+                log(JSON.stringify({
+                    ...data,
+                    photoUrl: data.photoUrl ? `[${data.photoUrl.length} chars]` : null
+                }, null, 2), 'success');
+
+                // Verificar se a foto foi salva
+                log('🔍 Verificando se a foto foi salva...', 'info');
+                
+                const verifyResponse = await fetch('/api/vehicles');
+                const allVehicles = await verifyResponse.json();
+                const updatedVehicle = allVehicles.find(v => v.id === vehicleId);
+
+                if (updatedVehicle?.photoUrl) {
+                    log('✅ SUCESSO! Foto foi salva no banco!', 'success');
+                    log(`   PhotoUrl length: ${updatedVehicle.photoUrl.length}`, 'success');
+                } else {
+                    log('❌ ERRO! Foto NÃO foi salva no banco!', 'error');
+                }
+
+                // Recarregar veículos
+                await loadVehicles();
+                document.getElementById('vehicleSelect').value = vehicleId;
+                showVehicleInfo();
+
+            } catch (error) {
+                log(`❌ Erro: ${error.message}`, 'error');
+                console.error('Erro completo:', error);
+            }
+        }
+
+        // Carregar veículos ao iniciar
+        window.addEventListener('load', () => {
+            log('🚀 Página carregada', 'info');
+            loadVehicles();
+        });
+    </script>
+</body>
+</html>
