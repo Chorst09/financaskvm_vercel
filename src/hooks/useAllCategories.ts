@@ -45,7 +45,9 @@ export function useAllCategories(customCategories?: any[]) {
     
     const getCategoryByName = useCallback((name?: string): CombinedCategory | undefined => {
         if (!name || typeof name !== 'string') return undefined;
-        return allCategories.find(c => c.name && typeof c.name === 'string' && c.name.toLowerCase() === name.toLowerCase());
+        const found = allCategories.find(c => c.name && typeof c.name === 'string' && c.name.toLowerCase() === name.toLowerCase());
+        console.log('🔍 [useAllCategories] getCategoryByName:', name, '→', found);
+        return found;
     }, [allCategories]);
 
     const getCategoryIcon = useCallback((name?: string): LucideIcon => {
