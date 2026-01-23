@@ -94,8 +94,8 @@ export async function POST(request: NextRequest) {
       brand,
       model,
       year: typeof year === 'string' ? parseInt(year) : year,
+      licensePlate: plate || `TEMP-${Date.now()}`, // licensePlate é obrigatório
       plate: plate || null,
-      licensePlate: plate || null, // Manter compatibilidade
       color: color || null,
       purchaseOdometer: purchaseOdometer ? (typeof purchaseOdometer === 'string' ? parseInt(purchaseOdometer) : purchaseOdometer) : null,
       photoUrl: photoUrl || null,
