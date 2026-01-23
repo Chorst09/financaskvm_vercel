@@ -73,7 +73,7 @@ const providers = [
           id: user.id,
           email: user.email,
           name: user.name,
-          image: user.image,
+          // image removida para evitar erro 431 - imagem é buscada separadamente via API
         };
       } catch (error) {
         console.error('[AUTH] Error in credentials provider:', error);
@@ -217,12 +217,12 @@ export const authOptions: NextAuthOptions = {
       }
       
       // Limpar dados desnecessários do token para reduzir tamanho
-      // Remove access_token, refresh_token e outros dados do OAuth que não são necessários
+      // Remove access_token, refresh_token, image e outros dados do OAuth que não são necessários
       const cleanToken: any = {
         id: token.id,
         email: token.email,
         name: token.name,
-        picture: token.picture,
+        // picture removido - imagem buscada via API quando necessário
         role: token.role,
         status: token.status,
         licenseStatus: token.licenseStatus,
