@@ -213,8 +213,8 @@ model Category {
   icon         String?       @default("HelpCircle")
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
-  familyId     String
-  families     families      @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId     String?
+  families     families?      @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
 
@@ -237,11 +237,11 @@ model Transaction {
   creditCardId  String?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
-  familyId      String
+  familyId      String?
   bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id])
   category      Category?    @relation(fields: [categoryId], references: [id])
   creditCard    CreditCard?  @relation(fields: [creditCardId], references: [id])
-  families      families     @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families      families?     @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId, date])
@@ -261,8 +261,8 @@ model FinancialGoal {
   category      String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  familyId      String
-  families      families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId      String?
+  families      families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -280,8 +280,8 @@ model Investment {
   purchaseDate  DateTime
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  familyId      String
-  families      families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId      String?
+  families      families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -304,10 +304,10 @@ model Vehicle {
   logoKey               String?
   createdAt             DateTime               @default(now())
   updatedAt             DateTime               @updatedAt
-  familyId              String
+  familyId              String?
   scheduledMaintenances ScheduledMaintenance[]
   expenses              VehicleExpense[]
-  families              families               @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families              families?               @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, licensePlate])
@@ -328,9 +328,9 @@ model Renovation {
   endDate     DateTime?
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
-  familyId    String
+  familyId    String?
   expenses    RenovationExpense[]
-  families    families            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families    families?            @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -349,8 +349,8 @@ model Travel {
   endDate     DateTime
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  familyId    String
-  families    families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId    String?
+  families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -376,8 +376,8 @@ model ForecastItem {
   totalInstallments  Int?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
-  familyId           String
-  families           families  @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId           String?
+  families           families?  @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -401,8 +401,8 @@ model VehicleExpense {
   updatedAt       DateTime @updatedAt
   maintenanceType String?
   station         String?
-  familyId        String
-  families        families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId        String?
+  families        families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   vehicle         Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
@@ -422,8 +422,8 @@ model ScheduledMaintenance {
   isCompleted Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  familyId    String
-  families    families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId    String?
+  families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
@@ -444,8 +444,8 @@ model Supplier {
   notes     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  familyId  String
-  families  families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId  String?
+  families  families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, name])
@@ -465,8 +465,8 @@ model Material {
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  familyId    String
-  families    families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId    String?
+  families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, name])
@@ -489,8 +489,8 @@ model SimulatedRoute {
   notes         String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  familyId      String
-  families      families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId      String?
+  families      families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -510,8 +510,8 @@ model RenovationExpense {
   notes        String?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
-  familyId     String
-  families     families   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  familyId     String?
+  families     families?   @relation(fields: [familyId], references: [id], onDelete: Cascade)
   renovation   Renovation @relation(fields: [renovationId], references: [id], onDelete: Cascade)
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -560,7 +560,7 @@ model families {
 
 model family_invitations {
   id         String    @id
-  familyId   String
+  familyId   String?
   invitedBy  String
   email      String
   token      String    @unique
@@ -571,7 +571,7 @@ model family_invitations {
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime
-  families   families  @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families   families?  @relation(fields: [familyId], references: [id], onDelete: Cascade)
   users      User      @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
 
   @@index([email, status])
@@ -582,13 +582,13 @@ model family_invitations {
 
 model family_members {
   id        String   @id
-  familyId  String
+  familyId  String?
   userId    String
   role      String   @default("member")
   joinedAt  DateTime @default(now())
   createdAt DateTime @default(now())
   updatedAt DateTime
-  families  families @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families  families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   users     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, userId])
