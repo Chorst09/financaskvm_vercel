@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Backup Completo</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #3b82f6;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #3b82f6;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .success {
+            background: #dcfce7;
+            border-left-color: #22c55e;
+            color: #166534;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .error {
+            background: #fee2e2;
+            border-left-color: #ef4444;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .info {
+            background: #dbeafe;
+            border-left-color: #3b82f6;
+            color: #1e40af;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+        }
+        .stat-label {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            color: #111827;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        .checkbox-container {
+            margin: 15px 0;
+        }
+        .checkbox-container label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .checkbox-container input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste de Backup Completo</h1>
+        <p class="subtitle">Teste as funcionalidades de exportação e importação de backup</p>
+
+        <!-- Seção de Exportação -->
+        <div class="section">
+            <h2>📥 Exportar Backup</h2>
+            <p>Exporta todos os dados do usuário logado em um arquivo JSON.</p>
+            <button onclick="exportBackup()">Exportar Backup</button>
+            <div id="exportResult"></div>
+        </div>
+
+        <!-- Seção de Importação -->
+        <div class="section">
+            <h2>📤 Importar Backup</h2>
+            <p>Importa dados de um arquivo de backup JSON.</p>
+            
+            <div class="checkbox-container">
+                <label>
+                    <input type="checkbox" id="clearExisting">
+                    <span>Limpar dados existentes antes de importar (substituir tudo)</span>
+                </label>
+            </div>
+
+            <input type="file" id="backupFile" accept=".json">
+            <button onclick="importBackup()">Importar Backup</button>
+            <div id="importResult"></div>
+        </div>
+
+        <!-- Seção de Validação -->
+        <div class="section">
+            <h2>🔍 Validar Estrutura do Backup</h2>
+            <p>Valida se um arquivo de backup possui todas as tabelas necessárias.</p>
+            <input type="file" id="validateFile" accept=".json">
+            <button onclick="validateBackup()">Validar Backup</button>
+            <div id="validateResult"></div>
+        </div>
+
+        <!-- Seção de Informações -->
+        <div class="section">
+            <h2>ℹ️ Informações do Sistema</h2>
+            <div class="info">
+                <strong>Tabelas incluídas no backup (16 total):</strong>
+                <div class="stats-grid" style="margin-top: 15px;">
+                    <div>✅ Contas Bancárias</div>
+                    <div>✅ Cartões de Crédito</div>
+                    <div>✅ Categorias</div>
+                    <div>✅ Transações</div>
+                    <div>✅ Previsões</div>
+                    <div>✅ Veículos</div>
+                    <div>✅ Despesas de Veículos</div>
+                    <div>✅ Manutenções Agendadas</div>
+                    <div>✅ Investimentos</div>
+                    <div>✅ Metas Financeiras</div>
+                    <div>✅ Renovações</div>
+                    <div>✅ Despesas de Renovação</div>
+                    <div>✅ Fornecedores</div>
+                    <div>✅ Materiais</div>
+                    <div>✅ Rotas Simuladas</div>
+                    <div>✅ Viagens</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function exportBackup() {
+            const resultDiv = document.getElementById('exportResult');
+            resultDiv.innerHTML = '<div class="info">⏳ Exportando backup...</div>';
+
+            try {
+                const response = await fetch('/api/backup/export');
+                
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}`);
+                }
+
+                // Baixar arquivo
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup-test-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                // Mostrar estatísticas
+                const text = await blob.text();
+                const data = JSON.parse(text);
+
+                let statsHtml = '<div class="success"><strong>✅ Backup exportado com sucesso!</strong><br><br>';
+                statsHtml += '<div class="stats-grid">';
+                
+                Object.entries(data.stats).forEach(([key, value]) => {
+                    statsHtml += `
+                        <div class="stat-card">
+                            <div class="stat-label">${formatTableName(key)}</div>
+                            <div class="stat-value">${value}</div>
+                        </div>
+                    `;
+                });
+                
+                statsHtml += '</div></div>';
+                resultDiv.innerHTML = statsHtml;
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function importBackup() {
+            const resultDiv = document.getElementById('importResult');
+            const fileInput = document.getElementById('backupFile');
+            const clearExisting = document.getElementById('clearExisting').checked;
+
+            if (!fileInput.files[0]) {
+                resultDiv.innerHTML = '<div class="error">❌ Selecione um arquivo primeiro</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="info">⏳ Importando backup...</div>';
+
+            try {
+                const file = fileInput.files[0];
+                const text = await file.text();
+                const backupData = JSON.parse(text);
+
+                const response = await fetch('/api/backup/import', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        data: backupData.data,
+                        clearExisting
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.details || 'Erro ao importar');
+                }
+
+                const result = await response.json();
+
+                let statsHtml = '<div class="success"><strong>✅ Backup importado com sucesso!</strong><br><br>';
+                statsHtml += '<div class="stats-grid">';
+                
+                Object.entries(result.stats).forEach(([key, value]) => {
+                    statsHtml += `
+                        <div class="stat-card">
+                            <div class="stat-label">${formatTableName(key)}</div>
+                            <div class="stat-value">${value}</div>
+                        </div>
+                    `;
+                });
+                
+                statsHtml += '</div><br>';
+                statsHtml += '<div class="info">🔄 A página será recarregada em 3 segundos...</div>';
+                statsHtml += '</div>';
+                
+                resultDiv.innerHTML = statsHtml;
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 3000);
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function validateBackup() {
+            const resultDiv = document.getElementById('validateResult');
+            const fileInput = document.getElementById('validateFile');
+
+            if (!fileInput.files[0]) {
+                resultDiv.innerHTML = '<div class="error">❌ Selecione um arquivo primeiro</div>';
+                return;
+            }
+
+            try {
+                const file = fileInput.files[0];
+                const text = await file.text();
+                const data = JSON.parse(text);
+
+                const requiredTables = [
+                    'bankAccounts', 'creditCards', 'vehicles', 'forecasts',
+                    'transactions', 'vehicleExpenses', 'categories', 'investments',
+                    'financialGoals', 'scheduledMaintenances', 'renovations',
+                    'renovationExpenses', 'suppliers', 'materials',
+                    'simulatedRoutes', 'travels'
+                ];
+
+                let html = '<div class="success"><strong>✅ Validação do Backup</strong><br><br>';
+                
+                // Verificar metadata
+                if (data.metadata) {
+                    html += '<strong>📋 Metadata:</strong><br>';
+                    html += `• Data: ${new Date(data.metadata.exportDate).toLocaleString('pt-BR')}<br>`;
+                    html += `• Versão: ${data.metadata.version}<br>`;
+                    html += `• Email: ${data.metadata.userEmail}<br><br>`;
+                }
+
+                // Verificar tabelas
+                html += '<strong>📊 Tabelas:</strong><br>';
+                const missingTables = [];
+                
+                requiredTables.forEach(table => {
+                    if (data.data && data.data[table]) {
+                        const count = Array.isArray(data.data[table]) ? data.data[table].length : 0;
+                        html += `✅ ${formatTableName(table)}: ${count} registros<br>`;
+                    } else {
+                        html += `❌ ${formatTableName(table)}: FALTANDO<br>`;
+                        missingTables.push(table);
+                    }
+                });
+
+                if (missingTables.length > 0) {
+                    html += '<br><div class="error">⚠️ Backup incompleto! Faltam ' + missingTables.length + ' tabelas.</div>';
+                } else {
+                    html += '<br><div class="success">✅ Backup completo! Todas as 16 tabelas presentes.</div>';
+                }
+
+                html += '</div>';
+                resultDiv.innerHTML = html;
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        function formatTableName(key) {
+            const names = {
+                bankAccounts: 'Contas Bancárias',
+                creditCards: 'Cartões de Crédito',
+                vehicles: 'Veículos',
+                forecasts: 'Previsões',
+                transactions: 'Transações',
+                vehicleExpenses: 'Despesas de Veículos',
+                categories: 'Categorias',
+                investments: 'Investimentos',
+                financialGoals: 'Metas Financeiras',
+                scheduledMaintenances: 'Manutenções Agendadas',
+                renovations: 'Renovações',
+                renovationExpenses: 'Despesas de Renovação',
+                suppliers: 'Fornecedores',
+                materials: 'Materiais',
+                simulatedRoutes: 'Rotas Simuladas',
+                travels: 'Viagens'
+            };
+            return names[key] || key;
+        }
+    </script>
+</body>
+</html>

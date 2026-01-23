@@ -28,7 +28,16 @@ export async function GET(request: NextRequest) {
       forecasts,
       transactions,
       vehicleExpenses,
-      categories
+      categories,
+      investments,
+      financialGoals,
+      scheduledMaintenances,
+      renovations,
+      renovationExpenses,
+      suppliers,
+      materials,
+      simulatedRoutes,
+      travels
     ] = await Promise.all([
       prisma.bankAccount.findMany({ where: { userId } }),
       prisma.creditCard.findMany({ where: { userId } }),
@@ -36,7 +45,16 @@ export async function GET(request: NextRequest) {
       prisma.forecastItem.findMany({ where: { userId } }),
       prisma.transaction.findMany({ where: { userId } }),
       prisma.vehicleExpense.findMany({ where: { userId } }),
-      prisma.category.findMany({ where: { userId } })
+      prisma.category.findMany({ where: { userId } }),
+      prisma.investment.findMany({ where: { userId } }),
+      prisma.financialGoal.findMany({ where: { userId } }),
+      prisma.scheduledMaintenance.findMany({ where: { userId } }),
+      prisma.renovation.findMany({ where: { userId } }),
+      prisma.renovationExpense.findMany({ where: { userId } }),
+      prisma.supplier.findMany({ where: { userId } }),
+      prisma.material.findMany({ where: { userId } }),
+      prisma.simulatedRoute.findMany({ where: { userId } }),
+      prisma.travel.findMany({ where: { userId } })
     ]);
 
     // Criar backup completo
@@ -54,7 +72,16 @@ export async function GET(request: NextRequest) {
         forecasts: forecasts.length,
         transactions: transactions.length,
         vehicleExpenses: vehicleExpenses.length,
-        categories: categories.length
+        categories: categories.length,
+        investments: investments.length,
+        financialGoals: financialGoals.length,
+        scheduledMaintenances: scheduledMaintenances.length,
+        renovations: renovations.length,
+        renovationExpenses: renovationExpenses.length,
+        suppliers: suppliers.length,
+        materials: materials.length,
+        simulatedRoutes: simulatedRoutes.length,
+        travels: travels.length
       },
       data: {
         bankAccounts,
@@ -63,7 +90,16 @@ export async function GET(request: NextRequest) {
         forecasts,
         transactions,
         vehicleExpenses,
-        categories
+        categories,
+        investments,
+        financialGoals,
+        scheduledMaintenances,
+        renovations,
+        renovationExpenses,
+        suppliers,
+        materials,
+        simulatedRoutes,
+        travels
       }
     };
 

@@ -1,18 +1,25 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Download, Upload, Database, Shield, Calendar } from 'lucide-react';
+import { Download, Upload, Database, Shield, Calendar, AlertTriangle } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { GoogleDriveManualBackup } from '@/components/backup/google-drive-manual-backup';
 
 export default function BackupPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [importStats, setImportStats] = useState<any>(null);
+  const [clearExisting, setClearExisting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async () => {
     try {
       setLoading(true);
       setMessage('Exportando dados...');
+      setImportStats(null);
 
       const response = await fetch('/api/backup/export');
       
@@ -39,8 +46,63 @@ export default function BackupPage() {
     }
   };
 
-  const handleImport = () => {
-    window.location.href = '/migrate';
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setLoading(true);
+      setMessage('Importando dados...');
+      setImportStats(null);
+
+      // Ler arquivo
+      const text = await file.text();
+      const backupData = JSON.parse(text);
+
+      // Validar estrutura básica
+      if (!backupData.data) {
+        throw new Error('Arquivo de backup inválido');
+      }
+
+      // Enviar para API
+      const response = await fetch('/api/backup/import', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          data: backupData.data,
+          clearExisting
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.details || 'Erro ao importar backup');
+      }
+
+      const result = await response.json();
+      setImportStats(result.stats);
+      setMessage('✅ Backup importado com sucesso!');
+      
+      // Recarregar página após 2 segundos para atualizar dados
+      setTimeout(() => {
+        window.location.reload();
+      }, 2000);
+
+    } catch (error: any) {
+      setMessage(`❌ Erro: ${error.message}`);
+      setImportStats(null);
+    } finally {
+      setLoading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
   };
 
   return (
@@ -70,15 +132,28 @@ export default function BackupPage() {
             
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <h3 className="font-semibold text-blue-900 mb-2">📦 O que será exportado:</h3>
-              <ul className="list-disc list-inside space-y-1 text-blue-800">
-                <li>Contas Bancárias</li>
-                <li>Cartões de Crédito</li>
-                <li>Veículos</li>
-                <li>Previsões</li>
-                <li>Transações</li>
-                <li>Despesas de Veículos</li>
-                <li>Categorias</li>
-              </ul>
+              <div className="grid grid-cols-2 gap-2">
+                <ul className="list-disc list-inside space-y-1 text-blue-800 text-sm">
+                  <li>Contas Bancárias</li>
+                  <li>Cartões de Crédito</li>
+                  <li>Categorias</li>
+                  <li>Transações</li>
+                  <li>Previsões</li>
+                  <li>Veículos</li>
+                  <li>Despesas de Veículos</li>
+                  <li>Manutenções Agendadas</li>
+                </ul>
+                <ul className="list-disc list-inside space-y-1 text-blue-800 text-sm">
+                  <li>Investimentos</li>
+                  <li>Metas Financeiras</li>
+                  <li>Renovações</li>
+                  <li>Despesas de Renovação</li>
+                  <li>Fornecedores</li>
+                  <li>Materiais</li>
+                  <li>Rotas Simuladas</li>
+                  <li>Viagens</li>
+                </ul>
+              </div>
             </div>
 
             <Button 
@@ -114,18 +189,84 @@ export default function BackupPage() {
               Restaure seus dados de um arquivo de backup
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+                <div className="space-y-2">
+                  <p className="text-sm text-yellow-800 font-semibold">
+                    ⚠️ Atenção ao importar backup
+                  </p>
+                  <p className="text-sm text-yellow-700">
+                    Por padrão, os dados do backup serão <strong>mesclados</strong> com seus dados atuais.
+                    Se você marcar a opção abaixo, todos os dados atuais serão <strong>substituídos</strong>.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2 p-3 border rounded-lg">
+              <Checkbox 
+                id="clearExisting" 
+                checked={clearExisting}
+                onCheckedChange={(checked) => setClearExisting(checked as boolean)}
+              />
+              <Label 
+                htmlFor="clearExisting" 
+                className="text-sm cursor-pointer"
+              >
+                Limpar dados existentes antes de importar (substituir tudo)
+              </Label>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json"
+              onChange={handleImport}
+              className="hidden"
+            />
+
             <Button 
-              onClick={handleImport}
+              onClick={handleImportClick}
+              disabled={loading}
               variant="outline"
               className="w-full"
               size="lg"
             >
               <Upload className="w-4 h-4 mr-2" />
-              Ir para Restauração
+              {loading ? 'Importando...' : 'Selecionar Arquivo de Backup'}
             </Button>
+
+            {importStats && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <h3 className="font-semibold text-green-900 mb-2">✅ Dados importados:</h3>
+                <div className="grid grid-cols-2 gap-2 text-sm text-green-800">
+                  <div>• Contas: {importStats.bankAccounts}</div>
+                  <div>• Cartões: {importStats.creditCards}</div>
+                  <div>• Categorias: {importStats.categories}</div>
+                  <div>• Transações: {importStats.transactions}</div>
+                  <div>• Previsões: {importStats.forecasts}</div>
+                  <div>• Veículos: {importStats.vehicles}</div>
+                  <div>• Desp. Veículos: {importStats.vehicleExpenses}</div>
+                  <div>• Manutenções: {importStats.scheduledMaintenances}</div>
+                  <div>• Investimentos: {importStats.investments}</div>
+                  <div>• Metas: {importStats.financialGoals}</div>
+                  <div>• Renovações: {importStats.renovations}</div>
+                  <div>• Desp. Renovação: {importStats.renovationExpenses}</div>
+                  <div>• Fornecedores: {importStats.suppliers}</div>
+                  <div>• Materiais: {importStats.materials}</div>
+                  <div>• Rotas: {importStats.simulatedRoutes}</div>
+                  <div>• Viagens: {importStats.travels}</div>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
+
+        {/* Google Drive Manual Backup */}
+        <GoogleDriveManualBackup />
 
         {/* Recomendações */}
         <Card>
