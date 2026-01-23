@@ -32,11 +32,7 @@ import type { FinancialGoal, FinancialGoalFormData } from '@/lib/types';
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Nome da meta deve ter pelo menos 2 caracteres.' }).max(50),
   targetAmount: z.coerce.number().positive({ message: 'O valor desejado deve ser maior que zero.' }),
-  startDate: z.date({ required_error: 'Data inicial é obrigatória.' }),
-  endDate: z.date({ required_error: 'Data final é obrigatória.' }),
-}).refine(data => data.endDate > data.startDate, {
-  message: 'A data final deve ser posterior à data inicial.',
-  path: ['endDate'],
+  deadline: z.date({ required_error: 'Data final é obrigatória.' }),
 });
 
 interface GoalFormProps {
@@ -60,15 +56,13 @@ export function GoalForm({
       return {
         name: initialData.name,
         targetAmount: initialData.targetAmount,
-        startDate: new Date(initialData.startDate),
-        endDate: new Date(initialData.endDate),
+        deadline: new Date(initialData.deadline),
       };
     }
     return {
       name: '',
       targetAmount: 0,
-      startDate: new Date(),
-      endDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+      deadline: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
     };
   }, [initialData]);
 
@@ -82,15 +76,13 @@ export function GoalForm({
     form.reset(defaultValues);
   }, [defaultValues, form]);
 
-  // Estados para controlar abertura dos calendários
-  const [isStartDateCalendarOpen, setIsStartDateCalendarOpen] = React.useState(false);
-  const [isEndDateCalendarOpen, setIsEndDateCalendarOpen] = React.useState(false);
+  // Estado para controlar abertura do calendário
+  const [isDeadlineCalendarOpen, setIsDeadlineCalendarOpen] = React.useState(false);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const goalData = {
         ...values,
-        startDate: values.startDate.toISOString(),
-        endDate: values.endDate.toISOString(),
+        deadline: values.deadline.toISOString(),
     };
 
     try {
@@ -141,11 +133,11 @@ export function GoalForm({
         />
          <FormField
           control={form.control}
-          name="startDate"
+          name="deadline"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Data Inicial</FormLabel>
-              <Popover open={isStartDateCalendarOpen} onOpenChange={setIsStartDateCalendarOpen}>
+              <FormLabel>Data Final (Prazo)</FormLabel>
+              <Popover open={isDeadlineCalendarOpen} onOpenChange={setIsDeadlineCalendarOpen}>
                 <PopoverTrigger asChild>
                   <FormControl>
                     <Button 
@@ -164,43 +156,7 @@ export function GoalForm({
                     selected={field.value} 
                     onSelect={(date) => {
                       field.onChange(date);
-                      setIsStartDateCalendarOpen(false);
-                    }} 
-                    initialFocus 
-                    locale={ptBR} 
-                  />
-                </PopoverContent>
-              </Popover>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="endDate"
-          render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Data Final</FormLabel>
-              <Popover open={isEndDateCalendarOpen} onOpenChange={setIsEndDateCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button 
-                      type="button"
-                      variant={"outline"} 
-                      className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                    >
-                      {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar 
-                    mode="single" 
-                    selected={field.value} 
-                    onSelect={(date) => {
-                      field.onChange(date);
-                      setIsEndDateCalendarOpen(false);
+                      setIsDeadlineCalendarOpen(false);
                     }} 
                     initialFocus 
                     locale={ptBR} 

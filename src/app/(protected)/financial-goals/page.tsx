@@ -85,9 +85,9 @@ export default function FinancialGoalsPage() {
     const pending = Math.max(0, target - current);
     const percentage = target > 0 ? Math.min(100, (current / target) * 100) : 0;
     
-    const endDate = new Date(selectedGoal.endDate);
+    const endDate = new Date(selectedGoal.deadline);
     const today = startOfDay(new Date());
-    const startDate = max([today, new Date(selectedGoal.startDate)]);
+    const startDate = today; // Usar hoje como data inicial
     const remainingMonths = differenceInMonths(endDate, startDate) + 1;
     
     const monthlyNeeded = remainingMonths > 0 ? pending / remainingMonths : 0;
@@ -201,7 +201,7 @@ export default function FinancialGoalsPage() {
                 <CardHeader className="flex-row items-start justify-between">
                     <div>
                         <CardTitle className="font-headline text-2xl text-blue-800 dark:text-blue-200">{selectedGoal.name}</CardTitle>
-                        <CardDescription className="text-blue-600 dark:text-blue-400">De {format(new Date(selectedGoal.startDate), 'dd/MM/yyyy', { locale: ptBR })} até {format(new Date(selectedGoal.endDate), 'dd/MM/yyyy', { locale: ptBR })}</CardDescription>
+                        <CardDescription className="text-blue-600 dark:text-blue-400">Até {format(new Date(selectedGoal.deadline), 'dd/MM/yyyy', { locale: ptBR })}</CardDescription>
                     </div>
                     <div className="flex items-center">
                         <Button variant="ghost" size="icon" onClick={() => handleOpenGoalForm(selectedGoal)} className="mr-1">

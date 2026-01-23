@@ -479,9 +479,30 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
           )}
         />
         
-        {/* Campos especiais para categoria "Cartão de Crédito" */}
-        {selectedCategoryName === 'Cartão de Crédito' && (
+        {/* TESTE: Renderizar sempre para debug */}
+        <div className="p-4 border-2 border-red-500">
+          <p className="text-red-500 font-bold mb-2">TESTE - Este bloco deve aparecer sempre</p>
+          <p>Categoria selecionada: {selectedCategoryName}</p>
           <CreditCardPaymentFields form={form} />
+        </div>
+        
+        {/* Campos especiais para categoria "Cartão de Crédito" */}
+        {(() => {
+          console.log('🔍 [DEBUG CATEGORY]', {
+            selectedCategoryName,
+            length: selectedCategoryName?.length,
+            charCodes: selectedCategoryName?.split('').map(c => c.charCodeAt(0)),
+            isMatch: selectedCategoryName === 'Cartão de Crédito',
+            trimmed: selectedCategoryName?.trim(),
+            trimmedMatch: selectedCategoryName?.trim() === 'Cartão de Crédito'
+          });
+          return null;
+        })()}
+        {selectedCategoryName === 'Cartão de Crédito' && (
+          <>
+            {console.log('✅ [RENDER] Renderizando CreditCardPaymentFields')}
+            <CreditCardPaymentFields form={form} />
+          </>
         )}
         
         {showCardFields && selectedCategoryName !== 'Cartão de Crédito' && (
