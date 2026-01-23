@@ -20,7 +20,7 @@ const vehicleSchema = z.object({
 // PUT - Atualizar veículo
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -28,12 +28,13 @@ export async function PUT(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
     const body = await request.json();
     const validatedData = vehicleSchema.parse(body);
 
     // Verificar se o veículo pertence ao usuário
     const existingVehicle = await prisma.vehicle.findFirst({
-      where: { id: params.id, userId: session.user.id },
+      where: { id, userId: session.user.id },
     });
 
     if (!existingVehicle) {
@@ -50,7 +51,7 @@ export async function PUT(
             { licensePlate: plateToCheck },
             { plate: plateToCheck }
           ],
-          id: { not: params.id },
+          id: { not: id },
         },
       });
 
@@ -60,7 +61,7 @@ export async function PUT(
     }
 
     const updatedVehicle = await prisma.vehicle.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         ...validatedData,
         plate: validatedData.plate || validatedData.licensePlate,
@@ -81,7 +82,7 @@ export async function PUT(
 // DELETE - Excluir veículo
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -89,9 +90,11 @@ export async function DELETE(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
     // Verificar se o veículo pertence ao usuário
     const existingVehicle = await prisma.vehicle.findFirst({
-      where: { id: params.id, userId: session.user.id },
+      where: { id, userId: session.user.id },
     });
 
     if (!existingVehicle) {
@@ -100,7 +103,7 @@ export async function DELETE(
 
     // Excluir o veículo (as despesas e manutenções serão excluídas em cascata)
     await prisma.vehicle.delete({
-      where: { id: params.id },
+      where: { id },
     });
 
     return NextResponse.json({ success: true });

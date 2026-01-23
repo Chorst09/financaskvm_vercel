@@ -90,6 +90,7 @@ export async function POST(request: NextRequest) {
     // Criar veículo no banco
     const vehicleData = {
       userId,
+      familyId: userId, // familyId é igual ao userId (cada usuário tem sua própria família)
       name,
       brand,
       model,
