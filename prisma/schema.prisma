@@ -256,6 +256,7 @@ model FinancialGoal {
   name          String
   targetAmount  Float
   currentAmount Float    @default(0)
+  startDate     DateTime @default(now())
   deadline      DateTime
   category      String?
   createdAt     DateTime @default(now())

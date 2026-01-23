@@ -5,13 +5,10 @@ import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { CalendarIcon } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import {
   Form,
   FormControl,
@@ -21,18 +18,14 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { useToast } from '@/hooks/use-toast';
 import type { FinancialGoal, FinancialGoalFormData } from '@/lib/types';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Nome da meta deve ter pelo menos 2 caracteres.' }).max(50),
   targetAmount: z.coerce.number().positive({ message: 'O valor desejado deve ser maior que zero.' }),
-  deadline: z.date({ required_error: 'Data final é obrigatória.' }),
+  startDate: z.string().min(1, { message: 'Data inicial é obrigatória.' }),
+  deadline: z.string().min(1, { message: 'Data final é obrigatória.' }),
 });
 
 interface GoalFormProps {
@@ -53,16 +46,36 @@ export function GoalForm({
   // Calcular valores padrão
   const defaultValues = React.useMemo(() => {
     if (initialData) {
+      // Validar se as datas existem e são válidas
+      let startDateValue = format(new Date(), 'dd/MM/yyyy', { locale: ptBR });
+      let deadlineValue = format(new Date(new Date().setFullYear(new Date().getFullYear() + 1)), 'dd/MM/yyyy', { locale: ptBR });
+      
+      if (initialData.startDate) {
+        const parsedStartDate = new Date(initialData.startDate);
+        if (!isNaN(parsedStartDate.getTime())) {
+          startDateValue = format(parsedStartDate, 'dd/MM/yyyy', { locale: ptBR });
+        }
+      }
+      
+      if (initialData.deadline) {
+        const parsedDeadline = new Date(initialData.deadline);
+        if (!isNaN(parsedDeadline.getTime())) {
+          deadlineValue = format(parsedDeadline, 'dd/MM/yyyy', { locale: ptBR });
+        }
+      }
+      
       return {
         name: initialData.name,
         targetAmount: initialData.targetAmount,
-        deadline: new Date(initialData.deadline),
+        startDate: startDateValue,
+        deadline: deadlineValue,
       };
     }
     return {
       name: '',
       targetAmount: 0,
-      deadline: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+      startDate: format(new Date(), 'dd/MM/yyyy', { locale: ptBR }),
+      deadline: format(new Date(new Date().setFullYear(new Date().getFullYear() + 1)), 'dd/MM/yyyy', { locale: ptBR }),
     };
   }, [initialData]);
 
@@ -76,16 +89,36 @@ export function GoalForm({
     form.reset(defaultValues);
   }, [defaultValues, form]);
 
-  // Estado para controlar abertura do calendário
-  const [isDeadlineCalendarOpen, setIsDeadlineCalendarOpen] = React.useState(false);
-
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const goalData = {
-        ...values,
-        deadline: values.deadline.toISOString(),
-    };
-
     try {
+      // Converter strings DD/MM/AAAA para Date
+      const startDate = parse(values.startDate, 'dd/MM/yyyy', new Date());
+      const deadline = parse(values.deadline, 'dd/MM/yyyy', new Date());
+
+      // Validar se as datas são válidas
+      if (isNaN(startDate.getTime())) {
+        toast({ variant: "destructive", title: "Erro!", description: "Data inicial inválida. Use o formato DD/MM/AAAA" });
+        return;
+      }
+
+      if (isNaN(deadline.getTime())) {
+        toast({ variant: "destructive", title: "Erro!", description: "Data final inválida. Use o formato DD/MM/AAAA" });
+        return;
+      }
+
+      // Validar se a data final é posterior à data inicial
+      if (deadline <= startDate) {
+        toast({ variant: "destructive", title: "Erro!", description: "A data final deve ser posterior à data inicial." });
+        return;
+      }
+
+      const goalData = {
+        name: values.name,
+        targetAmount: values.targetAmount,
+        startDate: startDate.toISOString(),
+        deadline: deadline.toISOString(),
+      };
+
       if (initialData) {
         onUpdateGoal({ ...goalData, id: initialData.id });
         toast({ title: "Sucesso!", description: "Meta atualizada." });
@@ -133,36 +166,54 @@ export function GoalForm({
         />
          <FormField
           control={form.control}
+          name="startDate"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Data Inicial (DD/MM/AAAA)</FormLabel>
+              <FormControl>
+                <Input 
+                  placeholder="01/01/2026" 
+                  {...field}
+                  maxLength={10}
+                  onChange={(e) => {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value.length >= 2) {
+                      value = value.slice(0, 2) + '/' + value.slice(2);
+                    }
+                    if (value.length >= 5) {
+                      value = value.slice(0, 5) + '/' + value.slice(5, 9);
+                    }
+                    field.onChange(value);
+                  }}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
           name="deadline"
           render={({ field }) => (
-            <FormItem className="flex flex-col">
-              <FormLabel>Data Final (Prazo)</FormLabel>
-              <Popover open={isDeadlineCalendarOpen} onOpenChange={setIsDeadlineCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <FormControl>
-                    <Button 
-                      type="button"
-                      variant={"outline"} 
-                      className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                    >
-                      {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                    </Button>
-                  </FormControl>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar 
-                    mode="single" 
-                    selected={field.value} 
-                    onSelect={(date) => {
-                      field.onChange(date);
-                      setIsDeadlineCalendarOpen(false);
-                    }} 
-                    initialFocus 
-                    locale={ptBR} 
-                  />
-                </PopoverContent>
-              </Popover>
+            <FormItem>
+              <FormLabel>Data Final (DD/MM/AAAA)</FormLabel>
+              <FormControl>
+                <Input 
+                  placeholder="31/12/2026" 
+                  {...field}
+                  maxLength={10}
+                  onChange={(e) => {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value.length >= 2) {
+                      value = value.slice(0, 2) + '/' + value.slice(2);
+                    }
+                    if (value.length >= 5) {
+                      value = value.slice(0, 5) + '/' + value.slice(5, 9);
+                    }
+                    field.onChange(value);
+                  }}
+                />
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "public"."financial_goals" ADD COLUMN IF NOT EXISTS "startDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;

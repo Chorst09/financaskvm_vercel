@@ -134,6 +134,7 @@ export interface FinancialGoal {
   id: string;
   name: string;
   targetAmount: number;
+  startDate: string; // ISO string - Data inicial da meta
   deadline: string; // ISO string - Data final da meta
 }
 export type FinancialGoalFormData = Omit<FinancialGoal, 'id'>;

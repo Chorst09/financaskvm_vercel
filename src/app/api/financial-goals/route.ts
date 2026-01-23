@@ -8,6 +8,7 @@ const financialGoalSchema = z.object({
   name: z.string().min(1),
   targetAmount: z.number().positive(),
   currentAmount: z.number().min(0).optional().default(0),
+  startDate: z.string(),
   deadline: z.string(),
   category: z.string().optional(),
 });
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
       data: {
         ...validatedData,
         userId: session.user.id,
+        startDate: new Date(validatedData.startDate),
         deadline: new Date(validatedData.deadline),
       },
     });

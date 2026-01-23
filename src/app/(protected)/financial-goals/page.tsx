@@ -79,7 +79,7 @@ export default function FinancialGoalsPage() {
   }, [selectedGoalId, getContributionsForGoal]);
 
   const progress = React.useMemo(() => {
-    if (!selectedGoal) return { current: 0, target: 0, pending: 0, percentage: 0, monthlyNeeded: 0 };
+    if (!selectedGoal) return { current: 0, target: 0, pending: 0, percentage: 0, monthlyNeeded: 0, remainingMonths: 0 };
     const current = contributions.reduce((acc, c) => acc + c.amount, 0);
     const target = selectedGoal.targetAmount;
     const pending = Math.max(0, target - current);
@@ -87,17 +87,24 @@ export default function FinancialGoalsPage() {
     
     // Verificar se deadline é válido
     if (!selectedGoal.deadline || isNaN(new Date(selectedGoal.deadline).getTime())) {
-      return { current, target, pending, percentage, monthlyNeeded: 0 };
+      return { current, target, pending, percentage, monthlyNeeded: 0, remainingMonths: 0 };
     }
     
     const endDate = new Date(selectedGoal.deadline);
     const today = startOfDay(new Date());
-    const startDate = today; // Usar hoje como data inicial
-    const remainingMonths = differenceInMonths(endDate, startDate) + 1;
     
+    // Usar startDate da meta se existir, senão usar hoje
+    let startDate = today;
+    if (selectedGoal.startDate && !isNaN(new Date(selectedGoal.startDate).getTime())) {
+      const goalStartDate = new Date(selectedGoal.startDate);
+      // Se a data inicial da meta for no futuro, usar ela; senão usar hoje
+      startDate = goalStartDate > today ? goalStartDate : today;
+    }
+    
+    const remainingMonths = differenceInMonths(endDate, startDate) + 1;
     const monthlyNeeded = remainingMonths > 0 ? pending / remainingMonths : 0;
 
-    return { current, target, pending, percentage, monthlyNeeded };
+    return { current, target, pending, percentage, monthlyNeeded, remainingMonths };
   }, [selectedGoal, contributions]);
 
 
@@ -207,9 +214,12 @@ export default function FinancialGoalsPage() {
                     <div>
                         <CardTitle className="font-headline text-2xl text-blue-800 dark:text-blue-200">{selectedGoal.name}</CardTitle>
                         <CardDescription className="text-blue-600 dark:text-blue-400">
-                          {selectedGoal.deadline && !isNaN(new Date(selectedGoal.deadline).getTime()) 
+                          {selectedGoal.startDate && !isNaN(new Date(selectedGoal.startDate).getTime()) && 
+                           selectedGoal.deadline && !isNaN(new Date(selectedGoal.deadline).getTime()) 
+                            ? `De ${format(new Date(selectedGoal.startDate), 'dd/MM/yyyy', { locale: ptBR })} até ${format(new Date(selectedGoal.deadline), 'dd/MM/yyyy', { locale: ptBR })}`
+                            : selectedGoal.deadline && !isNaN(new Date(selectedGoal.deadline).getTime())
                             ? `Até ${format(new Date(selectedGoal.deadline), 'dd/MM/yyyy', { locale: ptBR })}`
-                            : 'Data não definida'}
+                            : 'Datas não definidas'}
                         </CardDescription>
                     </div>
                     <div className="flex items-center">
@@ -272,7 +282,7 @@ export default function FinancialGoalsPage() {
                             </CardHeader>
                             <CardContent><p className="text-2xl font-bold text-red-700 dark:text-red-300">R$ {progress.pending.toFixed(2)}</p></CardContent>
                         </Card>
-                        <Card className="sm:col-span-2 lg:col-span-3 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+                        <Card className="sm:col-span-2 lg:col-span-2 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
                             <CardHeader className="pb-2">
                               <div className="flex items-center gap-2">
                                 <div className="p-2 rounded-full bg-orange-500">
@@ -283,7 +293,25 @@ export default function FinancialGoalsPage() {
                             </CardHeader>
                             <CardContent>
                                 <p className="text-2xl font-bold text-orange-700 dark:text-orange-300">R$ {progress.monthlyNeeded > 0 ? progress.monthlyNeeded.toFixed(2) : '0.00'}</p>
-                                <p className="text-xs text-orange-600 dark:text-orange-400">Valor necessário por mês para atingir a meta no prazo.</p>
+                                <p className="text-xs text-orange-600 dark:text-orange-400">
+                                  {progress.remainingMonths > 0 
+                                    ? `Faltam ${progress.remainingMonths} ${progress.remainingMonths === 1 ? 'mês' : 'meses'} para atingir a meta.`
+                                    : 'Prazo expirado ou não definido.'}
+                                </p>
+                            </CardContent>
+                        </Card>
+                        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+                            <CardHeader className="pb-2">
+                              <div className="flex items-center gap-2">
+                                <div className="p-2 rounded-full bg-blue-500">
+                                  <Target className="h-4 w-4 text-white" />
+                                </div>
+                                <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Progresso</CardTitle>
+                              </div>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{progress.percentage.toFixed(1)}%</p>
+                                <p className="text-xs text-blue-600 dark:text-blue-400">Da meta alcançada</p>
                             </CardContent>
                         </Card>
                      </div>

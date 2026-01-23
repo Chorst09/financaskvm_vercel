@@ -8,6 +8,7 @@ const financialGoalUpdateSchema = z.object({
   name: z.string().min(1).optional(),
   targetAmount: z.number().positive().optional(),
   currentAmount: z.number().min(0).optional(),
+  startDate: z.string().optional(),
   deadline: z.string().optional(),
   category: z.string().optional(),
 });
@@ -68,6 +69,9 @@ export async function PUT(
     }
 
     const updateData: any = { ...validatedData };
+    if (validatedData.startDate) {
+      updateData.startDate = new Date(validatedData.startDate);
+    }
     if (validatedData.deadline) {
       updateData.deadline = new Date(validatedData.deadline);
     }

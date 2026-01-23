@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Edição de Datas em Metas Financeiras</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #4CAF50;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #555;
+            margin-top: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-left: 4px solid #2196F3;
+            border-radius: 4px;
+        }
+        .form-group {
+            margin: 15px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button.secondary {
+            background: #2196F3;
+        }
+        button.secondary:hover {
+            background: #0b7dda;
+        }
+        button.danger {
+            background: #f44336;
+        }
+        button.danger:hover {
+            background: #da190b;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .goal-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .goal-card h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        .goal-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .goal-info-item {
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+        .goal-info-item strong {
+            display: block;
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .goal-info-item span {
+            font-size: 16px;
+            color: #333;
+        }
+        .step {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Teste de Edição de Datas em Metas Financeiras</h1>
+        
+        <div class="step">
+            <strong>📋 Instruções:</strong>
+            <ol>
+                <li>Faça login primeiro (se necessário)</li>
+                <li>Crie uma nova meta financeira</li>
+                <li>Edite a meta e altere as datas (Data Inicial e Data Final)</li>
+                <li>Verifique se as alterações foram salvas corretamente</li>
+            </ol>
+        </div>
+
+        <!-- Seção 1: Login -->
+        <div class="test-section">
+            <h2>1️⃣ Login (se necessário)</h2>
+            <div class="form-group">
+                <label>Email:</label>
+                <input type="email" id="loginEmail" value="chorst@gmail.com" />
+            </div>
+            <div class="form-group">
+                <label>Senha:</label>
+                <input type="password" id="loginPassword" value="123456" />
+            </div>
+            <button onclick="login()">Login</button>
+            <div id="loginResult" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- Seção 2: Listar Metas -->
+        <div class="test-section">
+            <h2>2️⃣ Listar Metas Existentes</h2>
+            <button class="secondary" onclick="listGoals()">Carregar Metas</button>
+            <div id="goalsList"></div>
+            <div id="listResult" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- Seção 3: Criar Nova Meta -->
+        <div class="test-section">
+            <h2>3️⃣ Criar Nova Meta</h2>
+            <div class="form-group">
+                <label>Nome da Meta:</label>
+                <input type="text" id="createName" value="Teste de Datas" />
+            </div>
+            <div class="form-group">
+                <label>Valor Desejado (R$):</label>
+                <input type="number" id="createAmount" value="10000" step="0.01" />
+            </div>
+            <div class="form-group">
+                <label>Data Inicial:</label>
+                <input type="date" id="createStartDate" />
+            </div>
+            <div class="form-group">
+                <label>Data Final:</label>
+                <input type="date" id="createDeadline" />
+            </div>
+            <button onclick="createGoal()">Criar Meta</button>
+            <div id="createResult" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- Seção 4: Editar Meta -->
+        <div class="test-section">
+            <h2>4️⃣ Editar Meta Existente</h2>
+            <div class="form-group">
+                <label>Selecione a Meta:</label>
+                <select id="editGoalSelect">
+                    <option value="">Carregue as metas primeiro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Novo Nome (opcional):</label>
+                <input type="text" id="editName" placeholder="Deixe vazio para não alterar" />
+            </div>
+            <div class="form-group">
+                <label>Nova Data Inicial:</label>
+                <input type="date" id="editStartDate" />
+            </div>
+            <div class="form-group">
+                <label>Nova Data Final:</label>
+                <input type="date" id="editDeadline" />
+            </div>
+            <button onclick="updateGoal()">Atualizar Meta</button>
+            <div id="editResult" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- Seção 5: Verificar Meta -->
+        <div class="test-section">
+            <h2>5️⃣ Verificar Meta Atualizada</h2>
+            <div class="form-group">
+                <label>ID da Meta:</label>
+                <input type="text" id="verifyGoalId" placeholder="Cole o ID da meta aqui" />
+            </div>
+            <button class="secondary" onclick="verifyGoal()">Verificar</button>
+            <div id="verifyResult" class="result" style="display:none;"></div>
+        </div>
+
+        <!-- Seção 6: Deletar Meta de Teste -->
+        <div class="test-section">
+            <h2>6️⃣ Limpar Teste (Deletar Meta)</h2>
+            <div class="form-group">
+                <label>ID da Meta para Deletar:</label>
+                <input type="text" id="deleteGoalId" placeholder="Cole o ID da meta aqui" />
+            </div>
+            <button class="danger" onclick="deleteGoal()">Deletar Meta</button>
+            <div id="deleteResult" class="result" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3003/api';
+        let authToken = null;
+
+        // Definir datas padrão
+        window.onload = function() {
+            const today = new Date();
+            const nextYear = new Date(today);
+            nextYear.setFullYear(today.getFullYear() + 1);
+            
+            document.getElementById('createStartDate').valueAsDate = today;
+            document.getElementById('createDeadline').valueAsDate = nextYear;
+        };
+
+        function showResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `result ${type}`;
+            element.style.display = 'block';
+        }
+
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    authToken = data.token;
+                    showResult('loginResult', `✅ Login realizado com sucesso!\nToken: ${authToken}`, 'success');
+                } else {
+                    showResult('loginResult', `❌ Erro no login: ${data.error || 'Erro desconhecido'}`, 'error');
+                }
+            } catch (error) {
+                showResult('loginResult', `❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function listGoals() {
+            try {
+                const response = await fetch(`${API_BASE}/financial-goals`, {
+                    headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    const goalsList = document.getElementById('goalsList');
+                    const editSelect = document.getElementById('editGoalSelect');
+                    
+                    goalsList.innerHTML = '';
+                    editSelect.innerHTML = '<option value="">Selecione uma meta</option>';
+
+                    if (data.length === 0) {
+                        goalsList.innerHTML = '<p>Nenhuma meta encontrada.</p>';
+                    } else {
+                        data.forEach(goal => {
+                            // Adicionar ao select
+                            const option = document.createElement('option');
+                            option.value = goal.id;
+                            option.textContent = goal.name;
+                            editSelect.appendChild(option);
+
+                            // Criar card
+                            const card = document.createElement('div');
+                            card.className = 'goal-card';
+                            
+                            const startDate = goal.startDate ? new Date(goal.startDate).toLocaleDateString('pt-BR') : 'Não definida';
+                            const deadline = goal.deadline ? new Date(goal.deadline).toLocaleDateString('pt-BR') : 'Não definida';
+                            
+                            card.innerHTML = `
+                                <h3>${goal.name}</h3>
+                                <div class="goal-info">
+                                    <div class="goal-info-item">
+                                        <strong>ID:</strong>
+                                        <span>${goal.id}</span>
+                                    </div>
+                                    <div class="goal-info-item">
+                                        <strong>Valor Desejado:</strong>
+                                        <span>R$ ${goal.targetAmount.toFixed(2)}</span>
+                                    </div>
+                                    <div class="goal-info-item">
+                                        <strong>Data Inicial:</strong>
+                                        <span>${startDate}</span>
+                                    </div>
+                                    <div class="goal-info-item">
+                                        <strong>Data Final:</strong>
+                                        <span>${deadline}</span>
+                                    </div>
+                                </div>
+                            `;
+                            goalsList.appendChild(card);
+                        });
+                    }
+
+                    showResult('listResult', `✅ ${data.length} meta(s) carregada(s)`, 'success');
+                } else {
+                    showResult('listResult', `❌ Erro: ${data.error || 'Erro desconhecido'}`, 'error');
+                }
+            } catch (error) {
+                showResult('listResult', `❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function createGoal() {
+            const name = document.getElementById('createName').value;
+            const targetAmount = parseFloat(document.getElementById('createAmount').value);
+            const startDate = document.getElementById('createStartDate').value;
+            const deadline = document.getElementById('createDeadline').value;
+
+            if (!name || !targetAmount || !startDate || !deadline) {
+                showResult('createResult', '❌ Preencha todos os campos!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/financial-goals`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+                    },
+                    body: JSON.stringify({
+                        name,
+                        targetAmount,
+                        startDate: new Date(startDate).toISOString(),
+                        deadline: new Date(deadline).toISOString()
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult('createResult', 
+                        `✅ Meta criada com sucesso!\n\nID: ${data.id}\nNome: ${data.name}\nData Inicial: ${new Date(data.startDate).toLocaleDateString('pt-BR')}\nData Final: ${new Date(data.deadline).toLocaleDateString('pt-BR')}`, 
+                        'success'
+                    );
+                    document.getElementById('verifyGoalId').value = data.id;
+                    document.getElementById('deleteGoalId').value = data.id;
+                    listGoals(); // Recarregar lista
+                } else {
+                    showResult('createResult', `❌ Erro: ${data.error || JSON.stringify(data)}`, 'error');
+                }
+            } catch (error) {
+                showResult('createResult', `❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function updateGoal() {
+            const goalId = document.getElementById('editGoalSelect').value;
+            const name = document.getElementById('editName').value;
+            const startDate = document.getElementById('editStartDate').value;
+            const deadline = document.getElementById('editDeadline').value;
+
+            if (!goalId) {
+                showResult('editResult', '❌ Selecione uma meta!', 'error');
+                return;
+            }
+
+            if (!startDate && !deadline && !name) {
+                showResult('editResult', '❌ Preencha pelo menos um campo para atualizar!', 'error');
+                return;
+            }
+
+            const updateData = {};
+            if (name) updateData.name = name;
+            if (startDate) updateData.startDate = new Date(startDate).toISOString();
+            if (deadline) updateData.deadline = new Date(deadline).toISOString();
+
+            try {
+                const response = await fetch(`${API_BASE}/financial-goals/${goalId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {})
+                    },
+                    body: JSON.stringify(updateData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult('editResult', 
+                        `✅ Meta atualizada com sucesso!\n\nID: ${data.id}\nNome: ${data.name}\nData Inicial: ${new Date(data.startDate).toLocaleDateString('pt-BR')}\nData Final: ${new Date(data.deadline).toLocaleDateString('pt-BR')}`, 
+                        'success'
+                    );
+                    document.getElementById('verifyGoalId').value = data.id;
+                    listGoals(); // Recarregar lista
+                } else {
+                    showResult('editResult', `❌ Erro: ${data.error || JSON.stringify(data)}`, 'error');
+                }
+            } catch (error) {
+                showResult('editResult', `❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function verifyGoal() {
+            const goalId = document.getElementById('verifyGoalId').value;
+
+            if (!goalId) {
+                showResult('verifyResult', '❌ Informe o ID da meta!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/financial-goals/${goalId}`, {
+                    headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult('verifyResult', 
+                        `✅ Meta encontrada!\n\n${JSON.stringify(data, null, 2)}\n\nData Inicial: ${new Date(data.startDate).toLocaleDateString('pt-BR')}\nData Final: ${new Date(data.deadline).toLocaleDateString('pt-BR')}`, 
+                        'success'
+                    );
+                } else {
+                    showResult('verifyResult', `❌ Erro: ${data.error || 'Meta não encontrada'}`, 'error');
+                }
+            } catch (error) {
+                showResult('verifyResult', `❌ Erro: ${error.message}`, 'error');
+            }
+        }
+
+        async function deleteGoal() {
+            const goalId = document.getElementById('deleteGoalId').value;
+
+            if (!goalId) {
+                showResult('deleteResult', '❌ Informe o ID da meta!', 'error');
+                return;
+            }
+
+            if (!confirm('Tem certeza que deseja deletar esta meta?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/financial-goals/${goalId}`, {
+                    method: 'DELETE',
+                    headers: authToken ? { 'Authorization': `Bearer ${authToken}` } : {}
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult('deleteResult', '✅ Meta deletada com sucesso!', 'success');
+                    listGoals(); // Recarregar lista
+                } else {
+                    showResult('deleteResult', `❌ Erro: ${data.error || 'Erro ao deletar'}`, 'error');
+                }
+            } catch (error) {
+                showResult('deleteResult', `❌ Erro: ${error.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
