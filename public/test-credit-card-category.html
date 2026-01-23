@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Categoria Cartão de Crédito</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            border-left: 4px solid #4CAF50;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #4CAF50;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .info {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+        .step {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+        }
+        .step-number {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background: #4CAF50;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste - Categoria "Cartão de Crédito"</h1>
+        
+        <div class="test-section">
+            <h3>📋 Objetivo do Teste</h3>
+            <p>Verificar se é possível selecionar AMBOS os campos quando a categoria é "Cartão de Crédito":</p>
+            <ul>
+                <li><strong>Conta Bancária Associada:</strong> Conta que paga a fatura do cartão</li>
+                <li><strong>Cartão de Crédito Associado:</strong> Cartão que está sendo usado</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 Passos do Teste</h3>
+            <div class="step">
+                <span class="step-number">1</span>
+                <strong>Fazer login e obter sessão</strong>
+            </div>
+            <div class="step">
+                <span class="step-number">2</span>
+                <strong>Buscar cartões de crédito disponíveis</strong>
+            </div>
+            <div class="step">
+                <span class="step-number">3</span>
+                <strong>Buscar contas bancárias disponíveis</strong>
+            </div>
+            <div class="step">
+                <span class="step-number">4</span>
+                <strong>Criar transação com categoria "Cartão de Crédito"</strong>
+                <ul>
+                    <li>Selecionar uma conta bancária</li>
+                    <li>Selecionar um cartão de crédito</li>
+                    <li>Verificar se ambos são aceitos</li>
+                </ul>
+            </div>
+        </div>
+
+        <button onclick="runTest()">▶️ Executar Teste</button>
+        <button onclick="clearResults()">🗑️ Limpar Resultados</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3003';
+        
+        function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            results.appendChild(div);
+            console.log(message);
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        async function runTest() {
+            clearResults();
+            log('🚀 Iniciando teste...', 'info');
+
+            try {
+                // Passo 1: Verificar sessão
+                log('\n📝 PASSO 1: Verificando sessão...', 'info');
+                const sessionRes = await fetch(`${API_BASE}/api/auth/session`, {
+                    credentials: 'include'
+                });
+                const session = await sessionRes.json();
+                
+                if (!session?.user) {
+                    log('❌ Erro: Usuário não está logado. Faça login em http://localhost:3003', 'error');
+                    return;
+                }
+                
+                log(`✅ Usuário logado: ${session.user.email}`, 'success');
+
+                // Passo 2: Buscar cartões
+                log('\n📝 PASSO 2: Buscando cartões de crédito...', 'info');
+                const cardsRes = await fetch(`${API_BASE}/api/credit-cards`, {
+                    credentials: 'include'
+                });
+                const cards = await cardsRes.json();
+                
+                if (!cards || cards.length === 0) {
+                    log('❌ Erro: Nenhum cartão encontrado. Cadastre um cartão primeiro.', 'error');
+                    return;
+                }
+                
+                log(`✅ Encontrados ${cards.length} cartões:`, 'success');
+                cards.forEach((card, i) => {
+                    log(`   ${i + 1}. ${card.bankName || card.name} (${card.cardFlag || card.cardNumber})`, 'info');
+                });
+
+                // Passo 3: Buscar contas bancárias
+                log('\n📝 PASSO 3: Buscando contas bancárias...', 'info');
+                const accountsRes = await fetch(`${API_BASE}/api/bank-accounts`, {
+                    credentials: 'include'
+                });
+                const accounts = await accountsRes.json();
+                
+                if (!accounts || accounts.length === 0) {
+                    log('❌ Erro: Nenhuma conta encontrada. Cadastre uma conta primeiro.', 'error');
+                    return;
+                }
+                
+                log(`✅ Encontradas ${accounts.length} contas:`, 'success');
+                accounts.forEach((account, i) => {
+                    log(`   ${i + 1}. ${account.bankName} (${account.accountType})`, 'info');
+                });
+
+                // Passo 4: Criar transação com ambos os campos
+                log('\n📝 PASSO 4: Criando transação com categoria "Cartão de Crédito"...', 'info');
+                
+                const selectedCard = cards[0];
+                const selectedAccount = accounts[0];
+                
+                log(`   📌 Cartão selecionado: ${selectedCard.bankName || selectedCard.name}`, 'info');
+                log(`   📌 Conta selecionada: ${selectedAccount.bankName}`, 'info');
+
+                const transactionData = {
+                    description: 'Teste - Pagamento Fatura Cartão',
+                    amount: 500.00,
+                    type: 'expense',
+                    category: 'Cartão de Crédito',
+                    date: new Date().toISOString(),
+                    status: 'paid',
+                    creditCardId: selectedCard.id,
+                    cardBrand: selectedCard.cardFlag || selectedCard.cardNumber,
+                    bankAccountId: selectedAccount.id
+                };
+
+                log('\n📤 Enviando dados:', 'info');
+                log(JSON.stringify(transactionData, null, 2), 'info');
+
+                const createRes = await fetch(`${API_BASE}/api/transactions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(transactionData)
+                });
+
+                if (!createRes.ok) {
+                    const errorData = await createRes.json();
+                    log(`❌ Erro ao criar transação: ${JSON.stringify(errorData, null, 2)}`, 'error');
+                    return;
+                }
+
+                const createdTransaction = await createRes.json();
+                log('\n✅ SUCESSO! Transação criada com ambos os campos:', 'success');
+                log(JSON.stringify(createdTransaction, null, 2), 'success');
+
+                // Verificar se ambos os campos foram salvos
+                if (createdTransaction.creditCardId && createdTransaction.bankAccountId) {
+                    log('\n🎉 TESTE PASSOU! Ambos os campos foram salvos corretamente:', 'success');
+                    log(`   ✓ creditCardId: ${createdTransaction.creditCardId}`, 'success');
+                    log(`   ✓ bankAccountId: ${createdTransaction.bankAccountId}`, 'success');
+                } else {
+                    log('\n⚠️ ATENÇÃO: Transação criada mas um dos campos está faltando:', 'error');
+                    log(`   creditCardId: ${createdTransaction.creditCardId || 'FALTANDO'}`, 'error');
+                    log(`   bankAccountId: ${createdTransaction.bankAccountId || 'FALTANDO'}`, 'error');
+                }
+
+            } catch (error) {
+                log(`❌ Erro durante o teste: ${error.message}`, 'error');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

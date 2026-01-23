@@ -69,16 +69,26 @@ interface TransactionFormProps {
 
 export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction, onUpdateTransaction }: TransactionFormProps) {
   const { toast } = useToast();
-  const { cards: creditCards, getCreditCardById } = useCreditCards();
+  const { cards: creditCards, getCreditCardById, loading: cardsLoading, error: cardsError } = useCreditCards();
   const { bankAccounts } = useBankAccounts();
   
-  // Debug temporário
+  // Debug detalhado
   React.useEffect(() => {
-    console.log('💳 [DEBUG] creditCards:', creditCards);
-    console.log('💳 [DEBUG] creditCards length:', creditCards?.length);
-    console.log('💳 [DEBUG] creditCards type:', typeof creditCards);
-    console.log('💳 [DEBUG] is array:', Array.isArray(creditCards));
-  }, [creditCards]);
+    console.log('💳 [TRANSACTION-FORM] Estado dos cartões:');
+    console.log('  - creditCards:', creditCards);
+    console.log('  - tipo:', typeof creditCards);
+    console.log('  - é array?:', Array.isArray(creditCards));
+    console.log('  - length:', creditCards?.length);
+    console.log('  - loading:', cardsLoading);
+    console.log('  - error:', cardsError);
+    
+    if (creditCards && Array.isArray(creditCards)) {
+      console.log('  - Cartões individuais:');
+      creditCards.forEach((card, i) => {
+        console.log(`    ${i + 1}. ${card.bankName || card.name} (${card.cardFlag || card.cardNumber})`);
+      });
+    }
+  }, [creditCards, cardsLoading, cardsError]);
   
   // Debug temporário
   React.useEffect(() => {
@@ -95,8 +105,14 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
   const [newTravelDestination, setNewTravelDestination] = React.useState('');
   
   const transactionValidationSchema = formSchema.refine(data => {
-    // Não pode ter um bankAccountId e um creditCardId ao mesmo tempo para despesas.
-    if (data.type === 'expense' && data.bankAccountId && data.bankAccountId !== NO_BANK_ACCOUNT_SELECTED_VALUE && data.creditCardId && data.creditCardId !== NO_CARD_SELECTED_VALUE) {
+    // Não pode ter um bankAccountId e um creditCardId ao mesmo tempo para despesas,
+    // EXCETO quando a categoria for "Cartão de Crédito" (onde ambos são necessários)
+    if (data.type === 'expense' && 
+        data.category !== 'Cartão de Crédito' && 
+        data.bankAccountId && 
+        data.bankAccountId !== NO_BANK_ACCOUNT_SELECTED_VALUE && 
+        data.creditCardId && 
+        data.creditCardId !== NO_CARD_SELECTED_VALUE) {
       return false;
     }
     return true;
@@ -146,7 +162,8 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
 
   const showCardFields = selectedCategoryConfig?.isCreditCard && transactionType === 'expense';
   // Mostrar campo de conta bancária se não for uma despesa de cartão de crédito OU se for receita
-  const showBankAccountField = !showCardFields;
+  // OU se a categoria for "Cartão de Crédito" (onde precisamos de ambos os campos)
+  const showBankAccountField = !showCardFields || selectedCategoryName === 'Cartão de Crédito';
 
   React.useEffect(() => {
     // Ao selecionar "Saldo em Conta", forçar o tipo para "income"
@@ -213,22 +230,30 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
     if (selectedCreditCardId && selectedCreditCardId !== NO_CARD_SELECTED_VALUE) {
       const card = getCreditCardById(selectedCreditCardId);
       if (card) {
-        form.setValue('cardBrand', card.cardFlag);
+        // Usar cardNumber (que contém a bandeira) do schema
+        form.setValue('cardBrand', card.cardNumber || card.cardFlag || '');
       }
-      form.setValue('bankAccountId', NO_BANK_ACCOUNT_SELECTED_VALUE); // Garante que conta seja desmarcada
+      // Só deseleciona conta se NÃO for categoria "Cartão de Crédito"
+      if (selectedCategoryName !== 'Cartão de Crédito') {
+        form.setValue('bankAccountId', NO_BANK_ACCOUNT_SELECTED_VALUE); // Garante que conta seja desmarcada
+      }
     }
-  }, [selectedCreditCardId, getCreditCardById, form]);
+  }, [selectedCreditCardId, selectedCategoryName, getCreditCardById, form]);
 
   React.useEffect(() => {
     if (selectedBankAccountId && selectedBankAccountId !== NO_BANK_ACCOUNT_SELECTED_VALUE) {
-      form.setValue('creditCardId', NO_CARD_SELECTED_VALUE); // Garante que cartão seja desmarcado
-      form.setValue('cardBrand', '');
+      // Só deseleciona cartão se NÃO for categoria "Cartão de Crédito"
+      if (selectedCategoryName !== 'Cartão de Crédito') {
+        form.setValue('creditCardId', NO_CARD_SELECTED_VALUE); // Garante que cartão seja desmarcado
+        form.setValue('cardBrand', '');
+      }
     }
-  }, [selectedBankAccountId, form]);
+  }, [selectedBankAccountId, selectedCategoryName, form]);
 
 
   function onSubmit(values: z.infer<typeof transactionValidationSchema>) {
     const isCreditCardExpenseItem = values.type === 'expense' && getCategoryByName(values.category)?.isCreditCard;
+    const isCreditCardPaymentCategory = values.category === 'Cartão de Crédito';
 
     const transactionData: TransactionFormData = {
       description: values.description,
@@ -241,7 +266,8 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                       ? values.creditCardId 
                       : undefined,
       cardBrand: isCreditCardExpenseItem && values.cardBrand ? values.cardBrand : undefined,
-      bankAccountId: values.bankAccountId && values.bankAccountId !== NO_BANK_ACCOUNT_SELECTED_VALUE && !isCreditCardExpenseItem
+      // Para categoria "Cartão de Crédito", permitir bankAccountId mesmo sendo despesa de cartão
+      bankAccountId: values.bankAccountId && values.bankAccountId !== NO_BANK_ACCOUNT_SELECTED_VALUE && (!isCreditCardExpenseItem || isCreditCardPaymentCategory)
                       ? values.bankAccountId
                       : undefined,
       travelId: values.travelId && values.travelId !== "none" ? values.travelId : undefined,
@@ -403,8 +429,14 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                       field.onChange(value);
                       if (value && value !== NO_CARD_SELECTED_VALUE) {
                         const card = getCreditCardById(value);
-                        if (card) form.setValue('cardBrand', card.cardFlag);
-                         form.setValue('bankAccountId', NO_BANK_ACCOUNT_SELECTED_VALUE); // Deseleciona conta
+                        if (card) {
+                          // Usar cardNumber (que contém a bandeira) do schema
+                          form.setValue('cardBrand', card.cardNumber || card.cardFlag || '');
+                        }
+                        // Só deseleciona conta se NÃO for categoria "Cartão de Crédito"
+                        if (selectedCategoryName !== 'Cartão de Crédito') {
+                          form.setValue('bankAccountId', NO_BANK_ACCOUNT_SELECTED_VALUE); // Deseleciona conta
+                        }
                       }
                     }} 
                     value={field.value || NO_CARD_SELECTED_VALUE}
@@ -427,9 +459,9 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                         return creditCards.map((card: CreditCardType) => {
                           console.log('💳 [RENDER] Renderizando cartão:', card);
                           
-                          // Garantir compatibilidade com cartões antigos e novos
-                          const cardName = card.bankName || (card as any).name || 'Cartão sem nome';
-                          const cardFlag = card.cardFlag || (card as any).cardNumber || 'Bandeira desconhecida';
+                          // Usar os campos corretos do schema: name e cardNumber
+                          const cardName = card.name || card.bankName || 'Cartão sem nome';
+                          const cardFlag = card.cardNumber || card.cardFlag || 'Bandeira desconhecida';
                           
                           return (
                             <SelectItem key={card.id} value={card.id}>
@@ -485,7 +517,8 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                 <Select 
                   onValueChange={(value) => {
                     field.onChange(value);
-                    if (value && value !== NO_BANK_ACCOUNT_SELECTED_VALUE) {
+                    // Só deseleciona cartão se NÃO for categoria "Cartão de Crédito"
+                    if (value && value !== NO_BANK_ACCOUNT_SELECTED_VALUE && selectedCategoryName !== 'Cartão de Crédito') {
                       form.setValue('creditCardId', NO_CARD_SELECTED_VALUE); // Deseleciona cartão
                       form.setValue('cardBrand', '');
                     }
