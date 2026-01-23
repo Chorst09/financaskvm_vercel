@@ -5,13 +5,10 @@ import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { CalendarIcon } from 'lucide-react';
 
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import {
   Form,
   FormControl,
@@ -21,17 +18,12 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import type { GoalContributionFormData } from '@/lib/types';
 
 const formSchema = z.object({
-  date: z.date({ required_error: 'Data é obrigatória.' }),
+  date: z.string().min(1, { message: 'Data é obrigatória.' }),
   description: z.string().min(2, { message: 'Descrição deve ter pelo menos 2 caracteres.' }).max(100),
   amount: z.coerce.number().positive({ message: 'Valor deve ser um número positivo.' }),
   type: z.enum(['contribution', 'withdrawal'], { required_error: 'Tipo é obrigatório.' }),
@@ -52,7 +44,7 @@ export function ContributionForm({
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      date: new Date(),
+      date: format(new Date(), 'dd/MM/yyyy', { locale: ptBR }),
       description: '',
       amount: 0,
       type: 'contribution',
@@ -60,14 +52,23 @@ export function ContributionForm({
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const contributionData: GoalContributionFormData = {
-      goalId,
-      date: values.date.toISOString(),
-      description: values.description,
-      amount: values.type === 'contribution' ? Math.abs(values.amount) : -Math.abs(values.amount),
-    };
-
     try {
+      // Converter string DD/MM/AAAA para Date
+      const date = parse(values.date, 'dd/MM/yyyy', new Date());
+
+      // Validar se a data é válida
+      if (isNaN(date.getTime())) {
+        toast({ variant: "destructive", title: "Erro!", description: "Data inválida. Use o formato DD/MM/AAAA" });
+        return;
+      }
+
+      const contributionData: GoalContributionFormData = {
+        goalId,
+        date: date.toISOString(),
+        description: values.description,
+        amount: values.type === 'contribution' ? Math.abs(values.amount) : -Math.abs(values.amount),
+      };
+
       onAddContribution(contributionData);
       toast({ title: "Sucesso!", description: "Transferência registrada." });
       if (onSubmitSuccess) {
@@ -137,38 +138,29 @@ export function ContributionForm({
         <FormField
           control={form.control}
           name="date"
-          render={({ field }) => {
-            const [isContributionDateCalendarOpen, setIsContributionDateCalendarOpen] = React.useState(false);
-            
-            return (
-              <FormItem className="flex flex-col">
-                <FormLabel>Data</FormLabel>
-                <Popover open={isContributionDateCalendarOpen} onOpenChange={setIsContributionDateCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar 
-                      mode="single" 
-                      selected={field.value} 
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsContributionDateCalendarOpen(false);
-                      }} 
-                      initialFocus 
-                      locale={ptBR} 
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Data (DD/MM/AAAA)</FormLabel>
+              <FormControl>
+                <Input 
+                  placeholder="23/01/2026" 
+                  {...field}
+                  maxLength={10}
+                  onChange={(e) => {
+                    let value = e.target.value.replace(/\D/g, '');
+                    if (value.length >= 2) {
+                      value = value.slice(0, 2) + '/' + value.slice(2);
+                    }
+                    if (value.length >= 5) {
+                      value = value.slice(0, 5) + '/' + value.slice(5, 9);
+                    }
+                    field.onChange(value);
+                  }}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
         />
         <Button type="submit" className="w-full">Adicionar</Button>
       </form>
