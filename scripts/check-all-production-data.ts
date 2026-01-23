@@ -137,6 +137,20 @@ async function checkAllData() {
     console.log(`✈️ VIAGENS: ${travels.length}`);
     console.log('');
     
+    // Planos de Licença
+    const licensePlans = await prisma.licensePlan.findMany({
+      where: { isActive: true },
+      orderBy: { durationDays: 'asc' }
+    });
+    console.log(`📋 PLANOS DE LICENÇA: ${licensePlans.length}`);
+    if (licensePlans.length > 0) {
+      licensePlans.forEach((plan, i) => {
+        const monthlyPrice = plan.price / (plan.durationDays / 30);
+        console.log(`  ${i + 1}. ${plan.displayName} - R$ ${plan.price.toFixed(2)} (R$ ${monthlyPrice.toFixed(2)}/mês)`);
+      });
+    }
+    console.log('');
+    
     console.log('='.repeat(60));
     console.log('\n📊 RESUMO TOTAL:');
     console.log(`  Contas Bancárias: ${bankAccounts.length}`);
@@ -150,6 +164,7 @@ async function checkAllData() {
     console.log(`  Categorias: ${categories.length}`);
     console.log(`  Renovações: ${renovations.length}`);
     console.log(`  Viagens: ${travels.length}`);
+    console.log(`  Planos de Licença: ${licensePlans.length}`);
     
   } catch (error) {
     console.error('❌ Erro:', error);

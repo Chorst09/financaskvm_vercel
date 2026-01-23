@@ -30,7 +30,12 @@ export async function PUT(
 
     const { id } = await params;
     const body = await request.json();
+    
+    console.log('🚗 [VEHICLES UPDATE] Body recebido:', JSON.stringify(body, null, 2));
+    
     const validatedData = vehicleSchema.parse(body);
+    
+    console.log('✅ [VEHICLES UPDATE] Dados validados:', JSON.stringify(validatedData, null, 2));
 
     // Verificar se o veículo pertence ao usuário
     const existingVehicle = await prisma.vehicle.findFirst({
@@ -63,11 +68,22 @@ export async function PUT(
     const updatedVehicle = await prisma.vehicle.update({
       where: { id },
       data: {
-        ...validatedData,
+        name: validatedData.name,
+        brand: validatedData.brand,
+        model: validatedData.model,
+        year: validatedData.year,
         plate: validatedData.plate || validatedData.licensePlate,
         licensePlate: validatedData.plate || validatedData.licensePlate,
+        color: validatedData.color,
+        purchaseOdometer: validatedData.purchaseOdometer,
+        photoUrl: validatedData.photoUrl,
+        logoKey: validatedData.logoKey,
       },
     });
+
+    console.log('✅ [VEHICLES UPDATE] Veículo atualizado:', updatedVehicle.id);
+    console.log('📸 [VEHICLES UPDATE] PhotoUrl salvo:', updatedVehicle.photoUrl ? 'Sim' : 'Não');
+    console.log('🎨 [VEHICLES UPDATE] LogoKey salvo:', updatedVehicle.logoKey || 'Nenhum');
 
     return NextResponse.json(updatedVehicle);
   } catch (error) {
