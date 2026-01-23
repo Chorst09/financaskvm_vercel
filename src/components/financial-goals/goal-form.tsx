@@ -82,6 +82,10 @@ export function GoalForm({
     form.reset(defaultValues);
   }, [defaultValues, form]);
 
+  // Estados para controlar abertura dos calendários
+  const [isStartDateCalendarOpen, setIsStartDateCalendarOpen] = React.useState(false);
+  const [isEndDateCalendarOpen, setIsEndDateCalendarOpen] = React.useState(false);
+
   function onSubmit(values: z.infer<typeof formSchema>) {
     const goalData = {
         ...values,
@@ -138,74 +142,74 @@ export function GoalForm({
          <FormField
           control={form.control}
           name="startDate"
-          render={({ field }) => {
-            const [isStartDateCalendarOpen, setIsStartDateCalendarOpen] = React.useState(false);
-            
-            return (
-              <FormItem className="flex flex-col">
-                <FormLabel>Data Inicial</FormLabel>
-                <Popover open={isStartDateCalendarOpen} onOpenChange={setIsStartDateCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar 
-                      mode="single" 
-                      selected={field.value} 
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsStartDateCalendarOpen(false);
-                      }} 
-                      initialFocus 
-                      locale={ptBR} 
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <FormItem className="flex flex-col">
+              <FormLabel>Data Inicial</FormLabel>
+              <Popover open={isStartDateCalendarOpen} onOpenChange={setIsStartDateCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button 
+                      type="button"
+                      variant={"outline"} 
+                      className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                    >
+                      {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar 
+                    mode="single" 
+                    selected={field.value} 
+                    onSelect={(date) => {
+                      field.onChange(date);
+                      setIsStartDateCalendarOpen(false);
+                    }} 
+                    initialFocus 
+                    locale={ptBR} 
+                  />
+                </PopoverContent>
+              </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
         />
         <FormField
           control={form.control}
           name="endDate"
-          render={({ field }) => {
-            const [isEndDateCalendarOpen, setIsEndDateCalendarOpen] = React.useState(false);
-            
-            return (
-              <FormItem className="flex flex-col">
-                <FormLabel>Data Final</FormLabel>
-                <Popover open={isEndDateCalendarOpen} onOpenChange={setIsEndDateCalendarOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                        {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar 
-                      mode="single" 
-                      selected={field.value} 
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsEndDateCalendarOpen(false);
-                      }} 
-                      initialFocus 
-                      locale={ptBR} 
-                    />
-                  </PopoverContent>
-                </Popover>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
+          render={({ field }) => (
+            <FormItem className="flex flex-col">
+              <FormLabel>Data Final</FormLabel>
+              <Popover open={isEndDateCalendarOpen} onOpenChange={setIsEndDateCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <FormControl>
+                    <Button 
+                      type="button"
+                      variant={"outline"} 
+                      className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+                    >
+                      {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
+                      <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                    </Button>
+                  </FormControl>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar 
+                    mode="single" 
+                    selected={field.value} 
+                    onSelect={(date) => {
+                      field.onChange(date);
+                      setIsEndDateCalendarOpen(false);
+                    }} 
+                    initialFocus 
+                    locale={ptBR} 
+                  />
+                </PopoverContent>
+              </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
         />
         <Button type="submit" className="w-full">
           {initialData ? 'Atualizar Meta' : 'Adicionar Meta'}

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Edição de Metas Financeiras</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #3b82f6;
+        }
+        .section h2 {
+            margin-top: 0;
+            color: #3b82f6;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .success {
+            background: #dcfce7;
+            border-left-color: #22c55e;
+            color: #166534;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .error {
+            background: #fee2e2;
+            border-left-color: #ef4444;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .info {
+            background: #dbeafe;
+            border-left-color: #3b82f6;
+            color: #1e40af;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .test-pass {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .test-fail {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste - Edição de Metas Financeiras</h1>
+        <p class="subtitle">Teste se as datas podem ser editadas corretamente</p>
+
+        <!-- Seção 1: Criar Meta de Teste -->
+        <div class="section">
+            <h2>1️⃣ Criar Meta de Teste</h2>
+            <p>Primeiro, vamos criar uma meta de teste para depois editar.</p>
+            
+            <label>Nome da Meta:</label>
+            <input type="text" id="goalName" value="Meta de Teste - Edição de Datas">
+            
+            <label>Valor Desejado (R$):</label>
+            <input type="number" id="goalAmount" value="5000">
+            
+            <label>Data Inicial:</label>
+            <input type="date" id="goalStartDate" value="2026-01-01">
+            
+            <label>Data Final:</label>
+            <input type="date" id="goalEndDate" value="2026-12-31">
+            
+            <button onclick="createGoal()">Criar Meta de Teste</button>
+            <div id="createResult"></div>
+        </div>
+
+        <!-- Seção 2: Listar Metas -->
+        <div class="section">
+            <h2>2️⃣ Listar Metas</h2>
+            <p>Veja todas as metas criadas.</p>
+            <button onclick="listGoals()">Listar Metas</button>
+            <div id="listResult"></div>
+        </div>
+
+        <!-- Seção 3: Editar Meta -->
+        <div class="section">
+            <h2>3️⃣ Editar Meta</h2>
+            <p>Selecione uma meta e edite as datas.</p>
+            
+            <label>ID da Meta:</label>
+            <input type="text" id="editGoalId" placeholder="Cole o ID da meta aqui">
+            
+            <label>Novo Nome:</label>
+            <input type="text" id="editGoalName" value="Meta Editada - Novas Datas">
+            
+            <label>Novo Valor (R$):</label>
+            <input type="number" id="editGoalAmount" value="8000">
+            
+            <label>Nova Data Inicial:</label>
+            <input type="date" id="editGoalStartDate" value="2026-02-01">
+            
+            <label>Nova Data Final:</label>
+            <input type="date" id="editGoalEndDate" value="2027-01-31">
+            
+            <button onclick="updateGoal()">Atualizar Meta</button>
+            <div id="editResult"></div>
+        </div>
+
+        <!-- Seção 4: Verificar Edição -->
+        <div class="section">
+            <h2>4️⃣ Verificar Edição</h2>
+            <p>Busque a meta editada e verifique se as datas foram atualizadas.</p>
+            
+            <label>ID da Meta:</label>
+            <input type="text" id="verifyGoalId" placeholder="Cole o ID da meta aqui">
+            
+            <button onclick="verifyGoal()">Verificar Meta</button>
+            <div id="verifyResult"></div>
+        </div>
+
+        <!-- Seção 5: Limpar Teste -->
+        <div class="section">
+            <h2>5️⃣ Limpar Teste</h2>
+            <p>Delete a meta de teste após validar.</p>
+            
+            <label>ID da Meta:</label>
+            <input type="text" id="deleteGoalId" placeholder="Cole o ID da meta aqui">
+            
+            <button onclick="deleteGoal()">Deletar Meta</button>
+            <div id="deleteResult"></div>
+        </div>
+
+        <!-- Instruções -->
+        <div class="section">
+            <h2>📋 Instruções</h2>
+            <div class="info">
+                <strong>Como testar:</strong><br><br>
+                1. Clique em "Criar Meta de Teste"<br>
+                2. Copie o ID da meta criada<br>
+                3. Cole o ID no campo "Editar Meta"<br>
+                4. Altere as datas e clique em "Atualizar Meta"<br>
+                5. Cole o ID no campo "Verificar Edição"<br>
+                6. Clique em "Verificar Meta" e confirme que as datas foram atualizadas<br>
+                7. Delete a meta de teste<br><br>
+                <strong>✅ Teste passa se:</strong> As datas forem atualizadas corretamente<br>
+                <strong>❌ Teste falha se:</strong> As datas não mudarem ou houver erro
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let createdGoalId = null;
+
+        async function createGoal() {
+            const resultDiv = document.getElementById('createResult');
+            resultDiv.innerHTML = '<div class="info">⏳ Criando meta...</div>';
+
+            try {
+                const name = document.getElementById('goalName').value;
+                const targetAmount = parseFloat(document.getElementById('goalAmount').value);
+                const startDate = document.getElementById('goalStartDate').value;
+                const endDate = document.getElementById('goalEndDate').value;
+
+                const response = await fetch('/api/financial-goals', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name,
+                        targetAmount,
+                        startDate: new Date(startDate).toISOString(),
+                        endDate: new Date(endDate).toISOString(),
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Erro ao criar meta');
+                }
+
+                const goal = await response.json();
+                createdGoalId = goal.id;
+
+                // Preencher automaticamente os campos de edição
+                document.getElementById('editGoalId').value = goal.id;
+                document.getElementById('verifyGoalId').value = goal.id;
+                document.getElementById('deleteGoalId').value = goal.id;
+
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>✅ Meta criada com sucesso!</strong><br><br>
+                        <strong>ID:</strong> ${goal.id}<br>
+                        <strong>Nome:</strong> ${goal.name}<br>
+                        <strong>Valor:</strong> R$ ${goal.targetAmount}<br>
+                        <strong>Data Inicial:</strong> ${new Date(goal.startDate).toLocaleDateString('pt-BR')}<br>
+                        <strong>Data Final:</strong> ${new Date(goal.endDate).toLocaleDateString('pt-BR')}<br><br>
+                        <em>ID copiado automaticamente para os campos abaixo</em>
+                    </div>
+                `;
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function listGoals() {
+            const resultDiv = document.getElementById('listResult');
+            resultDiv.innerHTML = '<div class="info">⏳ Buscando metas...</div>';
+
+            try {
+                const response = await fetch('/api/financial-goals');
+
+                if (!response.ok) {
+                    throw new Error('Erro ao buscar metas');
+                }
+
+                const goals = await response.json();
+
+                if (goals.length === 0) {
+                    resultDiv.innerHTML = '<div class="info">Nenhuma meta encontrada</div>';
+                    return;
+                }
+
+                let html = '<div class="success"><strong>✅ Metas encontradas:</strong><br><br>';
+                goals.forEach(goal => {
+                    html += `
+                        <div style="margin-bottom: 15px; padding: 10px; background: white; border-radius: 4px;">
+                            <strong>ID:</strong> ${goal.id}<br>
+                            <strong>Nome:</strong> ${goal.name}<br>
+                            <strong>Valor:</strong> R$ ${goal.targetAmount}<br>
+                            <strong>Data Inicial:</strong> ${new Date(goal.startDate).toLocaleDateString('pt-BR')}<br>
+                            <strong>Data Final:</strong> ${new Date(goal.endDate).toLocaleDateString('pt-BR')}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+
+                resultDiv.innerHTML = html;
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function updateGoal() {
+            const resultDiv = document.getElementById('editResult');
+            resultDiv.innerHTML = '<div class="info">⏳ Atualizando meta...</div>';
+
+            try {
+                const id = document.getElementById('editGoalId').value;
+                const name = document.getElementById('editGoalName').value;
+                const targetAmount = parseFloat(document.getElementById('editGoalAmount').value);
+                const startDate = document.getElementById('editGoalStartDate').value;
+                const endDate = document.getElementById('editGoalEndDate').value;
+
+                if (!id) {
+                    throw new Error('ID da meta é obrigatório');
+                }
+
+                const response = await fetch(`/api/financial-goals/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name,
+                        targetAmount,
+                        startDate: new Date(startDate).toISOString(),
+                        endDate: new Date(endDate).toISOString(),
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Erro ao atualizar meta');
+                }
+
+                const goal = await response.json();
+
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>✅ Meta atualizada com sucesso!</strong><br><br>
+                        <strong>ID:</strong> ${goal.id}<br>
+                        <strong>Nome:</strong> ${goal.name}<br>
+                        <strong>Valor:</strong> R$ ${goal.targetAmount}<br>
+                        <strong>Data Inicial:</strong> ${new Date(goal.startDate).toLocaleDateString('pt-BR')}<br>
+                        <strong>Data Final:</strong> ${new Date(goal.endDate).toLocaleDateString('pt-BR')}<br><br>
+                        <div class="test-pass">
+                            ✅ TESTE PASSOU: Datas foram atualizadas!
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Erro: ${error.message}<br><br>
+                        <div class="test-fail">
+                            ❌ TESTE FALHOU: Não foi possível atualizar as datas
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        async function verifyGoal() {
+            const resultDiv = document.getElementById('verifyResult');
+            resultDiv.innerHTML = '<div class="info">⏳ Verificando meta...</div>';
+
+            try {
+                const id = document.getElementById('verifyGoalId').value;
+
+                if (!id) {
+                    throw new Error('ID da meta é obrigatório');
+                }
+
+                const response = await fetch('/api/financial-goals');
+
+                if (!response.ok) {
+                    throw new Error('Erro ao buscar metas');
+                }
+
+                const goals = await response.json();
+                const goal = goals.find(g => g.id === id);
+
+                if (!goal) {
+                    throw new Error('Meta não encontrada');
+                }
+
+                // Verificar se as datas foram atualizadas
+                const expectedStartDate = document.getElementById('editGoalStartDate').value;
+                const expectedEndDate = document.getElementById('editGoalEndDate').value;
+                
+                const actualStartDate = new Date(goal.startDate).toISOString().split('T')[0];
+                const actualEndDate = new Date(goal.endDate).toISOString().split('T')[0];
+
+                const startDateMatch = actualStartDate === expectedStartDate;
+                const endDateMatch = actualEndDate === expectedEndDate;
+
+                resultDiv.innerHTML = `
+                    <div class="${startDateMatch && endDateMatch ? 'success' : 'error'}">
+                        <strong>${startDateMatch && endDateMatch ? '✅' : '❌'} Verificação da Meta</strong><br><br>
+                        <strong>ID:</strong> ${goal.id}<br>
+                        <strong>Nome:</strong> ${goal.name}<br>
+                        <strong>Valor:</strong> R$ ${goal.targetAmount}<br><br>
+                        <strong>Data Inicial:</strong><br>
+                        Esperado: ${new Date(expectedStartDate).toLocaleDateString('pt-BR')}<br>
+                        Atual: ${new Date(goal.startDate).toLocaleDateString('pt-BR')}<br>
+                        ${startDateMatch ? '✅ Correto' : '❌ Diferente'}<br><br>
+                        <strong>Data Final:</strong><br>
+                        Esperado: ${new Date(expectedEndDate).toLocaleDateString('pt-BR')}<br>
+                        Atual: ${new Date(goal.endDate).toLocaleDateString('pt-BR')}<br>
+                        ${endDateMatch ? '✅ Correto' : '❌ Diferente'}<br><br>
+                        <div class="${startDateMatch && endDateMatch ? 'test-pass' : 'test-fail'}">
+                            ${startDateMatch && endDateMatch 
+                                ? '✅ TESTE PASSOU: Datas foram atualizadas corretamente!' 
+                                : '❌ TESTE FALHOU: Datas não foram atualizadas'}
+                        </div>
+                    </div>
+                `;
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function deleteGoal() {
+            const resultDiv = document.getElementById('deleteResult');
+            resultDiv.innerHTML = '<div class="info">⏳ Deletando meta...</div>';
+
+            try {
+                const id = document.getElementById('deleteGoalId').value;
+
+                if (!id) {
+                    throw new Error('ID da meta é obrigatório');
+                }
+
+                const response = await fetch(`/api/financial-goals/${id}`, {
+                    method: 'DELETE',
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Erro ao deletar meta');
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <strong>✅ Meta deletada com sucesso!</strong><br><br>
+                        ID: ${id}
+                    </div>
+                `;
+
+                // Limpar campos
+                document.getElementById('editGoalId').value = '';
+                document.getElementById('verifyGoalId').value = '';
+                document.getElementById('deleteGoalId').value = '';
+
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
