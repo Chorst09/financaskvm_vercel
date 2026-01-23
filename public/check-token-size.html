@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar Tamanho do Token JWT</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .info-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .success {
+            background: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        .warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        .danger {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+        .cookie-item {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .cookie-name {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        .cookie-size {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .size-good {
+            color: #28a745;
+        }
+        .size-warning {
+            color: #ffc107;
+        }
+        .size-danger {
+            color: #dc3545;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            transition: width 0.3s, background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Verificar Tamanho do Token JWT</h1>
+        <p class="subtitle">Diagnóstico de cookies e tokens de autenticação</p>
+
+        <div class="info-box">
+            <strong>ℹ️ Limites Importantes:</strong><br>
+            • Cookie máximo: <strong>4KB (4.096 bytes)</strong><br>
+            • Headers HTTP seguros: <strong>8KB (8.192 bytes)</strong><br>
+            • Limite crítico: <strong>16KB</strong> (acima disso = erro 431)
+        </div>
+
+        <button onclick="checkTokenSize()">🔄 Verificar Tamanho dos Cookies</button>
+        <button onclick="clearAllCookies()" class="btn-danger">🗑️ Limpar Todos os Cookies</button>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        function checkTokenSize() {
+            const resultsDiv = document.getElementById('results');
+            const cookies = document.cookie.split(';').filter(c => c.trim());
+            
+            if (cookies.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="info-box warning">
+                        <strong>⚠️ Nenhum cookie encontrado</strong><br>
+                        Você precisa estar logado para verificar o tamanho do token.
+                    </div>
+                `;
+                return;
+            }
+
+            let totalSize = 0;
+            let cookiesHtml = '<h2 style="margin-top: 30px;">📊 Cookies Encontrados:</h2>';
+
+            cookies.forEach(cookie => {
+                const [name, ...valueParts] = cookie.split('=');
+                const value = valueParts.join('=');
+                const cookieName = name.trim();
+                const cookieSize = cookie.length;
+                totalSize += cookieSize;
+
+                let sizeClass = 'size-good';
+                let statusText = '✅ OK';
+                if (cookieSize > 3000) {
+                    sizeClass = 'size-warning';
+                    statusText = '⚠️ Grande';
+                }
+                if (cookieSize > 4096) {
+                    sizeClass = 'size-danger';
+                    statusText = '❌ Muito Grande!';
+                }
+
+                const percentage = Math.min((cookieSize / 4096) * 100, 100);
+                let barColor = '#28a745';
+                if (percentage > 75) barColor = '#ffc107';
+                if (percentage > 100) barColor = '#dc3545';
+
+                cookiesHtml += `
+                    <div class="cookie-item">
+                        <div class="cookie-name">${cookieName}</div>
+                        <div class="cookie-size ${sizeClass}">
+                            ${cookieSize.toLocaleString()} bytes ${statusText}
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${percentage}%; background: ${barColor}">
+                                ${percentage.toFixed(1)}% do limite
+                            </div>
+                        </div>
+                        ${cookieName.includes('session-token') ? `
+                            <details style="margin-top: 10px;">
+                                <summary style="cursor: pointer; color: #667eea;">Ver conteúdo do token</summary>
+                                <pre style="margin-top: 10px; max-height: 200px; overflow-y: auto;">${value.substring(0, 500)}${value.length > 500 ? '...' : ''}</pre>
+                            </details>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            // Status geral
+            let statusClass = 'success';
+            let statusIcon = '✅';
+            let statusMessage = 'Tamanho dos cookies está dentro do limite seguro!';
+            
+            if (totalSize > 6000) {
+                statusClass = 'warning';
+                statusIcon = '⚠️';
+                statusMessage = 'Tamanho dos cookies está próximo do limite. Monitore!';
+            }
+            if (totalSize > 8192) {
+                statusClass = 'danger';
+                statusIcon = '❌';
+                statusMessage = 'ATENÇÃO: Tamanho dos cookies excede o limite seguro! Risco de erro 431!';
+            }
+
+            const totalPercentage = Math.min((totalSize / 4096) * 100, 150);
+            let totalBarColor = '#28a745';
+            if (totalPercentage > 75) totalBarColor = '#ffc107';
+            if (totalPercentage > 100) totalBarColor = '#dc3545';
+
+            resultsDiv.innerHTML = `
+                <div class="info-box ${statusClass}" style="margin-top: 30px;">
+                    <strong>${statusIcon} ${statusMessage}</strong><br>
+                    <div style="font-size: 32px; font-weight: bold; margin: 15px 0;">
+                        ${totalSize.toLocaleString()} bytes
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${Math.min(totalPercentage, 100)}%; background: ${totalBarColor}">
+                            ${totalPercentage.toFixed(1)}% do limite de 4KB
+                        </div>
+                    </div>
+                    Total de cookies: <strong>${cookies.length}</strong>
+                </div>
+                ${cookiesHtml}
+                <div class="info-box" style="margin-top: 30px;">
+                    <strong>💡 Dicas:</strong><br>
+                    • Se o tamanho total ultrapassar 4KB, você pode ter problemas<br>
+                    • Imagens de perfil devem ser armazenadas no banco, não no token<br>
+                    • Tokens JWT devem conter apenas dados essenciais<br>
+                    • Se houver erro 431, limpe os cookies e faça login novamente
+                </div>
+            `;
+        }
+
+        function clearAllCookies() {
+            if (!confirm('Tem certeza que deseja limpar todos os cookies? Você será deslogado.')) {
+                return;
+            }
+
+            const cookies = document.cookie.split(';');
+            let cleared = 0;
+
+            cookies.forEach(cookie => {
+                const name = cookie.split('=')[0].trim();
+                // Limpar para todos os paths possíveis
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${window.location.hostname}`;
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${window.location.hostname}`;
+                cleared++;
+            });
+
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="info-box success" style="margin-top: 30px;">
+                    <strong>✅ Cookies Limpos!</strong><br>
+                    ${cleared} cookie(s) foram removidos.<br><br>
+                    <strong>Próximos passos:</strong><br>
+                    1. Faça login novamente<br>
+                    2. Verifique o tamanho dos novos cookies<br>
+                    3. Se ainda houver erro 431, entre em contato com o suporte
+                </div>
+            `;
+
+            setTimeout(() => {
+                window.location.href = '/auth/signin';
+            }, 3000);
+        }
+
+        // Verificar automaticamente ao carregar
+        window.onload = () => {
+            checkTokenSize();
+        };
+    </script>
+</body>
+</html>
