@@ -53,17 +53,34 @@ export function GoalForm({
   onUpdateGoal,
 }: GoalFormProps) {
   const { toast } = useToast();
+  
+  // Calcular valores padrão
+  const defaultValues = React.useMemo(() => {
+    if (initialData) {
+      return {
+        name: initialData.name,
+        targetAmount: initialData.targetAmount,
+        startDate: new Date(initialData.startDate),
+        endDate: new Date(initialData.endDate),
+      };
+    }
+    return {
+      name: '',
+      targetAmount: 0,
+      startDate: new Date(),
+      endDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+    };
+  }, [initialData]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: initialData
-      ? { ...initialData, startDate: new Date(initialData.startDate), endDate: new Date(initialData.endDate) }
-      : {
-          name: '',
-          targetAmount: 0,
-          startDate: new Date(),
-          endDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
-        },
+    defaultValues,
   });
+
+  // Resetar o formulário quando initialData mudar
+  React.useEffect(() => {
+    form.reset(defaultValues);
+  }, [defaultValues, form]);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const goalData = {
