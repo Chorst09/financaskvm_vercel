@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { VehicleForm } from '@/components/vehicles/vehicle-form';
+import { VehiclePhotoUpload } from '@/components/vehicles/vehicle-photo-upload';
 import { VehicleExpenseForm } from '@/components/vehicles/vehicle-expense-form';
 import {
   Select,
@@ -288,6 +289,16 @@ export default function VehiclesPage() {
                       </div>
                   </div>
                   <div className="flex items-center gap-2">
+                      <VehiclePhotoUpload
+                        vehicleId={selectedVehicle.id}
+                        currentPhotoUrl={selectedVehicle.photoUrl || undefined}
+                        currentLogoKey={selectedVehicle.logoKey || undefined}
+                        vehicleName={selectedVehicle.name}
+                        onPhotoUpdated={(photoUrl) => {
+                          // Atualizar o veículo na lista
+                          updateVehicle(selectedVehicle.id, { ...selectedVehicle, photoUrl });
+                        }}
+                      />
                       <Button variant="ghost" size="icon" onClick={() => handleOpenVehicleForm(selectedVehicle)} className="text-white hover:bg-white/10">
                           <Edit className="h-5 w-5" />
                           <span className="sr-only">Editar Veículo</span>

@@ -5,20 +5,50 @@ import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('🔍 [BACKUP] Iniciando exportação...');
+    console.log('🔍 [BACKUP] Request URL:', request.url);
+    console.log('🔍 [BACKUP] Request headers:', Object.fromEntries(request.headers.entries()));
+    
     const session = await getServerSession(authOptions);
     
+    console.log('🔐 [BACKUP] Sessão:', session ? 'Encontrada' : 'Não encontrada');
+    console.log('🔐 [BACKUP] Sessão completa:', JSON.stringify(session, null, 2));
+    
     if (!session || !session.user) {
-      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+      console.log('❌ [BACKUP] Não autenticado - sessão não encontrada');
+      return NextResponse.json({ 
+        error: 'Não autenticado',
+        message: 'Você precisa estar logado para fazer backup. Faça login e tente novamente.',
+        debug: {
+          hasSession: !!session,
+          hasUser: !!(session?.user)
+        }
+      }, { status: 401 });
     }
 
     const userId = (session.user as any).id;
     const userEmail = session.user.email;
     
+    console.log('👤 [BACKUP] User Email:', userEmail);
+    console.log('👤 [BACKUP] User ID:', userId);
+    console.log('👤 [BACKUP] User object:', JSON.stringify(session.user, null, 2));
+    
     if (!userId) {
-      return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
+      console.log('❌ [BACKUP] Sessão inválida - userId não encontrado');
+      console.log('❌ [BACKUP] Session.user:', session.user);
+      return NextResponse.json({ 
+        error: 'Sessão inválida',
+        message: 'Sua sessão está corrompida. Faça logout e login novamente.',
+        debug: {
+          userEmail,
+          userId,
+          sessionUser: session.user
+        }
+      }, { status: 401 });
     }
 
     console.log('💾 [BACKUP] Exportando dados para:', userEmail);
+    console.log('👤 [BACKUP] User ID da sessão:', userId);
 
     // Buscar todos os dados do usuário
     const [
@@ -57,13 +87,23 @@ export async function GET(request: NextRequest) {
       prisma.travel.findMany({ where: { userId } })
     ]);
 
-    // Criar backup completo
+    console.log('📊 [BACKUP] Dados encontrados:');
+    console.log('   - bankAccounts:', bankAccounts.length);
+    console.log('   - creditCards:', creditCards.length);
+    console.log('   - vehicles:', vehicles.length);
+    console.log('   - forecasts:', forecasts.length);
+    console.log('   - transactions:', transactions.length);
+    console.log('   - vehicleExpenses:', vehicleExpenses.length);
+    console.log('   - categories:', categories.length);
+
+    // Criar backup completo com estrutura compatível
     const backup = {
       metadata: {
         exportDate: new Date().toISOString(),
         userId,
         userEmail,
-        version: '2.0'
+        version: '3.0',
+        source: 'database-direct'
       },
       stats: {
         bankAccounts: bankAccounts.length,
@@ -83,34 +123,41 @@ export async function GET(request: NextRequest) {
         simulatedRoutes: simulatedRoutes.length,
         travels: travels.length
       },
-      data: {
-        bankAccounts,
-        creditCards,
-        vehicles,
-        forecasts,
-        transactions,
-        vehicleExpenses,
-        categories,
-        investments,
-        financialGoals,
-        scheduledMaintenances,
-        renovations,
-        renovationExpenses,
-        suppliers,
-        materials,
-        simulatedRoutes,
-        travels
-      }
+      // Dados no formato raiz para compatibilidade
+      transactions,
+      bankAccounts,
+      creditCards,
+      forecastItems: forecasts,
+      vehicles,
+      vehicleExpenses,
+      scheduledMaintenances,
+      financialGoals,
+      categories,
+      investments,
+      renovations,
+      renovationExpenses,
+      suppliers,
+      materials,
+      simulatedRoutes,
+      travels,
+      // Campos vazios para compatibilidade com formato antigo
+      goalContributions: [],
+      customCategories: categories,
+      fixedIncomeAssets: [],
+      variableIncomeAssets: [],
+      travelEvents: travels,
+      cashFlowEntries: []
     };
 
     console.log('✅ [BACKUP] Backup criado:', backup.stats);
 
     // Retornar como JSON para download
+    const date = new Date().toISOString().split('T')[0];
     return new NextResponse(JSON.stringify(backup, null, 2), {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        'Content-Disposition': `attachment; filename="backup-financaszen-${new Date().toISOString().split('T')[0]}.json"`
+        'Content-Disposition': `attachment; filename="financas-zen-backup-${date}.json"`
       }
     });
 

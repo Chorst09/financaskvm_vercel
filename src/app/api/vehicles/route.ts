@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     console.log('📝 [VEHICLES API] Body recebido:', JSON.stringify(body, null, 2));
     
-    const { name, brand, model, year, plate, color, purchaseOdometer, photoUrl, logoKey } = body;
+    const { name, brand, model, year, plate, licensePlate, color, purchaseOdometer, photoUrl, logoKey } = body;
 
     // Validações básicas
     if (!name || !brand || !model || !year) {
@@ -87,6 +87,9 @@ export async function POST(request: NextRequest) {
 
     console.log('🚗 [VEHICLES API] Criando veículo:', { name, brand, model, year, userId });
 
+    // Usar plate ou licensePlate, o que estiver disponível
+    const finalPlate = plate || licensePlate || `TEMP-${Date.now()}`;
+
     // Criar veículo no banco
     const vehicleData = {
       userId,
@@ -95,8 +98,8 @@ export async function POST(request: NextRequest) {
       brand,
       model,
       year: typeof year === 'string' ? parseInt(year) : year,
-      licensePlate: plate || `TEMP-${Date.now()}`, // licensePlate é obrigatório
-      plate: plate || null,
+      licensePlate: finalPlate, // licensePlate é obrigatório no schema
+      plate: plate || licensePlate || null,
       color: color || null,
       purchaseOdometer: purchaseOdometer ? (typeof purchaseOdometer === 'string' ? parseInt(purchaseOdometer) : purchaseOdometer) : null,
       photoUrl: photoUrl || null,

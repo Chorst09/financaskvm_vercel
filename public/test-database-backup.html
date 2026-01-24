@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Backup do Banco de Dados</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .button:hover {
+            background: #0051cc;
+        }
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .button.secondary {
+            background: #666;
+        }
+        .button.secondary:hover {
+            background: #444;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            background: #f0f0f0;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #0070f3;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗄️ Teste de Backup do Banco de Dados</h1>
+        <p class="subtitle">Teste o sistema de backup completo que exporta dados diretamente do PostgreSQL</p>
+
+        <div>
+            <button class="button" onclick="testBackupExport()">
+                📥 Testar Exportação de Backup
+            </button>
+            <button class="button secondary" onclick="downloadBackup()">
+                💾 Baixar Backup Completo
+            </button>
+            <button class="button secondary" onclick="checkSession()">
+                🔐 Verificar Sessão
+            </button>
+        </div>
+
+        <div id="status"></div>
+        <div id="stats"></div>
+        <div id="preview"></div>
+    </div>
+
+    <script>
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.innerHTML = message;
+        }
+
+        function showStats(stats) {
+            const statsDiv = document.getElementById('stats');
+            const total = Object.values(stats).reduce((a, b) => a + b, 0);
+            
+            statsDiv.innerHTML = `
+                <div class="section">
+                    <h3>📊 Estatísticas do Backup</h3>
+                    <div class="stat-card" style="grid-column: 1 / -1; border-left-color: #28a745;">
+                        <div class="stat-label">Total de Itens</div>
+                        <div class="stat-value">${total.toLocaleString()}</div>
+                    </div>
+                    <div class="stats">
+                        ${Object.entries(stats).map(([key, value]) => `
+                            <div class="stat-card">
+                                <div class="stat-label">${formatLabel(key)}</div>
+                                <div class="stat-value">${value}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function formatLabel(key) {
+            const labels = {
+                bankAccounts: 'Contas Bancárias',
+                creditCards: 'Cartões de Crédito',
+                transactions: 'Transações',
+                forecasts: 'Previsões',
+                vehicles: 'Veículos',
+                vehicleExpenses: 'Despesas de Veículos',
+                categories: 'Categorias',
+                investments: 'Investimentos',
+                financialGoals: 'Metas Financeiras',
+                scheduledMaintenances: 'Manutenções',
+                renovations: 'Reformas',
+                renovationExpenses: 'Despesas de Reformas',
+                suppliers: 'Fornecedores',
+                materials: 'Materiais',
+                simulatedRoutes: 'Rotas Simuladas',
+                travels: 'Viagens'
+            };
+            return labels[key] || key;
+        }
+
+        function showPreview(data) {
+            const previewDiv = document.getElementById('preview');
+            const preview = {
+                metadata: data.metadata,
+                stats: data.stats,
+                sampleData: {
+                    firstTransaction: data.transactions?.[0] || null,
+                    firstBankAccount: data.bankAccounts?.[0] || null,
+                    firstVehicle: data.vehicles?.[0] || null
+                }
+            };
+            
+            previewDiv.innerHTML = `
+                <div class="section">
+                    <h3>👁️ Preview dos Dados</h3>
+                    <pre>${JSON.stringify(preview, null, 2)}</pre>
+                </div>
+            `;
+        }
+
+        async function checkSession() {
+            showStatus('🔍 Verificando sessão...', 'info');
+            
+            try {
+                const response = await fetch('/api/auth/session');
+                const session = await response.json();
+                
+                console.log('📋 Sessão completa:', session);
+                
+                if (session && session.user) {
+                    const email = session.user.email || 'sem email';
+                    const userId = session.user.id || 'sem ID';
+                    
+                    let message = `✅ Sessão ativa: ${email}<br>`;
+                    message += `👤 User ID: ${userId}<br><br>`;
+                    
+                    // Avisos importantes
+                    if (email === 'chorstconsult@gmail.com') {
+                        message += `✅ <strong>Usuário correto!</strong> Este usuário tem 346 itens de dados.`;
+                    } else if (email === 'gabrielchorst@gmail.com' || email === 'jaime.grauso@outlook.com') {
+                        message += `⚠️  <strong>ATENÇÃO:</strong> Este usuário não tem dados cadastrados.<br>`;
+                        message += `Para testar o backup, faça login com: <strong>chorstconsult@gmail.com</strong>`;
+                    } else {
+                        message += `ℹ️  Verifique se este usuário tem dados cadastrados.`;
+                    }
+                    
+                    showStatus(message, 'success');
+                } else {
+                    showStatus('❌ Nenhuma sessão ativa. Faça login primeiro em: <a href="/" target="_blank">http://localhost:3000</a>', 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Erro ao verificar sessão: ${error.message}`, 'error');
+                console.error('Erro completo:', error);
+            }
+        }
+
+        async function testBackupExport() {
+            showStatus('🔄 Testando exportação de backup...', 'info');
+            document.getElementById('stats').innerHTML = '';
+            document.getElementById('preview').innerHTML = '';
+            
+            try {
+                console.log('📤 Fazendo requisição para /api/backup/export...');
+                
+                const response = await fetch('/api/backup/export', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                console.log('📥 Response status:', response.status);
+                console.log('📥 Response headers:', Object.fromEntries(response.headers.entries()));
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    console.error('❌ Erro da API:', error);
+                    
+                    if (response.status === 401) {
+                        let errorMsg = '❌ Você não está logado!<br><br>';
+                        errorMsg += '📋 <strong>Solução:</strong><br>';
+                        errorMsg += '1. Abra uma nova aba: <a href="/" target="_blank">http://localhost:3003</a><br>';
+                        errorMsg += '2. Faça login com: <strong>chorstconsult@gmail.com</strong><br>';
+                        errorMsg += '3. Aguarde o dashboard carregar<br>';
+                        errorMsg += '4. Volte aqui e tente novamente<br><br>';
+                        errorMsg += '💡 <strong>Dica:</strong> Clique em "Verificar Sessão" para confirmar que está logado.';
+                        showStatus(errorMsg, 'error');
+                        return;
+                    }
+                    
+                    throw new Error(error.message || error.error || 'Erro ao exportar backup');
+                }
+
+                const blob = await response.blob();
+                console.log('📦 Blob size:', blob.size, 'bytes');
+                
+                const text = await blob.text();
+                console.log('📄 Text size:', text.length, 'characters');
+                console.log('📄 First 200 chars:', text.substring(0, 200));
+                
+                const data = JSON.parse(text);
+                console.log('✅ JSON parsed successfully');
+                console.log('📊 Data keys:', Object.keys(data));
+
+                showStatus('✅ Backup exportado com sucesso!', 'success');
+                
+                if (data.stats) {
+                    console.log('📈 Stats:', data.stats);
+                    showStats(data.stats);
+                } else {
+                    console.warn('⚠️  Sem stats no backup');
+                }
+                
+                if (data.metadata) {
+                    console.log('📝 Metadata:', data.metadata);
+                }
+                
+                showPreview(data);
+
+                // Verificar se tem dados
+                let totalItems = 0;
+                Object.keys(data).forEach(key => {
+                    if (Array.isArray(data[key])) {
+                        totalItems += data[key].length;
+                        if (data[key].length > 0) {
+                            console.log(`✅ ${key}: ${data[key].length} items`);
+                        }
+                    }
+                });
+                
+                if (totalItems === 0) {
+                    console.warn('⚠️  BACKUP VAZIO! Nenhum item encontrado.');
+                    showStatus('⚠️  Backup está vazio! Verifique se você tem dados cadastrados.', 'error');
+                } else {
+                    console.log(`✅ Total de ${totalItems} itens no backup`);
+                }
+
+            } catch (error) {
+                showStatus(`❌ Erro: ${error.message}`, 'error');
+                console.error('❌ Erro completo:', error);
+            }
+        }
+
+        async function downloadBackup() {
+            showStatus('💾 Baixando backup...', 'info');
+            
+            try {
+                const response = await fetch('/api/backup/export', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Erro ao exportar backup');
+                }
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                
+                const date = new Date().toISOString().split('T')[0];
+                const time = new Date().toTimeString().split(' ')[0].replace(/:/g, '-');
+                link.download = `financas-zen-backup-${date}-${time}.json`;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                showStatus('✅ Backup baixado com sucesso!', 'success');
+
+            } catch (error) {
+                showStatus(`❌ Erro: ${error.message}`, 'error');
+                console.error('Erro completo:', error);
+            }
+        }
+
+        // Verificar sessão ao carregar
+        window.addEventListener('load', checkSession);
+    </script>
+</body>
+</html>

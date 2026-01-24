@@ -65,11 +65,19 @@ export default function SettingsPage() {
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "Não definido";
   const hasGoogleConfig = !!(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && process.env.NEXT_PUBLIC_GOOGLE_API_KEY);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      const backupData = getLatestBackupData();
-      const dataStr = JSON.stringify(backupData, null, 2);
-      const blob = new Blob([dataStr], { type: "application/json" });
+      toast({ title: "Exportando...", description: "Buscando dados do banco de dados..." });
+      
+      // Buscar dados do banco via API
+      const response = await fetch('/api/backup/export');
+      
+      if (!response.ok) {
+        throw new Error('Erro ao buscar dados do banco');
+      }
+      
+      // Baixar o arquivo diretamente da resposta
+      const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -79,7 +87,8 @@ export default function SettingsPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      toast({ title: "Exportação Concluída", description: "Seu arquivo de backup foi baixado." });
+      
+      toast({ title: "✅ Exportação Concluída", description: "Backup do banco de dados baixado com sucesso!" });
     } catch (e) {
       console.error("Export failed:", e);
       toast({ variant: "destructive", title: "Erro na Exportação", description: "Não foi possível gerar o arquivo de backup." });

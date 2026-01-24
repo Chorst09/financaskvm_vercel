@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backup por Email - Solução Alternativa</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0070f3;
+        }
+        .button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .button:hover {
+            background: #0051cc;
+        }
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+        .status.show {
+            display: block;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .stats {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            display: none;
+        }
+        .stats.show {
+            display: block;
+        }
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .stat-item:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 2px solid #333;
+        }
+        .info-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .info-box strong {
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗄️ Backup por Email</h1>
+        <p class="subtitle">Solução alternativa para exportar seus dados</p>
+
+        <div class="info-box">
+            <strong>⚠️ Importante:</strong> Esta é uma solução alternativa que não depende da sessão do navegador. Selecione seu email e clique em "Baixar Backup".
+        </div>
+
+        <div class="form-group">
+            <label for="email">Selecione seu email:</label>
+            <select id="email">
+                <option value="">-- Selecione --</option>
+                <option value="chorstconsult@gmail.com">chorstconsult@gmail.com (346 itens)</option>
+                <option value="gabrielchorst@gmail.com">gabrielchorst@gmail.com (0 itens)</option>
+                <option value="jaime.grauso@outlook.com">jaime.grauso@outlook.com (0 itens)</option>
+            </select>
+        </div>
+
+        <button class="button" onclick="downloadBackup()">
+            💾 Baixar Backup
+        </button>
+
+        <div id="status" class="status"></div>
+        <div id="stats" class="stats"></div>
+    </div>
+
+    <script>
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type} show`;
+            statusDiv.innerHTML = message;
+        }
+
+        function showStats(stats) {
+            const statsDiv = document.getElementById('stats');
+            const total = Object.values(stats).reduce((a, b) => a + b, 0);
+            
+            let html = '<h3>📊 Estatísticas do Backup</h3>';
+            
+            Object.entries(stats).forEach(([key, value]) => {
+                const labels = {
+                    bankAccounts: 'Contas Bancárias',
+                    creditCards: 'Cartões de Crédito',
+                    transactions: 'Transações',
+                    forecasts: 'Previsões',
+                    vehicles: 'Veículos',
+                    vehicleExpenses: 'Despesas de Veículos',
+                    categories: 'Categorias',
+                    investments: 'Investimentos',
+                    financialGoals: 'Metas Financeiras',
+                    scheduledMaintenances: 'Manutenções',
+                    renovations: 'Reformas',
+                    renovationExpenses: 'Despesas de Reformas',
+                    suppliers: 'Fornecedores',
+                    materials: 'Materiais',
+                    simulatedRoutes: 'Rotas Simuladas',
+                    travels: 'Viagens'
+                };
+                
+                html += `
+                    <div class="stat-item">
+                        <span>${labels[key] || key}</span>
+                        <span><strong>${value}</strong></span>
+                    </div>
+                `;
+            });
+            
+            html += `
+                <div class="stat-item">
+                    <span>TOTAL</span>
+                    <span><strong>${total}</strong></span>
+                </div>
+            `;
+            
+            statsDiv.innerHTML = html;
+            statsDiv.className = 'stats show';
+        }
+
+        async function downloadBackup() {
+            const email = document.getElementById('email').value;
+            
+            if (!email) {
+                showStatus('⚠️ Por favor, selecione um email!', 'error');
+                return;
+            }
+            
+            showStatus('🔄 Gerando backup...', 'info');
+            document.getElementById('stats').className = 'stats';
+            
+            try {
+                console.log('📤 Solicitando backup para:', email);
+                
+                const response = await fetch('/api/backup/export-by-email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email })
+                });
+
+                console.log('📥 Response status:', response.status);
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    console.error('❌ Erro da API:', error);
+                    throw new Error(error.error || 'Erro ao exportar backup');
+                }
+
+                const blob = await response.blob();
+                console.log('📦 Blob size:', blob.size, 'bytes');
+                
+                const text = await blob.text();
+                const data = JSON.parse(text);
+                
+                console.log('✅ Backup recebido:', data.stats);
+
+                // Mostrar estatísticas
+                if (data.stats) {
+                    showStats(data.stats);
+                }
+
+                // Criar link para download
+                const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+                const link = document.createElement('a');
+                link.href = url;
+                
+                const date = new Date().toISOString().split('T')[0];
+                const time = new Date().toTimeString().split(' ')[0].replace(/:/g, '-');
+                link.download = `financas-zen-backup-${date}-${time}.json`;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+
+                const total = Object.values(data.stats).reduce((a, b) => a + b, 0);
+                const sizeKB = (blob.size / 1024).toFixed(2);
+                
+                showStatus(`✅ Backup baixado com sucesso!<br>📦 ${total} itens • ${sizeKB} KB`, 'success');
+
+            } catch (error) {
+                showStatus(`❌ Erro: ${error.message}`, 'error');
+                console.error('Erro completo:', error);
+            }
+        }
+    </script>
+</body>
+</html>
