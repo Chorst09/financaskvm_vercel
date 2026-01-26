@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Parcelamento com Cartão</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #0070f3;
+        }
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+        .checklist li {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 4px;
+            border-left: 4px solid #ddd;
+        }
+        .checklist li.success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .checklist li.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .button:hover {
+            background: #0051cc;
+        }
+        .button.secondary {
+            background: #666;
+        }
+        .button.secondary:hover {
+            background: #444;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .warning {
+            margin: 20px 0;
+            padding: 15px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            color: #856404;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        .example {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #0070f3;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste: Parcelamento com Cartão de Crédito</h1>
+        <p class="subtitle">Verifique se o cartão está sendo salvo corretamente nas parcelas</p>
+
+        <div class="warning">
+            <strong>⚠️ Problema Corrigido:</strong><br>
+            Anteriormente, ao criar uma previsão parcelada com cartão de crédito, o campo "Cartão/Banco" aparecia vazio nas parcelas criadas. Isso foi corrigido!
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Objetivo do Teste</h3>
+            <p>Verificar se ao criar uma previsão parcelada com cartão específico, todas as parcelas são criadas com o cartão associado corretamente.</p>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Passo a Passo</h3>
+            <ol>
+                <li>Acesse: <a href="http://localhost:3000" target="_blank">http://localhost:3000</a></li>
+                <li>Faça login (se necessário)</li>
+                <li>Vá para <strong>Previsões</strong></li>
+                <li>Clique em <strong>"Adicionar Previsão"</strong></li>
+                <li>Preencha o formulário:
+                    <div class="example">
+                        <strong>Exemplo de Preenchimento:</strong><br>
+                        • <strong>Mês:</strong> Janeiro/2026<br>
+                        • <strong>Descrição:</strong> "Notebook Dell"<br>
+                        • <strong>Valor:</strong> 500.00 (valor de uma parcela)<br>
+                        • <strong>Tipo:</strong> Compra Cartão 💳<br>
+                        • <strong>Cartão:</strong> Selecione um cartão específico (ex: Nubank)<br>
+                        • <strong>Compra Parcelada:</strong> ✅ Ativar<br>
+                        • <strong>Parcela Atual:</strong> 1<br>
+                        • <strong>Total de Parcelas:</strong> 12
+                    </div>
+                </li>
+                <li>Clique em <strong>"Adicionar Previsão"</strong></li>
+                <li>Verifique a seção <strong>"Compras Parceladas no Cartão"</strong></li>
+            </ol>
+        </div>
+
+        <div class="test-section">
+            <h3>✅ Resultado Esperado</h3>
+            <ul class="checklist">
+                <li class="success">✅ 12 previsões criadas (uma para cada mês)</li>
+                <li class="success">✅ Todas as parcelas mostram o cartão selecionado (ex: "Nubank (Mastercard)")</li>
+                <li class="success">✅ Campo "Cartão/Banco" NÃO está vazio</li>
+                <li class="success">✅ Cada parcela mostra "1/12", "2/12", etc.</li>
+                <li class="success">✅ Vencimento correto para cada mês</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>❌ Problema Anterior (Corrigido)</h3>
+            <ul class="checklist">
+                <li class="error">❌ Campo "Cartão/Banco" aparecia vazio</li>
+                <li class="error">❌ Não era possível identificar qual cartão estava associado</li>
+                <li class="error">❌ Dificultava o controle de gastos por cartão</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 O Que Foi Corrigido</h3>
+            <p><strong>Arquivo:</strong> <code>src/hooks/useForecasts.ts</code></p>
+            <p><strong>Problema:</strong> O código não estava verificando se o valor do cartão era "NO_CARD_SELECTED" antes de salvar.</p>
+            <p><strong>Solução:</strong> Adicionada verificação para garantir que apenas cartões válidos sejam salvos:</p>
+            <div class="example">
+                <code>creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined</code>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Teste Adicional: Sem Cartão Específico</h3>
+            <p>Teste também criar uma previsão parcelada <strong>sem</strong> selecionar um cartão específico:</p>
+            <ol>
+                <li>Selecione "Compra Cartão"</li>
+                <li>No dropdown de cartão, deixe: <strong>"Nenhum (previsão geral de cartão)"</strong></li>
+                <li>Digite um nome no campo <strong>"Nome do Banco"</strong> (ex: "Bradesco")</li>
+                <li>Ative parcelamento (ex: 6 parcelas)</li>
+                <li>Salve</li>
+            </ol>
+            <p><strong>Resultado esperado:</strong> Todas as parcelas devem mostrar "Bradesco" no campo Cartão/Banco.</p>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Resultado do Teste</h3>
+            <div id="status"></div>
+            <div style="margin-top: 15px;">
+                <button class="button" onclick="testPassed()">✅ Cartão Aparece Corretamente</button>
+                <button class="button secondary" onclick="testFailed()">❌ Cartão Ainda Vazio</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>💡 Dicas de Verificação</h3>
+            <ul>
+                <li>Olhe na coluna <strong>"Cartão/Banco"</strong> da tabela</li>
+                <li>Deve mostrar o nome do cartão (ex: "Nubank (Mastercard)")</li>
+                <li>Se mostrar apenas "-" ou vazio, o problema ainda existe</li>
+                <li>Teste com diferentes cartões para confirmar</li>
+                <li>Verifique também o gráfico de gastos por cartão</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function testPassed() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status success';
+            statusDiv.innerHTML = `
+                <strong>✅ Teste Passou!</strong><br><br>
+                O cartão de crédito está sendo salvo corretamente nas parcelas.<br>
+                A correção foi bem-sucedida! 🎉<br><br>
+                <strong>Próximos passos:</strong><br>
+                • Teste com diferentes cartões<br>
+                • Teste com diferentes números de parcelas<br>
+                • Verifique os gráficos de previsão por cartão
+            `;
+        }
+
+        function testFailed() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status error';
+            statusDiv.innerHTML = `
+                <strong>❌ Teste Falhou</strong><br><br>
+                O cartão ainda não está aparecendo nas parcelas. Por favor:<br><br>
+                1. Verifique se você salvou as alterações no código<br>
+                2. Recarregue a página completamente (Ctrl+Shift+R ou Cmd+Shift+R)<br>
+                3. Limpe o localStorage (F12 → Application → Local Storage → Clear)<br>
+                4. Faça logout e login novamente<br>
+                5. Tente criar uma nova previsão parcelada<br><br>
+                Se o problema persistir, compartilhe um print da tela mostrando a tabela de parcelas.
+            `;
+        }
+    </script>
+</body>
+</html>
