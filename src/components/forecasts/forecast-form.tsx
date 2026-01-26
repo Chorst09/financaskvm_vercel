@@ -243,7 +243,10 @@ export function ForecastForm({
       form.setValue('bankAccountId', 'none'); // Limpar conta bancária para despesas
       const creditCardCategory = getCategoriesByType('expense').find(c => c.isCreditCard)?.name;
       if (creditCardCategory) {
-          form.setValue('category', creditCardCategory);
+        form.setValue('category', creditCardCategory);
+      } else {
+        // Se não encontrar categoria de cartão, usar "Cartão de Crédito" como fallback
+        form.setValue('category', 'Cartão de Crédito');
       }
     }
   }, [forecastKind, form, getCategoriesByType, getCategoryByName]);
@@ -275,8 +278,17 @@ export function ForecastForm({
   }, [watchCreditCardId, showCreditCardField, form]);
 
   function onSubmit(values: z.infer<typeof forecastItemValidationSchema>) {
+    console.log('📝 [FORM] Valores do formulário:', values);
+    
     const categoryConfig = getCategoryByName(values.category);
     const isCreditCardExpense = values.type === 'expense' && categoryConfig?.isCreditCard;
+    
+    console.log('🔍 [FORM] categoryConfig:', categoryConfig);
+    console.log('🔍 [FORM] isCreditCardExpense:', isCreditCardExpense);
+    console.log('🔍 [FORM] forecastKind:', forecastKind);
+
+    // Se forecastKind é 'card_expense', sempre tratar como despesa de cartão
+    const isCardExpense = forecastKind === 'card_expense' || isCreditCardExpense;
 
     const forecastItemData = {
       description: values.description,
@@ -285,8 +297,8 @@ export function ForecastForm({
       category: values.category,
       date: startOfMonth(values.date).toISOString(),
       dueDate: values.dueDate ? values.dueDate.toISOString() : undefined,
-      creditCardId: isCreditCardExpense && values.creditCardId && values.creditCardId !== NO_CARD_SELECTED_VALUE ? values.creditCardId : undefined,
-      explicitBankName: isCreditCardExpense && (values.creditCardId === NO_CARD_SELECTED_VALUE || !values.creditCardId) && values.explicitBankName ? values.explicitBankName.trim() : undefined,
+      creditCardId: isCardExpense && values.creditCardId && values.creditCardId !== NO_CARD_SELECTED_VALUE ? values.creditCardId : undefined,
+      explicitBankName: isCardExpense && (values.creditCardId === NO_CARD_SELECTED_VALUE || !values.creditCardId) && values.explicitBankName ? values.explicitBankName.trim() : undefined,
       bankAccountId: values.type === 'income' && values.bankAccountId && values.bankAccountId !== 'none' ? values.bankAccountId : undefined,
       isFixed: values.type === 'expense' ? values.isFixed : false,
       isInstallment: values.isInstallment,
@@ -296,6 +308,8 @@ export function ForecastForm({
       recurringMonths: values.recurringMonths,
       travelId: values.travelId && values.travelId !== "none" ? values.travelId : undefined,
     } as ForecastItemFormData;
+    
+    console.log('📤 [FORM] Dados a enviar:', forecastItemData);
     
     try {
       if (initialData) {
