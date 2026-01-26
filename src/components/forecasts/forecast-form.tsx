@@ -262,9 +262,9 @@ export function ForecastForm({
 
   const availableCategories = getCategoriesByType(forecastType);
   const selectedCategoryConfig = React.useMemo(() => getCategoryByName(selectedCategoryName), [selectedCategoryName, getCategoryByName]);
-  const showCreditCardField = forecastType === 'expense' && selectedCategoryConfig?.isCreditCard;
+  const showCreditCardField = forecastKind === 'card_expense' || (forecastType === 'expense' && selectedCategoryConfig?.isCreditCard);
   const allowExplicitBankName = showCreditCardField && (watchCreditCardId === NO_CARD_SELECTED_VALUE || !watchCreditCardId);
-  const showIsFixedField = forecastType === 'expense' && !isInstallment && !isRecurring;
+  const showIsFixedField = forecastType === 'expense' && !isInstallment && !isRecurring && forecastKind !== 'card_expense';
   const showInstallmentFields = showCreditCardField;
   const showRecurringFields = !isInstallment;
 

@@ -1,33 +1,32 @@
 import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
+import * as path from 'path';
 
 const prisma = new PrismaClient();
 
 async function createBackupDirect() {
   try {
-    console.log('💾 Criando backup direto do banco de dados...\n');
+    console.log('🔍 Buscando usuário para backup...\n');
     
-    // Buscar usuário
+    // Buscar o usuário principal (chorstconsult@gmail.com)
     const user = await prisma.user.findUnique({
-      where: { email: 'chorstconsult@gmail.com' },
-      select: {
-        id: true,
-        email: true,
-        name: true,
+      where: {
+        email: 'chorstconsult@gmail.com'
       }
     });
     
     if (!user) {
-      console.log('❌ Usuário não encontrado!');
+      console.log('❌ Usuário chorstconsult@gmail.com não encontrado');
       return;
     }
     
-    console.log(`✅ Usuário: ${user.email}`);
-    console.log(`   ID: ${user.id}\n`);
+    console.log('✅ Usuário encontrado:', user.email);
+    console.log('👤 User ID:', user.id);
+    console.log('');
     
-    // Buscar todos os dados
-    console.log('📊 Buscando dados...');
+    console.log('💾 Exportando dados do banco...\n');
     
+    // Buscar todos os dados do usuário
     const [
       bankAccounts,
       creditCards,
@@ -64,15 +63,35 @@ async function createBackupDirect() {
       prisma.travel.findMany({ where: { userId: user.id } })
     ]);
     
+    console.log('📊 Dados encontrados:');
+    console.log('   - Contas Bancárias:', bankAccounts.length);
+    console.log('   - Cartões de Crédito:', creditCards.length);
+    console.log('   - Veículos:', vehicles.length);
+    console.log('   - Previsões:', forecasts.length);
+    console.log('   - Transações:', transactions.length);
+    console.log('   - Despesas de Veículos:', vehicleExpenses.length);
+    console.log('   - Categorias:', categories.length);
+    console.log('   - Investimentos:', investments.length);
+    console.log('   - Metas Financeiras:', financialGoals.length);
+    console.log('   - Manutenções:', scheduledMaintenances.length);
+    console.log('   - Reformas:', renovations.length);
+    console.log('   - Despesas de Reformas:', renovationExpenses.length);
+    console.log('   - Fornecedores:', suppliers.length);
+    console.log('   - Materiais:', materials.length);
+    console.log('   - Rotas Simuladas:', simulatedRoutes.length);
+    console.log('   - Viagens:', travels.length);
+    console.log('');
+    
     const total = bankAccounts.length + creditCards.length + vehicles.length + 
                   forecasts.length + transactions.length + vehicleExpenses.length +
                   categories.length + investments.length + financialGoals.length +
                   scheduledMaintenances.length + renovations.length + renovationExpenses.length +
                   suppliers.length + materials.length + simulatedRoutes.length + travels.length;
     
-    console.log(`✅ ${total} itens encontrados\n`);
+    console.log('📈 Total de itens:', total);
+    console.log('');
     
-    // Criar backup
+    // Criar backup completo
     const backup = {
       metadata: {
         exportDate: new Date().toISOString(),
@@ -125,27 +144,27 @@ async function createBackupDirect() {
     };
     
     // Salvar arquivo
-    const date = new Date().toISOString().split('T')[0];
-    const time = new Date().toTimeString().split(' ')[0].replace(/:/g, '-');
-    const filename = `Backup/backup-completo-${date}-${time}.json`;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-').split('T').join('-').slice(0, -5);
+    const filename = `backup-completo-${timestamp}.json`;
+    const filepath = path.join(process.cwd(), 'Backup', filename);
     
-    fs.writeFileSync(filename, JSON.stringify(backup, null, 2));
+    // Garantir que a pasta existe
+    const backupDir = path.join(process.cwd(), 'Backup');
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
     
-    const sizeKB = (fs.statSync(filename).size / 1024).toFixed(2);
+    fs.writeFileSync(filepath, JSON.stringify(backup, null, 2));
     
-    console.log('✅ BACKUP CRIADO COM SUCESSO!\n');
-    console.log(`📁 Arquivo: ${filename}`);
-    console.log(`📦 Tamanho: ${sizeKB} KB`);
-    console.log(`📊 Total de itens: ${total}`);
+    const fileSize = fs.statSync(filepath).size;
+    const fileSizeKB = (fileSize / 1024).toFixed(2);
+    
+    console.log('✅ Backup criado com sucesso!');
+    console.log('📁 Arquivo:', filename);
+    console.log('📂 Local:', filepath);
+    console.log('📦 Tamanho:', fileSizeKB, 'KB');
     console.log('');
-    console.log('🎯 Estatísticas:');
-    Object.entries(backup.stats).forEach(([key, value]) => {
-      if (value > 0) {
-        console.log(`   ${key}: ${value}`);
-      }
-    });
-    console.log('');
-    console.log('✅ Use este arquivo para restaurar seus dados!');
+    console.log('💡 Você pode usar este arquivo para restaurar seus dados.');
     
   } catch (error) {
     console.error('❌ Erro:', error);

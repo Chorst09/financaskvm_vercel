@@ -10,7 +10,7 @@ async function checkSessionUser() {
     const sessions = await prisma.session.findMany({
       where: {
         expires: {
-          gte: new Date()
+          gt: new Date() // Sessões que ainda não expiraram
         }
       },
       include: {
@@ -27,22 +27,26 @@ async function checkSessionUser() {
       }
     });
     
-    console.log(`📊 Total de sessões ativas: ${sessions.length}\n`);
-    
     if (sessions.length === 0) {
-      console.log('⚠️  Nenhuma sessão ativa encontrada!');
-      console.log('   Faça login no sistema para criar uma sessão.\n');
+      console.log('❌ Nenhuma sessão ativa encontrada');
+      console.log('');
+      console.log('💡 Solução:');
+      console.log('   1. Abra o navegador');
+      console.log('   2. Acesse: http://localhost:3000');
+      console.log('   3. Faça login com: chorstconsult@gmail.com');
+      console.log('   4. Aguarde o dashboard carregar');
+      console.log('   5. Execute este script novamente');
       return;
     }
     
+    console.log(`✅ ${sessions.length} sessão(ões) ativa(s) encontrada(s)\n`);
+    
     for (const session of sessions) {
-      console.log(`🔐 Sessão: ${session.id}`);
-      console.log(`   Token: ${session.sessionToken.substring(0, 20)}...`);
-      console.log(`   Expira: ${session.expires.toISOString()}`);
-      console.log(`   👤 Usuário:`);
-      console.log(`      ID: ${session.user.id}`);
-      console.log(`      Email: ${session.user.email}`);
-      console.log(`      Nome: ${session.user.name}`);
+      console.log('🔐 Sessão ativa encontrada:');
+      console.log(`   👤 Usuário: ${session.user.email}`);
+      console.log(`   📛 Nome: ${session.user.name}`);
+      console.log(`   🆔 User ID: ${session.user.id}`);
+      console.log(`   ⏰ Expira em: ${session.expires.toLocaleString('pt-BR')}`);
       
       // Contar dados do usuário
       const [
@@ -50,28 +54,47 @@ async function checkSessionUser() {
         creditCards,
         vehicles,
         transactions,
-        forecasts
+        forecasts,
+        vehicleExpenses,
+        categories,
+        financialGoals
       ] = await Promise.all([
         prisma.bankAccount.count({ where: { userId: session.user.id } }),
         prisma.creditCard.count({ where: { userId: session.user.id } }),
         prisma.vehicle.count({ where: { userId: session.user.id } }),
         prisma.transaction.count({ where: { userId: session.user.id } }),
-        prisma.forecastItem.count({ where: { userId: session.user.id } })
+        prisma.forecastItem.count({ where: { userId: session.user.id } }),
+        prisma.vehicleExpense.count({ where: { userId: session.user.id } }),
+        prisma.category.count({ where: { userId: session.user.id } }),
+        prisma.financialGoal.count({ where: { userId: session.user.id } })
       ]);
       
-      const total = bankAccounts + creditCards + vehicles + transactions + forecasts;
+      const total = bankAccounts + creditCards + vehicles + transactions + forecasts + vehicleExpenses + categories + financialGoals;
       
-      console.log(`   📊 Dados disponíveis para backup:`);
-      console.log(`      Contas: ${bankAccounts}`);
-      console.log(`      Cartões: ${creditCards}`);
-      console.log(`      Veículos: ${vehicles}`);
-      console.log(`      Transações: ${transactions}`);
-      console.log(`      Previsões: ${forecasts}`);
-      console.log(`      TOTAL: ${total}`);
+      console.log(`   📊 Total de dados: ${total} itens`);
+      console.log(`      - Contas: ${bankAccounts}`);
+      console.log(`      - Cartões: ${creditCards}`);
+      console.log(`      - Veículos: ${vehicles}`);
+      console.log(`      - Transações: ${transactions}`);
+      console.log(`      - Previsões: ${forecasts}`);
+      console.log(`      - Despesas de Veículos: ${vehicleExpenses}`);
+      console.log(`      - Categorias: ${categories}`);
+      console.log(`      - Metas Financeiras: ${financialGoals}`);
       console.log('');
+      
+      if (total === 0) {
+        console.log('⚠️  ATENÇÃO: Este usuário não tem dados cadastrados!');
+        console.log('   Para testar o backup, use: chorstconsult@gmail.com');
+        console.log('');
+      } else {
+        console.log('✅ Este usuário tem dados para backup!');
+        console.log('');
+      }
     }
     
-    // Verificar qual usuário tem mais dados
+    // Mostrar usuários com dados
+    console.log('📋 Resumo de todos os usuários:\n');
+    
     const users = await prisma.user.findMany({
       select: {
         id: true,
@@ -79,8 +102,6 @@ async function checkSessionUser() {
         name: true
       }
     });
-    
-    console.log('\n📊 Resumo de todos os usuários:\n');
     
     for (const user of users) {
       const [
@@ -98,19 +119,13 @@ async function checkSessionUser() {
       ]);
       
       const total = bankAccounts + creditCards + vehicles + transactions + forecasts;
-      
-      const hasSession = sessions.some(s => s.userId === user.id);
+      const hasSession = sessions.some(s => s.user.id === user.id);
       
       console.log(`${hasSession ? '🟢' : '⚪'} ${user.email}`);
-      console.log(`   ID: ${user.id}`);
-      console.log(`   Total de dados: ${total}`);
-      console.log(`   Sessão ativa: ${hasSession ? 'SIM' : 'NÃO'}`);
+      console.log(`   Total: ${total} itens`);
+      console.log(`   Status: ${hasSession ? 'LOGADO' : 'Não logado'}`);
       console.log('');
     }
-    
-    console.log('\n💡 DICA:');
-    console.log('   Se o backup está vazio, verifique se você está logado com o usuário correto!');
-    console.log('   O usuário com mais dados é: chorstconsult@gmail.com (346 itens)\n');
     
   } catch (error) {
     console.error('❌ Erro:', error);
