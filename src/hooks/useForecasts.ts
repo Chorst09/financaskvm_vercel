@@ -181,6 +181,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       // Salvar no localStorage
       setStoredForecastItems(prev => [...prev, ...newItems].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
       
+      // Disparar evento para sincronizar alertas
+      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
+      
       // Salvar no banco de dados
       try {
         for (const item of newItems) {
@@ -220,6 +223,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       );
       
+      // Disparar evento para sincronizar alertas
+      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
+      
       // Atualizar no banco de dados
       try {
         await fetch(`/api/forecasts/${updatedItemData.id}`, {
@@ -250,6 +256,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           return prev.filter(item => item.id !== itemId);
         }
       });
+      
+      // Disparar evento para sincronizar alertas
+      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
     },
     [internalForecastItems, setStoredForecastItems]
   );

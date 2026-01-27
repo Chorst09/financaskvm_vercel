@@ -178,7 +178,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       case 'current':
         return <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />;
       default:
-        return <Calendar className="h-4 w-4 text-black dark:text-slate-300" />;
+        return <Calendar className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
     }
   };
 
@@ -225,17 +225,17 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                   className="h-6 w-6"
                 />
                 <div>
-                  <div className="font-semibold" style={{ color: '#000000' }}>
+                  <div className="font-semibold text-slate-800 dark:text-white">
                     {bill.card.bankName} ({bill.card.cardFlag})
                   </div>
-                  <div className="text-sm flex items-center gap-1 font-medium" style={{ color: '#000000' }}>
+                  <div className="text-sm flex items-center gap-1 font-medium text-slate-700 dark:text-slate-200">
                     {getStatusIcon(bill.status)}
                     Vencimento: {format(bill.dueDate, 'dd/MM/yyyy', { locale: ptBR })}
                   </div>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xl font-bold" style={{ color: '#000000' }}>
+                <div className="text-xl font-bold text-slate-800 dark:text-white">
                   R$ {bill.totalAmount.toFixed(2)}
                 </div>
                 {getStatusBadge(bill.status, bill.daysUntilDue)}
@@ -253,7 +253,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
               </div>
             </div>
 
-            <div className="mt-3 text-sm font-medium" style={{ color: '#000000' }}>
+            <div className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-200">
               Referente a {format(bill.month, 'MMMM yyyy', { locale: ptBR })}
             </div>
           </div>
