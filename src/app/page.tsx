@@ -27,7 +27,10 @@ import {
   Star,
   Check,
   Smartphone,
-  Calculator
+  Calculator,
+  Settings,
+  Plane,
+  Car
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -108,7 +111,7 @@ const features = [
     title: 'Viagens e Lazer',
     description: 'Organize e controle os gastos com viagens, passeios e atividades de lazer.',
     href: '/travel',
-    icon: Target,
+    icon: Plane,
     gradient: 'from-sky-500 to-blue-500',
     iconBg: 'bg-gradient-to-br from-sky-100 to-blue-100',
     iconColor: 'text-sky-600',
@@ -144,7 +147,7 @@ const features = [
     title: 'Veículos',
     description: 'Controle todos os gastos com seus veículos: combustível, manutenção, seguro e mais.',
     href: '/vehicles',
-    icon: Wallet,
+    icon: Car,
     gradient: 'from-slate-500 to-gray-500',
     iconBg: 'bg-gradient-to-br from-slate-100 to-gray-100',
     iconColor: 'text-slate-600',
