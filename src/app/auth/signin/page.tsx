@@ -110,18 +110,27 @@ export default function SignIn() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <Card className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-blue-800 to-purple-900 p-4 relative overflow-hidden">
+      {/* Animated background elements */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-2000"></div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-indigo-500 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-blob animation-delay-4000"></div>
+      </div>
+
+      <Card className="w-full max-w-md backdrop-blur-sm bg-white/95 shadow-2xl border-0 relative z-10">
         <CardHeader className="space-y-2">
           <div className="flex justify-center mb-4">
             <LogoDisplay 
               className="h-16 w-auto"
-              textClassName="text-2xl font-bold text-blue-600"
+              textClassName="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"
               showText={true}
             />
           </div>
-          <CardTitle className="text-2xl">Bem-vindo</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-2xl text-center bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            Bem-vindo
+          </CardTitle>
+          <CardDescription className="text-center">
             {hasPaymentCallback ? 
               'Faça login para finalizar sua compra' : 
               'Faça login na sua conta'
@@ -142,13 +151,13 @@ export default function SignIn() {
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
               {error}
             </div>
           )}
 
           {successMessage && (
-            <div className={`px-4 py-3 rounded flex items-start gap-2 ${
+            <div className={`px-4 py-3 rounded-lg flex items-start gap-2 ${
               successMessage.includes('pagamento') 
                 ? 'bg-orange-50 border border-orange-200 text-orange-700' 
                 : 'bg-blue-50 border border-blue-200 text-blue-700'
@@ -169,7 +178,7 @@ export default function SignIn() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Email</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Email</label>
               <Input
                 type="email"
                 placeholder="seu@email.com"
@@ -177,11 +186,12 @@ export default function SignIn() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 disabled={loading}
+                className="bg-white/50 backdrop-blur-sm border-gray-200 focus:border-blue-500 focus:ring-blue-500"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Senha</label>
+              <label className="block text-sm font-medium mb-2 text-gray-700">Senha</label>
               <Input
                 type="password"
                 placeholder="••••••••"
@@ -189,19 +199,24 @@ export default function SignIn() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 disabled={loading}
+                className="bg-white/50 backdrop-blur-sm border-gray-200 focus:border-blue-500 focus:ring-blue-500"
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button 
+              type="submit" 
+              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-6 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200" 
+              disabled={loading}
+            >
               {loading ? 'Entrando...' : 'Entrar'}
             </Button>
           </form>
 
 
 
-          <div className="text-center text-sm">
+          <div className="text-center text-sm text-gray-600">
             Não tem conta?{' '}
-            <Link href="/auth/signup" className="text-blue-600 hover:underline">
+            <Link href="/auth/signup" className="text-blue-600 hover:text-purple-600 font-medium hover:underline transition-colors">
               Criar conta
             </Link>
           </div>

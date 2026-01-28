@@ -51,17 +51,89 @@ const features = [
     iconColor: 'text-green-600',
   },
   {
-    title: 'Contas Bancárias',
-    description: 'Gerencie múltiplas contas bancárias e cartões de crédito em um só lugar. Acompanhe saldos e limites.',
-    href: '/bank-accounts',
-    icon: Wallet,
+    title: 'Previsões Financeiras',
+    description: 'Planeje seu futuro financeiro com previsões inteligentes de receitas e despesas recorrentes.',
+    href: '/forecasts',
+    icon: TrendingUp,
     gradient: 'from-purple-500 to-pink-500',
     iconBg: 'bg-gradient-to-br from-purple-100 to-pink-100',
     iconColor: 'text-purple-600',
   },
   {
+    title: 'Análise Mensal',
+    description: 'Acompanhe seus gastos mensais com análises detalhadas e comparações entre períodos.',
+    href: '/monthly-analysis',
+    icon: BarChart3,
+    gradient: 'from-orange-500 to-red-500',
+    iconBg: 'bg-gradient-to-br from-orange-100 to-red-100',
+    iconColor: 'text-orange-600',
+  },
+  {
+    title: 'Previsto x Realizado',
+    description: 'Compare suas previsões com os gastos reais e ajuste seu planejamento financeiro.',
+    href: '/previsto-vs-realizado',
+    icon: TrendingUp,
+    gradient: 'from-indigo-500 to-purple-500',
+    iconBg: 'bg-gradient-to-br from-indigo-100 to-purple-100',
+    iconColor: 'text-indigo-600',
+  },
+  {
+    title: 'Investimentos',
+    description: 'Gerencie sua carteira de investimentos e acompanhe a rentabilidade dos seus ativos.',
+    href: '/investments',
+    icon: TrendingUp,
+    gradient: 'from-teal-500 to-cyan-500',
+    iconBg: 'bg-gradient-to-br from-teal-100 to-cyan-100',
+    iconColor: 'text-teal-600',
+  },
+  {
+    title: 'Metas Financeiras',
+    description: 'Defina objetivos e acompanhe seu progresso. Realize seus sonhos com planejamento inteligente.',
+    href: '/financial-goals',
+    icon: Target,
+    gradient: 'from-pink-500 to-rose-500',
+    iconBg: 'bg-gradient-to-br from-pink-100 to-rose-100',
+    iconColor: 'text-pink-600',
+  },
+  {
+    title: 'Reformas',
+    description: 'Planeje e acompanhe os custos de reformas e melhorias na sua casa ou imóvel.',
+    href: '/renovations',
+    icon: Settings,
+    gradient: 'from-amber-500 to-orange-500',
+    iconBg: 'bg-gradient-to-br from-amber-100 to-orange-100',
+    iconColor: 'text-amber-600',
+  },
+  {
+    title: 'Viagens e Lazer',
+    description: 'Organize e controle os gastos com viagens, passeios e atividades de lazer.',
+    href: '/travel',
+    icon: Target,
+    gradient: 'from-sky-500 to-blue-500',
+    iconBg: 'bg-gradient-to-br from-sky-100 to-blue-100',
+    iconColor: 'text-sky-600',
+  },
+  {
+    title: 'Cartões de Crédito',
+    description: 'Gerencie seus cartões de crédito, acompanhe faturas e controle limites disponíveis.',
+    href: '/credit-cards',
+    icon: CreditCard,
+    gradient: 'from-violet-500 to-purple-500',
+    iconBg: 'bg-gradient-to-br from-violet-100 to-purple-100',
+    iconColor: 'text-violet-600',
+  },
+  {
+    title: 'Contas Bancárias',
+    description: 'Gerencie múltiplas contas bancárias em um só lugar. Acompanhe saldos e limites.',
+    href: '/bank-accounts',
+    icon: Wallet,
+    gradient: 'from-emerald-500 to-green-500',
+    iconBg: 'bg-gradient-to-br from-emerald-100 to-green-100',
+    iconColor: 'text-emerald-600',
+  },
+  {
     title: 'Cálculos de Juros',
-    description: 'Descubra a taxa de juros real em parcelamentos. Calcule quanto você realmente paga de juros em compras.',
+    description: 'Descubra a taxa de juros real em parcelamentos. Calcule quanto você realmente paga de juros.',
     href: '/interest-calculator',
     icon: Calculator,
     gradient: 'from-cyan-500 to-blue-500',
@@ -69,13 +141,13 @@ const features = [
     iconColor: 'text-cyan-600',
   },
   {
-    title: 'Metas Financeiras',
-    description: 'Defina objetivos e acompanhe seu progresso. Realize seus sonhos com planejamento inteligente.',
-    href: '/financial-goals',
-    icon: Target,
-    gradient: 'from-orange-500 to-red-500',
-    iconBg: 'bg-gradient-to-br from-orange-100 to-red-100',
-    iconColor: 'text-orange-600',
+    title: 'Veículos',
+    description: 'Controle todos os gastos com seus veículos: combustível, manutenção, seguro e mais.',
+    href: '/vehicles',
+    icon: Wallet,
+    gradient: 'from-slate-500 to-gray-500',
+    iconBg: 'bg-gradient-to-br from-slate-100 to-gray-100',
+    iconColor: 'text-slate-600',
   },
 ];
 
@@ -543,7 +615,7 @@ export default function HomePage() {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
@@ -551,17 +623,17 @@ export default function HomePage() {
                   key={feature.href} 
                   href={status === 'authenticated' ? feature.href : '/auth/signin'}
                   className="group"
-                  style={{ animationDelay: `${index * 100}ms` }}
+                  style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md">
                     <CardHeader className="space-y-4">
-                      <div className={`w-16 h-16 rounded-2xl ${feature.iconBg} flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
-                        <Icon className={`w-8 h-8 ${feature.iconColor}`} />
+                      <div className={`w-14 h-14 rounded-2xl ${feature.iconBg} flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
+                        <Icon className={`w-7 h-7 ${feature.iconColor}`} />
                       </div>
-                      <CardTitle className="text-xl text-white group-hover:text-blue-400 transition-colors">
+                      <CardTitle className="text-lg text-white group-hover:text-blue-400 transition-colors">
                         {feature.title}
                       </CardTitle>
-                      <CardDescription className="text-base leading-relaxed text-blue-100">
+                      <CardDescription className="text-sm leading-relaxed text-blue-100">
                         {feature.description}
                       </CardDescription>
                     </CardHeader>
