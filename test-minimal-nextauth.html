@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Minimal NextAuth</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste Minimal NextAuth</h1>
+    
+    <div id="status" class="status info">Carregando...</div>
+    <div id="details"></div>
+
+    <script>
+        let allErrors = [];
+        let allLogs = [];
+
+        // Capturar TODOS os erros e logs
+        const originalError = console.error;
+        const originalLog = console.log;
+        const originalWarn = console.warn;
+
+        console.error = function(...args) {
+            allErrors.push({ time: new Date().toISOString(), args: args });
+            originalError.apply(console, args);
+            updateDisplay();
+        };
+
+        console.log = function(...args) {
+            allLogs.push({ time: new Date().toISOString(), args: args });
+            originalLog.apply(console, args);
+        };
+
+        console.warn = function(...args) {
+            allErrors.push({ time: new Date().toISOString(), args: args, type: 'warn' });
+            originalWarn.apply(console, args);
+            updateDisplay();
+        };
+
+        window.addEventListener('error', (event) => {
+            allErrors.push({
+                time: new Date().toISOString(),
+                type: 'global',
+                message: event.message,
+                filename: event.filename,
+                lineno: event.lineno,
+                stack: event.error?.stack
+            });
+            updateDisplay();
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            allErrors.push({
+                time: new Date().toISOString(),
+                type: 'promise',
+                reason: event.reason
+            });
+            updateDisplay();
+        });
+
+        function updateDisplay() {
+            const statusDiv = document.getElementById('status');
+            const detailsDiv = document.getElementById('details');
+            
+            if (allErrors.length > 0) {
+                statusDiv.className = 'status error';
+                statusDiv.innerHTML = `❌ ${allErrors.length} erro(s) detectado(s)`;
+                
+                detailsDiv.innerHTML = `
+                    <h3>🚨 Erros Capturados:</h3>
+                    ${allErrors.map((error, i) => `
+                        <div style="border: 1px solid #f5c6cb; background: #fff5f5; padding: 10px; margin: 5px 0; border-radius: 4px;">
+                            <strong>Erro ${i + 1} [${error.time.split('T')[1].split('.')[0]}]:</strong><br>
+                            ${error.type ? `<em>Tipo: ${error.type}</em><br>` : ''}
+                            ${error.message ? `<strong>Mensagem:</strong> ${error.message}<br>` : ''}
+                            ${error.filename ? `<strong>Arquivo:</strong> ${error.filename}:${error.lineno}<br>` : ''}
+                            ${error.args ? `<strong>Args:</strong> ${JSON.stringify(error.args)}<br>` : ''}
+                            ${error.reason ? `<strong>Reason:</strong> ${JSON.stringify(error.reason)}<br>` : ''}
+                            ${error.stack ? `<pre>${error.stack}</pre>` : ''}
+                        </div>
+                    `).join('')}
+                `;
+            } else {
+                statusDiv.className = 'status success';
+                statusDiv.innerHTML = '✅ Nenhum erro detectado ainda';
+                detailsDiv.innerHTML = `
+                    <h3>📋 Logs (${allLogs.length}):</h3>
+                    ${allLogs.slice(-10).map(log => `
+                        <div style="border: 1px solid #bee5eb; background: #f0f9ff; padding: 5px; margin: 2px 0; border-radius: 4px; font-size: 12px;">
+                            [${log.time.split('T')[1].split('.')[0]}] ${JSON.stringify(log.args)}
+                        </div>
+                    `).join('')}
+                `;
+            }
+        }
+
+        // Teste básico das APIs NextAuth
+        async function testBasicAPIs() {
+            try {
+                console.log('🔍 Testando APIs básicas do NextAuth...');
+                
+                // Teste 1: Session
+                const sessionRes = await fetch('/api/auth/session');
+                console.log(`Session API: ${sessionRes.status}`);
+                
+                // Teste 2: Providers  
+                const providersRes = await fetch('/api/auth/providers');
+                console.log(`Providers API: ${providersRes.status}`);
+                
+                // Teste 3: CSRF
+                const csrfRes = await fetch('/api/auth/csrf');
+                console.log(`CSRF API: ${csrfRes.status}`);
+                
+                console.log('✅ Testes básicos concluídos');
+                
+            } catch (error) {
+                console.error('❌ Erro nos testes básicos:', error);
+            }
+        }
+
+        // Executar teste após carregamento
+        window.addEventListener('load', () => {
+            console.log('🚀 Página carregada, iniciando testes...');
+            setTimeout(testBasicAPIs, 1000);
+            
+            // Aguardar um pouco para capturar erros
+            setTimeout(() => {
+                if (allErrors.length === 0) {
+                    updateDisplay();
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>

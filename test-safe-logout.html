@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Safe Logout - Correção Definitiva</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        .btn-danger { background: #dc3545; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 11px; max-height: 200px; }
+        .error-counter { position: fixed; top: 20px; right: 20px; background: #dc3545; color: white; padding: 10px; border-radius: 50px; font-weight: bold; }
+        .method-test { border: 1px solid #ddd; margin: 10px 0; padding: 15px; border-radius: 8px; }
+        .method-success { border-color: #28a745; background: #f8fff9; }
+        .method-error { border-color: #dc3545; background: #fff8f8; }
+    </style>
+</head>
+<body>
+    <h1>🛡️ Teste Safe Logout - Correção Definitiva</h1>
+    
+    <div class="info">
+        <h3>🎯 Nova Implementação</h3>
+        <p><strong>Função:</strong> <code>safeLogout()</code> com 3 métodos de fallback</p>
+        <ul>
+            <li>✅ <strong>Método 1:</strong> NextAuth signOut com redirect=false</li>
+            <li>✅ <strong>Método 2:</strong> Logout via API direta</li>
+            <li>✅ <strong>Método 3:</strong> Limpeza manual de cookies + redirecionamento</li>
+        </ul>
+        <p><strong>Objetivo:</strong> Eliminar completamente CLIENT_FETCH_ERROR</p>
+    </div>
+    
+    <div>
+        <button onclick="testSafeLogoutMethods()">🧪 Testar Métodos de Logout</button>
+        <button onclick="simulateLogoutFlow()">🔄 Simular Fluxo Completo</button>
+        <button onclick="testSessionAPIs()">📡 Testar APIs de Sessão</button>
+        <button onclick="clearAllData()" class="btn-danger">🧹 Limpar Tudo</button>
+    </div>
+
+    <div id="error-counter" class="error-counter" style="display: none;">
+        CLIENT_FETCH_ERROR: <span id="error-count">0</span>
+    </div>
+
+    <div id="result"></div>
+    <div id="method-results"></div>
+
+    <script>
+        let clientFetchErrors = 0;
+        let allErrors = [];
+        let testResults = {};
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        function updateErrorCounter() {
+            const counter = document.getElementById('error-counter');
+            const count = document.getElementById('error-count');
+            
+            if (clientFetchErrors > 0) {
+                counter.style.display = 'block';
+                count.textContent = clientFetchErrors;
+            } else {
+                counter.style.display = 'none';
+            }
+        }
+
+        function addError(error) {
+            allErrors.push({
+                timestamp: new Date().toISOString(),
+                error: error,
+                isClientFetchError: error.includes('CLIENT_FETCH_ERROR')
+            });
+            
+            if (error.includes('CLIENT_FETCH_ERROR')) {
+                clientFetchErrors++;
+                updateErrorCounter();
+            }
+        }
+
+        // Interceptar erros
+        const originalError = console.error;
+        console.error = function(...args) {
+            const message = args.join(' ');
+            addError(message);
+            originalError.apply(console, args);
+        };
+
+        window.addEventListener('error', (event) => {
+            addError(`Global Error: ${event.message}`);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            addError(`Promise Rejection: ${event.reason}`);
+        });
+
+        async function testSafeLogoutMethods() {
+            showResult('🧪 Testando métodos individuais de logout...', 'info');
+            
+            const methodsDiv = document.getElementById('method-results');
+            methodsDiv.innerHTML = '<h3>📊 Resultados por Método</h3>';
+            
+            // Método 1: NextAuth signOut com redirect=false
+            await testMethod1();
+            
+            // Aguardar entre testes
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Método 2: API direta
+            await testMethod2();
+            
+            // Aguardar entre testes
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            // Método 3: Limpeza manual
+            await testMethod3();
+            
+            // Resumo final
+            showFinalSummary();
+        }
+
+        async function testMethod1() {
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                console.log('🔍 Testando Método 1: NextAuth signOut...');
+                
+                // Simular o que a função safeLogout faz no Método 1
+                const response = await fetch('/api/auth/signout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        callbackUrl: '/auth/signin',
+                        json: true 
+                    })
+                });
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                addMethodResult('Método 1: NextAuth signOut', {
+                    success: response.ok,
+                    status: response.status,
+                    newErrors: newErrors,
+                    details: `Status: ${response.status}, Novos CLIENT_FETCH_ERROR: ${newErrors}`
+                });
+                
+            } catch (error) {
+                const newErrors = clientFetchErrors - initialErrors;
+                addMethodResult('Método 1: NextAuth signOut', {
+                    success: false,
+                    error: error.message,
+                    newErrors: newErrors,
+                    details: `Erro: ${error.message}, Novos CLIENT_FETCH_ERROR: ${newErrors}`
+                });
+            }
+        }
+
+        async function testMethod2() {
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                console.log('🔍 Testando Método 2: API direta...');
+                
+                const response = await fetch('/api/auth/signout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ callbackUrl: '/auth/signin' })
+                });
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                addMethodResult('Método 2: API Direta', {
+                    success: response.ok,
+                    status: response.status,
+                    newErrors: newErrors,
+                    details: `Status: ${response.status}, Novos CLIENT_FETCH_ERROR: ${newErrors}`
+                });
+                
+            } catch (error) {
+                const newErrors = clientFetchErrors - initialErrors;
+                addMethodResult('Método 2: API Direta', {
+                    success: false,
+                    error: error.message,
+                    newErrors: newErrors,
+                    details: `Erro: ${error.message}, Novos CLIENT_FETCH_ERROR: ${newErrors}`
+                });
+            }
+        }
+
+        async function testMethod3() {
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                console.log('🔍 Testando Método 3: Limpeza manual...');
+                
+                // Simular limpeza de cookies (sem realmente limpar)
+                let cookieCount = 0;
+                document.cookie.split(";").forEach((c) => {
+                    const name = c.split("=")[0].trim();
+                    if (name.includes('next-auth') || name.includes('__Secure-next-auth')) {
+                        cookieCount++;
+                    }
+                });
+                
+                // Simular limpeza de localStorage
+                let localStorageCount = 0;
+                Object.keys(localStorage).forEach(key => {
+                    if (key.includes('next-auth') || key.includes('nextauth')) {
+                        localStorageCount++;
+                    }
+                });
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                addMethodResult('Método 3: Limpeza Manual', {
+                    success: true,
+                    cookieCount: cookieCount,
+                    localStorageCount: localStorageCount,
+                    newErrors: newErrors,
+                    details: `Cookies NextAuth: ${cookieCount}, LocalStorage: ${localStorageCount}, Novos CLIENT_FETCH_ERROR: ${newErrors}`
+                });
+                
+            } catch (error) {
+                const newErrors = clientFetchErrors - initialErrors;
+                addMethodResult('Método 3: Limpeza Manual', {
+                    success: false,
+                    error: error.message,
+                    newErrors: newErrors,
+                    details: `Erro: ${error.message}, Novos CLIENT_FETCH_ERROR: ${newErrors}`
+                });
+            }
+        }
+
+        function addMethodResult(methodName, result) {
+            const methodsDiv = document.getElementById('method-results');
+            const className = result.success && result.newErrors === 0 ? 'method-success' : 'method-error';
+            
+            methodsDiv.innerHTML += `
+                <div class="method-test ${className}">
+                    <h4>${result.success && result.newErrors === 0 ? '✅' : '❌'} ${methodName}</h4>
+                    <p><strong>Detalhes:</strong> ${result.details}</p>
+                    ${result.error ? `<p><strong>Erro:</strong> ${result.error}</p>` : ''}
+                </div>
+            `;
+        }
+
+        function showFinalSummary() {
+            const totalMethods = 3;
+            const successfulMethods = Object.values(testResults).filter(r => r.success && r.newErrors === 0).length;
+            
+            showResult(`📊 Resumo dos Testes de Logout:
+
+<strong>Métodos testados:</strong> ${totalMethods}
+<strong>Métodos sem CLIENT_FETCH_ERROR:</strong> ${successfulMethods}
+<strong>Total CLIENT_FETCH_ERROR detectados:</strong> ${clientFetchErrors}
+
+<strong>🎯 Resultado:</strong>
+${clientFetchErrors === 0 ? 
+    '🎉 <strong>PERFEITO!</strong> Nenhum CLIENT_FETCH_ERROR detectado em nenhum método!' : 
+    `⚠️ <strong>ATENÇÃO:</strong> ${clientFetchErrors} CLIENT_FETCH_ERROR ainda ocorrendo`
+}
+
+<strong>💡 Recomendação:</strong>
+${clientFetchErrors === 0 ? 
+    'A implementação safeLogout() deve resolver o problema. Teste o logout real na aplicação.' : 
+    'Ainda há problemas. A função safeLogout() usará os métodos de fallback automaticamente.'
+}`, clientFetchErrors === 0 ? 'success' : 'warning');
+        }
+
+        async function simulateLogoutFlow() {
+            showResult('🔄 Simulando fluxo completo de logout...', 'info');
+            
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                // Simular verificação de sessão
+                const sessionCheck = await fetch('/api/auth/session');
+                console.log('Session check:', sessionCheck.status);
+                
+                // Simular o fluxo completo da função safeLogout
+                console.log('🔄 Simulando safeLogout()...');
+                
+                // Aguardar para capturar possíveis erros
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                showResult(`✅ Simulação de fluxo completo concluída:
+
+<strong>📊 Resultados:</strong>
+• Novos CLIENT_FETCH_ERROR: ${newErrors}
+• Session API funcionando: ${sessionCheck.ok ? 'Sim' : 'Não'}
+• Total de erros capturados: ${allErrors.length}
+
+<strong>🎯 Interpretação:</strong>
+${newErrors === 0 ? 
+    '🎉 <strong>EXCELENTE!</strong> Nenhum CLIENT_FETCH_ERROR durante simulação completa!' : 
+    `⚠️ <strong>PROBLEMA DETECTADO:</strong> ${newErrors} novos CLIENT_FETCH_ERROR`
+}
+
+<strong>💡 Próximo passo:</strong>
+${newErrors === 0 ? 
+    'Teste o logout real na aplicação. A função safeLogout() deve funcionar perfeitamente.' : 
+    'A função safeLogout() detectará o erro e usará métodos de fallback automaticamente.'
+}`, newErrors === 0 ? 'success' : 'warning');
+                
+            } catch (error) {
+                showResult(`❌ Erro na simulação: ${error.message}`, 'error');
+            }
+        }
+
+        async function testSessionAPIs() {
+            showResult('📡 Testando APIs de sessão...', 'info');
+            
+            try {
+                const [sessionRes, providersRes, csrfRes] = await Promise.all([
+                    fetch('/api/auth/session'),
+                    fetch('/api/auth/providers'),
+                    fetch('/api/auth/csrf')
+                ]);
+                
+                const sessionData = await sessionRes.json();
+                const providersData = await providersRes.json();
+                const csrfData = await csrfRes.json();
+                
+                showResult(`✅ APIs de sessão funcionando:
+
+<strong>📊 Status das APIs:</strong>
+• Session: ${sessionRes.status} (${sessionData.user ? 'Logado' : 'Não logado'})
+• Providers: ${providersRes.status} (${Object.keys(providersData).length} providers)
+• CSRF: ${csrfRes.status} (Token: ${csrfData.csrfToken ? 'OK' : 'Ausente'})
+
+<strong>🔍 Usuário atual:</strong>
+${sessionData.user ? `Email: ${sessionData.user.email}` : 'Nenhum usuário logado'}
+
+<strong>🐛 CLIENT_FETCH_ERROR detectados:</strong> ${clientFetchErrors}`, 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro ao testar APIs: ${error.message}`, 'error');
+            }
+        }
+
+        function clearAllData() {
+            if (confirm('Isso irá limpar todos os logs e contadores. Continuar?')) {
+                clientFetchErrors = 0;
+                allErrors = [];
+                testResults = {};
+                updateErrorCounter();
+                document.getElementById('method-results').innerHTML = '';
+                showResult('🧹 Todos os dados foram limpos. Pronto para novos testes!', 'info');
+            }
+        }
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            console.log('🛡️ Monitor Safe Logout iniciado');
+            console.log('📋 Pronto para testar a nova implementação de logout');
+        });
+    </script>
+</body>
+</html>

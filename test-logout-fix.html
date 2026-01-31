@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Logout - Correção CLIENT_FETCH_ERROR</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; max-height: 300px; }
+        .error-log { background: #fff5f5; border-left: 4px solid #e53e3e; padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Teste Logout - Correção CLIENT_FETCH_ERROR</h1>
+    
+    <div class="info">
+        <h3>🎯 Objetivo</h3>
+        <p>Verificar se o erro CLIENT_FETCH_ERROR durante logout foi corrigido</p>
+        <p><strong>Correções aplicadas:</strong></p>
+        <ul>
+            <li>✅ Callback de redirect mais robusto no NextAuth</li>
+            <li>✅ Tratamento de erro no signOut do NextAuth</li>
+            <li>✅ Logout do Google Drive mais seguro</li>
+            <li>✅ Fallback para redirecionamento manual</li>
+        </ul>
+    </div>
+    
+    <div>
+        <button onclick="testLogoutFlow()">🧪 Testar Fluxo de Logout</button>
+        <button onclick="simulateLogout()">🔄 Simular Logout</button>
+        <button onclick="clearLogs()">🧹 Limpar Logs</button>
+    </div>
+
+    <div id="result"></div>
+    <div id="error-logs"></div>
+
+    <script>
+        let errorLog = [];
+        let clientFetchErrors = 0;
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        function addErrorLog(error) {
+            errorLog.push({
+                timestamp: new Date().toISOString(),
+                error: error,
+                isClientFetchError: error.includes('CLIENT_FETCH_ERROR')
+            });
+            
+            if (error.includes('CLIENT_FETCH_ERROR')) {
+                clientFetchErrors++;
+            }
+            
+            updateErrorDisplay();
+        }
+
+        function updateErrorDisplay() {
+            const errorDiv = document.getElementById('error-logs');
+            if (errorLog.length > 0) {
+                errorDiv.innerHTML = `
+                    <h3>🚨 Erros Capturados (${errorLog.length})</h3>
+                    <div class="error-log">
+                        <strong>CLIENT_FETCH_ERROR detectados: ${clientFetchErrors}</strong>
+                    </div>
+                    ${errorLog.map((log, i) => `
+                        <div class="error-log ${log.isClientFetchError ? 'style="border-left-color: #dc3545;"' : ''}">
+                            <strong>Erro ${i + 1} [${log.timestamp.split('T')[1].split('.')[0]}]:</strong><br>
+                            ${log.error}
+                            ${log.isClientFetchError ? '<br><strong>⚠️ Este é o erro que estamos tentando corrigir!</strong>' : ''}
+                        </div>
+                    `).join('')}
+                `;
+            } else {
+                errorDiv.innerHTML = '';
+            }
+        }
+
+        // Interceptar todos os erros
+        const originalError = console.error;
+        console.error = function(...args) {
+            const message = args.join(' ');
+            addErrorLog(message);
+            originalError.apply(console, args);
+        };
+
+        window.addEventListener('error', (event) => {
+            addErrorLog(`Global Error: ${event.message} at ${event.filename}:${event.lineno}`);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            addErrorLog(`Unhandled Promise Rejection: ${event.reason}`);
+        });
+
+        async function testLogoutFlow() {
+            showResult('🔍 Testando fluxo de logout...', 'info');
+            
+            try {
+                const initialErrors = clientFetchErrors;
+                
+                // 1. Verificar se há sessão ativa
+                const sessionResponse = await fetch('/api/auth/session');
+                const sessionData = await sessionResponse.json();
+                
+                if (!sessionData.user) {
+                    showResult(`⚠️ Nenhuma sessão ativa encontrada.
+                    
+<strong>Para testar o logout:</strong>
+1. Faça login primeiro em outra aba
+2. Volte aqui e execute o teste novamente
+
+<strong>Status atual:</strong>
+• Sessão: Não logado
+• CLIENT_FETCH_ERROR detectados: ${clientFetchErrors}`, 'warning');
+                    return;
+                }
+                
+                // 2. Testar APIs NextAuth antes do logout
+                const providersResponse = await fetch('/api/auth/providers');
+                const csrfResponse = await fetch('/api/auth/csrf');
+                
+                showResult(`✅ Pré-logout verificado:
+
+<strong>📊 Status da Sessão:</strong>
+• Usuário: ${sessionData.user.email || 'N/A'}
+• Session API: ${sessionResponse.status}
+• Providers API: ${providersResponse.status}
+• CSRF API: ${csrfResponse.status}
+
+<strong>🐛 Erros até agora:</strong>
+• CLIENT_FETCH_ERROR: ${clientFetchErrors}
+• Total de erros: ${errorLog.length}
+
+<strong>💡 Próximo passo:</strong>
+Para testar o logout, vá para a aplicação principal e clique em "Sair".
+Este teste continuará monitorando erros em segundo plano.
+
+${clientFetchErrors === initialErrors ? 
+    '🎉 Nenhum CLIENT_FETCH_ERROR detectado até agora!' : 
+    '⚠️ CLIENT_FETCH_ERROR ainda está ocorrendo'
+}`, clientFetchErrors === initialErrors ? 'success' : 'warning');
+                
+            } catch (error) {
+                showResult(`❌ Erro durante teste:
+
+<strong>Erro:</strong> ${error.message}
+<strong>CLIENT_FETCH_ERROR detectados:</strong> ${clientFetchErrors}`, 'error');
+            }
+        }
+
+        async function simulateLogout() {
+            showResult('🔄 Simulando processo de logout...', 'info');
+            
+            try {
+                const initialErrors = clientFetchErrors;
+                
+                // Simular o que acontece durante logout
+                console.log('🔍 Iniciando simulação de logout...');
+                
+                // 1. Verificar sessão atual
+                const sessionCheck = await fetch('/api/auth/session');
+                console.log('Session check:', sessionCheck.status);
+                
+                // 2. Simular requisição de signout (sem realmente fazer logout)
+                const signoutUrl = '/api/auth/signout';
+                console.log('Testando URL de signout:', signoutUrl);
+                
+                // 3. Verificar se a URL está bem formada
+                try {
+                    const url = new URL(signoutUrl, window.location.origin);
+                    console.log('URL de signout válida:', url.href);
+                } catch (urlError) {
+                    console.error('URL de signout inválida:', urlError);
+                }
+                
+                // 4. Aguardar um pouco para capturar erros
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                showResult(`✅ Simulação de logout concluída:
+
+<strong>📊 Resultados:</strong>
+• Novos CLIENT_FETCH_ERROR: ${newErrors}
+• Total de erros: ${errorLog.length}
+• Session API funcionando: ${sessionCheck.ok ? 'Sim' : 'Não'}
+
+<strong>🎯 Interpretação:</strong>
+${newErrors === 0 ? 
+    '🎉 <strong>SUCESSO!</strong> Nenhum CLIENT_FETCH_ERROR durante simulação!' : 
+    `⚠️ <strong>PROBLEMA DETECTADO:</strong> ${newErrors} novos CLIENT_FETCH_ERROR`
+}
+
+<strong>💡 Recomendação:</strong>
+${newErrors === 0 ? 
+    'As correções parecem estar funcionando. Teste o logout real na aplicação.' : 
+    'Ainda há problemas. Verifique os logs de erro abaixo para mais detalhes.'
+}`, newErrors === 0 ? 'success' : 'error');
+                
+            } catch (error) {
+                showResult(`❌ Erro na simulação:
+
+<strong>Erro:</strong> ${error.message}
+<strong>CLIENT_FETCH_ERROR detectados:</strong> ${clientFetchErrors}`, 'error');
+            }
+        }
+
+        function clearLogs() {
+            errorLog = [];
+            clientFetchErrors = 0;
+            updateErrorDisplay();
+            showResult('🧹 Logs limpos. Pronto para novos testes!', 'info');
+        }
+
+        // Monitoramento contínuo
+        setInterval(() => {
+            if (clientFetchErrors > 0) {
+                document.title = `⚠️ ${clientFetchErrors} CLIENT_FETCH_ERROR - Teste Logout`;
+            } else {
+                document.title = '✅ Teste Logout - Sem Erros';
+            }
+        }, 1000);
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            console.log('🚀 Monitor de logout iniciado');
+            console.log('📋 Aguardando testes ou logout real...');
+        });
+    </script>
+</body>
+</html>

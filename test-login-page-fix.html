@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Login Page - Correção CLIENT_FETCH_ERROR</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        .warning { background: #fff3cd; border: 1px solid #ffeaa7; color: #856404; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        .btn-danger { background: #dc3545; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 11px; max-height: 200px; }
+        .error-counter { position: fixed; top: 20px; right: 20px; background: #dc3545; color: white; padding: 10px; border-radius: 50px; font-weight: bold; z-index: 1000; }
+        .test-section { border: 1px solid #ddd; margin: 15px 0; padding: 15px; border-radius: 8px; }
+        .test-success { border-color: #28a745; background: #f8fff9; }
+        .test-error { border-color: #dc3545; background: #fff8f8; }
+        .live-monitor { position: fixed; bottom: 20px; right: 20px; background: #343a40; color: white; padding: 10px; border-radius: 8px; font-size: 12px; max-width: 300px; }
+    </style>
+</head>
+<body>
+    <h1>🔐 Teste Login Page - Correção CLIENT_FETCH_ERROR</h1>
+    
+    <div class="info">
+        <h3>🎯 Correções Aplicadas na Página de Login</h3>
+        <ul>
+            <li>✅ <strong>SessionProvider otimizado:</strong> refetchInterval=0, refetchOnWindowFocus=false</li>
+            <li>✅ <strong>safeSignIn():</strong> Função de login com fallback para API direta</li>
+            <li>✅ <strong>Tratamento de erro robusto:</strong> Try/catch em todas as operações</li>
+            <li>✅ <strong>URL params seguros:</strong> Tratamento de erro na leitura de parâmetros</li>
+        </ul>
+    </div>
+    
+    <div>
+        <button onclick="testLoginPageLoad()">🧪 Testar Carregamento da Página</button>
+        <button onclick="testNextAuthAPIs()">📡 Testar APIs NextAuth</button>
+        <button onclick="simulateLoginFlow()">🔄 Simular Fluxo de Login</button>
+        <button onclick="monitorRealTime()" id="monitor-btn">📊 Monitor Tempo Real</button>
+        <button onclick="clearAllLogs()" class="btn-danger">🧹 Limpar Logs</button>
+    </div>
+
+    <div id="error-counter" class="error-counter" style="display: none;">
+        CLIENT_FETCH_ERROR: <span id="error-count">0</span>
+    </div>
+
+    <div id="live-monitor" class="live-monitor" style="display: none;">
+        <strong>Monitor Ativo</strong><br>
+        <span id="monitor-status">Aguardando...</span>
+    </div>
+
+    <div id="result"></div>
+    <div id="test-sections"></div>
+
+    <script>
+        let clientFetchErrors = 0;
+        let allErrors = [];
+        let isMonitoring = false;
+        let monitorInterval = null;
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        function updateErrorCounter() {
+            const counter = document.getElementById('error-counter');
+            const count = document.getElementById('error-count');
+            
+            if (clientFetchErrors > 0) {
+                counter.style.display = 'block';
+                count.textContent = clientFetchErrors;
+            } else {
+                counter.style.display = 'none';
+            }
+        }
+
+        function addError(error) {
+            const timestamp = new Date().toISOString();
+            allErrors.push({
+                timestamp,
+                error,
+                isClientFetchError: error.includes('CLIENT_FETCH_ERROR')
+            });
+            
+            if (error.includes('CLIENT_FETCH_ERROR')) {
+                clientFetchErrors++;
+                updateErrorCounter();
+                
+                // Notificar no monitor
+                if (isMonitoring) {
+                    updateMonitorStatus(`🚨 CLIENT_FETCH_ERROR detectado! Total: ${clientFetchErrors}`);
+                }
+            }
+        }
+
+        function updateMonitorStatus(status) {
+            const monitorStatus = document.getElementById('monitor-status');
+            if (monitorStatus) {
+                monitorStatus.innerHTML = status;
+            }
+        }
+
+        // Interceptar erros
+        const originalError = console.error;
+        console.error = function(...args) {
+            const message = args.join(' ');
+            addError(message);
+            originalError.apply(console, args);
+        };
+
+        window.addEventListener('error', (event) => {
+            addError(`Global Error: ${event.message} at ${event.filename}:${event.lineno}`);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            addError(`Promise Rejection: ${event.reason}`);
+        });
+
+        async function testLoginPageLoad() {
+            showResult('🧪 Testando carregamento da página de login...', 'info');
+            
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                // Simular o que acontece quando a página de login carrega
+                console.log('🔍 Simulando carregamento da página de login...');
+                
+                // 1. Verificar se a página de login está acessível
+                const loginPageResponse = await fetch('/auth/signin');
+                console.log('Login page response:', loginPageResponse.status);
+                
+                // 2. Aguardar um pouco para capturar erros de inicialização
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                addTestResult('Carregamento da Página', {
+                    success: loginPageResponse.ok && newErrors === 0,
+                    details: `Status: ${loginPageResponse.status}, Novos CLIENT_FETCH_ERROR: ${newErrors}`,
+                    newErrors: newErrors
+                });
+                
+                showResult(`📊 Teste de carregamento concluído:
+
+<strong>Resultados:</strong>
+• Página de login: ${loginPageResponse.ok ? 'Acessível' : 'Erro'}
+• Novos CLIENT_FETCH_ERROR: ${newErrors}
+• Total de erros: ${allErrors.length}
+
+<strong>🎯 Interpretação:</strong>
+${newErrors === 0 ? 
+    '🎉 <strong>PERFEITO!</strong> Página carrega sem CLIENT_FETCH_ERROR!' : 
+    `⚠️ <strong>PROBLEMA:</strong> ${newErrors} CLIENT_FETCH_ERROR durante carregamento`
+}`, newErrors === 0 ? 'success' : 'error');
+                
+            } catch (error) {
+                addTestResult('Carregamento da Página', {
+                    success: false,
+                    details: `Erro: ${error.message}`,
+                    error: error.message
+                });
+                
+                showResult(`❌ Erro no teste de carregamento: ${error.message}`, 'error');
+            }
+        }
+
+        async function testNextAuthAPIs() {
+            showResult('📡 Testando APIs NextAuth...', 'info');
+            
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                const apis = [
+                    { name: 'Session', url: '/api/auth/session' },
+                    { name: 'Providers', url: '/api/auth/providers' },
+                    { name: 'CSRF', url: '/api/auth/csrf' }
+                ];
+                
+                const results = [];
+                
+                for (const api of apis) {
+                    try {
+                        const response = await fetch(api.url);
+                        const data = await response.json();
+                        
+                        results.push({
+                            name: api.name,
+                            status: response.status,
+                            ok: response.ok,
+                            hasData: !!data
+                        });
+                        
+                        console.log(`${api.name} API:`, response.status, data);
+                        
+                    } catch (apiError) {
+                        results.push({
+                            name: api.name,
+                            status: 'ERROR',
+                            ok: false,
+                            error: apiError.message
+                        });
+                    }
+                    
+                    // Aguardar entre requisições
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                const allApisOk = results.every(r => r.ok);
+                
+                addTestResult('APIs NextAuth', {
+                    success: allApisOk && newErrors === 0,
+                    details: `APIs funcionando: ${results.filter(r => r.ok).length}/${results.length}, CLIENT_FETCH_ERROR: ${newErrors}`,
+                    results: results,
+                    newErrors: newErrors
+                });
+                
+                showResult(`📊 Teste de APIs concluído:
+
+<strong>Resultados por API:</strong>
+${results.map(r => `• ${r.name}: ${r.ok ? '✅' : '❌'} (${r.status})`).join('\n')}
+
+<strong>Resumo:</strong>
+• APIs funcionando: ${results.filter(r => r.ok).length}/${results.length}
+• Novos CLIENT_FETCH_ERROR: ${newErrors}
+
+<strong>🎯 Resultado:</strong>
+${allApisOk && newErrors === 0 ? 
+    '🎉 <strong>EXCELENTE!</strong> Todas as APIs funcionando sem CLIENT_FETCH_ERROR!' : 
+    '⚠️ <strong>ATENÇÃO:</strong> Problemas detectados nas APIs ou CLIENT_FETCH_ERROR'
+}`, allApisOk && newErrors === 0 ? 'success' : 'warning');
+                
+            } catch (error) {
+                showResult(`❌ Erro no teste de APIs: ${error.message}`, 'error');
+            }
+        }
+
+        async function simulateLoginFlow() {
+            showResult('🔄 Simulando fluxo de login...', 'info');
+            
+            const initialErrors = clientFetchErrors;
+            
+            try {
+                console.log('🔍 Simulando fluxo completo de login...');
+                
+                // 1. Obter CSRF token
+                const csrfResponse = await fetch('/api/auth/csrf');
+                const csrfData = await csrfResponse.json();
+                console.log('CSRF token obtido:', !!csrfData.csrfToken);
+                
+                // 2. Simular tentativa de login (sem credenciais reais)
+                const loginData = new URLSearchParams({
+                    csrfToken: csrfData.csrfToken || '',
+                    email: 'test@example.com',
+                    password: 'testpassword',
+                    callbackUrl: '/dashboard',
+                    json: 'true'
+                });
+                
+                const loginResponse = await fetch('/api/auth/callback/credentials', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: loginData
+                });
+                
+                console.log('Login response:', loginResponse.status);
+                
+                // 3. Aguardar para capturar possíveis erros
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                const newErrors = clientFetchErrors - initialErrors;
+                
+                addTestResult('Fluxo de Login', {
+                    success: newErrors === 0,
+                    details: `CSRF: ${csrfResponse.ok ? 'OK' : 'Erro'}, Login: ${loginResponse.status}, CLIENT_FETCH_ERROR: ${newErrors}`,
+                    newErrors: newErrors
+                });
+                
+                showResult(`📊 Simulação de login concluída:
+
+<strong>Etapas do fluxo:</strong>
+• CSRF Token: ${csrfResponse.ok ? '✅' : '❌'} (${csrfResponse.status})
+• Login Request: ${loginResponse.status}
+• Novos CLIENT_FETCH_ERROR: ${newErrors}
+
+<strong>🎯 Resultado:</strong>
+${newErrors === 0 ? 
+    '🎉 <strong>SUCESSO!</strong> Fluxo de login sem CLIENT_FETCH_ERROR!' : 
+    `⚠️ <strong>PROBLEMA:</strong> ${newErrors} CLIENT_FETCH_ERROR durante login`
+}
+
+<strong>💡 Nota:</strong> Login falhou como esperado (credenciais de teste), mas o importante é não ter CLIENT_FETCH_ERROR.`, newErrors === 0 ? 'success' : 'warning');
+                
+            } catch (error) {
+                showResult(`❌ Erro na simulação de login: ${error.message}`, 'error');
+            }
+        }
+
+        function addTestResult(testName, result) {
+            const sectionsDiv = document.getElementById('test-sections');
+            const className = result.success ? 'test-success' : 'test-error';
+            
+            sectionsDiv.innerHTML += `
+                <div class="test-section ${className}">
+                    <h4>${result.success ? '✅' : '❌'} ${testName}</h4>
+                    <p><strong>Detalhes:</strong> ${result.details}</p>
+                    ${result.error ? `<p><strong>Erro:</strong> ${result.error}</p>` : ''}
+                    ${result.newErrors !== undefined ? `<p><strong>CLIENT_FETCH_ERROR:</strong> ${result.newErrors}</p>` : ''}
+                </div>
+            `;
+        }
+
+        function monitorRealTime() {
+            const btn = document.getElementById('monitor-btn');
+            const monitor = document.getElementById('live-monitor');
+            
+            if (!isMonitoring) {
+                isMonitoring = true;
+                btn.textContent = '⏹️ Parar Monitor';
+                btn.style.background = '#dc3545';
+                monitor.style.display = 'block';
+                
+                updateMonitorStatus('Monitor ativo - aguardando erros...');
+                
+                monitorInterval = setInterval(() => {
+                    updateMonitorStatus(`
+                        Monitor ativo<br>
+                        CLIENT_FETCH_ERROR: ${clientFetchErrors}<br>
+                        Total erros: ${allErrors.length}<br>
+                        Tempo: ${new Date().toLocaleTimeString()}
+                    `);
+                }, 1000);
+                
+            } else {
+                isMonitoring = false;
+                btn.textContent = '📊 Monitor Tempo Real';
+                btn.style.background = '#007bff';
+                monitor.style.display = 'none';
+                
+                if (monitorInterval) {
+                    clearInterval(monitorInterval);
+                    monitorInterval = null;
+                }
+            }
+        }
+
+        function clearAllLogs() {
+            if (confirm('Limpar todos os logs e contadores?')) {
+                clientFetchErrors = 0;
+                allErrors = [];
+                updateErrorCounter();
+                document.getElementById('test-sections').innerHTML = '';
+                showResult('🧹 Todos os logs foram limpos!', 'info');
+            }
+        }
+
+        // Inicialização
+        window.addEventListener('load', () => {
+            console.log('🔐 Monitor da página de login iniciado');
+            console.log('📋 Pronto para testar correções do CLIENT_FETCH_ERROR');
+            
+            // Teste automático após 2 segundos
+            setTimeout(() => {
+                console.log('🚀 Executando teste automático...');
+                testLoginPageLoad();
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

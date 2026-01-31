@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Comprehensive NextAuth</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 20px auto; padding: 20px; }
+        .test-section { border: 1px solid #ddd; margin: 10px 0; padding: 15px; border-radius: 8px; }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        .info { background: #d1ecf1; border-color: #bee5eb; }
+        .warning { background: #fff3cd; border-color: #ffeaa7; }
+        button { background: #007bff; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 11px; max-height: 200px; }
+        .test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .status-indicator { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+        .status-ok { background: #28a745; }
+        .status-error { background: #dc3545; }
+        .status-pending { background: #ffc107; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste Comprehensive NextAuth</h1>
+    
+    <div class="test-section info">
+        <h3>🎯 Objetivo</h3>
+        <p>Identificar a causa exata do CLIENT_FETCH_ERROR no NextAuth</p>
+        <button onclick="runAllTests()">🚀 Executar Todos os Testes</button>
+        <button onclick="clearResults()">🧹 Limpar Resultados</button>
+    </div>
+
+    <div class="test-grid">
+        <div id="environment-test" class="test-section">
+            <h3><span class="status-indicator status-pending"></span>1. Teste de Ambiente</h3>
+            <div id="env-result">Aguardando...</div>
+        </div>
+
+        <div id="api-test" class="test-section">
+            <h3><span class="status-indicator status-pending"></span>2. Teste de APIs</h3>
+            <div id="api-result">Aguardando...</div>
+        </div>
+
+        <div id="network-test" class="test-section">
+            <h3><span class="status-indicator status-pending"></span>3. Teste de Rede</h3>
+            <div id="network-result">Aguardando...</div>
+        </div>
+
+        <div id="client-test" class="test-section">
+            <h3><span class="status-indicator status-pending"></span>4. Teste Client-Side</h3>
+            <div id="client-result">Aguardando...</div>
+        </div>
+    </div>
+
+    <div id="error-log" class="test-section" style="display: none;">
+        <h3>🚨 Log de Erros</h3>
+        <div id="error-content"></div>
+    </div>
+
+    <div id="summary" class="test-section" style="display: none;">
+        <h3>📊 Resumo</h3>
+        <div id="summary-content"></div>
+    </div>
+
+    <script>
+        let testResults = {};
+        let errorLog = [];
+
+        // Capturar todos os erros
+        window.addEventListener('error', (event) => {
+            errorLog.push({
+                type: 'error',
+                message: event.message,
+                filename: event.filename,
+                lineno: event.lineno,
+                stack: event.error?.stack,
+                timestamp: new Date().toISOString()
+            });
+            updateErrorLog();
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            errorLog.push({
+                type: 'promise',
+                reason: event.reason,
+                timestamp: new Date().toISOString()
+            });
+            updateErrorLog();
+        });
+
+        function updateErrorLog() {
+            const errorDiv = document.getElementById('error-log');
+            const errorContent = document.getElementById('error-content');
+            
+            if (errorLog.length > 0) {
+                errorDiv.style.display = 'block';
+                errorDiv.className = 'test-section error';
+                errorContent.innerHTML = errorLog.map((error, i) => `
+                    <div style="border-bottom: 1px solid #ddd; padding: 10px 0;">
+                        <strong>Erro ${i + 1}:</strong> ${error.message || error.reason}<br>
+                        <small>Tipo: ${error.type} | Tempo: ${error.timestamp}</small>
+                        ${error.stack ? `<pre>${error.stack}</pre>` : ''}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function updateTestStatus(testId, status, content) {
+            const testDiv = document.getElementById(testId);
+            const indicator = testDiv.querySelector('.status-indicator');
+            const resultDiv = testDiv.querySelector('div[id$="-result"]');
+            
+            indicator.className = `status-indicator status-${status}`;
+            testDiv.className = `test-section ${status === 'ok' ? 'success' : status === 'error' ? 'error' : 'warning'}`;
+            resultDiv.innerHTML = content;
+            
+            testResults[testId] = { status, content };
+        }
+
+        async function testEnvironment() {
+            try {
+                const response = await fetch('/api/debug-nextauth');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateTestStatus('environment-test', 'ok', `
+                        <strong>✅ Ambiente OK</strong><br>
+                        <strong>NEXTAUTH_URL:</strong> ${data.env.NEXTAUTH_URL}<br>
+                        <strong>NEXTAUTH_SECRET:</strong> ${data.env.NEXTAUTH_SECRET}<br>
+                        <strong>NODE_ENV:</strong> ${data.env.NODE_ENV}<br>
+                        <strong>Google OAuth:</strong> ${data.env.GOOGLE_CLIENT_ID} / ${data.env.GOOGLE_CLIENT_SECRET}<br>
+                        <strong>Node Version:</strong> ${data.nextjs.version}<br>
+                        <strong>Platform:</strong> ${data.nextjs.platform}
+                    `);
+                } else {
+                    throw new Error(`API retornou ${response.status}: ${data.error}`);
+                }
+            } catch (error) {
+                updateTestStatus('environment-test', 'error', `
+                    <strong>❌ Erro no ambiente:</strong><br>
+                    ${error.message}
+                `);
+            }
+        }
+
+        async function testAPIs() {
+            const apis = [
+                { name: 'Session', url: '/api/auth/session' },
+                { name: 'Providers', url: '/api/auth/providers' },
+                { name: 'CSRF', url: '/api/auth/csrf' }
+            ];
+            
+            let results = [];
+            
+            for (const api of apis) {
+                try {
+                    const response = await fetch(api.url);
+                    const data = await response.json();
+                    results.push(`✅ ${api.name}: ${response.status}`);
+                } catch (error) {
+                    results.push(`❌ ${api.name}: ${error.message}`);
+                }
+            }
+            
+            const allOk = results.every(r => r.includes('✅'));
+            updateTestStatus('api-test', allOk ? 'ok' : 'error', `
+                <strong>${allOk ? '✅' : '❌'} APIs NextAuth:</strong><br>
+                ${results.join('<br>')}
+            `);
+        }
+
+        async function testNetwork() {
+            try {
+                const startTime = performance.now();
+                
+                // Teste de latência
+                const response = await fetch('/api/auth/session', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'same-origin'
+                });
+                
+                const endTime = performance.now();
+                const latency = Math.round(endTime - startTime);
+                
+                // Verificar headers
+                const headers = Object.fromEntries(response.headers.entries());
+                
+                updateTestStatus('network-test', 'ok', `
+                    <strong>✅ Rede OK</strong><br>
+                    <strong>Latência:</strong> ${latency}ms<br>
+                    <strong>Status:</strong> ${response.status}<br>
+                    <strong>Headers importantes:</strong><br>
+                    <pre>${JSON.stringify({
+                        'content-type': headers['content-type'],
+                        'set-cookie': headers['set-cookie'] ? 'presente' : 'ausente',
+                        'cache-control': headers['cache-control']
+                    }, null, 2)}</pre>
+                `);
+                
+            } catch (error) {
+                updateTestStatus('network-test', 'error', `
+                    <strong>❌ Erro de rede:</strong><br>
+                    ${error.message}
+                `);
+            }
+        }
+
+        async function testClientSide() {
+            try {
+                // Simular o que o NextAuth React faz
+                const sessionPromise = fetch('/api/auth/session');
+                const providersPromise = fetch('/api/auth/providers');
+                
+                const [sessionRes, providersRes] = await Promise.all([sessionPromise, providersPromise]);
+                
+                if (!sessionRes.ok || !providersRes.ok) {
+                    throw new Error(`Session: ${sessionRes.status}, Providers: ${providersRes.status}`);
+                }
+                
+                const sessionData = await sessionRes.json();
+                const providersData = await providersRes.json();
+                
+                // Verificar se há problemas com cookies
+                const cookies = document.cookie;
+                const hasNextAuthCookies = cookies.includes('next-auth') || cookies.includes('__Secure-next-auth');
+                
+                updateTestStatus('client-test', 'ok', `
+                    <strong>✅ Client-side OK</strong><br>
+                    <strong>Session:</strong> ${sessionData.user ? 'Logado' : 'Não logado'}<br>
+                    <strong>Providers:</strong> ${Object.keys(providersData).length}<br>
+                    <strong>Cookies NextAuth:</strong> ${hasNextAuthCookies ? 'Presentes' : 'Ausentes'}<br>
+                    <strong>Document cookies:</strong> ${cookies.length > 0 ? 'Presentes' : 'Ausentes'}
+                `);
+                
+            } catch (error) {
+                updateTestStatus('client-test', 'error', `
+                    <strong>❌ Erro client-side:</strong><br>
+                    ${error.message}<br>
+                    <small>Este pode ser o CLIENT_FETCH_ERROR!</small>
+                `);
+            }
+        }
+
+        async function runAllTests() {
+            // Resetar resultados
+            testResults = {};
+            
+            // Executar testes em sequência
+            await testEnvironment();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testAPIs();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testNetwork();
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            await testClientSide();
+            
+            // Mostrar resumo
+            showSummary();
+        }
+
+        function showSummary() {
+            const summaryDiv = document.getElementById('summary');
+            const summaryContent = document.getElementById('summary-content');
+            
+            const totalTests = Object.keys(testResults).length;
+            const passedTests = Object.values(testResults).filter(r => r.status === 'ok').length;
+            const failedTests = totalTests - passedTests;
+            
+            summaryDiv.style.display = 'block';
+            summaryDiv.className = `test-section ${failedTests === 0 ? 'success' : 'error'}`;
+            
+            let diagnosis = '';
+            if (failedTests === 0 && errorLog.length === 0) {
+                diagnosis = '🎉 <strong>Tudo funcionando!</strong> O CLIENT_FETCH_ERROR pode ser intermitente ou específico do contexto React.';
+            } else if (testResults['environment-test']?.status === 'error') {
+                diagnosis = '🔧 <strong>Problema de configuração:</strong> Verifique as variáveis de ambiente NextAuth.';
+            } else if (testResults['api-test']?.status === 'error') {
+                diagnosis = '🚨 <strong>Problema nas APIs:</strong> As rotas NextAuth não estão funcionando.';
+            } else if (testResults['network-test']?.status === 'error') {
+                diagnosis = '🌐 <strong>Problema de rede:</strong> Verifique conectividade e CORS.';
+            } else if (testResults['client-test']?.status === 'error') {
+                diagnosis = '💻 <strong>Problema client-side:</strong> Este é provavelmente o CLIENT_FETCH_ERROR!';
+            } else if (errorLog.length > 0) {
+                diagnosis = '⚠️ <strong>Erros JavaScript detectados:</strong> Verifique o log de erros acima.';
+            }
+            
+            summaryContent.innerHTML = `
+                <strong>Resultados:</strong> ${passedTests}/${totalTests} testes passaram<br>
+                <strong>Erros capturados:</strong> ${errorLog.length}<br><br>
+                ${diagnosis}
+                
+                ${failedTests > 0 ? '<br><br><strong>Próximos passos:</strong><br>1. Corrija os testes que falharam<br>2. Execute novamente<br>3. Se ainda houver CLIENT_FETCH_ERROR, pode ser um problema de versão NextAuth vs Next.js' : ''}
+            `;
+        }
+
+        function clearResults() {
+            testResults = {};
+            errorLog = [];
+            
+            // Resetar todos os testes
+            ['environment-test', 'api-test', 'network-test', 'client-test'].forEach(testId => {
+                const testDiv = document.getElementById(testId);
+                const indicator = testDiv.querySelector('.status-indicator');
+                const resultDiv = testDiv.querySelector('div[id$="-result"]');
+                
+                indicator.className = 'status-indicator status-pending';
+                testDiv.className = 'test-section';
+                resultDiv.innerHTML = 'Aguardando...';
+            });
+            
+            document.getElementById('error-log').style.display = 'none';
+            document.getElementById('summary').style.display = 'none';
+        }
+
+        // Auto-executar após carregamento
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                console.log('🚀 Executando testes automáticos...');
+                runAllTests();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

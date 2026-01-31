@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste NextAuth - Versão Corrigida</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+        .version-info { background: #e7f3ff; border: 1px solid #b3d9ff; padding: 10px; border-radius: 4px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Teste NextAuth - Versão Corrigida</h1>
+    
+    <div class="version-info">
+        <h3>📋 Informações da Versão</h3>
+        <p><strong>Next.js:</strong> 15.1.3 (downgrade de 16.0.7)</p>
+        <p><strong>NextAuth:</strong> 4.24.0</p>
+        <p><strong>Objetivo:</strong> Verificar se CLIENT_FETCH_ERROR foi resolvido</p>
+    </div>
+    
+    <div>
+        <button onclick="testNextAuthAPIs()">🧪 Testar APIs NextAuth</button>
+        <button onclick="simulateClientUsage()">💻 Simular Uso Client-Side</button>
+        <button onclick="clearResults()">🧹 Limpar</button>
+    </div>
+
+    <div id="result"></div>
+    <div id="error-log" style="display: none;"></div>
+
+    <script>
+        let errorCount = 0;
+        let testResults = [];
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        // Capturar erros CLIENT_FETCH_ERROR especificamente
+        const originalError = console.error;
+        console.error = function(...args) {
+            const message = args.join(' ');
+            if (message.includes('CLIENT_FETCH_ERROR')) {
+                errorCount++;
+                showErrorLog(`🚨 CLIENT_FETCH_ERROR detectado: ${message}`);
+            }
+            originalError.apply(console, args);
+        };
+
+        function showErrorLog(message) {
+            const errorDiv = document.getElementById('error-log');
+            errorDiv.style.display = 'block';
+            errorDiv.innerHTML = `<div class="error"><strong>❌ Erro Capturado:</strong><br>${message}</div>`;
+        }
+
+        async function testNextAuthAPIs() {
+            showResult('🔍 Testando APIs NextAuth com Next.js 15.1.3...', 'info');
+            
+            try {
+                const startTime = performance.now();
+                
+                // Teste das 3 APIs principais
+                const [sessionRes, providersRes, csrfRes] = await Promise.all([
+                    fetch('/api/auth/session'),
+                    fetch('/api/auth/providers'),
+                    fetch('/api/auth/csrf')
+                ]);
+                
+                const endTime = performance.now();
+                const totalTime = Math.round(endTime - startTime);
+                
+                // Verificar se todas as respostas são OK
+                const allOk = sessionRes.ok && providersRes.ok && csrfRes.ok;
+                
+                if (allOk) {
+                    const sessionData = await sessionRes.json();
+                    const providersData = await providersRes.json();
+                    const csrfData = await csrfRes.json();
+                    
+                    showResult(`✅ APIs NextAuth funcionando perfeitamente!
+
+<strong>🚀 Resultados:</strong>
+• Session API: ${sessionRes.status} (${sessionData.user ? 'Logado' : 'Não logado'})
+• Providers API: ${providersRes.status} (${Object.keys(providersData).length} providers)
+• CSRF API: ${csrfRes.status} (Token: ${csrfData.csrfToken ? 'OK' : 'Ausente'})
+
+<strong>⚡ Performance:</strong> ${totalTime}ms total
+<strong>🐛 Erros CLIENT_FETCH_ERROR:</strong> ${errorCount}
+
+${errorCount === 0 ? '🎉 <strong>SUCESSO!</strong> Nenhum CLIENT_FETCH_ERROR detectado!' : '⚠️ Ainda há erros CLIENT_FETCH_ERROR'}`, 
+                    errorCount === 0 ? 'success' : 'error');
+                    
+                } else {
+                    throw new Error(`APIs falharam: Session(${sessionRes.status}), Providers(${providersRes.status}), CSRF(${csrfRes.status})`);
+                }
+                
+            } catch (error) {
+                showResult(`❌ Erro ao testar APIs:
+
+<strong>Erro:</strong> ${error.message}
+<strong>CLIENT_FETCH_ERROR count:</strong> ${errorCount}
+
+${errorCount > 0 ? 'O problema CLIENT_FETCH_ERROR ainda persiste.' : 'Erro diferente do CLIENT_FETCH_ERROR.'}`, 'error');
+            }
+        }
+
+        async function simulateClientUsage() {
+            showResult('💻 Simulando uso client-side típico...', 'info');
+            
+            try {
+                // Simular o que o NextAuth React hook faz
+                const initialErrorCount = errorCount;
+                
+                // 1. Verificar sessão inicial
+                const sessionCheck1 = await fetch('/api/auth/session');
+                await sessionCheck1.json();
+                
+                // 2. Aguardar um pouco (simular delay)
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // 3. Verificar sessão novamente (refresh)
+                const sessionCheck2 = await fetch('/api/auth/session');
+                await sessionCheck2.json();
+                
+                // 4. Obter providers (como na página de login)
+                const providersCheck = await fetch('/api/auth/providers');
+                await providersCheck.json();
+                
+                // 5. Obter CSRF token (como no formulário)
+                const csrfCheck = await fetch('/api/auth/csrf');
+                await csrfCheck.json();
+                
+                const finalErrorCount = errorCount;
+                const newErrors = finalErrorCount - initialErrorCount;
+                
+                showResult(`✅ Simulação client-side concluída!
+
+<strong>📊 Estatísticas:</strong>
+• Requisições realizadas: 4
+• Erros CLIENT_FETCH_ERROR novos: ${newErrors}
+• Total de erros: ${finalErrorCount}
+
+<strong>🎯 Resultado:</strong>
+${newErrors === 0 ? 
+    '🎉 <strong>PERFEITO!</strong> Nenhum CLIENT_FETCH_ERROR durante uso normal!' : 
+    `⚠️ <strong>PROBLEMA PERSISTE:</strong> ${newErrors} novos erros CLIENT_FETCH_ERROR`
+}
+
+<strong>💡 Interpretação:</strong>
+${newErrors === 0 ? 
+    'O downgrade do Next.js resolveu o problema de compatibilidade!' : 
+    'Pode haver outros fatores causando o erro. Verifique o console do navegador.'
+}`, newErrors === 0 ? 'success' : 'error');
+                
+            } catch (error) {
+                showResult(`❌ Erro na simulação client-side:
+
+<strong>Erro:</strong> ${error.message}
+<strong>CLIENT_FETCH_ERROR detectados:</strong> ${errorCount}`, 'error');
+            }
+        }
+
+        function clearResults() {
+            errorCount = 0;
+            testResults = [];
+            document.getElementById('result').innerHTML = '';
+            document.getElementById('error-log').style.display = 'none';
+            showResult('🧹 Resultados limpos. Pronto para novos testes!', 'info');
+        }
+
+        // Auto-teste após carregamento
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                console.log('🚀 Executando teste automático...');
+                testNextAuthAPIs();
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

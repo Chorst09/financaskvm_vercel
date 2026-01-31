@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Teste Email Simples</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #007cba;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        button:hover {
+            background: #005a87;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste Email Simples</h1>
+        
+        <form id="testForm">
+            <div class="form-group">
+                <label for="email">Email para teste:</label>
+                <input type="email" id="email" value="gabrielchorst@gmail.com" required>
+            </div>
+            
+            <button type="submit" id="sendBtn">📧 Enviar Email de Teste</button>
+        </form>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        document.getElementById('testForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const btn = document.getElementById('sendBtn');
+            const result = document.getElementById('result');
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Enviando...';
+            
+            try {
+                const response = await fetch('/api/test-email', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email }),
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    result.className = 'result success';
+                    result.textContent = `✅ SUCESSO!
+${data.message}
+
+📊 Detalhes:
+Email ID: ${data.debug?.emailId || 'N/A'}
+Remetente: ${data.debug?.from || 'N/A'}
+Destinatário: ${data.debug?.to || 'N/A'}
+Horário: ${data.debug?.timestamp || 'N/A'}
+
+🔍 Verifique sua caixa de entrada e pasta de spam!`;
+                } else {
+                    result.className = 'result error';
+                    result.textContent = `❌ ERRO:
+${data.error || 'Erro desconhecido'}
+
+🔧 Debug:
+${JSON.stringify(data.debug, null, 2)}`;
+                }
+            } catch (error) {
+                result.className = 'result error';
+                result.textContent = `❌ ERRO DE CONEXÃO:
+${error.message}
+
+Verifique se o servidor está rodando em localhost:3003`;
+            }
+            
+            btn.disabled = false;
+            btn.textContent = '📧 Enviar Email de Teste';
+        });
+        
+        // Mostrar info inicial
+        window.addEventListener('load', () => {
+            const result = document.getElementById('result');
+            result.className = 'result info';
+            result.textContent = `ℹ️ TESTE DIRETO DA API
+Este teste usa uma API dedicada para diagnosticar problemas de email.
+
+Configuração atual:
+- Domínio: financaszen.com.br
+- Remetente: noreply@financaszen.com.br
+
+Clique em "Enviar Email de Teste" para começar.`;
+        });
+    </script>
+</body>
+</html>
