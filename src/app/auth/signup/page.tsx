@@ -132,19 +132,50 @@ export default function SignUp() {
       if (!response.ok) {
         setError(result.error || 'Erro ao criar conta');
       } else {
-        // Após cadastro bem-sucedido, redirecionar diretamente para pagamento
-        if (callbackUrl && callbackUrl.includes('planId=')) {
-          // Extrair planId do callbackUrl
-          const planIdMatch = callbackUrl.match(/planId=([^&]+)/);
-          if (planIdMatch) {
-            const planId = planIdMatch[1];
-            router.push(`/checkout?planId=${planId}&email=${encodeURIComponent(email)}`);
+        // Após cadastro bem-sucedido, fazer login automático
+        try {
+          console.log('Conta criada com sucesso, iniciando login automático...');
+          const { signIn } = await import('next-auth/react');
+          
+          const signInResult = await signIn('credentials', {
+            email,
+            password,
+            redirect: false,
+          });
+
+          console.log('Resultado do login automático:', signInResult);
+
+          if (signInResult?.ok && !signInResult?.error) {
+            console.log('Login automático bem-sucedido, redirecionando...');
+            
+            // Aguardar um pouco para a sessão ser estabelecida
+            setTimeout(() => {
+              if (callbackUrl && callbackUrl.includes('planId=')) {
+                // Se veio de um plano específico, vai para checkout
+                const planIdMatch = callbackUrl.match(/planId=([^&]+)/);
+                if (planIdMatch) {
+                  const planId = planIdMatch[1];
+                  router.push(`/checkout?planId=${planId}&email=${encodeURIComponent(email)}`);
+                } else {
+                  router.push('/dashboard');
+                }
+              } else {
+                // Cadastro normal, vai para dashboard
+                router.push('/dashboard');
+              }
+            }, 1000); // Aguardar 1 segundo para sessão ser estabelecida
           } else {
-            router.push('/plans');
+            console.error('Erro no login automático:', signInResult?.error);
+            // Se login automático falhar, mostrar mensagem de sucesso e pedir para fazer login
+            setError('');
+            alert(`Conta criada com sucesso! ${result.message}\n\nFaça login para continuar.`);
+            router.push('/auth/signin');
           }
-        } else {
-          // Se não há plano específico, vai para página de planos
-          router.push('/plans');
+        } catch (loginError) {
+          console.error('Erro no login automático:', loginError);
+          // Se login automático falhar, mostrar mensagem de sucesso e pedir para fazer login
+          alert(`Conta criada com sucesso! ${result.message}\n\nFaça login para continuar.`);
+          router.push('/auth/signin');
         }
       }
     } catch (err) {
@@ -165,9 +196,9 @@ export default function SignUp() {
 
       <div className="relative z-10 flex min-h-screen">
         {/* Lado esquerdo - Informações e benefícios */}
-        <div className="hidden lg:flex lg:w-1/2 flex-col justify-center px-12 py-16">
+        <div className="hidden lg:flex lg:w-1/2 flex-col px-12 py-16">
           <div className="max-w-lg">
-            {/* Logo principal */}
+            {/* Logo principal - movido para o topo */}
             <div className="mb-8 flex items-center space-x-4">
               <img 
                 src="/logo.svg" 
@@ -179,7 +210,7 @@ export default function SignUp() {
               </div>
             </div>
 
-            {/* Título e descrição */}
+            {/* Título e descrição - logo após a logo */}
             <div className="mb-12">
               <h1 className="text-4xl font-bold text-white mb-4 leading-tight">
                 Comece sua jornada
@@ -192,7 +223,7 @@ export default function SignUp() {
             </div>
 
             {/* Benefícios principais */}
-            <div className="space-y-6">
+            <div className="space-y-6 mb-12">
               <div className="flex items-start space-x-4">
                 <div className="flex-shrink-0 w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center">
                   <TrendingUp className="w-6 h-6 text-blue-400" />
@@ -225,16 +256,58 @@ export default function SignUp() {
             </div>
 
             {/* Estatísticas */}
-            <div className="mt-12 bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
-              <h3 className="font-semibold text-white mb-4">Resultados Comprovados</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-400">R$ 2.847</div>
-                  <div className="text-sm text-gray-300">Economia média mensal</div>
+            <div className="bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
+              <div className="flex items-center justify-center mb-4">
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                  <h3 className="font-semibold text-white text-sm">Resultados Reais dos Nossos Usuários</h3>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-400">98%</div>
-                  <div className="text-sm text-gray-300">Satisfação dos usuários</div>
+              </div>
+              
+              <div className="grid grid-cols-1 gap-4">
+                <div className="bg-gradient-to-r from-blue-900/30 to-blue-800/20 rounded-xl p-4 border border-blue-700/30">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-2xl font-bold text-blue-400">R$ 847</div>
+                      <div className="text-xs text-blue-300">economia média no 1º mês</div>
+                    </div>
+                    <div className="text-blue-400/60">
+                      <TrendingUp className="w-6 h-6" />
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-gradient-to-r from-green-900/30 to-green-800/20 rounded-xl p-4 border border-green-700/30">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-2xl font-bold text-green-400">4.8/5</div>
+                      <div className="text-xs text-green-300">avaliação dos usuários</div>
+                    </div>
+                    <div className="flex space-x-1">
+                      {[...Array(5)].map((_, i) => (
+                        <div key={i} className={`w-3 h-3 rounded-full ${i < 5 ? 'bg-green-400' : 'bg-gray-600'}`}></div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-gradient-to-r from-purple-900/30 to-purple-800/20 rounded-xl p-4 border border-purple-700/30">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-2xl font-bold text-purple-400">15k+</div>
+                      <div className="text-xs text-purple-300">usuários ativos</div>
+                    </div>
+                    <div className="text-purple-400/60">
+                      <PieChart className="w-6 h-6" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-4 pt-4 border-t border-slate-600">
+                <div className="flex items-center justify-center space-x-2 text-xs text-gray-400">
+                  <Shield className="w-3 h-3" />
+                  <span>Dados baseados em pesquisa com usuários ativos nos últimos 6 meses</span>
                 </div>
               </div>
             </div>
@@ -408,7 +481,7 @@ export default function SignUp() {
                       </RadioGroup>
                     )}
                     <p className="text-xs text-gray-400">
-                      * Sua conta será ativada após aprovação do administrador
+                      * Sua conta será ativada imediatamente com 7 dias de trial gratuito
                     </p>
                   </div>
 

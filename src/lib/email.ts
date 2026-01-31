@@ -7,18 +7,20 @@ interface EmailOptions {
   html: string;
 }
 
-// Inicializar Resend apenas se a chave estiver configurada
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
-
 export async function sendEmail({ to, subject, html }: EmailOptions) {
-  // Se não houver API key configurada, apenas loga
-  if (!process.env.RESEND_API_KEY || !resend) {
+  // Verificar se a API key está configurada
+  const apiKey = process.env.RESEND_API_KEY;
+  
+  if (!apiKey || apiKey.includes('exemplo') || apiKey.includes('123456')) {
     console.log('⚠️ RESEND_API_KEY não configurada. Email não enviado:', { to, subject });
     console.log('📧 Configure a variável RESEND_API_KEY no .env.local para enviar emails reais');
     return;
   }
 
   try {
+    // Inicializar Resend dinamicamente
+    const resend = new Resend(apiKey);
+    
     const result = await resend.emails.send({
       from: 'Finanças Zen <onboarding@resend.dev>', // Use seu domínio verificado em produção
       to,

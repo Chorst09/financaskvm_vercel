@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Teste API Planos</title>
+</head>
+<body>
+    <h1>Teste API Planos</h1>
+    <button onclick="testAPI()">Testar API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const result = document.getElementById('result');
+            result.innerHTML = 'Testando...';
+            
+            try {
+                // 1. Verificar planos existentes
+                console.log('1. Verificando planos existentes...');
+                const getResponse = await fetch('/api/license-plans');
+                const existingPlans = await getResponse.json();
+                console.log('Planos existentes:', existingPlans);
+                
+                // 2. Criar um plano de teste
+                console.log('2. Criando plano de teste...');
+                const testPlan = {
+                    name: 'test_plan_' + Date.now(),
+                    displayName: 'Plano de Teste',
+                    durationDays: 30,
+                    price: 19.90,
+                    features: ['Teste 1', 'Teste 2'],
+                    isActive: true
+                };
+                
+                const createResponse = await fetch('/api/license-plans', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(testPlan)
+                });
+                
+                const createdPlan = await createResponse.json();
+                console.log('Plano criado:', createdPlan);
+                
+                // 3. Verificar novamente
+                console.log('3. Verificando planos após criação...');
+                const getResponse2 = await fetch('/api/license-plans');
+                const updatedPlans = await getResponse2.json();
+                console.log('Planos atualizados:', updatedPlans);
+                
+                result.innerHTML = `
+                    <h3>Resultado:</h3>
+                    <p><strong>Planos iniciais:</strong> ${existingPlans.length}</p>
+                    <p><strong>Plano criado:</strong> ${createResponse.ok ? 'Sucesso' : 'Erro'}</p>
+                    <p><strong>Planos finais:</strong> ${updatedPlans.length}</p>
+                    <pre>${JSON.stringify(updatedPlans, null, 2)}</pre>
+                `;
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                result.innerHTML = `Erro: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

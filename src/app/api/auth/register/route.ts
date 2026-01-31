@@ -37,13 +37,13 @@ export async function POST(request: NextRequest) {
     const trialEndsAt = new Date();
     trialEndsAt.setDate(trialEndsAt.getDate() + 7);
 
-    // Criar usuário com status pending (aguardando aprovação do admin)
+    // Criar usuário com status ativo (trial de 7 dias)
     const user = await prisma.user.create({
       data: {
         name: validatedData.name,
         email: validatedData.email,
         password: hashedPassword,
-        status: 'pending', // Usuário precisa ser aprovado pelo admin
+        status: 'active', // Usuário ativo para trial
         licenseStatus: 'trial',
         trialEndsAt,
       },
@@ -112,8 +112,8 @@ export async function POST(request: NextRequest) {
           imageUrl: user.imageUrl,
         },
         message: isTrial 
-          ? 'Conta criada com sucesso! Aguarde a aprovação do administrador para iniciar seu teste gratuito de 7 dias.'
-          : 'Conta criada com sucesso! Aguarde a aprovação do administrador.',
+          ? 'Conta criada com sucesso! Seu teste gratuito de 7 dias já está ativo.'
+          : 'Conta criada com sucesso! Você já pode começar a usar o sistema.',
       },
       { status: 201 }
     );

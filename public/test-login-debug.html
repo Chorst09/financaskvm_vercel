@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 15px;
+            border-left: 4px solid #007bff;
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Debug de Login</h1>
+        
+        <div class="step">
+            <h3>Passo 1: Verificar se usuário existe</h3>
+            <form id="checkUserForm">
+                <div class="form-group">
+                    <label for="checkEmail">Email:</label>
+                    <input type="email" id="checkEmail" name="email" value="teste@exemplo.com" required>
+                </div>
+                <button type="submit">1. Verificar Usuário</button>
+            </form>
+        </div>
+
+        <div class="step">
+            <h3>Passo 2: Testar Login via NextAuth</h3>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email:</label>
+                    <input type="email" id="loginEmail" name="email" value="teste@exemplo.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="loginPassword">Senha:</label>
+                    <input type="password" id="loginPassword" name="password" value="123456" required>
+                </div>
+                
+                <button type="submit">2. Testar Login</button>
+            </form>
+        </div>
+
+        <div class="step">
+            <h3>Passo 3: Verificar Sessão</h3>
+            <button onclick="checkSession()">3. Verificar Sessão</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        document.getElementById('checkUserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('result');
+            const email = document.getElementById('checkEmail').value;
+            
+            try {
+                console.log('Verificando usuário:', email);
+                
+                // Criar um usuário de teste primeiro
+                const createResponse = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: 'Usuário Teste',
+                        email: email,
+                        password: '123456',
+                        isTrial: true
+                    })
+                });
+                
+                const createResult = await createResponse.json();
+                
+                if (createResponse.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ Usuário criado/verificado!\n\n${JSON.stringify(createResult, null, 2)}`;
+                    
+                    // Atualizar os campos de login
+                    document.getElementById('loginEmail').value = email;
+                } else if (createResponse.status === 400 && createResult.error === 'Email já cadastrado') {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = `✅ Usuário já existe!\n\nEmail: ${email}\nPode prosseguir para o login.`;
+                    
+                    // Atualizar os campos de login
+                    document.getElementById('loginEmail').value = email;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = `❌ Erro ao verificar usuário!\n\n${JSON.stringify(createResult, null, 2)}`;
+                }
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                resultDiv.className = 'result error';
+                resultDiv.textContent = `❌ Erro de conexão: ${error.message}`;
+            }
+        });
+        
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const resultDiv = document.getElementById('result');
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                console.log('Testando login:', { email, password: '***' });
+                
+                // Testar login direto via API do NextAuth
+                const response = await fetch('/api/auth/callback/credentials', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        email: email,
+                        password: password,
+                        redirect: 'false',
+                        json: 'true'
+                    })
+                });
+                
+                console.log('Resposta do login:', response.status, response.statusText);
+                
+                const responseText = await response.text();
+                console.log('Corpo da resposta:', responseText);
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent += `\n\n✅ Login realizado com sucesso!\n\nStatus: ${response.status}\nResposta: ${responseText}`;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent += `\n\n❌ Erro no login!\n\nStatus: ${response.status}\nResposta: ${responseText}`;
+                }
+                
+            } catch (error) {
+                console.error('Erro no login:', error);
+                resultDiv.className = 'result error';
+                resultDiv.textContent += `\n\n❌ Erro no login: ${error.message}`;
+            }
+        });
+        
+        async function checkSession() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                console.log('Verificando sessão...');
+                
+                const response = await fetch('/api/auth/session');
+                const session = await response.json();
+                
+                console.log('Sessão:', session);
+                
+                if (session && session.user) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent += `\n\n✅ Sessão ativa!\n\n${JSON.stringify(session, null, 2)}`;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent += `\n\n❌ Nenhuma sessão ativa!\n\n${JSON.stringify(session, null, 2)}`;
+                }
+                
+            } catch (error) {
+                console.error('Erro na sessão:', error);
+                resultDiv.textContent += `\n\n❌ Erro na verificação: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>
