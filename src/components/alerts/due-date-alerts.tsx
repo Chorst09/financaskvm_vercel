@@ -65,6 +65,25 @@ export function DueDateAlerts() {
     return () => clearInterval(interval);
   }, []);
 
+  // Escutar mudanças no localStorage para sincronizar quando previsões são alteradas
+  React.useEffect(() => {
+    const handleStorageChange = () => {
+      console.log('📡 [ALERTS] Detectada mudança nos dados, atualizando alertas...');
+      fetchAlerts();
+    };
+
+    // Escutar mudanças no localStorage
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Escutar evento customizado para mudanças locais
+    window.addEventListener('forecastsUpdated', handleStorageChange);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('forecastsUpdated', handleStorageChange);
+    };
+  }, []);
+
   const fetchAlerts = async () => {
     try {
       setError(null);
@@ -276,22 +295,34 @@ export function DueDateAlerts() {
           </div>
           
           {alertsData.summary.total > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const allIds = [
-                  ...visibleAlerts.overdue,
-                  ...visibleAlerts.today,
-                  ...visibleAlerts.upcoming,
-                ].map(a => a.id);
-                handleSyncToCalendar(allIds);
-              }}
-              className="gap-2"
-            >
-              <CalendarIcon className="h-4 w-4" />
-              Sincronizar com Google Calendar
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={fetchAlerts}
+                className="gap-2"
+              >
+                <Clock className="h-4 w-4" />
+                Atualizar
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const allIds = [
+                    ...visibleAlerts.overdue,
+                    ...visibleAlerts.today,
+                    ...visibleAlerts.upcoming,
+                  ].map(a => a.id);
+                  handleSyncToCalendar(allIds);
+                }}
+                className="gap-2"
+              >
+                <CalendarIcon className="h-4 w-4" />
+                Sincronizar com Google Calendar
+              </Button>
+            </div>
           )}
         </div>
       </CardHeader>

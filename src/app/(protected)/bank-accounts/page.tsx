@@ -32,6 +32,7 @@ import { getBankColors, detectBankLogoKey } from '@/lib/bank-colors';
 import { cn } from '@/lib/utils';
 import { BankAccountForm } from '@/components/bank-accounts/bank-account-form';
 import type { BankAccount, BankAccountFormData } from '@/lib/types';
+import { Progress } from '@/components/ui/progress';
 
 export default function BankAccounts() {
   const { data: session, status } = useSession();
@@ -262,7 +263,7 @@ export default function BankAccounts() {
         </DialogContent>
       </Dialog>
 
-      <div className="w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6 sm:gap-7 lg:gap-10">
+      <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-2 border-green-200 dark:border-green-800 shadow-md">
           <CardHeader className="pb-2 sm:pb-3">
             <CardTitle className="text-sm sm:text-base font-semibold text-green-700 dark:text-green-400 flex items-center gap-2">
@@ -333,196 +334,198 @@ export default function BankAccounts() {
         )}
 
         {safeAccounts.map((account) => {
-          const logoKey = account?.logoKey || detectBankLogoKey(account?.bankName);
-          const colors = getBankColors(account?.bankName);
-          
-          // Calcular uso do limite
+          const forecastedAmount = 0; // Você pode calcular isso se tiver previsões para contas
           const isNegative = (account?.balance || 0) < 0;
           const limitUsed = isNegative ? Math.abs(account?.balance || 0) : 0;
           const availableLimit = (account?.accountLimit || 0) ? (account.accountLimit - limitUsed) : 0;
           const limitUsagePercentage = (account?.accountLimit && account.accountLimit > 0) 
             ? (limitUsed / account.accountLimit) * 100 
             : 0;
-          
-          // Determinar cor do saldo baseado no status
-          const getBalanceColor = () => {
-            if (isNegative) {
-              if (limitUsagePercentage > 90) return 'text-red-600 dark:text-red-400';
-              if (limitUsagePercentage > 70) return 'text-orange-600 dark:text-orange-400';
-              return 'text-yellow-600 dark:text-yellow-400';
-            }
-            return 'text-green-600 dark:text-green-400';
-          };
+
+          const accountTypeLabel = 
+            account?.accountType === 'checking' ? 'Conta Corrente' :
+            account?.accountType === 'savings' ? 'Conta Poupança' :
+            account?.accountType === 'investment' ? 'Conta Investimento' :
+            account?.accountType || 'Conta';
           
           return (
-            <Card 
-              key={account?.id} 
-              className={cn(
-                "hover:shadow-xl transition-all duration-200 border-2 overflow-hidden",
-                colors.border,
-                "hover:border-primary/50",
-                isNegative && limitUsagePercentage > 90 && "ring-2 ring-red-500/50"
-              )}
-            >
-              <div className={cn("h-2 bg-gradient-to-r", colors.from, colors.to)} />
-              <CardHeader className="pb-2 sm:pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <BankLogo 
-                      logoKey={logoKey} 
-                      photoUrl={account?.photoUrl}
-                      className="w-6 h-6 flex-shrink-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-base sm:text-lg font-semibold truncate">{account?.bankName || 'Conta'}</CardTitle>
-                      <CardDescription className="text-xs sm:text-sm capitalize mt-1">
-                        {account?.accountType === 'checking' ? 'Conta Corrente' :
-                         account?.accountType === 'savings' ? 'Conta Poupança' :
-                         account?.accountType === 'investment' ? 'Conta Investimento' :
-                         account?.accountType || 'Conta'}
-                      </CardDescription>
+            <div key={account?.id} className="space-y-4">
+              {/* Bank Account Card Visual */}
+              <div className="relative w-full aspect-[1.586/1] rounded-2xl overflow-hidden shadow-2xl">
+                {/* Background Image or Gradient */}
+                {account?.photoUrl ? (
+                  <div 
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: `url(${account.photoUrl})` }}
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900">
+                    {/* Card Background Pattern */}
+                    <div className="absolute inset-0 opacity-10">
+                      <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-32 translate-x-32"></div>
                     </div>
                   </div>
-                  <Wallet className={cn("w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0", colors.text)} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 sm:space-y-3">
-                  <div>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Número</p>
-                    <p className="font-mono text-sm sm:text-base mt-1 break-all">{account?.accountNumber || 'N/A'}</p>
-                    {account?.agency && (
-                      <>
-                        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium mt-2">Agência</p>
-                        <p className="font-mono text-sm sm:text-base mt-1">{account.agency}</p>
-                      </>
-                    )}
-                  </div>
-                  <div className="pt-2 border-t">
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">Saldo</p>
-                    <p className={cn("text-2xl sm:text-3xl font-bold mt-1 break-words", getBalanceColor())}>
-                      R$ {(account?.balance || 0).toFixed(2)}
-                    </p>
-                    
-                    {/* Informações do limite quando negativo */}
-                    {isNegative && account?.accountLimit && account.accountLimit > 0 && (
-                      <div className="mt-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-800">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
-                          <p className="text-xs font-semibold text-yellow-700 dark:text-yellow-400">
-                            USANDO LIMITE DA CONTA
-                          </p>
+                )}
+                
+                {/* Card Content Overlay */}
+                <div className="relative h-full p-4 sm:p-6 flex flex-col justify-between text-white">
+                  {/* Logo and Bank Name */}
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-2">
+                      {!account?.photoUrl && (
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden">
+                          <BankLogo photoUrl={account?.photoUrl} logoKey={account?.logoKey} className="w-6 h-6 sm:w-8 sm:h-8" />
                         </div>
-                        
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-xs">
-                            <span className="text-yellow-600 dark:text-yellow-400">Limite usado:</span>
-                            <span className="font-semibold text-yellow-700 dark:text-yellow-300">
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Account Number (simulated) */}
+                  <div className="text-lg sm:text-xl font-mono tracking-wider drop-shadow-lg">
+                    •••• •••• •••• ••••
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <div className="text-xs opacity-70 drop-shadow">Tipo</div>
+                      <div className="text-sm font-medium drop-shadow">{accountTypeLabel}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs opacity-70 drop-shadow">Saldo</div>
+                      <div className="text-base sm:text-lg font-bold drop-shadow-lg">
+                        R$ {(account?.balance || 0).toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Account Details */}
+              <div className="bg-card border rounded-xl p-4 space-y-3">
+                <h3 className="font-semibold text-lg">{account?.bankName || 'Conta'}</h3>
+                <p className="text-sm text-muted-foreground">{accountTypeLabel}</p>
+                
+                <div className="space-y-2 pt-2 border-t">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Número da Conta:</span>
+                    <span className="font-mono font-medium">
+                      {account?.accountNumber || 'N/A'}
+                    </span>
+                  </div>
+                  
+                  {account?.agency && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Agência:</span>
+                      <span className="font-mono font-medium">{account.agency}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between text-sm pt-2 border-t">
+                    <span className="text-muted-foreground">Saldo Atual:</span>
+                    <span className={cn(
+                      "font-semibold text-lg",
+                      isNegative ? "text-destructive" : "text-green-600"
+                    )}>
+                      R$ {(account?.balance || 0).toFixed(2)}
+                    </span>
+                  </div>
+
+                  {account?.accountLimit && account.accountLimit > 0 && (
+                    <>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Limite Total:</span>
+                        <span className="font-medium">
+                          R$ {account.accountLimit.toFixed(2)}
+                        </span>
+                      </div>
+
+                      {isNegative && (
+                        <>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Limite Usado:</span>
+                            <span className="font-semibold text-yellow-600">
                               R$ {limitUsed.toFixed(2)}
                             </span>
                           </div>
-                          
-                          <div className="flex justify-between text-xs">
-                            <span className="text-yellow-600 dark:text-yellow-400">Limite disponível:</span>
+
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Limite Disponível:</span>
                             <span className={cn(
                               "font-semibold",
-                              availableLimit <= 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"
+                              availableLimit <= 0 ? "text-destructive" : "text-green-600"
                             )}>
                               R$ {Math.max(0, availableLimit).toFixed(2)}
                             </span>
                           </div>
-                          
-                          <div className="mt-2">
-                            <div className="flex justify-between text-xs mb-1">
-                              <span className="text-yellow-600 dark:text-yellow-400">Uso do limite:</span>
-                              <span className="font-semibold text-yellow-700 dark:text-yellow-300">
-                                {limitUsagePercentage.toFixed(1)}%
-                              </span>
-                            </div>
-                            <div className="w-full bg-yellow-200 dark:bg-yellow-800 rounded-full h-2">
-                              <div 
-                                className={cn(
-                                  "h-2 rounded-full transition-all duration-300",
-                                  limitUsagePercentage > 90 ? "bg-red-500" :
-                                  limitUsagePercentage > 70 ? "bg-orange-500" : "bg-yellow-500"
-                                )}
-                                style={{ width: `${Math.min(limitUsagePercentage, 100)}%` }}
-                              ></div>
-                            </div>
+
+                          <div className="space-y-1">
+                            <Progress 
+                              value={Math.min(limitUsagePercentage, 100)} 
+                              className="h-2"
+                              indicatorClassName={
+                                limitUsagePercentage > 90 
+                                  ? 'bg-destructive' 
+                                  : limitUsagePercentage > 70 
+                                  ? 'bg-yellow-500' 
+                                  : 'bg-green-600'
+                              }
+                            />
+                            <p className="text-xs text-muted-foreground text-center">
+                              {limitUsagePercentage.toFixed(1)}% do limite usado
+                            </p>
                           </div>
-                          
+
                           {limitUsagePercentage > 90 && (
-                            <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 rounded border border-red-200 dark:border-red-800">
-                              <p className="text-xs text-red-700 dark:text-red-400 font-semibold">
-                                ⚠️ ATENÇÃO: Limite quase esgotado!
-                              </p>
+                            <div className="p-2 bg-destructive/10 border border-destructive/20 rounded text-xs text-destructive font-semibold">
+                              ⚠️ ATENÇÃO: Limite quase esgotado!
                             </div>
                           )}
-                          
-                          {availableLimit <= 0 && (
-                            <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/20 rounded border border-red-200 dark:border-red-800">
-                              <p className="text-xs text-red-700 dark:text-red-400 font-semibold">
-                                🚨 LIMITE ESGOTADO!
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {/* Mostrar limite total quando positivo */}
-                    {!isNegative && account?.accountLimit && account.accountLimit > 0 && (
-                      <div className="mt-2">
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          Limite disponível: R$ {account.accountLimit.toFixed(2)}
-                        </p>
-                      </div>
-                    )}
-                    
-                    {account?.updatedAt && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Atualizado em {formatDate(account.updatedAt)}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex gap-2 pt-2 border-t">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenFormForEdit(account)}
-                      className="flex-1"
-                    >
-                      <Edit className="w-3 h-3 mr-1" />
-                      Editar
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Tem certeza que deseja excluir a conta "{account?.bankName}"? Esta ação não pode ser desfeita.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => handleDeleteAccount(account?.id || '')}
-                            className="bg-destructive hover:bg-destructive/90"
-                          >
-                            Excluir
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
+                        </>
+                      )}
+                    </>
+                  )}
                 </div>
-              </CardContent>
-            </Card>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 pt-3 border-t">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => handleOpenFormForEdit(account)}
+                  >
+                    <Edit className="h-4 w-4 mr-1" />
+                    Editar
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" size="sm" className="flex-1 text-destructive hover:text-destructive">
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Excluir
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Tem certeza que deseja excluir a conta "{account?.bankName}"? Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => handleDeleteAccount(account?.id || '')}
+                          className="bg-destructive hover:bg-destructive/90"
+                        >
+                          Excluir
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>

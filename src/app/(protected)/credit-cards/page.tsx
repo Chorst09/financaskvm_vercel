@@ -7,14 +7,6 @@ import { useForecasts } from '@/hooks/useForecasts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -35,9 +27,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CreditCardForm } from '@/components/credit-cards/credit-card-form';
 import type { CreditCard } from '@/lib/types';
-import { PlusCircle, Edit, Trash2, CreditCard as CreditCardIconLucide } from 'lucide-react';
+import { PlusCircle, Edit, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Badge } from '@/components/ui/badge';
 import { BankLogo } from '@/components/layout/BankLogo';
 import { getCategoryByName } from '@/components/transactions/categories';
 import { Progress } from '@/components/ui/progress';
@@ -175,106 +166,165 @@ export default function CreditCardsPage() {
           <CardTitle className="text-lg sm:text-xl font-headline">Seus Cartões Cadastrados</CardTitle>
           <CardDescription className="text-sm">Visualize e gerencie seus cartões de crédito.</CardDescription>
         </CardHeader>
-        <CardContent className="p-0 w-full">
+        <CardContent className="p-6 w-full">
           {creditCards.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8 px-6">Nenhum cartão de crédito cadastrado ainda.</p>
+            <p className="text-center text-muted-foreground py-8">Nenhum cartão de crédito cadastrado ainda.</p>
           ) : (
-            <div className="w-full">
-              <div className="overflow-x-auto">
-                <Table className="w-full">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-6">Nome do Banco</TableHead>
-                    <TableHead>Bandeira</TableHead>
-                    <TableHead className="text-center">Dia do Vencimento</TableHead>
-                    <TableHead className="text-right">Limite Total</TableHead>
-                    <TableHead className="text-right">Previsto</TableHead>
-                    <TableHead className="text-right">Disponível</TableHead>
-                    <TableHead className="text-center pr-6">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {creditCards.map((card) => {
-                    const forecastedAmount = cardForecasts[card.id] || 0;
-                    const availableLimit = card.creditLimit !== undefined ? card.creditLimit - forecastedAmount : undefined;
-                    const usagePercentage = card.creditLimit !== undefined && card.creditLimit > 0 
-                      ? (forecastedAmount / card.creditLimit) * 100 
-                      : 0;
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {creditCards.map((card) => {
+                const forecastedAmount = cardForecasts[card.id] || 0;
+                const availableLimit = card.creditLimit !== undefined ? card.creditLimit - forecastedAmount : undefined;
 
-                    return (
-                      <TableRow key={card.id}>
-                        <TableCell className="font-medium pl-6">
-                          <div className="flex items-center gap-2">
-                            <BankLogo logoKey={card.logoKey} photoUrl={card.photoUrl} />
-                            {card.bankName}
+                return (
+                  <div key={card.id} className="space-y-4">
+                    {/* Credit Card Visual */}
+                    <div className="relative w-full aspect-[1.586/1] rounded-2xl overflow-hidden shadow-2xl">
+                      {/* Background Image or Gradient */}
+                      {card.photoUrl ? (
+                        <div 
+                          className="absolute inset-0 bg-cover bg-center"
+                          style={{ backgroundImage: `url(${card.photoUrl})` }}
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-red-500 via-red-600 to-red-700">
+                          {/* Card Background Pattern */}
+                          <div className="absolute inset-0 opacity-10">
+                            <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-32 translate-x-32"></div>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                            <CreditCardIconLucide className="h-3 w-3" /> 
-                            {card.cardFlag}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">{card.dueDateDay}</TableCell>
-                        <TableCell className="text-right">
-                          {card.creditLimit !== undefined ? `R$ ${card.creditLimit.toFixed(2)}` : '-'}
-                        </TableCell>
-                        <TableCell className="text-right text-destructive font-medium">
-                          {forecastedAmount > 0 ? `R$ ${forecastedAmount.toFixed(2)}` : '-'}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {typeof card.creditLimit === 'number' ? (
-                            <div className="space-y-1">
-                              <div className={`font-medium ${availableLimit !== undefined && availableLimit < 0 ? 'text-destructive' : 'text-accent-foreground'}`}>
-                                R$ {(availableLimit ?? card.creditLimit).toFixed(2)}
+                        </div>
+                      )}
+                      
+                      {/* Card Content Overlay */}
+                      <div className="relative h-full p-4 sm:p-6 flex flex-col justify-between text-white">
+                        {/* Logo and Bank Name */}
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-2">
+                            {!card.photoUrl && (
+                              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden">
+                                <BankLogo photoUrl={card.photoUrl} logoKey={card.logoKey} className="w-6 h-6 sm:w-8 sm:h-8" />
                               </div>
-                              {card.creditLimit > 0 && (
-                                <Progress 
-                                  value={Math.min(usagePercentage, 100)} 
-                                  className="h-1.5"
-                                  indicatorClassName={usagePercentage > 90 ? 'bg-destructive' : usagePercentage > 70 ? 'bg-yellow-500' : 'bg-accent'}
-                                />
-                              )}
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Card Number (simulated) */}
+                        <div className="text-lg sm:text-xl font-mono tracking-wider drop-shadow-lg">
+                          •••• •••• •••• ••••
+                        </div>
+
+                        {/* Card Footer */}
+                        <div className="flex items-end justify-between">
+                          <div>
+                            <div className="text-xs opacity-70 drop-shadow">Valid Thru</div>
+                            <div className="text-sm font-medium drop-shadow">••/••</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-base sm:text-lg font-bold uppercase drop-shadow-lg">
+                              {card.cardFlag}
                             </div>
-                          ) : (
-                            <span className="text-muted-foreground">Sem limite definido</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-center pr-6">
-                          <Button variant="ghost" size="icon" onClick={() => handleOpenFormForEdit(card)} className="mr-2">
-                            <Edit className="h-4 w-4" />
-                            <span className="sr-only">Editar</span>
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Excluir</span>
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Tem certeza que deseja excluir este cartão? Esta ação não pode ser desfeita.
-                                  Excluir um cartão não afetará transações ou previsões já associadas a ele (elas perderão a referência ao cartão).
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDeleteCreditCard(card.id)} className="bg-destructive hover:bg-destructive/90">
-                                  Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-              </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Details */}
+                    <div className="bg-card border rounded-xl p-4 space-y-3">
+                      <h3 className="font-semibold text-lg">{card.bankName}</h3>
+                      <p className="text-sm text-muted-foreground">{card.cardFlag}</p>
+                      
+                      <div className="space-y-2 pt-2 border-t">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Limite Ocupado:</span>
+                          <span className="font-medium text-destructive">
+                            R$ {forecastedAmount.toFixed(2)}
+                          </span>
+                        </div>
+                        
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Limite Disponível:</span>
+                          <span className="font-medium text-green-600">
+                            {card.creditLimit !== undefined 
+                              ? `R$ ${(availableLimit ?? 0).toFixed(2)}`
+                              : '-'}
+                          </span>
+                        </div>
+
+                        {card.creditLimit !== undefined && card.creditLimit > 0 && (
+                          <div className="space-y-1">
+                            <Progress 
+                              value={Math.min((forecastedAmount / card.creditLimit) * 100, 100)} 
+                              className="h-2"
+                              indicatorClassName={
+                                (forecastedAmount / card.creditLimit) * 100 > 90 
+                                  ? 'bg-destructive' 
+                                  : (forecastedAmount / card.creditLimit) * 100 > 70 
+                                  ? 'bg-yellow-500' 
+                                  : 'bg-green-600'
+                              }
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex justify-between items-center pt-2 border-t">
+                        <div className="text-sm text-muted-foreground">
+                          Vencimento da Próxima Fatura:
+                        </div>
+                      </div>
+                      <div className="text-blue-600 font-semibold text-lg">
+                        Dia {card.dueDateDay}
+                      </div>
+
+                      <div className="flex justify-between items-center pt-2 border-t">
+                        <div className="text-sm text-muted-foreground">
+                          Valor da Próxima Fatura:
+                        </div>
+                      </div>
+                      <div className="text-destructive font-semibold text-lg">
+                        R$ {forecastedAmount.toFixed(2)}
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-2 pt-3">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="flex-1"
+                          onClick={() => handleOpenFormForEdit(card)}
+                        >
+                          <Edit className="h-4 w-4 mr-1" />
+                          Editar
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" className="flex-1 text-destructive hover:text-destructive">
+                              <Trash2 className="h-4 w-4 mr-1" />
+                              Excluir
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Tem certeza que deseja excluir este cartão? Esta ação não pode ser desfeita.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => handleDeleteCreditCard(card.id)} 
+                                className="bg-destructive hover:bg-destructive/90"
+                              >
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>

@@ -162,13 +162,76 @@ export function BankAccountForm({
     }
   }
 
+  const bankName = form.watch('bankName');
+  const accountType = form.watch('accountType');
+
+  const accountTypeLabel = accountTypeOptions.find(opt => opt.value === accountType)?.label || 'Conta';
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="flex flex-col items-center gap-4">
-            <div className="w-24 h-24 rounded-full border-2 border-dashed flex items-center justify-center bg-muted overflow-hidden">
-                <BankLogo photoUrl={photoUrl} logoKey={logoKey} className="w-12 h-12 text-muted-foreground" />
+        {/* Bank Account Card Preview */}
+        <div className="relative w-full aspect-[1.586/1] max-w-md mx-auto rounded-2xl overflow-hidden shadow-2xl">
+          {/* Background Image or Gradient */}
+          {photoUrl ? (
+            <div 
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${photoUrl})` }}
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900">
+              {/* Card Background Pattern */}
+              <div className="absolute inset-0 opacity-10">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-32 translate-x-32"></div>
+              </div>
             </div>
+          )}
+          
+          {/* Card Content Overlay */}
+          <div className="relative h-full p-6 flex flex-col justify-between text-white">
+            {/* Logo and Bank Name */}
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                {!photoUrl && (
+                  <div className="w-12 h-12 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center overflow-hidden">
+                    <BankLogo photoUrl={photoUrl} logoKey={logoKey} className="w-8 h-8" />
+                  </div>
+                )}
+                <div className="text-sm font-medium opacity-90 drop-shadow-lg">
+                  {bankName || 'Nome do Banco'}
+                </div>
+              </div>
+              {/* Add Image Button */}
+              <label htmlFor="bank-photo-upload" className="cursor-pointer">
+                <div className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-lg">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span className="text-sm font-medium">Adicionar Imagem</span>
+                </div>
+              </label>
+            </div>
+
+            {/* Account Number (simulated) */}
+            <div className="text-xl font-mono tracking-wider drop-shadow-lg">
+              •••• •••• •••• ••••
+            </div>
+
+            {/* Card Footer */}
+            <div className="flex items-end justify-between">
+              <div>
+                <div className="text-xs opacity-70 drop-shadow">Tipo de Conta</div>
+                <div className="text-sm font-medium drop-shadow">{accountTypeLabel}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs opacity-70 drop-shadow">Saldo</div>
+                <div className="text-lg font-bold drop-shadow-lg">
+                  R$ ••••
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <FormField
@@ -222,7 +285,7 @@ export function BankAccountForm({
               <Select onValueChange={field.onChange} value={field.value || 'none'}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione um logotipo" />
+                    <SelectValue placeholder="Nenhum / Ícone Padrão ou Upload" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -238,19 +301,15 @@ export function BankAccountForm({
             </FormItem>
           )}
         />
-        <FormItem>
-          <FormLabel>Ou Envie seu Logotipo</FormLabel>
-          <FormControl>
-            <Input 
-              id="photo-upload" 
-              type="file" 
-              className="pt-1.5"
-              accept="image/png, image/jpeg, image/webp" 
-              onChange={handleFileChange} 
-            />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
+        
+        {/* Hidden file input */}
+        <input 
+          id="bank-photo-upload" 
+          type="file" 
+          className="hidden"
+          accept="image/png, image/jpeg, image/webp" 
+          onChange={handleFileChange} 
+        />
 
         <FormField
           control={form.control}

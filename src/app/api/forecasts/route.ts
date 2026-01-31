@@ -33,18 +33,32 @@ export async function POST(request: NextRequest) {
 
     const data = await request.json();
     
+    console.log('📥 [FORECAST API] Dados recebidos:', JSON.stringify(data, null, 2));
+    
+    // Limpar valores especiais antes de salvar
+    const cleanData = {
+      ...data,
+      creditCardId: data.creditCardId && data.creditCardId !== 'NO_CARD_SELECTED' ? data.creditCardId : null,
+      explicitBankName: (!data.creditCardId || data.creditCardId === 'NO_CARD_SELECTED') ? data.explicitBankName : null,
+      bankAccountId: data.bankAccountId && data.bankAccountId !== 'none' ? data.bankAccountId : null,
+    };
+    
+    console.log('🧹 [FORECAST API] Dados limpos:', JSON.stringify(cleanData, null, 2));
+    
     const forecast = await prisma.forecastItem.create({
       data: {
-        ...data,
+        ...cleanData,
         userId: session.user.id,
-        date: new Date(data.date),
-        dueDate: data.dueDate ? new Date(data.dueDate) : null
+        date: new Date(cleanData.date),
+        dueDate: cleanData.dueDate ? new Date(cleanData.dueDate) : null
       }
     });
 
+    console.log('✅ [FORECAST API] Previsão criada:', forecast.id);
+
     return NextResponse.json(forecast, { status: 201 });
   } catch (error) {
-    console.error('Erro ao criar previsão:', error);
+    console.error('❌ [FORECAST API] Erro ao criar previsão:', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

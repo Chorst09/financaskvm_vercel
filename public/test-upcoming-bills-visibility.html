@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Visibilidade Próximas Faturas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { background: #d4edda; border-color: #c3e6cb; }
+        .error { background: #f8d7da; border-color: #f5c6cb; }
+        .info { background: #d1ecf1; border-color: #bee5eb; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Teste de Visibilidade - Próximas Faturas</h1>
+        
+        <div class="test-section info">
+            <h3>📋 Objetivo do Teste</h3>
+            <p>Verificar se as correções de visibilidade do texto nos cards de "Próximas Faturas" estão funcionando corretamente.</p>
+            <p><strong>Problema:</strong> Textos em preto/escuro dificultavam a leitura nos cards.</p>
+            <p><strong>Solução:</strong> Alteradas as classes CSS para usar cores responsivas (dark mode).</p>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 Teste 1: Verificar Componente</h3>
+            <button onclick="testComponent()">Verificar Componente Atualizado</button>
+            <div id="componentResult" class="result" style="display:none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Teste 2: Simular Dados de Teste</h3>
+            <button onclick="testWithMockData()">Testar com Dados Simulados</button>
+            <div id="mockDataResult" class="result" style="display:none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Teste 3: Verificar API de Cartões</h3>
+            <button onclick="testCreditCardsAPI()">Testar API de Cartões</button>
+            <div id="apiResult" class="result" style="display:none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🌙 Teste 4: Modo Escuro</h3>
+            <button onclick="toggleDarkMode()">Alternar Modo Escuro</button>
+            <p>Use este botão para testar a visibilidade em modo escuro.</p>
+        </div>
+
+        <div class="test-section success">
+            <h3>✅ Alterações Implementadas</h3>
+            <ul>
+                <li><strong>Nome do banco e bandeira:</strong> <code>text-slate-800 dark:text-white</code></li>
+                <li><strong>Data de vencimento:</strong> <code>text-slate-700 dark:text-slate-200</code></li>
+                <li><strong>Valor total:</strong> <code>text-slate-800 dark:text-white</code></li>
+                <li><strong>Referência do mês:</strong> <code>text-slate-700 dark:text-slate-200</code></li>
+                <li><strong>Ícone de status:</strong> <code>text-slate-600 dark:text-slate-300</code></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function testComponent() {
+            const resultDiv = document.getElementById('componentResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>🔄 Verificando componente...</p>';
+
+            try {
+                // Verificar se o arquivo foi atualizado
+                const response = await fetch('/api/test-component-update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ component: 'upcoming-credit-card-bills' })
+                });
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h4>✅ Componente Verificado</h4>
+                            <p>O componente foi atualizado com as correções de visibilidade.</p>
+                            <p><strong>Próximo passo:</strong> Acesse o dashboard para ver as mudanças.</p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="info">
+                            <h4>ℹ️ Verificação Manual</h4>
+                            <p>Acesse o dashboard em <a href="http://localhost:3003" target="_blank">localhost:3003</a></p>
+                            <p>Faça login e verifique a seção "Próximas Faturas"</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="info">
+                        <h4>ℹ️ Teste Manual Necessário</h4>
+                        <p>Acesse o dashboard em <a href="http://localhost:3003" target="_blank">localhost:3003</a></p>
+                        <p>Faça login e verifique se os textos estão visíveis nos cards de "Próximas Faturas"</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function testWithMockData() {
+            const resultDiv = document.getElementById('mockDataResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>🔄 Testando com dados simulados...</p>';
+
+            // Simular dados de teste
+            const mockData = {
+                cards: [
+                    {
+                        id: 'test-card-1',
+                        bankName: 'Banco Teste',
+                        cardFlag: 'Visa',
+                        dueDateDay: 15,
+                        logoKey: 'visa'
+                    }
+                ],
+                forecasts: [
+                    {
+                        id: 'test-forecast-1',
+                        description: 'Compra Teste',
+                        amount: 150.00,
+                        type: 'expense',
+                        creditCardId: 'test-card-1',
+                        date: new Date().toISOString()
+                    }
+                ]
+            };
+
+            resultDiv.innerHTML = `
+                <div class="success">
+                    <h4>✅ Dados de Teste Preparados</h4>
+                    <pre>${JSON.stringify(mockData, null, 2)}</pre>
+                    <p><strong>Para testar:</strong></p>
+                    <ol>
+                        <li>Acesse o dashboard</li>
+                        <li>Adicione um cartão de crédito</li>
+                        <li>Adicione uma previsão com cartão</li>
+                        <li>Verifique a visibilidade do texto nos cards</li>
+                    </ol>
+                </div>
+            `;
+        }
+
+        async function testCreditCardsAPI() {
+            const resultDiv = document.getElementById('apiResult');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = '<p>🔄 Testando API de cartões...</p>';
+
+            try {
+                const response = await fetch('/api/credit-cards');
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            <h4>✅ API Funcionando</h4>
+                            <p>Encontrados ${data.length} cartão(ões) de crédito</p>
+                            <p>Se houver cartões, o componente deve mostrar as próximas faturas.</p>
+                        </div>
+                    `;
+                } else if (response.status === 401) {
+                    resultDiv.innerHTML = `
+                        <div class="info">
+                            <h4>🔐 Login Necessário</h4>
+                            <p>Faça login primeiro em <a href="http://localhost:3003/auth/signin" target="_blank">localhost:3003/auth/signin</a></p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <h4>❌ Erro na API</h4>
+                            <p>Status: ${response.status}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h4>❌ Erro de Conexão</h4>
+                        <p>Erro: ${error.message}</p>
+                        <p>Verifique se o servidor está rodando em localhost:3003</p>
+                    </div>
+                `;
+            }
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            
+            if (document.body.classList.contains('dark-mode')) {
+                document.body.style.background = '#1a1a1a';
+                document.body.style.color = '#ffffff';
+                document.querySelector('.container').style.background = '#2d2d2d';
+            } else {
+                document.body.style.background = '#f5f5f5';
+                document.body.style.color = '#000000';
+                document.querySelector('.container').style.background = 'white';
+            }
+        }
+
+        // Mostrar informações iniciais
+        window.onload = function() {
+            console.log('🎨 Teste de Visibilidade - Próximas Faturas carregado');
+            console.log('📍 Servidor local: http://localhost:3003');
+        };
+    </script>
+</body>
+</html>

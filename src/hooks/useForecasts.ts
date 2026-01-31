@@ -133,8 +133,8 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 category: itemData.category,
                 date: installmentDate.toISOString(),
                 dueDate: itemData.dueDate,
-                creditCardId: itemData.creditCardId,
-                explicitBankName: itemData.explicitBankName,
+                creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
+                explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
                 bankAccountId: itemData.bankAccountId,
                 isFixed: false,
                 installmentId: installmentId,
@@ -156,8 +156,8 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 category: itemData.category,
                 date: recurringDate.toISOString(),
                 dueDate: itemData.dueDate,
-                creditCardId: itemData.creditCardId ? itemData.creditCardId : undefined,
-                explicitBankName: itemData.creditCardId ? undefined : itemData.explicitBankName,
+                creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
+                explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
                 bankAccountId: itemData.bankAccountId,
                 isFixed: itemData.type === 'expense' ? (itemData.isFixed ?? false) : false,
             });
@@ -171,8 +171,8 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           category: itemData.category,
           date: startOfMonth(new Date(itemData.date)).toISOString(),
           dueDate: itemData.dueDate,
-          creditCardId: itemData.creditCardId ? itemData.creditCardId : undefined,
-          explicitBankName: itemData.creditCardId ? undefined : itemData.explicitBankName,
+          creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
+          explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
           bankAccountId: itemData.bankAccountId,
           isFixed: itemData.type === 'expense' ? (itemData.isFixed ?? false) : false,
         });
@@ -180,6 +180,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       
       // Salvar no localStorage
       setStoredForecastItems(prev => [...prev, ...newItems].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      
+      // Disparar evento para sincronizar alertas
+      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
       
       // Salvar no banco de dados
       try {
@@ -220,6 +223,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       );
       
+      // Disparar evento para sincronizar alertas
+      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
+      
       // Atualizar no banco de dados
       try {
         await fetch(`/api/forecasts/${updatedItemData.id}`, {
@@ -250,6 +256,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           return prev.filter(item => item.id !== itemId);
         }
       });
+      
+      // Disparar evento para sincronizar alertas
+      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
     },
     [internalForecastItems, setStoredForecastItems]
   );

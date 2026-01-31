@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Previsão com Cartão de Crédito</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .test-section h3 {
+            margin-top: 0;
+            color: #0070f3;
+        }
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+        .checklist li {
+            padding: 10px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 4px;
+            border-left: 4px solid #ddd;
+        }
+        .checklist li.success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .checklist li.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        .button:hover {
+            background: #0051cc;
+        }
+        .button.secondary {
+            background: #666;
+        }
+        .button.secondary:hover {
+            background: #444;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .screenshot {
+            margin: 20px 0;
+            padding: 15px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Teste: Previsão com Cartão de Crédito</h1>
+        <p class="subtitle">Verifique se os campos de cartão de crédito e parcelamento aparecem corretamente</p>
+
+        <div class="test-section">
+            <h3>📋 Checklist de Teste</h3>
+            <p><strong>Objetivo:</strong> Verificar se ao selecionar "Compra Cartão" os campos aparecem:</p>
+            <ul class="checklist">
+                <li>✅ Campo "Cartão de Crédito Associado"</li>
+                <li>✅ Campo "Nome do Banco (Opcional)"</li>
+                <li>✅ Toggle "Compra Parcelada?"</li>
+                <li>✅ Campos "Parcela Atual" e "Total de Parcelas" (quando parcelado ativado)</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>🔧 Passo a Passo</h3>
+            <ol>
+                <li>Abra o sistema: <a href="http://localhost:3000" target="_blank">http://localhost:3000</a></li>
+                <li>Faça login (se necessário)</li>
+                <li>Vá para a página <strong>Previsões</strong></li>
+                <li>Clique em <strong>"Adicionar Previsão"</strong></li>
+                <li>Selecione o tipo: <strong>"Compra Cartão"</strong> (ícone de cartão de crédito)</li>
+                <li>Verifique se os seguintes campos aparecem:</li>
+            </ol>
+            
+            <div class="screenshot">
+                <strong>📸 Campos que devem aparecer:</strong>
+                <ul>
+                    <li><code>Cartão de Crédito Associado</code> - Dropdown com seus cartões</li>
+                    <li><code>Nome do Banco (Opcional)</code> - Campo de texto (se nenhum cartão selecionado)</li>
+                    <li><code>Compra Parcelada?</code> - Toggle switch</li>
+                    <li>Se ativar "Compra Parcelada?":
+                        <ul>
+                            <li><code>Parcela Atual</code> - Campo numérico</li>
+                            <li><code>Total de Parcelas</code> - Campo numérico</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>✅ Teste Completo</h3>
+            <p>Preencha o formulário com os seguintes dados:</p>
+            <ul>
+                <li><strong>Mês da Previsão:</strong> Próximo mês</li>
+                <li><strong>Descrição:</strong> "Compra teste parcelada"</li>
+                <li><strong>Valor:</strong> 1200.00</li>
+                <li><strong>Tipo:</strong> Compra Cartão</li>
+                <li><strong>Cartão:</strong> Selecione um dos seus cartões</li>
+                <li><strong>Compra Parcelada:</strong> Ativar</li>
+                <li><strong>Parcela Atual:</strong> 1</li>
+                <li><strong>Total de Parcelas:</strong> 12</li>
+            </ul>
+            <p>Clique em <strong>"Adicionar Previsão"</strong> e verifique se 12 previsões foram criadas (uma para cada mês).</p>
+        </div>
+
+        <div class="test-section">
+            <h3>🐛 Problemas Conhecidos (Corrigidos)</h3>
+            <ul>
+                <li>❌ <del>Campos não apareciam ao selecionar "Compra Cartão"</del></li>
+                <li>✅ <strong>CORRIGIDO:</strong> Agora os campos aparecem corretamente</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Resultado do Teste</h3>
+            <div id="status"></div>
+            <div style="margin-top: 15px;">
+                <button class="button" onclick="testPassed()">✅ Teste Passou</button>
+                <button class="button secondary" onclick="testFailed()">❌ Teste Falhou</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function testPassed() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status success';
+            statusDiv.innerHTML = `
+                <strong>✅ Teste Passou!</strong><br><br>
+                Os campos de cartão de crédito e parcelamento estão aparecendo corretamente.<br>
+                A correção foi bem-sucedida! 🎉
+            `;
+        }
+
+        function testFailed() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status error';
+            statusDiv.innerHTML = `
+                <strong>❌ Teste Falhou</strong><br><br>
+                Os campos ainda não estão aparecendo. Por favor:<br>
+                1. Verifique se você salvou as alterações<br>
+                2. Recarregue a página (Ctrl+Shift+R ou Cmd+Shift+R)<br>
+                3. Limpe o cache do navegador<br>
+                4. Tente novamente<br><br>
+                Se o problema persistir, compartilhe um print da tela.
+            `;
+        }
+    </script>
+</body>
+</html>
