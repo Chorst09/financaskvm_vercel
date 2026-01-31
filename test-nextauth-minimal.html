@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste NextAuth Minimal</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste NextAuth Minimal</h1>
+    
+    <div>
+        <button onclick="testDirectAPI()">Testar API Direta</button>
+        <button onclick="testWithFetch()">Testar com Fetch</button>
+        <button onclick="checkConsoleErrors()">Verificar Erros Console</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        let errorLog = [];
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        // Capturar TODOS os erros
+        window.addEventListener('error', (event) => {
+            errorLog.push({
+                type: 'error',
+                message: event.error?.message || event.message,
+                filename: event.filename,
+                lineno: event.lineno,
+                stack: event.error?.stack,
+                timestamp: new Date().toISOString()
+            });
+            console.error('Erro capturado:', event);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            errorLog.push({
+                type: 'unhandledrejection',
+                message: event.reason?.message || event.reason,
+                stack: event.reason?.stack,
+                timestamp: new Date().toISOString()
+            });
+            console.error('Promise rejeitada:', event);
+        });
+
+        async function testDirectAPI() {
+            showResult('🔍 Testando APIs NextAuth diretamente...', 'info');
+            
+            try {
+                // Teste 1: Session
+                console.log('Testando /api/auth/session...');
+                const sessionResponse = await fetch('/api/auth/session');
+                const sessionData = await sessionResponse.json();
+                
+                // Teste 2: Providers
+                console.log('Testando /api/auth/providers...');
+                const providersResponse = await fetch('/api/auth/providers');
+                const providersData = await providersResponse.json();
+                
+                // Teste 3: CSRF
+                console.log('Testando /api/auth/csrf...');
+                const csrfResponse = await fetch('/api/auth/csrf');
+                const csrfData = await csrfResponse.json();
+                
+                showResult(`✅ APIs NextAuth funcionando:
+
+📊 Session API:
+Status: ${sessionResponse.status}
+Data: ${JSON.stringify(sessionData, null, 2)}
+
+🔌 Providers API:
+Status: ${providersResponse.status}
+Providers: ${Object.keys(providersData).join(', ')}
+
+🔒 CSRF API:
+Status: ${csrfResponse.status}
+Token: ${csrfData.csrfToken ? 'Presente' : 'Ausente'}
+
+✅ Todas as APIs NextAuth estão funcionando!`, 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro nas APIs NextAuth:
+
+Erro: ${error.message}
+Stack: ${error.stack}
+
+Isso indica um problema fundamental na configuração.`, 'error');
+            }
+        }
+
+        async function testWithFetch() {
+            showResult('🔍 Testando requisições específicas...', 'info');
+            
+            try {
+                // Simular o que o NextAuth faz internamente
+                const response = await fetch('/api/auth/session', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'same-origin'
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                showResult(`✅ Fetch manual funcionou:
+
+Status: ${response.status}
+Headers: ${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}
+Data: ${JSON.stringify(data, null, 2)}
+
+✅ O problema não está na API!`, 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro no fetch manual:
+
+Erro: ${error.message}
+Stack: ${error.stack}
+
+Isso pode indicar o problema específico.`, 'error');
+            }
+        }
+
+        function checkConsoleErrors() {
+            showResult(`🔍 Erros capturados no console:
+
+Total de erros: ${errorLog.length}
+
+${errorLog.length > 0 ? 
+    errorLog.map((err, i) => `
+${i + 1}. [${err.type}] ${err.message}
+   Timestamp: ${err.timestamp}
+   ${err.stack ? 'Stack: ' + err.stack.substring(0, 200) + '...' : ''}
+`).join('\n') : 
+    '✅ Nenhum erro capturado ainda!'
+}
+
+${errorLog.length > 0 ? '❌ Estes erros podem estar causando o CLIENT_FETCH_ERROR!' : ''}`, 
+            errorLog.length > 0 ? 'error' : 'success');
+        }
+
+        // Teste automático ao carregar
+        window.addEventListener('load', () => {
+            console.log('🔍 Página de teste carregada');
+            console.log('🧪 Aguardando 2 segundos para capturar erros...');
+            
+            setTimeout(() => {
+                if (errorLog.length > 0) {
+                    showResult(`⚠️ Erros detectados automaticamente:
+
+${errorLog.map(err => `• ${err.message}`).join('\n')}
+
+Clique em "Verificar Erros Console" para mais detalhes.`, 'error');
+                }
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Teste Direto Resend - Finanças Zen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #3730a3 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        
+        h1 {
+            color: #1e293b;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            color: #64748b;
+            font-size: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        label {
+            display: block;
+            color: #374151;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        input[type="email"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        
+        input[type="email"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 16px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-weight: 500;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .status.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        
+        .status.error {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+        
+        .status.info {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+        
+        .debug-info {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .config-check {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .config-check h3 {
+            color: #0c4a6e;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        
+        .check-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .check-icon {
+            margin-right: 8px;
+            font-weight: bold;
+        }
+        
+        .check-icon.success { color: #16a34a; }
+        .check-icon.error { color: #dc2626; }
+        .check-icon.warning { color: #ca8a04; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🔍</div>
+            <h1>Teste Direto Resend</h1>
+            <p class="subtitle">Diagnóstico completo do envio de emails</p>
+        </div>
+        
+        <form id="testForm">
+            <div class="form-group">
+                <label for="email">Email para Teste:</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    placeholder="seu@email.com"
+                    value="gabrielchorst@gmail.com"
+                    required
+                >
+            </div>
+            
+            <button type="submit" class="btn" id="testBtn">
+                🚀 Testar Envio Completo
+            </button>
+        </form>
+        
+        <div id="status"></div>
+        
+        <div class="config-check">
+            <h3>🔧 Verificação de Configuração</h3>
+            <div id="configStatus">
+                <div class="check-item">
+                    <span class="check-icon">⏳</span>
+                    Verificando configuração...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Verificar configuração ao carregar
+        window.addEventListener('load', async () => {
+            const configStatus = document.getElementById('configStatus');
+            
+            try {
+                // Fazer uma requisição de teste para verificar configuração
+                const response = await fetch('/api/auth/forgot-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email: 'test@example.com' }),
+                });
+                
+                const data = await response.json();
+                
+                let checks = [];
+                
+                if (data.debug) {
+                    checks.push({
+                        icon: data.debug.emailSent ? '✅' : '❌',
+                        text: `Email enviado: ${data.debug.emailSent ? 'Sim' : 'Não'}`,
+                        type: data.debug.emailSent ? 'success' : 'error'
+                    });
+                    
+                    checks.push({
+                        icon: data.debug.resendConfigured ? '✅' : '❌',
+                        text: `Resend configurado: ${data.debug.resendConfigured ? 'Sim' : 'Não'}`,
+                        type: data.debug.resendConfigured ? 'success' : 'error'
+                    });
+                    
+                    if (data.debug.emailError) {
+                        checks.push({
+                            icon: '⚠️',
+                            text: `Erro: ${data.debug.emailError}`,
+                            type: 'warning'
+                        });
+                    }
+                } else {
+                    checks.push({
+                        icon: '⚠️',
+                        text: 'Modo de produção - debug limitado',
+                        type: 'warning'
+                    });
+                }
+                
+                configStatus.innerHTML = checks.map(check => `
+                    <div class="check-item">
+                        <span class="check-icon ${check.type}">${check.icon}</span>
+                        ${check.text}
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                configStatus.innerHTML = `
+                    <div class="check-item">
+                        <span class="check-icon error">❌</span>
+                        Erro ao verificar configuração: ${error.message}
+                    </div>
+                `;
+            }
+        });
+        
+        document.getElementById('testForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const btn = document.getElementById('testBtn');
+            const status = document.getElementById('status');
+            
+            // Desabilitar botão
+            btn.disabled = true;
+            btn.textContent = '⏳ Enviando...';
+            
+            try {
+                const response = await fetch('/api/auth/forgot-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email }),
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    let debugInfo = '';
+                    if (data.debug) {
+                        debugInfo = `
+                            <div class="debug-info">
+📊 INFORMAÇÕES DE DEBUG:
+Token: ${data.debug.token}
+Email enviado: ${data.debug.emailSent ? 'SIM ✅' : 'NÃO ❌'}
+Resend configurado: ${data.debug.resendConfigured ? 'SIM ✅' : 'NÃO ❌'}
+${data.debug.emailError ? `Erro: ${data.debug.emailError}` : ''}
+
+🔗 Link de reset:
+${data.debug.resetUrl}
+
+💡 PRÓXIMOS PASSOS:
+${data.debug.emailSent ? 
+    '1. Verifique sua caixa de entrada\n2. Verifique a pasta de spam\n3. Aguarde até 5 minutos' : 
+    '1. Verifique a chave RESEND_API_KEY\n2. Confirme o email remetente\n3. Veja os logs do servidor'
+}
+                            </div>
+                        `;
+                    }
+                    
+                    status.innerHTML = `
+                        <div class="status ${data.debug?.emailSent ? 'success' : 'error'}">
+                            <strong>${data.debug?.emailSent ? '✅ Email Enviado!' : '❌ Email NÃO Enviado'}</strong><br>
+                            ${data.message}
+                            ${debugInfo}
+                        </div>
+                    `;
+                } else {
+                    status.innerHTML = `
+                        <div class="status error">
+                            <strong>❌ Erro na API:</strong><br>
+                            ${data.error || 'Erro desconhecido'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                status.innerHTML = `
+                    <div class="status error">
+                        <strong>❌ Erro de Conexão:</strong><br>
+                        ${error.message}<br><br>
+                        Verifique se o servidor está rodando em localhost:3003
+                    </div>
+                `;
+            }
+            
+            // Reabilitar botão
+            btn.disabled = false;
+            btn.textContent = '🚀 Testar Envio Completo';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug NextAuth</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        .debug { background: #f8f9fa; border: 1px solid #dee2e6; color: #495057; font-family: monospace; white-space: pre-wrap; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Debug NextAuth</h1>
+    
+    <div>
+        <button onclick="testSession()">Testar Sessão</button>
+        <button onclick="testProviders()">Testar Providers</button>
+        <button onclick="testCSRF()">Testar CSRF</button>
+        <button onclick="testDatabase()">Testar Conexão DB</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        async function testSession() {
+            showResult('🔍 Testando sessão NextAuth...', 'info');
+            
+            try {
+                const response = await fetch('/api/auth/session');
+                const data = await response.json();
+                
+                showResult(`✅ Sessão NextAuth:
+
+Status: ${response.status}
+Dados: ${JSON.stringify(data, null, 2)}
+
+${data.user ? '✅ Usuário logado' : '⚠️ Usuário não logado'}`, 'success');
+            } catch (error) {
+                showResult(`❌ Erro na sessão: ${error.message}`, 'error');
+            }
+        }
+
+        async function testProviders() {
+            showResult('🔍 Testando providers NextAuth...', 'info');
+            
+            try {
+                const response = await fetch('/api/auth/providers');
+                const data = await response.json();
+                
+                showResult(`✅ Providers NextAuth:
+
+Status: ${response.status}
+Providers: ${JSON.stringify(data, null, 2)}`, 'success');
+            } catch (error) {
+                showResult(`❌ Erro nos providers: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCSRF() {
+            showResult('🔍 Testando CSRF token...', 'info');
+            
+            try {
+                const response = await fetch('/api/auth/csrf');
+                const data = await response.json();
+                
+                showResult(`✅ CSRF Token:
+
+Status: ${response.status}
+Token: ${data.csrfToken ? 'Presente' : 'Ausente'}
+Dados: ${JSON.stringify(data, null, 2)}`, 'success');
+            } catch (error) {
+                showResult(`❌ Erro no CSRF: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDatabase() {
+            showResult('🔍 Testando conexão com banco...', 'info');
+            
+            try {
+                // Teste simples de API que usa o banco
+                const response = await fetch('/api/auth/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: 'teste@inexistente.com' })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(`✅ Conexão com banco OK:
+
+Status: ${response.status}
+Resposta: ${data.message}
+
+✅ Prisma funcionando corretamente`, 'success');
+                } else {
+                    showResult(`⚠️ Possível problema no banco:
+
+Status: ${response.status}
+Erro: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na conexão: ${error.message}`, 'error');
+            }
+        }
+
+        // Capturar erros do NextAuth no console
+        window.addEventListener('error', (event) => {
+            if (event.error && event.error.message && event.error.message.includes('next-auth')) {
+                showResult(`🚨 Erro NextAuth capturado:
+
+Mensagem: ${event.error.message}
+Stack: ${event.error.stack}
+
+Isso pode ajudar a identificar o problema!`, 'error');
+            }
+        });
+
+        // Teste automático ao carregar
+        window.addEventListener('load', () => {
+            console.log('🔍 Debug NextAuth carregado');
+            console.log('🧪 Clique nos botões para testar diferentes aspectos');
+        });
+    </script>
+</body>
+</html>

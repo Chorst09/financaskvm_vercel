@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste NextAuth API</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste NextAuth API</h1>
+    
+    <div>
+        <button onclick="testSession()">Testar Session</button>
+        <button onclick="testProviders()">Testar Providers</button>
+        <button onclick="testCSRF()">Testar CSRF</button>
+        <button onclick="testAll()">Testar Tudo</button>
+    </div>
+
+    <div id="result"></div>
+
+    <script>
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        async function testSession() {
+            try {
+                showResult('🔍 Testando /api/auth/session...', 'info');
+                
+                const response = await fetch('/api/auth/session', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'same-origin'
+                });
+                
+                const data = await response.json();
+                
+                showResult(`✅ Session API funcionando:
+
+<strong>Status:</strong> ${response.status}
+<strong>Headers:</strong>
+<pre>${JSON.stringify(Object.fromEntries(response.headers.entries()), null, 2)}</pre>
+
+<strong>Response:</strong>
+<pre>${JSON.stringify(data, null, 2)}</pre>`, 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro na Session API:
+
+<strong>Erro:</strong> ${error.message}
+<strong>Stack:</strong> ${error.stack}`, 'error');
+            }
+        }
+
+        async function testProviders() {
+            try {
+                showResult('🔍 Testando /api/auth/providers...', 'info');
+                
+                const response = await fetch('/api/auth/providers');
+                const data = await response.json();
+                
+                showResult(`✅ Providers API funcionando:
+
+<strong>Status:</strong> ${response.status}
+<strong>Providers encontrados:</strong> ${Object.keys(data).join(', ')}
+
+<strong>Response:</strong>
+<pre>${JSON.stringify(data, null, 2)}</pre>`, 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro na Providers API:
+
+<strong>Erro:</strong> ${error.message}
+<strong>Stack:</strong> ${error.stack}`, 'error');
+            }
+        }
+
+        async function testCSRF() {
+            try {
+                showResult('🔍 Testando /api/auth/csrf...', 'info');
+                
+                const response = await fetch('/api/auth/csrf');
+                const data = await response.json();
+                
+                showResult(`✅ CSRF API funcionando:
+
+<strong>Status:</strong> ${response.status}
+<strong>CSRF Token:</strong> ${data.csrfToken ? 'Presente' : 'Ausente'}
+
+<strong>Response:</strong>
+<pre>${JSON.stringify(data, null, 2)}</pre>`, 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro na CSRF API:
+
+<strong>Erro:</strong> ${error.message}
+<strong>Stack:</strong> ${error.stack}`, 'error');
+            }
+        }
+
+        async function testAll() {
+            showResult('🔍 Executando todos os testes...', 'info');
+            
+            const tests = [
+                { name: 'Session', fn: testSession },
+                { name: 'Providers', fn: testProviders },
+                { name: 'CSRF', fn: testCSRF }
+            ];
+            
+            let results = [];
+            
+            for (const test of tests) {
+                try {
+                    await test.fn();
+                    results.push(`✅ ${test.name}: OK`);
+                } catch (error) {
+                    results.push(`❌ ${test.name}: ${error.message}`);
+                }
+                
+                // Aguardar um pouco entre os testes
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            
+            showResult(`📊 Resumo dos testes:
+
+${results.join('\n')}
+
+${results.every(r => r.includes('✅')) ? 
+    '🎉 Todos os testes passaram! O problema pode estar no lado cliente.' : 
+    '⚠️ Alguns testes falharam. Verifique a configuração do NextAuth.'
+}`, results.every(r => r.includes('✅')) ? 'success' : 'error');
+        }
+
+        // Capturar erros globais
+        window.addEventListener('error', (event) => {
+            console.error('Erro global capturado:', event);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Promise rejeitada:', event);
+        });
+    </script>
+</body>
+</html>

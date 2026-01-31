@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧪 Teste Configuração Resend - Finanças Zen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #3730a3 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .logo {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        
+        h1 {
+            color: #1e293b;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            color: #64748b;
+            font-size: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        label {
+            display: block;
+            color: #374151;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        input[type="email"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        
+        input[type="email"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-bottom: 16px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-weight: 500;
+        }
+        
+        .status.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        
+        .status.error {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+        
+        .status.info {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+        
+        .config-info {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .config-info h3 {
+            color: #1e293b;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+        
+        .config-info code {
+            background: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .config-info ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .config-info li {
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+        }
+        
+        .config-info li:before {
+            content: "📝";
+            position: absolute;
+            left: 0;
+        }
+        
+        .steps {
+            margin-top: 20px;
+        }
+        
+        .step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        
+        .step-number {
+            background: #3b82f6;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 12px;
+            flex-shrink: 0;
+        }
+        
+        .step-content {
+            flex: 1;
+        }
+        
+        .step-title {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+        
+        .step-desc {
+            color: #64748b;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🧪</div>
+            <h1>Teste Configuração Resend</h1>
+            <p class="subtitle">Verifique se o envio de emails está funcionando</p>
+        </div>
+        
+        <form id="testForm">
+            <div class="form-group">
+                <label for="email">Email para Teste:</label>
+                <input 
+                    type="email" 
+                    id="email" 
+                    name="email" 
+                    placeholder="seu@email.com"
+                    required
+                >
+            </div>
+            
+            <button type="submit" class="btn" id="testBtn">
+                🚀 Testar Envio de Email
+            </button>
+        </form>
+        
+        <div id="status"></div>
+        
+        <div class="config-info">
+            <h3>🔧 Configuração Atual</h3>
+            <ul>
+                <li>Verifique se <code>RESEND_API_KEY</code> está configurada</li>
+                <li>Confirme se <code>RESEND_FROM_EMAIL</code> está definida</li>
+                <li>Reinicie o servidor após alterar .env.local</li>
+                <li>Verifique pasta de spam após o teste</li>
+            </ul>
+        </div>
+        
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <div class="step-title">Obter Chave do Resend</div>
+                    <div class="step-desc">Acesse resend.com → API Keys → Create API Key</div>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <div class="step-title">Configurar .env.local</div>
+                    <div class="step-desc">RESEND_API_KEY=re_SuaChaveAqui</div>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <div class="step-title">Reiniciar Servidor</div>
+                    <div class="step-desc">Ctrl+C e npm run dev</div>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <div class="step-title">Testar Aqui</div>
+                    <div class="step-desc">Digite seu email e clique em testar</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('testForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const btn = document.getElementById('testBtn');
+            const status = document.getElementById('status');
+            
+            // Desabilitar botão
+            btn.disabled = true;
+            btn.textContent = '⏳ Enviando...';
+            
+            try {
+                const response = await fetch('/api/auth/forgot-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email }),
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    status.innerHTML = `
+                        <div class="status success">
+                            <strong>✅ Sucesso!</strong><br>
+                            ${data.message}<br><br>
+                            ${data.debug ? `
+                                <strong>🔧 Debug Info:</strong><br>
+                                Token: ${data.debug.token}<br>
+                                Email enviado: ${data.debug.emailSent ? 'Sim' : 'Não'}<br>
+                                <a href="${data.debug.resetUrl}" target="_blank">🔗 Link de Reset</a>
+                            ` : ''}
+                        </div>
+                    `;
+                } else {
+                    status.innerHTML = `
+                        <div class="status error">
+                            <strong>❌ Erro:</strong><br>
+                            ${data.error || 'Erro desconhecido'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                status.innerHTML = `
+                    <div class="status error">
+                        <strong>❌ Erro de Conexão:</strong><br>
+                        ${error.message}<br><br>
+                        Verifique se o servidor está rodando em localhost:3003
+                    </div>
+                `;
+            }
+            
+            // Reabilitar botão
+            btn.disabled = false;
+            btn.textContent = '🚀 Testar Envio de Email';
+        });
+        
+        // Verificar configuração ao carregar
+        window.addEventListener('load', () => {
+            const status = document.getElementById('status');
+            status.innerHTML = `
+                <div class="status info">
+                    <strong>ℹ️ Pronto para testar!</strong><br>
+                    Digite um email cadastrado no sistema e clique em "Testar".<br>
+                    Verifique o console do servidor para logs detalhados.
+                </div>
+            `;
+        });
+    </script>
+</body>
+</html>

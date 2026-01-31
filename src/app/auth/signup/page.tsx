@@ -8,9 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { LogoDisplay } from '@/components/branding/logo-display';
-import { registerUser } from '@/lib/api-client';
-import { Check } from 'lucide-react';
+import { Check, Shield, TrendingUp, PieChart, ArrowRight, Sparkles } from 'lucide-react';
 
 interface LicensePlan {
   id: string;
@@ -157,162 +155,340 @@ export default function SignUp() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-2">
-          <div className="flex justify-center mb-4">
-            <div className="flex items-center gap-3">
-              <LogoDisplay 
-                className="h-12 w-auto"
-                showText={false}
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      {/* Background decorativo */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
+        <div className="absolute top-40 left-40 w-80 h-80 bg-indigo-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+      </div>
+
+      <div className="relative z-10 flex min-h-screen">
+        {/* Lado esquerdo - Informações e benefícios */}
+        <div className="hidden lg:flex lg:w-1/2 flex-col justify-center px-12 py-16">
+          <div className="max-w-lg">
+            {/* Logo principal */}
+            <div className="mb-8 flex items-center space-x-4">
+              <img 
+                src="/logo.svg" 
+                alt="Finanças Zen" 
+                className="h-16 w-16"
               />
-              <span className="text-2xl font-bold text-blue-600">Finanças Zen</span>
-            </div>
-          </div>
-          <CardTitle className="text-2xl">Criar Conta</CardTitle>
-          <CardDescription>
-            {callbackUrl ? 
-              'Crie sua conta para continuar com a compra do plano selecionado' : 
-              'Crie sua conta'
-            }
-          </CardDescription>
-          {callbackUrl && (
-            <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg text-sm">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                <span className="font-medium">Passo 1: Criar conta</span>
-                <div className="flex-1 h-px bg-gray-300"></div>
-                <div className="w-2 h-2 bg-gray-300 rounded-full"></div>
-                <span className="text-gray-500">Passo 2: Pagamento</span>
+              <div>
+                <h1 className="text-3xl font-bold text-white">Finanças Zen</h1>
               </div>
-              <p className="text-xs">💳 Após criar sua conta, você será direcionado para finalizar a compra com segurança</p>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Nome</label>
-              <Input
-                type="text"
-                placeholder="Seu nome"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                disabled={loading}
-              />
             </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Email</label>
-              <Input
-                type="email"
-                placeholder="seu@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Senha</label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">Confirmar Senha</label>
-              <Input
-                type="password"
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-
-            <div className="space-y-3">
-              <Label className="text-base font-semibold">Selecione seu Plano</Label>
-              {loadingPlans ? (
-                <div className="text-center py-4 text-muted-foreground">
-                  Carregando planos...
-                </div>
-              ) : (
-                <RadioGroup value={selectedPlan} onValueChange={setSelectedPlan}>
-                  {plans.map((plan) => (
-                    <div key={plan.id} className="flex items-start space-x-3 space-y-0 relative">
-                      <RadioGroupItem value={plan.id} id={plan.id} />
-                      <Label
-                        htmlFor={plan.id}
-                        className={`flex-1 cursor-pointer p-4 border-2 rounded-lg hover:bg-muted/50 transition-all ${
-                          plan.id === 'trial' 
-                            ? 'border-green-500 bg-green-50/50' 
-                            : 'border-gray-200'
-                        }`}
-                      >
-                        {plan.id === 'trial' && (
-                          <div className="absolute -top-3 left-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-                            GRÁTIS
-                          </div>
-                        )}
-                        <div className="flex justify-between items-start mb-2">
-                          <div>
-                            <p className="font-semibold">{plan.displayName}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {plan.durationDays} dias
-                            </p>
-                          </div>
-                          <p className={`text-lg font-bold ${plan.id === 'trial' ? 'text-green-600' : 'text-primary'}`}>
-                            {plan.price === 0 ? 'GRÁTIS' : `R$ ${plan.price.toFixed(2)}`}
-                          </p>
-                        </div>
-                        {plan.features && plan.features.length > 0 && (
-                          <ul className="space-y-1">
-                            {plan.features.map((feature, index) => (
-                              <li key={index} className="flex items-center text-xs text-muted-foreground">
-                                <Check className="h-3 w-3 mr-1 text-green-500" />
-                                {feature}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              )}
-              <p className="text-xs text-muted-foreground">
-                * Sua conta será ativada após aprovação do administrador
+            {/* Título e descrição */}
+            <div className="mb-12">
+              <h1 className="text-4xl font-bold text-white mb-4 leading-tight">
+                Comece sua jornada
+                <span className="text-blue-400 block">financeira hoje</span>
+              </h1>
+              <p className="text-xl text-gray-300 leading-relaxed">
+                Junte-se a milhares de pessoas que já transformaram suas finanças 
+                com nossa plataforma inteligente e segura.
               </p>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading || loadingPlans}>
-              {loading ? 'Criando conta...' : 'Criar Conta'}
-            </Button>
-          </form>
+            {/* Benefícios principais */}
+            <div className="space-y-6">
+              <div className="flex items-start space-x-4">
+                <div className="flex-shrink-0 w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center">
+                  <TrendingUp className="w-6 h-6 text-blue-400" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-white mb-1">Análise Inteligente</h3>
+                  <p className="text-gray-300">Insights automáticos sobre seus gastos e oportunidades de economia</p>
+                </div>
+              </div>
 
-          <div className="text-center text-sm">
-            Já tem conta?{' '}
-            <Link href="/auth/signin" className="text-blue-600 hover:underline">
-              Fazer login
-            </Link>
+              <div className="flex items-start space-x-4">
+                <div className="flex-shrink-0 w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
+                  <Shield className="w-6 h-6 text-green-400" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-white mb-1">100% Seguro</h3>
+                  <p className="text-gray-300">Seus dados protegidos com criptografia de nível bancário</p>
+                </div>
+              </div>
+
+              <div className="flex items-start space-x-4">
+                <div className="flex-shrink-0 w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center">
+                  <PieChart className="w-6 h-6 text-purple-400" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-white mb-1">Controle Total</h3>
+                  <p className="text-gray-300">Gerencie contas, cartões, investimentos e metas em um só lugar</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Estatísticas */}
+            <div className="mt-12 bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
+              <h3 className="font-semibold text-white mb-4">Resultados Comprovados</h3>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-400">R$ 2.847</div>
+                  <div className="text-sm text-gray-300">Economia média mensal</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-400">98%</div>
+                  <div className="text-sm text-gray-300">Satisfação dos usuários</div>
+                </div>
+              </div>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Lado direito - Formulário de cadastro */}
+        <div className="w-full lg:w-1/2 flex items-start justify-center px-4 py-8 pt-16">
+          <div className="w-full max-w-md">
+            {/* Logo mobile */}
+            <div className="lg:hidden text-center mb-6">
+              <div className="flex items-center justify-center space-x-3">
+                <img 
+                  src="/logo.svg" 
+                  alt="Finanças Zen" 
+                  className="h-12 w-12"
+                />
+                <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+              </div>
+            </div>
+
+            <Card className="backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl">
+              <CardHeader className="space-y-2 pb-4">
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg">
+                    <Sparkles className="w-6 h-6 text-white" />
+                  </div>
+                  <CardTitle className="text-xl font-bold text-white">
+                    Criar Conta
+                  </CardTitle>
+                  <CardDescription className="text-gray-300 mt-1 text-sm">
+                    {callbackUrl ? 
+                      'Crie sua conta para continuar com a compra do plano selecionado' : 
+                      'Comece sua jornada financeira hoje mesmo'
+                    }
+                  </CardDescription>
+                </div>
+
+                {callbackUrl && (
+                  <div className="bg-blue-900/30 border border-blue-700 rounded-xl p-4 mt-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                        <span className="font-medium text-blue-300 text-sm">Passo 1: Criar conta</span>
+                      </div>
+                      <div className="flex-1 h-px bg-slate-600 mx-4"></div>
+                      <div className="flex items-center space-x-2">
+                        <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                        <span className="text-gray-400 text-sm">Passo 2: Pagamento</span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-blue-300 flex items-center">
+                      <Shield className="w-3 h-3 mr-1" />
+                      Após criar sua conta, você será direcionado para finalizar a compra com segurança
+                    </p>
+                  </div>
+                )}
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {error && (
+                  <div className="bg-red-900/30 border border-red-700 text-red-300 px-4 py-3 rounded-xl flex items-start space-x-2">
+                    <div className="w-5 h-5 rounded-full bg-red-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                    </div>
+                    <span className="text-sm">{error}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-300">Nome</label>
+                    <Input
+                      type="text"
+                      placeholder="Seu nome"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                      disabled={loading}
+                      className="h-12 rounded-xl bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-300">Email</label>
+                    <Input
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      disabled={loading}
+                      className="h-12 rounded-xl bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-300">Senha</label>
+                    <Input
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      disabled={loading}
+                      className="h-12 rounded-xl bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-300">Confirmar Senha</label>
+                    <Input
+                      type="password"
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                      disabled={loading}
+                      className="h-12 rounded-xl bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label className="text-base font-semibold text-white">Selecione seu Plano</Label>
+                    {loadingPlans ? (
+                      <div className="text-center py-4 text-gray-400">
+                        Carregando planos...
+                      </div>
+                    ) : (
+                      <RadioGroup value={selectedPlan} onValueChange={setSelectedPlan}>
+                        {plans.map((plan) => (
+                          <div key={plan.id} className="flex items-start space-x-3 space-y-0 relative">
+                            <RadioGroupItem value={plan.id} id={plan.id} className="border-slate-600 text-blue-500" />
+                            <Label
+                              htmlFor={plan.id}
+                              className={`flex-1 cursor-pointer p-4 border-2 rounded-lg hover:bg-slate-700/50 transition-all ${
+                                plan.id === 'trial' 
+                                  ? 'border-green-500 bg-green-900/20' 
+                                  : 'border-slate-600 bg-slate-700/30'
+                              }`}
+                            >
+                              {plan.id === 'trial' && (
+                                <div className="absolute -top-3 left-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+                                  GRÁTIS
+                                </div>
+                              )}
+                              <div className="flex justify-between items-start mb-2">
+                                <div>
+                                  <p className="font-semibold text-white">{plan.displayName}</p>
+                                  <p className="text-sm text-gray-400">
+                                    {plan.durationDays} dias
+                                  </p>
+                                </div>
+                                <p className={`text-lg font-bold ${plan.id === 'trial' ? 'text-green-400' : 'text-blue-400'}`}>
+                                  {plan.price === 0 ? 'GRÁTIS' : `R$ ${plan.price.toFixed(2)}`}
+                                </p>
+                              </div>
+                              {plan.features && plan.features.length > 0 && (
+                                <ul className="space-y-1">
+                                  {plan.features.map((feature, index) => (
+                                    <li key={index} className="flex items-center text-xs text-gray-300">
+                                      <Check className="h-3 w-3 mr-1 text-green-400" />
+                                      {feature}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    )}
+                    <p className="text-xs text-gray-400">
+                      * Sua conta será ativada após aprovação do administrador
+                    </p>
+                  </div>
+
+                  <Button 
+                    type="submit" 
+                    className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center space-x-2" 
+                    disabled={loading || loadingPlans}
+                  >
+                    {loading ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        <span>Criando conta...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Criar Conta</span>
+                        <ArrowRight className="w-5 h-5" />
+                      </>
+                    )}
+                  </Button>
+                </form>
+
+                <div className="text-center">
+                  <span className="text-sm text-gray-400">Já tem conta? </span>
+                  <Link 
+                    href="/auth/signin" 
+                    className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                  >
+                    Fazer login
+                  </Link>
+                </div>
+
+                {/* Garantias de segurança */}
+                <div className="pt-4 border-t border-slate-700">
+                  <div className="flex items-center justify-center space-x-6 text-xs text-gray-400">
+                    <div className="flex items-center space-x-1">
+                      <Shield className="w-3 h-3" />
+                      <span>SSL 256-bit</span>
+                    </div>
+                    <div className="flex items-center space-x-1">
+                      <Check className="w-3 h-3" />
+                      <span>LGPD Compliant</span>
+                    </div>
+                    <div className="flex items-center space-x-1">
+                      <Sparkles className="w-3 h-3" />
+                      <span>Dados Protegidos</span>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes blob {
+          0% {
+            transform: translate(0px, 0px) scale(1);
+          }
+          33% {
+            transform: translate(30px, -50px) scale(1.1);
+          }
+          66% {
+            transform: translate(-20px, 20px) scale(0.9);
+          }
+          100% {
+            transform: translate(0px, 0px) scale(1);
+          }
+        }
+        .animate-blob {
+          animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+          animation-delay: 2s;
+        }
+        .animation-delay-4000 {
+          animation-delay: 4s;
+        }
+      `}</style>
     </div>
   );
 }

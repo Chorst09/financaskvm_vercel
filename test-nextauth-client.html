@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste NextAuth Client</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin-top: 20px; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .info { background: #d1ecf1; border: 1px solid #bee5eb; color: #0c5460; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin: 5px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+        .console-log { background: #f8f9fa; border-left: 4px solid #007bff; padding: 10px; margin: 5px 0; }
+        .console-error { background: #fff5f5; border-left: 4px solid #e53e3e; padding: 10px; margin: 5px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste NextAuth Client-Side</h1>
+    
+    <div>
+        <button onclick="testClientSideAuth()">Testar NextAuth Client</button>
+        <button onclick="simulateSignIn()">Simular SignIn</button>
+        <button onclick="clearLogs()">Limpar Logs</button>
+    </div>
+
+    <div id="result"></div>
+    <div id="console-logs"></div>
+
+    <script>
+        let logs = [];
+        let errors = [];
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        function addLog(message, type = 'log') {
+            const timestamp = new Date().toISOString();
+            const logEntry = { timestamp, message, type };
+            
+            if (type === 'error') {
+                errors.push(logEntry);
+            } else {
+                logs.push(logEntry);
+            }
+            
+            updateConsoleDisplay();
+        }
+
+        function updateConsoleDisplay() {
+            const consoleDiv = document.getElementById('console-logs');
+            const allLogs = [...logs, ...errors].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+            
+            consoleDiv.innerHTML = `
+                <h3>📋 Console Logs (${allLogs.length})</h3>
+                ${allLogs.map(log => `
+                    <div class="console-${log.type}">
+                        <strong>[${log.timestamp.split('T')[1].split('.')[0]}]</strong> ${log.message}
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        function clearLogs() {
+            logs = [];
+            errors = [];
+            updateConsoleDisplay();
+            showResult('Logs limpos', 'info');
+        }
+
+        // Interceptar console.log e console.error
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        console.log = function(...args) {
+            addLog(args.join(' '), 'log');
+            originalLog.apply(console, args);
+        };
+
+        console.error = function(...args) {
+            addLog(args.join(' '), 'error');
+            originalError.apply(console, args);
+        };
+
+        console.warn = function(...args) {
+            addLog(args.join(' '), 'error');
+            originalWarn.apply(console, args);
+        };
+
+        // Capturar erros globais
+        window.addEventListener('error', (event) => {
+            addLog(`Global Error: ${event.message} at ${event.filename}:${event.lineno}`, 'error');
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            addLog(`Unhandled Promise Rejection: ${event.reason}`, 'error');
+        });
+
+        async function testClientSideAuth() {
+            showResult('🔍 Testando NextAuth client-side...', 'info');
+            addLog('Iniciando teste NextAuth client-side');
+            
+            try {
+                // Simular o que o NextAuth faz no cliente
+                addLog('Testando fetch para /api/auth/session');
+                
+                const sessionResponse = await fetch('/api/auth/session', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'same-origin'
+                });
+                
+                addLog(`Session response status: ${sessionResponse.status}`);
+                
+                if (!sessionResponse.ok) {
+                    throw new Error(`Session API failed: ${sessionResponse.status} ${sessionResponse.statusText}`);
+                }
+                
+                const sessionData = await sessionResponse.json();
+                addLog(`Session data: ${JSON.stringify(sessionData)}`);
+                
+                // Testar providers
+                addLog('Testando fetch para /api/auth/providers');
+                const providersResponse = await fetch('/api/auth/providers');
+                addLog(`Providers response status: ${providersResponse.status}`);
+                
+                if (!providersResponse.ok) {
+                    throw new Error(`Providers API failed: ${providersResponse.status} ${providersResponse.statusText}`);
+                }
+                
+                const providersData = await providersResponse.json();
+                addLog(`Providers data: ${JSON.stringify(providersData)}`);
+                
+                // Testar CSRF
+                addLog('Testando fetch para /api/auth/csrf');
+                const csrfResponse = await fetch('/api/auth/csrf');
+                addLog(`CSRF response status: ${csrfResponse.status}`);
+                
+                if (!csrfResponse.ok) {
+                    throw new Error(`CSRF API failed: ${csrfResponse.status} ${csrfResponse.statusText}`);
+                }
+                
+                const csrfData = await csrfResponse.json();
+                addLog(`CSRF data: ${JSON.stringify(csrfData)}`);
+                
+                showResult(`✅ NextAuth client-side funcionando!
+
+<strong>Session:</strong> ${sessionData.user ? 'Logado' : 'Não logado'}
+<strong>Providers:</strong> ${Object.keys(providersData).join(', ')}
+<strong>CSRF Token:</strong> ${csrfData.csrfToken ? 'Presente' : 'Ausente'}
+
+Verifique os logs abaixo para mais detalhes.`, 'success');
+                
+            } catch (error) {
+                addLog(`Erro no teste: ${error.message}`, 'error');
+                showResult(`❌ Erro no teste NextAuth client-side:
+
+<strong>Erro:</strong> ${error.message}
+
+Verifique os logs de erro abaixo.`, 'error');
+            }
+        }
+
+        async function simulateSignIn() {
+            showResult('🔍 Simulando processo de SignIn...', 'info');
+            addLog('Iniciando simulação de SignIn');
+            
+            try {
+                // Primeiro, obter CSRF token
+                addLog('Obtendo CSRF token...');
+                const csrfResponse = await fetch('/api/auth/csrf');
+                const csrfData = await csrfResponse.json();
+                addLog(`CSRF token obtido: ${csrfData.csrfToken ? 'Sim' : 'Não'}`);
+                
+                if (!csrfData.csrfToken) {
+                    throw new Error('CSRF token não encontrado');
+                }
+                
+                // Simular tentativa de login (sem credenciais reais)
+                addLog('Simulando POST para /api/auth/callback/credentials');
+                
+                const loginData = new URLSearchParams({
+                    csrfToken: csrfData.csrfToken,
+                    email: 'test@example.com',
+                    password: 'testpassword',
+                    callbackUrl: '/dashboard',
+                    json: 'true'
+                });
+                
+                const loginResponse = await fetch('/api/auth/callback/credentials', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: loginData,
+                    credentials: 'same-origin'
+                });
+                
+                addLog(`Login response status: ${loginResponse.status}`);
+                addLog(`Login response headers: ${JSON.stringify(Object.fromEntries(loginResponse.headers.entries()))}`);
+                
+                const loginResult = await loginResponse.text();
+                addLog(`Login response body: ${loginResult}`);
+                
+                showResult(`✅ Simulação de SignIn concluída!
+
+<strong>Status:</strong> ${loginResponse.status}
+<strong>Response:</strong> ${loginResult.substring(0, 200)}...
+
+Verifique os logs para detalhes completos.`, 'success');
+                
+            } catch (error) {
+                addLog(`Erro na simulação: ${error.message}`, 'error');
+                showResult(`❌ Erro na simulação de SignIn:
+
+<strong>Erro:</strong> ${error.message}
+
+Verifique os logs de erro.`, 'error');
+            }
+        }
+
+        // Inicializar logs
+        addLog('Página de teste carregada');
+        addLog(`User Agent: ${navigator.userAgent}`);
+        addLog(`URL atual: ${window.location.href}`);
+    </script>
+</body>
+</html>
