@@ -401,7 +401,8 @@ export async function createForecastItem(
   isFixed?: boolean,
   installmentId?: string,
   currentInstallment?: number,
-  totalInstallments?: number
+  totalInstallments?: number,
+  dueDate?: string
 ) {
   return apiCall<ForecastItem>('/api/forecast-items', {
     method: 'POST',
@@ -418,6 +419,7 @@ export async function createForecastItem(
       installmentId,
       currentInstallment,
       totalInstallments,
+      dueDate,
     }),
   });
 }
@@ -437,6 +439,7 @@ export async function updateForecastItem(
     installmentId?: string;
     currentInstallment?: number;
     totalInstallments?: number;
+    dueDate?: string;
   }
 ) {
   return apiCall<ForecastItem>(`/api/forecast-items/${id}`, {

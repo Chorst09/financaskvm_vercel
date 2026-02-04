@@ -10,6 +10,7 @@ const forecastItemSchema = z.object({
   type: z.enum(['income', 'expense']),
   category: z.string().min(1),
   date: z.string(),
+  dueDate: z.string().optional(),
   creditCardId: z.string().optional(),
   explicitBankName: z.string().optional(),
   bankAccountId: z.string().optional(),
@@ -68,6 +69,7 @@ export async function POST(request: NextRequest) {
         ...validatedData,
         userId: session.user.id,
         date: new Date(validatedData.date),
+        dueDate: validatedData.dueDate ? new Date(validatedData.dueDate) : null,
       },
     });
 

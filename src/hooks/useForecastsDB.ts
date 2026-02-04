@@ -86,6 +86,15 @@ export function useForecastsDB() {
 
         for (let i = 0; i < itemData.recurringMonths; i++) {
           const recurringDate = addMonths(firstDate, i);
+          
+          // Calcular a data de vencimento para cada mês recorrente
+          let recurringDueDate: string | undefined;
+          if (itemData.date) {
+            const firstDueDate = new Date(itemData.date);
+            const dueDateDay = firstDueDate.getDate();
+            const recurringDueDateObj = new Date(recurringDate.getFullYear(), recurringDate.getMonth(), dueDateDay);
+            recurringDueDate = recurringDueDateObj.toISOString();
+          }
 
           await createForecastItem(
             itemData.description,
@@ -96,7 +105,11 @@ export function useForecastsDB() {
             itemData.creditCardId,
             itemData.explicitBankName,
             itemData.bankAccountId,
-            itemData.type === 'expense' ? (itemData.isFixed ?? false) : false
+            itemData.type === 'expense' ? (itemData.isFixed ?? false) : false,
+            undefined, // installmentId
+            undefined, // currentInstallment
+            undefined, // totalInstallments
+            recurringDueDate // dueDate
           );
         }
       } else {
