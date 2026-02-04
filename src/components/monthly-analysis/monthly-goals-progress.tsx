@@ -34,11 +34,24 @@ export function MonthlyGoalsProgress({
   period 
 }: MonthlyGoalsProgressProps) {
   const goalsData = React.useMemo(() => {
+    // Helper function to safely parse dates
+    const safeParseDateISO = (dateString: string) => {
+      try {
+        if (!dateString) return null;
+        const parsed = parseISO(dateString);
+        return isNaN(parsed.getTime()) ? null : parsed;
+      } catch {
+        return null;
+      }
+    };
+
     return financialGoals.map(goal => {
-      const monthlyContributions = goalContributions.filter(contribution => 
-        contribution.goalId === goal.id && 
-        isWithinInterval(parseISO(contribution.date), period)
-      );
+      const monthlyContributions = goalContributions.filter(contribution => {
+        const date = safeParseDateISO(contribution.date);
+        return contribution.goalId === goal.id && 
+               date && 
+               isWithinInterval(date, period);
+      });
       
       const monthlyTotal = monthlyContributions.reduce((acc, c) => acc + c.amount, 0);
       
@@ -50,9 +63,11 @@ export function MonthlyGoalsProgress({
       const isCompleted = currentAmount >= goal.targetAmount;
       
       // Calculate monthly target (simple estimation)
-      const targetDate = new Date(goal.endDate);
+      const targetDate = goal.endDate ? safeParseDateISO(goal.endDate) : null;
       const today = new Date();
-      const monthsRemaining = Math.max(1, Math.ceil((targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24 * 30)));
+      const monthsRemaining = targetDate ? 
+        Math.max(1, Math.ceil((targetDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24 * 30))) : 
+        12; // Default to 12 months if no end date
       const remainingAmount = Math.max(0, goal.targetAmount - currentAmount);
       const suggestedMonthlyContribution = remainingAmount / monthsRemaining;
       
@@ -161,7 +176,10 @@ export function MonthlyGoalsProgress({
                   <div>
                     <div className="font-medium text-white">Prazo</div>
                     <div className="text-slate-300">
-                      {format(new Date(goal.endDate), 'MMM/yyyy', { locale: ptBR })}
+                      {goal.endDate ? (() => {
+                        const date = safeParseDateISO(goal.endDate);
+                        return date ? format(date, 'MMM/yyyy', { locale: ptBR }) : 'Data inválida';
+                      })() : 'Não definido'}
                     </div>
                   </div>
                 </div>

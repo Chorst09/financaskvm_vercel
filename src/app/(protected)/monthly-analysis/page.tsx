@@ -60,16 +60,36 @@ export default function MonthlyAnalysisPage() {
   }), [currentMonth]);
 
   const analysisData = React.useMemo(() => {
+    // Helper function to safely parse dates
+    const safeParseDateISO = (dateString: string) => {
+      try {
+        if (!dateString) return null;
+        const parsed = parseISO(dateString);
+        return isNaN(parsed.getTime()) ? null : parsed;
+      } catch {
+        return null;
+      }
+    };
+
     // Realized
-    const periodTransactions = transactions.filter(t => isWithinInterval(parseISO(t.date), period));
+    const periodTransactions = transactions.filter(t => {
+      const date = safeParseDateISO(t.date);
+      return date && isWithinInterval(date, period);
+    });
     const realizedIncome = periodTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
     const investmentExpenses = periodTransactions.filter(t => t.category === 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
     const realizedExpenses = periodTransactions.filter(t => t.type === 'expense' && t.category !== 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
-    const goalContributionsInPeriod = goalContributions.filter(c => c.amount > 0 && isWithinInterval(parseISO(c.date), period)).reduce((acc, c) => acc + c.amount, 0);
+    const goalContributionsInPeriod = goalContributions.filter(c => {
+      const date = safeParseDateISO(c.date);
+      return c.amount > 0 && date && isWithinInterval(date, period);
+    }).reduce((acc, c) => acc + c.amount, 0);
     const periodBalance = realizedIncome - (realizedExpenses + investmentExpenses + goalContributionsInPeriod);
 
     // Pending
-    const periodForecasts = forecastItems.filter(f => startOfMonth(parseISO(f.date)).getTime() === period.start.getTime());
+    const periodForecasts = forecastItems.filter(f => {
+      const date = safeParseDateISO(f.date);
+      return date && startOfMonth(date).getTime() === period.start.getTime();
+    });
     const pendingIncome = periodForecasts.filter(f => f.type === 'income').reduce((acc, f) => acc + f.amount, 0);
     const pendingExpenses = periodForecasts.filter(f => f.type === 'expense').reduce((acc, f) => acc + Math.abs(f.amount), 0);
 
@@ -78,7 +98,10 @@ export default function MonthlyAnalysisPage() {
       const accountTransactions = transactions.filter(t => t.bankAccountId === account.id);
       
       const netChangeSincePeriodEnd = accountTransactions
-        .filter(t => isAfter(parseISO(t.date), period.end))
+        .filter(t => {
+          const date = safeParseDateISO(t.date);
+          return date && isAfter(date, period.end);
+        })
         .reduce((acc, t) => acc + t.amount, 0);
         
       const finalBalance = account.balance - netChangeSincePeriodEnd;
@@ -250,14 +273,20 @@ export default function MonthlyAnalysisPage() {
 
           {/* Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <MonthlySpendingBreakdown transactions={transactions.filter(t => isWithinInterval(parseISO(t.date), period))} />
+            <MonthlySpendingBreakdown transactions={transactions.filter(t => {
+              const date = t.date ? parseISO(t.date) : null;
+              return date && !isNaN(date.getTime()) && isWithinInterval(date, period);
+            })} />
             <MonthlyTrendsChart transactions={transactions} currentMonth={currentMonth} />
           </div>
         </TabsContent>
 
         <TabsContent value="analysis" className="w-full p-8 space-y-6">
           <MonthlyTrendsChart transactions={transactions} currentMonth={currentMonth} />
-          <MonthlySpendingBreakdown transactions={transactions.filter(t => isWithinInterval(parseISO(t.date), period))} />
+          <MonthlySpendingBreakdown transactions={transactions.filter(t => {
+            const date = t.date ? parseISO(t.date) : null;
+            return date && !isNaN(date.getTime()) && isWithinInterval(date, period);
+          })} />
         </TabsContent>
 
         <TabsContent value="goals" className="w-full p-8 space-y-6">

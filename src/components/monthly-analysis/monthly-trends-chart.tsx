@@ -27,6 +27,17 @@ interface TrendData {
 
 export function MonthlyTrendsChart({ transactions, currentMonth }: MonthlyTrendsChartProps) {
   const trendsData = React.useMemo(() => {
+    // Helper function to safely parse dates
+    const safeParseDate = (dateString: string) => {
+      try {
+        if (!dateString) return null;
+        const parsed = new Date(dateString);
+        return isNaN(parsed.getTime()) ? null : parsed;
+      } catch {
+        return null;
+      }
+    };
+
     const data: TrendData[] = [];
     
     // Get last 6 months including current
@@ -36,8 +47,8 @@ export function MonthlyTrendsChart({ transactions, currentMonth }: MonthlyTrends
       const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
       
       const monthTransactions = transactions.filter(t => {
-        const transactionDate = new Date(t.date);
-        return transactionDate >= monthStart && transactionDate <= monthEnd;
+        const transactionDate = safeParseDate(t.date);
+        return transactionDate && transactionDate >= monthStart && transactionDate <= monthEnd;
       });
       
       const income = monthTransactions
