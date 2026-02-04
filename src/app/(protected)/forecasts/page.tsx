@@ -54,7 +54,6 @@ import {
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
 import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
-import { PredictionsCard } from '@/components/forecasts/predictions-card';
 import { PredictionsSummaryCard } from '@/components/forecasts/predictions-summary-card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -650,7 +649,6 @@ export default function ForecastsPage() {
       {/* Cards de Previsões Independentes */}
       <div className="space-y-4 sm:space-y-6">
         <PredictionsSummaryCard />
-        <PredictionsCard />
       </div>
 
       {/* Seção de Gerenciamento - Cabeçalho Global */}
