@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste - Backup Restaurado</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            border-left: 4px solid #007bff;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .stat-label {
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        .btn {
+            background: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px 5px;
+        }
+        .btn:hover {
+            background: #0056b3;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #1e7e34;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 Backup Restaurado com Sucesso!</h1>
+        
+        <div class="success">
+            <strong>✅ Restauração Concluída com Sucesso!</strong><br>
+            Todos os dados do backup de 2026-01-26 foram restaurados para o usuário chorstconsult@gmail.com<br>
+            <strong>Incluindo:</strong> Previsões financeiras e despesas de veículos foram restauradas corretamente!
+        </div>
+        
+        <div class="info">
+            <strong>🔑 Credenciais para Login:</strong><br>
+            <strong>Email:</strong> chorstconsult@gmail.com<br>
+            <strong>Senha:</strong> Chorst@2025
+        </div>
+        
+        <h2>📊 Dados Restaurados</h2>
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">10</div>
+                <div class="stat-label">Categorias</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">2</div>
+                <div class="stat-label">Contas Bancárias</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">3</div>
+                <div class="stat-label">Cartões de Crédito</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">1</div>
+                <div class="stat-label">Veículos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">48</div>
+                <div class="stat-label">Transações</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">296</div>
+                <div class="stat-label">Previsões</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">18</div>
+                <div class="stat-label">Despesas de Veículos</div>
+            </div>
+        </div>
+        
+        <h2>📝 Próximos Passos</h2>
+        <ol>
+            <li><strong>Limpe os cookies do navegador</strong> (F12 → Application → Storage → Clear site data)</li>
+            <li><strong>Faça login no sistema</strong> com as credenciais acima</li>
+            <li><strong>Verifique os dados restaurados:</strong>
+                <ul>
+                    <li><strong>Contas bancárias:</strong> Bradesco (R$ 561.461,33) e Caixa Econômica (R$ -1.193,29)</li>
+                    <li><strong>Cartões de crédito:</strong> Bradesco (Visa), Nubank (Visa) e BRB (Mastercard)</li>
+                    <li><strong>Veículo:</strong> Toyota Rav4 Sx Hybrid 2021 (RHI6C35)</li>
+                    <li><strong>48 Transações</strong> financeiras (receitas e despesas)</li>
+                    <li><strong>296 Previsões</strong> financeiras (incluindo financiamento, salários, etc.)</li>
+                    <li><strong>18 Despesas do veículo</strong> (abastecimentos e manutenções)</li>
+                </ul>
+            </li>
+            <li><strong>Teste as funcionalidades principais</strong> do sistema</li>
+        </ol>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="/auth/signin" class="btn btn-success">🚀 Fazer Login Agora</a>
+            <a href="/" class="btn">🏠 Ir para Dashboard</a>
+        </div>
+        
+        <div style="margin-top: 30px; padding: 15px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 5px;">
+            <h3>⚠️ Importante:</h3>
+            <ul>
+                <li>Todos os dados foram restaurados com os IDs originais</li>
+                <li>As datas e valores foram preservados</li>
+                <li>O usuário foi criado como administrador</li>
+                <li>Se houver problemas de login, verifique se o servidor está rodando na porta 3003</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

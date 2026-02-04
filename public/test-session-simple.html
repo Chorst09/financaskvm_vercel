@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Simples de Sessão</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Teste Simples de Sessão</h1>
+        <p>Este teste verifica se a sessão está funcionando corretamente e se os dados podem ser acessados.</p>
+        
+        <button onclick="testSession()">👤 Testar Sessão NextAuth</button>
+        <button onclick="testCustomSession()">🔍 Testar Sessão Customizada</button>
+        <button onclick="testBankAccounts()" class="btn-success">🏦 Testar Contas</button>
+        
+        <div id="result" class="result info" style="display: none;"></div>
+    </div>
+
+    <script>
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+            resultDiv.style.display = 'block';
+        }
+
+        async function testSession() {
+            try {
+                showResult('🔄 Testando sessão NextAuth...', 'info');
+                
+                const response = await fetch('/api/auth/session', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok && data.user) {
+                    showResult(`✅ Sessão NextAuth ativa:
+Usuário: ${data.user.email}
+ID: ${data.user.id}
+Role: ${data.user.role || 'N/A'}
+Nome: ${data.user.name || 'N/A'}
+
+Dados completos:
+${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    showResult(`❌ Nenhuma sessão NextAuth ativa:
+Status: ${response.status}
+Dados: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao verificar sessão NextAuth:
+${error.message}`, 'error');
+            }
+        }
+
+        async function testCustomSession() {
+            try {
+                showResult('🔄 Testando sessão customizada...', 'info');
+                
+                const response = await fetch('/api/test-session', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    showResult(`✅ Sessão customizada funcionando:
+Usuário: ${data.session.email}
+ID: ${data.session.userId}
+Role: ${data.session.role || 'N/A'}
+
+Dados no banco:
+- Contas bancárias: ${data.dataCounts.bankAccounts}
+- Cartões de crédito: ${data.dataCounts.creditCards}
+- Veículos: ${data.dataCounts.vehicles}
+- Transações: ${data.dataCounts.transactions}
+- Previsões: ${data.dataCounts.forecasts}
+
+Dados completos:
+${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    showResult(`❌ Erro na sessão customizada:
+Status: ${response.status}
+Erro: ${data.error}
+Detalhes: ${data.details || 'N/A'}
+
+Dados completos:
+${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao verificar sessão customizada:
+${error.message}`, 'error');
+            }
+        }
+
+        async function testBankAccounts() {
+            try {
+                showResult('🔄 Testando API de contas bancárias...', 'info');
+                
+                const response = await fetch('/api/bank-accounts', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok && Array.isArray(data)) {
+                    let message = `✅ API de contas funcionando:
+${data.length} contas encontradas
+
+`;
+                    data.forEach((account, index) => {
+                        message += `${index + 1}. ${account.name || account.bankName}
+   Conta: ${account.accountNumber}
+   Saldo: R$ ${account.balance?.toFixed(2) || '0.00'}
+   ID: ${account.id}
+
+`;
+                    });
+                    
+                    message += `Dados completos:
+${JSON.stringify(data, null, 2)}`;
+                    
+                    showResult(message, 'success');
+                } else {
+                    showResult(`❌ Erro na API de contas:
+Status: ${response.status}
+Erro: ${data.error || 'Erro desconhecido'}
+
+Dados completos:
+${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao testar API de contas:
+${error.message}`, 'error');
+            }
+        }
+
+        // Auto-testar ao carregar
+        window.onload = function() {
+            setTimeout(() => {
+                testSession();
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

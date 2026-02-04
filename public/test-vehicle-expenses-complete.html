@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Completo - Despesas de Veículos</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .expense-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .expense-header {
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+        .expense-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            font-size: 11px;
+        }
+        .detail-item {
+            background: white;
+            padding: 8px;
+            border-radius: 3px;
+        }
+        .detail-label {
+            font-weight: bold;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⛽ Teste Completo - Despesas de Veículos</h1>
+        <p>Testando a API de despesas de veículos com todos os campos calculados.</p>
+        
+        <button onclick="testSession()">👤 Verificar Sessão</button>
+        <button onclick="testVehicleExpenses()" class="btn-success">⛽ Carregar Despesas</button>
+        <button onclick="showCalculatedFields()">🧮 Mostrar Campos Calculados</button>
+        
+        <div id="result" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="container">
+        <h2>📊 Despesas de Veículos</h2>
+        <div id="expensesContainer">
+            <p>Clique em "Carregar Despesas" para ver os dados.</p>
+        </div>
+    </div>
+
+    <script>
+        let expensesData = [];
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+            resultDiv.style.display = 'block';
+        }
+
+        async function testSession() {
+            try {
+                showResult('🔄 Verificando sessão...', 'info');
+                
+                const response = await fetch('/api/auth/session', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok && data.user) {
+                    showResult(`✅ Sessão ativa:
+Usuário: ${data.user.email}
+ID: ${data.user.id}
+Role: ${data.user.role || 'N/A'}`, 'success');
+                    return true;
+                } else {
+                    showResult(`❌ Nenhuma sessão ativa:
+Status: ${response.status}
+Dados: ${JSON.stringify(data, null, 2)}`, 'error');
+                    return false;
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao verificar sessão:
+${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function testVehicleExpenses() {
+            try {
+                showResult('🔄 Carregando despesas de veículos...', 'info');
+                
+                const response = await fetch('/api/vehicle-expenses', {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                if (response.ok && Array.isArray(data)) {
+                    expensesData = data;
+                    
+                    showResult(`✅ Despesas carregadas com sucesso!
+${data.length} despesas encontradas
+
+Primeiras 3 despesas:
+${data.slice(0, 3).map((expense, index) => `
+${index + 1}. ${expense.description}
+   Data: ${new Date(expense.date).toLocaleDateString('pt-BR')}
+   Valor: R$ ${expense.amount.toFixed(2)}
+   Odômetro: ${expense.odometer || 'N/A'} km
+   Combustível: ${expense.fuelType || 'N/A'}
+   Litros: ${expense.liters?.toFixed(2) || 'N/A'} L
+   R$/Litro: R$ ${expense.pricePerLiter?.toFixed(3) || 'N/A'}
+   Posto: ${expense.station || 'N/A'}
+`).join('')}`, 'success');
+                    
+                    displayExpenses(data);
+                } else {
+                    showResult(`❌ Erro ao carregar despesas:
+Status: ${response.status}
+Erro: ${data.error || 'Erro desconhecido'}
+Detalhes: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao testar despesas:
+${error.message}`, 'error');
+            }
+        }
+
+        function displayExpenses(expenses) {
+            const container = document.getElementById('expensesContainer');
+            
+            if (expenses.length === 0) {
+                container.innerHTML = '<p>Nenhuma despesa encontrada.</p>';
+                return;
+            }
+            
+            // Ordenar por data (mais recente primeiro)
+            const sortedExpenses = expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            let html = `<h3>📊 ${expenses.length} Despesas Encontradas</h3>`;
+            
+            sortedExpenses.forEach((expense, index) => {
+                const date = new Date(expense.date);
+                const isMaintenanceOrOther = expense.expenseType !== 'fuel';
+                
+                html += `
+                <div class="expense-item">
+                    <div class="expense-header">
+                        ${index + 1}. ${expense.description}
+                    </div>
+                    <div class="expense-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Data:</div>
+                            ${date.toLocaleDateString('pt-BR')}
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Valor:</div>
+                            R$ ${expense.amount.toFixed(2)}
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Tipo:</div>
+                            ${expense.expenseType || expense.type}
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Odômetro:</div>
+                            ${expense.odometer ? expense.odometer.toLocaleString('pt-BR') + ' km' : 'N/A'}
+                        </div>
+                        ${!isMaintenanceOrOther ? `
+                        <div class="detail-item">
+                            <div class="detail-label">Combustível:</div>
+                            ${expense.fuelType || 'N/A'}
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Litros:</div>
+                            ${expense.liters?.toFixed(2) || expense.quantity?.toFixed(2) || 'N/A'} L
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">R$/Litro:</div>
+                            R$ ${expense.pricePerLiter?.toFixed(3) || 'N/A'}
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Posto:</div>
+                            ${expense.station || 'N/A'}
+                        </div>
+                        ` : `
+                        <div class="detail-item">
+                            <div class="detail-label">Tipo Manutenção:</div>
+                            ${expense.maintenanceType || 'N/A'}
+                        </div>
+                        `}
+                    </div>
+                </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function showCalculatedFields() {
+            if (expensesData.length === 0) {
+                showResult('❌ Carregue as despesas primeiro!', 'error');
+                return;
+            }
+            
+            // Filtrar apenas abastecimentos e ordenar por data
+            const fuelExpenses = expensesData
+                .filter(e => e.expenseType === 'fuel' && e.odometer)
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+            
+            if (fuelExpenses.length === 0) {
+                showResult('❌ Nenhum abastecimento com odômetro encontrado!', 'error');
+                return;
+            }
+            
+            let result = '🧮 CAMPOS CALCULADOS PARA ABASTECIMENTOS:\n\n';
+            
+            fuelExpenses.forEach((expense, index) => {
+                const prevExpense = index > 0 ? fuelExpenses[index - 1] : null;
+                const kmInicial = prevExpense ? prevExpense.odometer : 0;
+                const kmFinal = expense.odometer;
+                const kmRodados = kmFinal - kmInicial;
+                const litros = expense.liters || expense.quantity || 0;
+                const kmPorLitro = litros > 0 && kmRodados > 0 ? kmRodados / litros : 0;
+                const realPorKm = kmRodados > 0 ? expense.amount / kmRodados : 0;
+                
+                result += `${index + 1}. ${expense.description} (${new Date(expense.date).toLocaleDateString('pt-BR')})\n`;
+                result += `   💰 Valor: R$ ${expense.amount.toFixed(2)}\n`;
+                result += `   🛣️  Km Inicial: ${kmInicial.toLocaleString('pt-BR')} km\n`;
+                result += `   🛣️  Km Final: ${kmFinal.toLocaleString('pt-BR')} km\n`;
+                result += `   📏 Km Rodados: ${kmRodados.toLocaleString('pt-BR')} km\n`;
+                result += `   ⛽ Combustível: ${expense.fuelType || 'N/A'}\n`;
+                result += `   🪣 Litros: ${litros.toFixed(2)} L\n`;
+                result += `   💵 R$/Litro: R$ ${(expense.pricePerLiter || 0).toFixed(3)}\n`;
+                result += `   📊 Km/Litro: ${kmPorLitro.toFixed(2)} km/L\n`;
+                result += `   💸 R$/Km: R$ ${realPorKm.toFixed(3)}\n`;
+                result += `   🏪 Posto: ${expense.station || 'N/A'}\n\n`;
+            });
+            
+            // Calcular médias
+            const totalKmRodados = fuelExpenses.reduce((sum, expense, index) => {
+                if (index === 0) return sum;
+                const prevExpense = fuelExpenses[index - 1];
+                return sum + (expense.odometer - prevExpense.odometer);
+            }, 0);
+            
+            const totalLitros = fuelExpenses.reduce((sum, expense) => sum + (expense.liters || expense.quantity || 0), 0);
+            const totalGasto = fuelExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+            
+            const mediaKmPorLitro = totalLitros > 0 ? totalKmRodados / totalLitros : 0;
+            const mediaRealPorKm = totalKmRodados > 0 ? totalGasto / totalKmRodados : 0;
+            const mediaRealPorLitro = totalLitros > 0 ? totalGasto / totalLitros : 0;
+            
+            result += `📈 MÉDIAS GERAIS:\n`;
+            result += `   🛣️  Total Km Rodados: ${totalKmRodados.toLocaleString('pt-BR')} km\n`;
+            result += `   🪣 Total Litros: ${totalLitros.toFixed(2)} L\n`;
+            result += `   💰 Total Gasto: R$ ${totalGasto.toFixed(2)}\n`;
+            result += `   📊 Média Km/Litro: ${mediaKmPorLitro.toFixed(2)} km/L\n`;
+            result += `   💸 Média R$/Km: R$ ${mediaRealPorKm.toFixed(3)}\n`;
+            result += `   💵 Média R$/Litro: R$ ${mediaRealPorLitro.toFixed(3)}\n`;
+            
+            showResult(result, 'success');
+        }
+
+        // Auto-verificar sessão ao carregar
+        window.onload = function() {
+            setTimeout(testSession, 1000);
+        };
+    </script>
+</body>
+</html>

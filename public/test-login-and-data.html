@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Login e Dados</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .data-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Teste de Login e Carregamento de Dados</h1>
+        
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" value="chorstconsult@gmail.com">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Senha:</label>
+            <input type="password" id="password" value="Chorst@2025">
+        </div>
+        
+        <button onclick="clearCookies()">🧹 Limpar Cookies</button>
+        <button onclick="testLogin()">🔑 Fazer Login</button>
+        <button onclick="testSession()">👤 Verificar Sessão</button>
+        <button onclick="testData()">📊 Carregar Dados</button>
+        <button onclick="logout()" class="btn-danger">🚪 Logout</button>
+        
+        <div id="result" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="container">
+        <h2>📊 Dados do Usuário</h2>
+        <div id="userData" class="data-section">
+            <p>Clique em "Carregar Dados" para ver os dados do usuário logado.</p>
+        </div>
+    </div>
+
+    <script>
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+            resultDiv.style.display = 'block';
+        }
+
+        function clearCookies() {
+            // Limpar todos os cookies
+            document.cookie.split(";").forEach(function(c) { 
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+            });
+            
+            // Limpar localStorage e sessionStorage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            showResult('✅ Cookies, localStorage e sessionStorage limpos!', 'success');
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                showResult('🔄 Fazendo login...', 'info');
+                
+                const response = await fetch('/api/auth/signin', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult(`✅ Login realizado com sucesso!
+Usuário: ${data.user?.email || email}
+ID: ${data.user?.id || 'N/A'}
+Role: ${data.user?.role || 'N/A'}`, 'success');
+                } else {
+                    showResult(`❌ Erro no login:
+Status: ${response.status}
+Mensagem: ${data.message || 'Erro desconhecido'}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na requisição:
+${error.message}`, 'error');
+            }
+        }
+
+        async function testSession() {
+            try {
+                showResult('🔄 Verificando sessão...', 'info');
+                
+                const response = await fetch('/api/auth/session');
+                const data = await response.json();
+                
+                if (response.ok && data.user) {
+                    showResult(`✅ Sessão ativa:
+Usuário: ${data.user.email}
+ID: ${data.user.id}
+Role: ${data.user.role}
+Nome: ${data.user.name || 'N/A'}`, 'success');
+                } else {
+                    showResult(`❌ Nenhuma sessão ativa ou erro:
+Status: ${response.status}
+Dados: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao verificar sessão:
+${error.message}`, 'error');
+            }
+        }
+
+        async function testData() {
+            try {
+                showResult('🔄 Carregando dados...', 'info');
+                
+                // Testar várias APIs
+                const [
+                    bankAccountsRes,
+                    creditCardsRes,
+                    vehiclesRes,
+                    transactionsRes,
+                    forecastsRes
+                ] = await Promise.all([
+                    fetch('/api/bank-accounts'),
+                    fetch('/api/credit-cards'),
+                    fetch('/api/vehicles'),
+                    fetch('/api/transactions'),
+                    fetch('/api/forecasts')
+                ]);
+                
+                const [
+                    bankAccounts,
+                    creditCards,
+                    vehicles,
+                    transactions,
+                    forecasts
+                ] = await Promise.all([
+                    bankAccountsRes.json(),
+                    creditCardsRes.json(),
+                    vehiclesRes.json(),
+                    transactionsRes.json(),
+                    forecastsRes.json()
+                ]);
+                
+                let resultText = '📊 Dados carregados:\n\n';
+                
+                resultText += `🏦 Contas Bancárias (${bankAccountsRes.status}): ${Array.isArray(bankAccounts) ? bankAccounts.length : 'Erro'}\n`;
+                if (Array.isArray(bankAccounts) && bankAccounts.length > 0) {
+                    bankAccounts.slice(0, 2).forEach(acc => {
+                        resultText += `   - ${acc.name}: R$ ${acc.balance?.toFixed(2) || '0.00'}\n`;
+                    });
+                }
+                
+                resultText += `\n💳 Cartões de Crédito (${creditCardsRes.status}): ${Array.isArray(creditCards) ? creditCards.length : 'Erro'}\n`;
+                if (Array.isArray(creditCards) && creditCards.length > 0) {
+                    creditCards.slice(0, 2).forEach(card => {
+                        resultText += `   - ${card.name}: Limite R$ ${card.limit?.toFixed(2) || '0.00'}\n`;
+                    });
+                }
+                
+                resultText += `\n🚗 Veículos (${vehiclesRes.status}): ${Array.isArray(vehicles) ? vehicles.length : 'Erro'}\n`;
+                if (Array.isArray(vehicles) && vehicles.length > 0) {
+                    vehicles.forEach(vehicle => {
+                        resultText += `   - ${vehicle.name}: ${vehicle.brand} ${vehicle.model}\n`;
+                    });
+                }
+                
+                resultText += `\n💰 Transações (${transactionsRes.status}): ${Array.isArray(transactions) ? transactions.length : 'Erro'}\n`;
+                if (Array.isArray(transactions) && transactions.length > 0) {
+                    transactions.slice(0, 3).forEach(trans => {
+                        const signal = trans.type === 'income' ? '+' : '-';
+                        resultText += `   - ${trans.description}: ${signal}R$ ${Math.abs(trans.amount).toFixed(2)}\n`;
+                    });
+                }
+                
+                resultText += `\n🔮 Previsões (${forecastsRes.status}): ${Array.isArray(forecasts) ? forecasts.length : 'Erro'}\n`;
+                if (Array.isArray(forecasts) && forecasts.length > 0) {
+                    forecasts.slice(0, 3).forEach(forecast => {
+                        const signal = forecast.type === 'income' ? '+' : '-';
+                        resultText += `   - ${forecast.description}: ${signal}R$ ${Math.abs(forecast.amount).toFixed(2)}\n`;
+                    });
+                }
+                
+                showResult(resultText, 'success');
+                
+                // Atualizar seção de dados do usuário
+                const userDataDiv = document.getElementById('userData');
+                userDataDiv.innerHTML = `
+                    <h3>Resumo dos Dados:</h3>
+                    <ul>
+                        <li><strong>Contas Bancárias:</strong> ${Array.isArray(bankAccounts) ? bankAccounts.length : 'Erro'}</li>
+                        <li><strong>Cartões de Crédito:</strong> ${Array.isArray(creditCards) ? creditCards.length : 'Erro'}</li>
+                        <li><strong>Veículos:</strong> ${Array.isArray(vehicles) ? vehicles.length : 'Erro'}</li>
+                        <li><strong>Transações:</strong> ${Array.isArray(transactions) ? transactions.length : 'Erro'}</li>
+                        <li><strong>Previsões:</strong> ${Array.isArray(forecasts) ? forecasts.length : 'Erro'}</li>
+                    </ul>
+                `;
+                
+            } catch (error) {
+                showResult(`❌ Erro ao carregar dados:
+${error.message}`, 'error');
+            }
+        }
+
+        async function logout() {
+            try {
+                showResult('🔄 Fazendo logout...', 'info');
+                
+                const response = await fetch('/api/auth/signout', {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    clearCookies();
+                    showResult('✅ Logout realizado com sucesso!', 'success');
+                    document.getElementById('userData').innerHTML = '<p>Usuário deslogado.</p>';
+                } else {
+                    showResult(`❌ Erro no logout: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao fazer logout:
+${error.message}`, 'error');
+            }
+        }
+
+        // Auto-verificar sessão ao carregar a página
+        window.onload = function() {
+            setTimeout(testSession, 1000);
+        };
+    </script>
+</body>
+</html>

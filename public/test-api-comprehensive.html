@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Completo de APIs</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .btn-success {
+            background: #28a745;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .btn-danger {
+            background: #dc3545;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        .api-section {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-success { background: #28a745; }
+        .status-error { background: #dc3545; }
+        .status-pending { background: #ffc107; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Teste Completo de APIs - Financas Zen</h1>
+        
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" value="chorstconsult@gmail.com">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Senha:</label>
+            <input type="password" id="password" value="Chorst@2025">
+        </div>
+        
+        <button onclick="clearAll()">🧹 Limpar Tudo</button>
+        <button onclick="testLogin()" class="btn-success">🔑 Login</button>
+        <button onclick="testSession()">👤 Sessão</button>
+        <button onclick="testAllAPIs()" class="btn-success">🚀 Testar Todas APIs</button>
+        <button onclick="logout()" class="btn-danger">🚪 Logout</button>
+        
+        <div id="result" class="result info" style="display: none;"></div>
+    </div>
+
+    <div class="container">
+        <h2>📊 Status das APIs</h2>
+        <div id="apiStatus">
+            <div class="api-section">
+                <h3><span class="status-indicator status-pending"></span>Contas Bancárias</h3>
+                <div id="bankAccountsStatus">Aguardando teste...</div>
+            </div>
+            
+            <div class="api-section">
+                <h3><span class="status-indicator status-pending"></span>Cartões de Crédito</h3>
+                <div id="creditCardsStatus">Aguardando teste...</div>
+            </div>
+            
+            <div class="api-section">
+                <h3><span class="status-indicator status-pending"></span>Veículos</h3>
+                <div id="vehiclesStatus">Aguardando teste...</div>
+            </div>
+            
+            <div class="api-section">
+                <h3><span class="status-indicator status-pending"></span>Transações</h3>
+                <div id="transactionsStatus">Aguardando teste...</div>
+            </div>
+            
+            <div class="api-section">
+                <h3><span class="status-indicator status-pending"></span>Previsões</h3>
+                <div id="forecastsStatus">Aguardando teste...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionData = null;
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+            resultDiv.style.display = 'block';
+        }
+
+        function updateAPIStatus(apiName, status, message, data = null) {
+            const statusDiv = document.getElementById(`${apiName}Status`);
+            const indicator = statusDiv.parentElement.querySelector('.status-indicator');
+            
+            indicator.className = `status-indicator status-${status}`;
+            
+            let content = message;
+            if (data && Array.isArray(data)) {
+                content += `\n📊 ${data.length} registros encontrados`;
+                if (data.length > 0) {
+                    content += '\n\nPrimeiros registros:';
+                    data.slice(0, 3).forEach((item, index) => {
+                        if (apiName === 'bankAccounts') {
+                            content += `\n  ${index + 1}. ${item.name}: R$ ${item.balance?.toFixed(2) || '0.00'}`;
+                        } else if (apiName === 'creditCards') {
+                            content += `\n  ${index + 1}. ${item.name}: Limite R$ ${item.limit?.toFixed(2) || '0.00'}`;
+                        } else if (apiName === 'vehicles') {
+                            content += `\n  ${index + 1}. ${item.name}: ${item.brand} ${item.model}`;
+                        } else if (apiName === 'transactions') {
+                            const signal = item.type === 'income' ? '+' : '-';
+                            content += `\n  ${index + 1}. ${item.description}: ${signal}R$ ${Math.abs(item.amount).toFixed(2)}`;
+                        } else if (apiName === 'forecasts') {
+                            const signal = item.type === 'income' ? '+' : '-';
+                            content += `\n  ${index + 1}. ${item.description}: ${signal}R$ ${Math.abs(item.amount).toFixed(2)}`;
+                        }
+                    });
+                }
+            }
+            
+            statusDiv.textContent = content;
+        }
+
+        function clearAll() {
+            // Limpar todos os cookies
+            document.cookie.split(";").forEach(function(c) { 
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+            });
+            
+            // Limpar localStorage e sessionStorage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            // Reset status
+            ['bankAccounts', 'creditCards', 'vehicles', 'transactions', 'forecasts'].forEach(api => {
+                updateAPIStatus(api, 'pending', 'Aguardando teste...');
+            });
+            
+            sessionData = null;
+            showResult('✅ Tudo limpo! Cookies, localStorage e sessionStorage removidos.', 'success');
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                showResult('🔄 Fazendo login...', 'info');
+                
+                // Primeiro, tentar fazer login via NextAuth
+                const csrfResponse = await fetch('/api/auth/csrf');
+                const csrfData = await csrfResponse.json();
+                
+                const loginResponse = await fetch('/api/auth/callback/credentials', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams({
+                        email: email,
+                        password: password,
+                        csrfToken: csrfData.csrfToken,
+                        callbackUrl: window.location.origin,
+                        json: 'true'
+                    })
+                });
+                
+                if (loginResponse.ok) {
+                    // Verificar sessão após login
+                    await testSession();
+                    showResult(`✅ Login realizado com sucesso!
+Email: ${email}
+Redirecionando para verificação de sessão...`, 'success');
+                } else {
+                    const errorText = await loginResponse.text();
+                    showResult(`❌ Erro no login:
+Status: ${loginResponse.status}
+Resposta: ${errorText}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro na requisição de login:
+${error.message}`, 'error');
+            }
+        }
+
+        async function testSession() {
+            try {
+                showResult('🔄 Verificando sessão...', 'info');
+                
+                const response = await fetch('/api/auth/session');
+                const data = await response.json();
+                
+                if (response.ok && data.user) {
+                    sessionData = data;
+                    showResult(`✅ Sessão ativa:
+Usuário: ${data.user.email}
+ID: ${data.user.id}
+Role: ${data.user.role}
+Nome: ${data.user.name || 'N/A'}`, 'success');
+                } else {
+                    sessionData = null;
+                    showResult(`❌ Nenhuma sessão ativa:
+Status: ${response.status}
+Dados: ${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                sessionData = null;
+                showResult(`❌ Erro ao verificar sessão:
+${error.message}`, 'error');
+            }
+        }
+
+        async function testAPI(endpoint, apiName) {
+            try {
+                updateAPIStatus(apiName, 'pending', 'Testando...');
+                
+                const response = await fetch(endpoint, {
+                    method: 'GET',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (Array.isArray(data)) {
+                        updateAPIStatus(apiName, 'success', `✅ Sucesso (${response.status})`, data);
+                    } else {
+                        updateAPIStatus(apiName, 'error', `❌ Resposta não é array: ${JSON.stringify(data)}`);
+                    }
+                } else {
+                    updateAPIStatus(apiName, 'error', `❌ Erro ${response.status}: ${data.error || 'Erro desconhecido'}`);
+                }
+                
+                return { success: response.ok, data, status: response.status };
+            } catch (error) {
+                updateAPIStatus(apiName, 'error', `❌ Erro de rede: ${error.message}`);
+                return { success: false, error: error.message };
+            }
+        }
+
+        async function testAllAPIs() {
+            if (!sessionData) {
+                showResult('❌ Faça login primeiro!', 'error');
+                return;
+            }
+            
+            showResult('🔄 Testando todas as APIs...', 'info');
+            
+            const apis = [
+                { endpoint: '/api/bank-accounts', name: 'bankAccounts', label: 'Contas Bancárias' },
+                { endpoint: '/api/credit-cards', name: 'creditCards', label: 'Cartões de Crédito' },
+                { endpoint: '/api/vehicles', name: 'vehicles', label: 'Veículos' },
+                { endpoint: '/api/transactions', name: 'transactions', label: 'Transações' },
+                { endpoint: '/api/forecasts', name: 'forecasts', label: 'Previsões' }
+            ];
+            
+            const results = [];
+            
+            for (const api of apis) {
+                const result = await testAPI(api.endpoint, api.name);
+                results.push({ ...api, ...result });
+                
+                // Pequena pausa entre requisições
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+            
+            // Resumo final
+            let summary = '📊 RESUMO DOS TESTES:\n\n';
+            let allSuccess = true;
+            
+            results.forEach(result => {
+                const status = result.success ? '✅' : '❌';
+                const count = Array.isArray(result.data) ? result.data.length : 'N/A';
+                summary += `${status} ${result.label}: ${count} registros\n`;
+                if (!result.success) allSuccess = false;
+            });
+            
+            summary += `\n${allSuccess ? '🎉 TODOS OS TESTES PASSARAM!' : '⚠️ ALGUNS TESTES FALHARAM'}`;
+            
+            showResult(summary, allSuccess ? 'success' : 'warning');
+        }
+
+        async function logout() {
+            try {
+                showResult('🔄 Fazendo logout...', 'info');
+                
+                const response = await fetch('/api/auth/signout', {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    clearAll();
+                    showResult('✅ Logout realizado com sucesso!', 'success');
+                } else {
+                    showResult(`❌ Erro no logout: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ Erro ao fazer logout:
+${error.message}`, 'error');
+            }
+        }
+
+        // Auto-verificar sessão ao carregar a página
+        window.onload = function() {
+            setTimeout(testSession, 1000);
+        };
+    </script>
+</body>
+</html>
