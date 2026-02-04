@@ -30,8 +30,9 @@ import {
     ChevronLeft,
     ChevronRight
 } from 'lucide-react';
-import { format, addMonths, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import { format, addMonths, subMonths, startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useTransactions } from '@/hooks/useTransactions';
 
 interface CategoryData {
     name: string;
@@ -60,41 +61,83 @@ export function MonthlyReport({
     const [selectedMonth, setSelectedMonth] = React.useState(currentMonth);
     const [viewType, setViewType] = React.useState<'monthly' | 'yearly'>('monthly');
 
-    // Dados de exemplo
-    const defaultMonthlyData: MonthlyData[] = [
-        {
-            month: '2024-01',
-            income: 5000,
-            expenses: 3200,
-            savings: 1800,
-            categories: [
-                { name: 'Alimentação', value: 800, color: '#10b981', percentage: 25 },
-                { name: 'Transporte', value: 600, color: '#3b82f6', percentage: 18.75 },
-                { name: 'Moradia', value: 1200, color: '#f59e0b', percentage: 37.5 },
-                { name: 'Lazer', value: 400, color: '#8b5cf6', percentage: 12.5 },
-                { name: 'Outros', value: 200, color: '#ef4444', percentage: 6.25 }
-            ]
-        },
-        {
-            month: '2024-02',
-            income: 5200,
-            expenses: 3400,
-            savings: 1800,
-            categories: [
-                { name: 'Alimentação', value: 850, color: '#10b981', percentage: 25 },
-                { name: 'Transporte', value: 650, color: '#3b82f6', percentage: 19.12 },
-                { name: 'Moradia', value: 1200, color: '#f59e0b', percentage: 35.29 },
-                { name: 'Lazer', value: 500, color: '#8b5cf6', percentage: 14.71 },
-                { name: 'Outros', value: 200, color: '#ef4444', percentage: 5.88 }
-            ]
+    // Buscar dados do mês selecionado
+    const monthStart = startOfMonth(selectedMonth).toISOString();
+    const monthEnd = endOfMonth(selectedMonth).toISOString();
+    const { transactions, loading } = useTransactions(monthStart, monthEnd);
+
+    console.log('📊 [MonthlyReport] Mês:', format(selectedMonth, 'yyyy-MM'), 'Transações:', transactions.length, 'Loading:', loading);
+
+    // Gerar dados reais do mês
+    const currentData = React.useMemo(() => {
+        if (data.length > 0) {
+            const selectedMonthKey = format(selectedMonth, 'yyyy-MM');
+            return data.find(d => d.month === selectedMonthKey) || data[0];
         }
-    ];
 
-    const reportData = data.length > 0 ? data : defaultMonthlyData;
+        // Calcular receitas e despesas
+        const income = transactions
+            .filter(t => t.type === 'income' && t.status === 'completed')
+            .reduce((sum, t) => sum + t.amount, 0);
 
-    // Encontrar dados do mês selecionado
-    const selectedMonthKey = format(selectedMonth, 'yyyy-MM');
-    const currentData = reportData.find(d => d.month === selectedMonthKey) || reportData[0];
+        const expenses = transactions
+            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+        const savings = income - expenses;
+
+        // Agrupar por categoria
+        const categoryTotals: Record<string, number> = {};
+        transactions
+            .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+            .forEach(t => {
+                const categoryName = t.category!.name;
+                categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);
+            });
+
+        const colors = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
+        const categories: CategoryData[] = Object.entries(categoryTotals)
+            .map(([name, value], index) => ({
+                name,
+                value,
+                color: colors[index % colors.length],
+                percentage: expenses > 0 ? (value / expenses) * 100 : 0
+            }))
+            .sort((a, b) => b.value - a.value)
+            .slice(0, 5);
+
+        return {
+            month: format(selectedMonth, 'yyyy-MM'),
+            income,
+            expenses,
+            savings,
+            categories
+        };
+    }, [transactions, selectedMonth, data]);
+
+    if (loading) {
+        return (
+            <Card className="w-full">
+                <CardHeader className="pb-4">
+                    <CardTitle className="font-headline flex items-center gap-2 text-lg sm:text-xl">
+                        <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                        Relatórios Financeiros
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
+                            <FileText className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <p className="text-lg font-semibold mb-2">Carregando relatório...</p>
+                        <p className="text-sm text-muted-foreground max-w-md">
+                            Processando dados do mês selecionado.
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     // Navegação de mês
     const goToPreviousMonth = () => {

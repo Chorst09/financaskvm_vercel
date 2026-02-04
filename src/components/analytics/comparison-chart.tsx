@@ -19,6 +19,10 @@ import {
     AreaChart
 } from 'recharts';
 import { TrendingUp, TrendingDown, Target, AlertTriangle } from 'lucide-react';
+import { useTransactions } from '@/hooks/useTransactions';
+import { useForecasts } from '@/hooks/useForecasts';
+import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface ComparisonData {
     month: string;
@@ -39,17 +43,91 @@ export function ComparisonChart({
     title = "Previsões vs Gastos Reais",
     type = 'bar'
 }: ComparisonChartProps) {
-    // Dados de exemplo se não fornecidos
-    const defaultData: ComparisonData[] = [
-        { month: 'Jan', predicted: 2500, actual: 2750, difference: -250, category: 'Geral' },
-        { month: 'Fev', predicted: 2600, actual: 2400, difference: 200, category: 'Geral' },
-        { month: 'Mar', predicted: 2550, actual: 2680, difference: -130, category: 'Geral' },
-        { month: 'Abr', predicted: 2700, actual: 2590, difference: 110, category: 'Geral' },
-        { month: 'Mai', predicted: 2650, actual: 2820, difference: -170, category: 'Geral' },
-        { month: 'Jun', predicted: 2800, actual: 2750, difference: 50, category: 'Geral' },
-    ];
+    const { forecastItems } = useForecasts();
+    const currentMonth = new Date();
+    
+    // Buscar transações dos últimos 6 meses
+    const startDate = startOfMonth(subMonths(currentMonth, 5)).toISOString();
+    const endDate = endOfMonth(currentMonth).toISOString();
+    const { transactions, loading } = useTransactions(startDate, endDate);
 
-    const chartData = data.length > 0 ? data : defaultData;
+    console.log('📊 [ComparisonChart] Transações:', transactions.length, 'Previsões:', forecastItems.length, 'Loading:', loading);
+
+    // Gerar dados reais dos últimos 6 meses
+    const chartData = React.useMemo(() => {
+        if (data.length > 0) return data;
+
+        const monthsData: ComparisonData[] = [];
+        
+        for (let i = 5; i >= 0; i--) {
+            const month = subMonths(currentMonth, i);
+            const monthStart = startOfMonth(month);
+            const monthEnd = endOfMonth(month);
+            const monthName = format(month, 'MMM', { locale: ptBR });
+
+            // Calcular gastos reais do mês
+            const monthTransactions = transactions.filter(t => {
+                try {
+                    const transactionDate = parseISO(t.date);
+                    return t.type === 'expense' && 
+                           t.status === 'completed' && 
+                           isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
+                } catch {
+                    return false;
+                }
+            });
+
+            const actual = monthTransactions.reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+            // Calcular previsões do mês
+            const monthForecasts = forecastItems.filter(f => {
+                try {
+                    const forecastDate = parseISO(f.date);
+                    return f.type === 'expense' && 
+                           isWithinInterval(forecastDate, { start: monthStart, end: monthEnd });
+                } catch {
+                    return false;
+                }
+            });
+
+            const predicted = monthForecasts.reduce((sum, f) => sum + Math.abs(f.amount), 0);
+            const difference = actual - predicted;
+
+            monthsData.push({
+                month: monthName,
+                predicted,
+                actual,
+                difference,
+                category: 'Geral'
+            });
+        }
+
+        return monthsData;
+    }, [transactions, forecastItems, currentMonth, data]);
+
+    if (loading) {
+        return (
+            <Card className="w-full">
+                <CardHeader className="pb-4">
+                    <CardTitle className="font-headline flex items-center gap-2 text-lg sm:text-xl">
+                        <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                        {title}
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
+                            <TrendingUp className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <p className="text-lg font-semibold mb-2">Carregando dados...</p>
+                        <p className="text-sm text-muted-foreground max-w-md">
+                            Analisando suas transações e previsões.
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     // Cálculos de estatísticas
     const totalPredicted = chartData.reduce((sum, item) => sum + item.predicted, 0);

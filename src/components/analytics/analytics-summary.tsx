@@ -39,7 +39,10 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
     const currentMonth = new Date();
     const startDate = startOfMonth(currentMonth).toISOString();
     const endDate = endOfMonth(currentMonth).toISOString();
-    const { transactions } = useTransactions(startDate, endDate);
+    const { transactions, loading } = useTransactions(startDate, endDate);
+
+    console.log('📊 [Analytics] Transações carregadas:', transactions.length, 'Loading:', loading);
+    console.log('📊 [Analytics] Previsões carregadas:', forecastItems.length);
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {
@@ -172,6 +175,33 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
 
     // Se não houver dados, não mostrar o componente
     const hasData = transactions.length > 0 || forecastItems.length > 0;
+
+    if (loading) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5 text-primary" />
+                        Resumo Analytics
+                    </CardTitle>
+                    <CardDescription>
+                        Principais métricas e insights dos seus dados financeiros
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
+                            <BarChart3 className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <p className="text-lg font-semibold mb-2">Carregando dados...</p>
+                        <p className="text-sm text-muted-foreground max-w-md">
+                            Sincronizando suas transações e previsões.
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     if (!hasData) {
         return (

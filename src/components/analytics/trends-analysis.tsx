@@ -30,14 +30,13 @@ import {
     ArrowDown,
     Minus
 } from 'lucide-react';
+import { useTransactions } from '@/hooks/useTransactions';
+import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface TrendData {
     month: string;
-    alimentacao: number;
-    transporte: number;
-    moradia: number;
-    lazer: number;
-    outros: number;
+    [key: string]: number | string;
     total: number;
 }
 
@@ -62,17 +61,92 @@ export function TrendsAnalysis({
     const [selectedPeriod, setSelectedPeriod] = React.useState(period);
     const [selectedCategory, setSelectedCategory] = React.useState<string>('all');
 
-    // Dados de exemplo
-    const defaultData: TrendData[] = [
-        { month: 'Jul', alimentacao: 800, transporte: 600, moradia: 1200, lazer: 400, outros: 200, total: 3200 },
-        { month: 'Ago', alimentacao: 850, transporte: 580, moradia: 1200, lazer: 450, outros: 220, total: 3300 },
-        { month: 'Set', alimentacao: 780, transporte: 620, moradia: 1200, lazer: 380, outros: 180, total: 3160 },
-        { month: 'Out', alimentacao: 900, transporte: 650, moradia: 1250, lazer: 500, outros: 250, total: 3550 },
-        { month: 'Nov', alimentacao: 820, transporte: 600, moradia: 1200, lazer: 420, outros: 200, total: 3240 },
-        { month: 'Dez', alimentacao: 950, transporte: 700, moradia: 1200, lazer: 600, outros: 300, total: 3750 },
-    ];
+    const currentMonth = new Date();
+    const monthsToShow = selectedPeriod === '6m' ? 6 : selectedPeriod === '12m' ? 12 : 24;
+    
+    // Buscar transações do período selecionado
+    const startDate = startOfMonth(subMonths(currentMonth, monthsToShow - 1)).toISOString();
+    const endDate = endOfMonth(currentMonth).toISOString();
+    const { transactions, loading } = useTransactions(startDate, endDate);
 
-    const trendData = data.length > 0 ? data : defaultData;
+    console.log('📊 [TrendsAnalysis] Período:', selectedPeriod, 'Transações:', transactions.length, 'Loading:', loading);
+
+    // Gerar dados de tendência reais
+    const trendData = React.useMemo(() => {
+        if (data.length > 0) return data;
+
+        const monthsData: TrendData[] = [];
+        const categoryTotals: Record<string, Record<string, number>> = {};
+
+        for (let i = monthsToShow - 1; i >= 0; i--) {
+            const month = subMonths(currentMonth, i);
+            const monthStart = startOfMonth(month);
+            const monthEnd = endOfMonth(month);
+            const monthName = format(month, 'MMM', { locale: ptBR });
+
+            // Filtrar transações do mês
+            const monthTransactions = transactions.filter(t => {
+                try {
+                    const transactionDate = parseISO(t.date);
+                    return t.type === 'expense' && 
+                           t.status === 'completed' && 
+                           isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
+                } catch {
+                    return false;
+                }
+            });
+
+            // Agrupar por categoria
+            const monthData: TrendData = { month: monthName, total: 0 };
+            const monthCategoryTotals: Record<string, number> = {};
+
+            monthTransactions.forEach(t => {
+                const categoryName = t.category?.name || 'Outros';
+                const amount = Math.abs(t.amount);
+                monthCategoryTotals[categoryName] = (monthCategoryTotals[categoryName] || 0) + amount;
+                monthData.total += amount;
+            });
+
+            // Adicionar categorias ao objeto de dados do mês
+            Object.entries(monthCategoryTotals).forEach(([category, value]) => {
+                const categoryKey = category.toLowerCase().replace(/\s+/g, '');
+                monthData[categoryKey] = value;
+                
+                if (!categoryTotals[categoryKey]) {
+                    categoryTotals[categoryKey] = {};
+                }
+                categoryTotals[categoryKey][monthName] = value;
+            });
+
+            monthsData.push(monthData);
+        }
+
+        return monthsData;
+    }, [transactions, currentMonth, monthsToShow, data]);
+
+    if (loading) {
+        return (
+            <Card className="w-full">
+                <CardHeader className="pb-4">
+                    <CardTitle className="font-headline flex items-center gap-2 text-lg sm:text-xl">
+                        <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                        Análise de Tendências
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
+                            <Activity className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <p className="text-lg font-semibold mb-2">Analisando tendências...</p>
+                        <p className="text-sm text-muted-foreground max-w-md">
+                            Processando dados de {monthsToShow} meses.
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     // Análise de tendências por categoria
     const categoryTrends: CategoryTrend[] = React.useMemo(() => {
