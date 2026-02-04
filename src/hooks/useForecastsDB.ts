@@ -83,6 +83,9 @@ export function useForecastsDB() {
         }
       } else if (itemData.isRecurring && itemData.recurringMonths) {
         // Criar recorrências
+        console.log('🔄 [HOOK] Criando recorrências para', itemData.recurringMonths, 'meses');
+        console.log('📋 [HOOK] Dados:', { description: itemData.description, amount: itemData.amount, dueDate: itemData.dueDate, creditCardId: itemData.creditCardId });
+        
         const firstDate = startOfMonth(new Date(itemData.date));
 
         for (let i = 0; i < itemData.recurringMonths; i++) {
@@ -90,16 +93,18 @@ export function useForecastsDB() {
           
           // Calcular a data de vencimento para cada mês recorrente
           let recurringDueDate: string | undefined;
-          if (itemData.date) {
-            // Extrair o dia da data original (que pode ser uma string ISO ou Date)
-            const originalDate = new Date(itemData.date);
-            const dueDateDay = originalDate.getDate();
+          if (itemData.dueDate) {
+            // Extrair o dia da data de vencimento original
+            const originalDueDate = new Date(itemData.dueDate);
+            const dueDateDay = originalDueDate.getDate();
             
             // Criar a data de vencimento para o mês recorrente
             const recurringDueDateObj = new Date(recurringDate.getFullYear(), recurringDate.getMonth(), dueDateDay);
             recurringDueDate = recurringDueDateObj.toISOString();
             
-            console.log(`📅 Mês ${i + 1}: Data=${recurringDate.toISOString()}, Vencimento=${recurringDueDate}`);
+            console.log(`📅 [HOOK] Mês ${i + 1}: Data=${recurringDate.toISOString()}, Vencimento=${recurringDueDate}, Cartão=${itemData.creditCardId}`);
+          } else {
+            console.log(`⚠️ [HOOK] Mês ${i + 1}: Sem dueDate definido`);
           }
 
           await createForecastItem(
