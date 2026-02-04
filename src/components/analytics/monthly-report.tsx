@@ -192,15 +192,20 @@ export function MonthlyReport({
             // Em produção, cada mês teria seus próprios dados
             const monthMultiplier = 0.8 + (Math.random() * 0.4); // Variação de 80% a 120%
             
+            // Usar valores base seguros para evitar dependência circular
+            const baseIncome = currentData?.income || 5000;
+            const baseExpenses = currentData?.expenses || 3000;
+            const baseSavings = baseIncome - baseExpenses;
+            
             monthsData.push({
                 month: monthName,
-                receitas: currentData.income * monthMultiplier,
-                gastos: currentData.expenses * monthMultiplier,
-                economia: currentData.savings * monthMultiplier
+                receitas: baseIncome * monthMultiplier,
+                gastos: baseExpenses * monthMultiplier,
+                economia: baseSavings * monthMultiplier
             });
         }
         return monthsData;
-    }, [currentData, selectedMonth]);
+    }, [selectedMonth, currentData?.income, currentData?.expenses]);
 
     const exportReport = () => {
         // Implementar exportação de relatório

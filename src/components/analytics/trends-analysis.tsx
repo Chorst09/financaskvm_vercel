@@ -231,11 +231,14 @@ export function TrendsAnalysis({
         if (selectedCategory === 'all') {
             return trendData;
         }
-        return trendData.map(item => ({
-            month: item.month,
-            [selectedCategory]: item[selectedCategory as keyof TrendData],
-            total: item.total
-        }));
+        return trendData.map(item => {
+            const categoryValue = item[selectedCategory] || 0;
+            return {
+                month: item.month,
+                [selectedCategory]: categoryValue,
+                total: item.total
+            };
+        });
     };
 
     const filteredData = getFilteredData();

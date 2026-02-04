@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Componentes Analytics</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            margin: -20px -20px 20px -20px;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #3b82f6;
+        }
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 8px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Teste Componentes Analytics</h1>
+            <p>Verificação individual dos componentes que estão com erro</p>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Teste 1: Página Analytics Completa</h3>
+            <p>Carregando a página completa para identificar erros:</p>
+            <button onclick="testFullPage()">🔄 Testar Página Completa</button>
+            <div id="fullPageResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Teste 2: Console Errors</h3>
+            <p>Verificar erros no console do navegador:</p>
+            <button onclick="checkConsoleErrors()">🔍 Verificar Console</button>
+            <div id="consoleResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🧪 Teste 3: APIs Individuais</h3>
+            <p>Testar APIs que os componentes usam:</p>
+            <button onclick="testAPIs()">🔄 Testar APIs</button>
+            <div id="apiResult"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📊 Iframe: Analytics Page</h3>
+            <iframe id="analyticsFrame" src="/analytics" onload="checkFrameErrors()"></iframe>
+        </div>
+    </div>
+
+    <script>
+        let consoleErrors = [];
+        
+        // Capturar erros do console
+        const originalConsoleError = console.error;
+        console.error = function(...args) {
+            consoleErrors.push({
+                timestamp: new Date().toISOString(),
+                message: args.join(' ')
+            });
+            originalConsoleError.apply(console, args);
+        };
+
+        // Capturar erros não tratados
+        window.addEventListener('error', function(e) {
+            consoleErrors.push({
+                timestamp: new Date().toISOString(),
+                message: `Error: ${e.message} at ${e.filename}:${e.lineno}:${e.colno}`,
+                type: 'unhandled'
+            });
+        });
+
+        async function testFullPage() {
+            const result = document.getElementById('fullPageResult');
+            result.innerHTML = '<div style="color: #3b82f6;">🔄 Testando...</div>';
+            
+            try {
+                const response = await fetch('/analytics');
+                if (response.ok) {
+                    result.innerHTML = `
+                        <div class="success">
+                            ✅ Página carregou com sucesso (${response.status})
+                        </div>
+                    `;
+                } else {
+                    result.innerHTML = `
+                        <div class="error">
+                            ❌ Erro HTTP: ${response.status} ${response.statusText}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                result.innerHTML = `
+                    <div class="error">
+                        ❌ Erro de rede: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function checkConsoleErrors() {
+            const result = document.getElementById('consoleResult');
+            
+            if (consoleErrors.length === 0) {
+                result.innerHTML = `
+                    <div class="success">
+                        ✅ Nenhum erro no console detectado
+                    </div>
+                `;
+            } else {
+                const errorsList = consoleErrors.map(error => `
+                    <div style="margin: 8px 0; padding: 8px; background: #fef2f2; border-radius: 4px;">
+                        <strong>${error.timestamp}</strong><br>
+                        ${error.message}
+                    </div>
+                `).join('');
+                
+                result.innerHTML = `
+                    <div class="error">
+                        ❌ ${consoleErrors.length} erro(s) detectado(s):
+                        ${errorsList}
+                    </div>
+                `;
+            }
+        }
+
+        async function testAPIs() {
+            const result = document.getElementById('apiResult');
+            result.innerHTML = '<div style="color: #3b82f6;">🔄 Testando APIs...</div>';
+            
+            const apis = [
+                '/api/transactions',
+                '/api/forecast-items'
+            ];
+            
+            const results = [];
+            
+            for (const api of apis) {
+                try {
+                    const response = await fetch(api);
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        results.push(`✅ ${api}: OK (${Array.isArray(data) ? data.length : 'N/A'} items)`);
+                    } else {
+                        results.push(`❌ ${api}: ${response.status} - ${data.error || 'Erro desconhecido'}`);
+                    }
+                } catch (error) {
+                    results.push(`❌ ${api}: Erro de rede - ${error.message}`);
+                }
+            }
+            
+            result.innerHTML = `
+                <div style="background: #f8fafc; padding: 12px; border-radius: 4px;">
+                    ${results.map(r => `<div style="margin: 4px 0;">${r}</div>`).join('')}
+                </div>
+            `;
+        }
+
+        function checkFrameErrors() {
+            setTimeout(() => {
+                const frame = document.getElementById('analyticsFrame');
+                try {
+                    // Tentar acessar o documento do iframe
+                    const frameDoc = frame.contentDocument || frame.contentWindow.document;
+                    console.log('📊 Iframe carregado com sucesso');
+                } catch (error) {
+                    console.error('❌ Erro no iframe:', error.message);
+                }
+            }, 2000);
+        }
+
+        // Executar testes automaticamente
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testFullPage();
+                testAPIs();
+            }, 1000);
+            
+            setTimeout(() => {
+                checkConsoleErrors();
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
