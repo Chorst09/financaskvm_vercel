@@ -150,11 +150,23 @@ export function TrendsAnalysis({
 
     // Análise de tendências por categoria
     const categoryTrends: CategoryTrend[] = React.useMemo(() => {
-        const categories = ['alimentacao', 'transporte', 'moradia', 'lazer', 'outros'];
-        const colors = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444'];
+        if (trendData.length < 2) return [];
 
-        return categories.map((category, index) => {
-            const values = trendData.map(d => d[category as keyof TrendData] as number);
+        // Extrair todas as categorias únicas dos dados
+        const allCategories = new Set<string>();
+        trendData.forEach(monthData => {
+            Object.keys(monthData).forEach(key => {
+                if (key !== 'month' && key !== 'total') {
+                    allCategories.add(key);
+                }
+            });
+        });
+
+        const colors = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
+        
+        return Array.from(allCategories).map((categoryKey, index) => {
+            // Obter valores da categoria ao longo do tempo
+            const values = trendData.map(d => (d[categoryKey] as number) || 0);
             const firstValue = values[0] || 0;
             const lastValue = values[values.length - 1] || 0;
             const avgValue = values.reduce((sum, val) => sum + val, 0) / values.length;
@@ -169,15 +181,18 @@ export function TrendsAnalysis({
                 }
             }
 
+            // Converter categoryKey de volta para nome legível
+            const categoryName = categoryKey.charAt(0).toUpperCase() + categoryKey.slice(1);
+
             return {
-                category: category.charAt(0).toUpperCase() + category.slice(1),
+                category: categoryName,
                 trend,
                 percentage: Math.abs(percentage),
                 avgValue,
-                color: colors[index],
+                color: colors[index % colors.length],
                 icon: trend === 'up' ? ArrowUp : trend === 'down' ? ArrowDown : Minus
             };
-        });
+        }).sort((a, b) => b.avgValue - a.avgValue); // Ordenar por valor médio
     }, [trendData]);
 
     // Tooltip customizado

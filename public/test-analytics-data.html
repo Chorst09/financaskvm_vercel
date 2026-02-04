@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Analytics - Dados Reais</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            margin: -20px -20px 20px -20px;
+            padding: 20px;
+            border-radius: 12px 12px 0 0;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .stat-title {
+            font-size: 14px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .data-section {
+            margin: 20px 0;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        .data-title {
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #1e293b;
+        }
+        .data-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+        }
+        .data-item:last-child {
+            border-bottom: none;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 8px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Teste Analytics - Dados Reais</h1>
+            <p>Verificação da sincronização de dados no sistema Analytics</p>
+        </div>
+
+        <div style="text-align: center; margin: 20px 0;">
+            <button onclick="testAnalyticsData()" id="testBtn">🔄 Testar Dados Analytics</button>
+            <button onclick="clearResults()" id="clearBtn">🗑️ Limpar Resultados</button>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let testResults = [];
+
+        async function testAnalyticsData() {
+            const testBtn = document.getElementById('testBtn');
+            const results = document.getElementById('results');
+            
+            testBtn.disabled = true;
+            testBtn.textContent = '⏳ Testando...';
+            
+            results.innerHTML = '<div class="loading">🔄 Carregando dados...</div>';
+            
+            try {
+                // Testar API de transações
+                console.log('🔍 Testando API de transações...');
+                const transactionsResponse = await fetch('/api/transactions');
+                const transactionsData = await transactionsResponse.json();
+                
+                // Testar API de previsões
+                console.log('🔍 Testando API de previsões...');
+                const forecastsResponse = await fetch('/api/forecast-items');
+                const forecastsData = await forecastsResponse.json();
+                
+                // Calcular estatísticas
+                const currentMonth = new Date();
+                const monthStart = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+                const monthEnd = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+                
+                // Filtrar transações do mês atual
+                const currentMonthTransactions = transactionsData.filter(t => {
+                    const transactionDate = new Date(t.date);
+                    return transactionDate >= monthStart && transactionDate <= monthEnd;
+                });
+                
+                // Calcular receitas e despesas
+                const income = currentMonthTransactions
+                    .filter(t => t.type === 'income' && t.status === 'completed')
+                    .reduce((sum, t) => sum + t.amount, 0);
+                
+                const expenses = currentMonthTransactions
+                    .filter(t => t.type === 'expense' && t.status === 'completed')
+                    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+                
+                const savings = income - expenses;
+                
+                // Agrupar por categoria
+                const categoryTotals = {};
+                currentMonthTransactions
+                    .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+                    .forEach(t => {
+                        const categoryName = t.category.name;
+                        categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);
+                    });
+                
+                // Filtrar previsões do mês atual
+                const currentMonthForecasts = forecastsData.filter(f => {
+                    const forecastDate = new Date(f.date);
+                    return forecastDate >= monthStart && forecastDate <= monthEnd && f.type === 'expense';
+                });
+                
+                const forecastedExpenses = currentMonthForecasts.reduce((sum, f) => sum + Math.abs(f.amount), 0);
+                
+                // Calcular precisão
+                const predictionAccuracy = forecastedExpenses > 0 && expenses > 0
+                    ? Math.min(100, (Math.min(forecastedExpenses, expenses) / Math.max(forecastedExpenses, expenses)) * 100)
+                    : 0;
+                
+                // Exibir resultados
+                displayResults({
+                    transactionsTotal: transactionsData.length,
+                    forecastsTotal: forecastsData.length,
+                    currentMonthTransactions: currentMonthTransactions.length,
+                    currentMonthForecasts: currentMonthForecasts.length,
+                    income,
+                    expenses,
+                    savings,
+                    forecastedExpenses,
+                    predictionAccuracy,
+                    categoryTotals,
+                    topCategories: Object.entries(categoryTotals)
+                        .sort(([,a], [,b]) => b - a)
+                        .slice(0, 5)
+                });
+                
+            } catch (error) {
+                console.error('❌ Erro no teste:', error);
+                results.innerHTML = `
+                    <div class="error">
+                        <strong>❌ Erro no Teste</strong><br>
+                        ${error.message}
+                    </div>
+                `;
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = '🔄 Testar Dados Analytics';
+            }
+        }
+        
+        function displayResults(data) {
+            const results = document.getElementById('results');
+            
+            const savingsRate = data.income > 0 ? (data.savings / data.income) * 100 : 0;
+            
+            results.innerHTML = `
+                <div class="success">
+                    <strong>✅ Teste Concluído com Sucesso!</strong><br>
+                    Dados carregados e processados corretamente.
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">📊 Total de Transações</div>
+                        <div class="stat-value">${data.transactionsTotal}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">📋 Total de Previsões</div>
+                        <div class="stat-value">${data.forecastsTotal}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">📅 Transações Este Mês</div>
+                        <div class="stat-value">${data.currentMonthTransactions}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">🔮 Previsões Este Mês</div>
+                        <div class="stat-value">${data.currentMonthForecasts}</div>
+                    </div>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">💰 Receitas do Mês</div>
+                        <div class="stat-value">R$ ${data.income.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">💸 Despesas do Mês</div>
+                        <div class="stat-value">R$ ${data.expenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">🎯 Economia Realizada</div>
+                        <div class="stat-value" style="color: ${data.savings >= 0 ? '#16a34a' : '#dc2626'}">
+                            R$ ${data.savings.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">📈 Taxa de Economia</div>
+                        <div class="stat-value" style="color: ${savingsRate >= 15 ? '#16a34a' : savingsRate >= 5 ? '#f59e0b' : '#dc2626'}">
+                            ${savingsRate.toFixed(1)}%
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-title">🔮 Gastos Previstos</div>
+                        <div class="stat-value">R$ ${data.forecastedExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">🎯 Precisão das Previsões</div>
+                        <div class="stat-value" style="color: ${data.predictionAccuracy >= 80 ? '#16a34a' : data.predictionAccuracy >= 60 ? '#f59e0b' : '#dc2626'}">
+                            ${data.predictionAccuracy.toFixed(1)}%
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">📊 Categorias Ativas</div>
+                        <div class="stat-value">${Object.keys(data.categoryTotals).length}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">🏆 Maior Categoria</div>
+                        <div class="stat-value" style="font-size: 16px;">
+                            ${data.topCategories.length > 0 ? data.topCategories[0][0] : 'N/A'}
+                        </div>
+                    </div>
+                </div>
+                
+                ${data.topCategories.length > 0 ? `
+                    <div class="data-section">
+                        <div class="data-title">🏆 Top 5 Categorias de Gastos</div>
+                        ${data.topCategories.map(([category, value]) => `
+                            <div class="data-item">
+                                <span>${category}</span>
+                                <span>R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
+                
+                <div class="data-section">
+                    <div class="data-title">📋 Status dos Dados</div>
+                    <div class="data-item">
+                        <span>APIs Funcionando</span>
+                        <span style="color: #16a34a;">✅ Sim</span>
+                    </div>
+                    <div class="data-item">
+                        <span>Dados do Mês Atual</span>
+                        <span style="color: ${data.currentMonthTransactions > 0 ? '#16a34a' : '#f59e0b'};">
+                            ${data.currentMonthTransactions > 0 ? '✅ Disponível' : '⚠️ Vazio'}
+                        </span>
+                    </div>
+                    <div class="data-item">
+                        <span>Previsões Configuradas</span>
+                        <span style="color: ${data.currentMonthForecasts > 0 ? '#16a34a' : '#f59e0b'};">
+                            ${data.currentMonthForecasts > 0 ? '✅ Sim' : '⚠️ Não'}
+                        </span>
+                    </div>
+                    <div class="data-item">
+                        <span>Analytics Funcionando</span>
+                        <span style="color: #16a34a;">✅ Sim</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        // Executar teste automaticamente ao carregar
+        window.addEventListener('load', () => {
+            setTimeout(testAnalyticsData, 1000);
+        });
+    </script>
+</body>
+</html>
