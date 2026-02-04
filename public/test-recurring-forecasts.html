@@ -77,6 +77,7 @@
     <div class="section">
         <h2>1. Instruções de Teste</h2>
         <ol>
+            <li>Abra o console do navegador (F12 ou Cmd+Option+I)</li>
             <li>Faça login no sistema</li>
             <li>Vá para "Previsões"</li>
             <li>Crie uma nova previsão com:
@@ -85,13 +86,15 @@
                     <li>Valor: R$ 150,00</li>
                     <li>Tipo: Despesa</li>
                     <li>Categoria: Utilidades</li>
+                    <li>Mês da Previsão: Fevereiro 2026</li>
                     <li>Data de Vencimento: 05 (dia 5 de cada mês)</li>
-                    <li>Cartão/Banco: Bradesco</li>
-                    <li>Recorrente: Sim</li>
-                    <li>Meses: 12</li>
+                    <li>Cartão/Banco: Bradesco (ou outro)</li>
+                    <li>Recorrente: Marque a opção</li>
+                    <li>Número de Meses: 12</li>
                 </ul>
             </li>
-            <li>Clique em "Salvar"</li>
+            <li>Clique em "Adicionar Previsão"</li>
+            <li>Observe os logs no console (procure por 🔄 [HOOK] e 📅 [HOOK])</li>
             <li>Volte para a página de previsões</li>
             <li>Clique no botão "Verificar Previsões Recorrentes" abaixo</li>
         </ol>
@@ -113,7 +116,7 @@
                 <li>Mesma categoria: "Utilidades"</li>
                 <li>Mesmo cartão: Bradesco</li>
                 <li>Vencimento no dia 05 de cada mês</li>
-                <li>Meses consecutivos (Jan, Fev, Mar, ... Dez)</li>
+                <li>Meses consecutivos (Fev, Mar, Abr, ... Jan do próximo ano)</li>
             </ul>
         </div>
     </div>
@@ -124,7 +127,6 @@
             resultsDiv.innerHTML = '<p>Carregando previsões...</p>';
 
             try {
-                // Buscar previsões
                 const response = await fetch('/api/forecast-items');
                 if (!response.ok) {
                     resultsDiv.innerHTML = '<div class="error">❌ Erro ao buscar previsões. Faça login primeiro.</div>';
@@ -132,8 +134,9 @@
                 }
 
                 const forecasts = await response.json();
+                console.log('📊 Total de previsões:', forecasts.length);
+                console.log('📋 Todas as previsões:', forecasts);
                 
-                // Filtrar previsões de "Conta de Luz"
                 const lightBillForecasts = forecasts.filter(f => 
                     f.description.toLowerCase().includes('luz') || 
                     f.description.toLowerCase().includes('light')
@@ -144,10 +147,8 @@
                     return;
                 }
 
-                // Ordenar por data
                 lightBillForecasts.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-                // Verificar se todas têm os mesmos valores
                 let html = `<h3>Previsões Encontradas: ${lightBillForecasts.length}</h3>`;
                 
                 if (lightBillForecasts.length === 12) {
@@ -156,69 +157,103 @@
                     html += `<div class="error">❌ Quantidade incorreta: ${lightBillForecasts.length} previsões (esperado 12)</div>`;
                 }
 
-                // Verificar valores
                 const firstForecast = lightBillForecasts[0];
                 const allSameAmount = lightBillForecasts.every(f => f.amount === firstForecast.amount);
                 const allSameCategory = lightBillForecasts.every(f => f.category === firstForecast.category);
                 const allSameCardId = lightBillForecasts.every(f => f.creditCardId === firstForecast.creditCardId);
+                const allSameExplicitBank = lightBillForecasts.every(f => f.explicitBankName === firstForecast.explicitBankName);
 
                 if (allSameAmount) {
-                    html += `<div class="success">✅ Todos os valores iguais: ${firstForecast.amount}</div>`;
+                    html += `<div class="success">✅ Todos os valores iguais: R$ ${Math.abs(firstForecast.amount).toFixed(2)}</div>`;
                 } else {
-                    html += '<div class="error">❌ Valores diferentes encontrados</div>';
+                    html += '<div class="error">❌ Valores diferentes encontrados:</div>';
+                    const uniqueAmounts = [...new Set(lightBillForecasts.map(f => f.amount))];
+                    html += '<ul>';
+                    uniqueAmounts.forEach(amount => {
+                        const count = lightBillForecasts.filter(f => f.amount === amount).length;
+                        html += `<li>R$ ${Math.abs(amount).toFixed(2)} - ${count} previsões</li>`;
+                    });
+                    html += '</ul>';
                 }
 
                 if (allSameCategory) {
                     html += `<div class="success">✅ Todas as categorias iguais: ${firstForecast.category}</div>`;
                 } else {
                     html += '<div class="error">❌ Categorias diferentes encontradas</div>';
+                    const uniqueCategories = [...new Set(lightBillForecasts.map(f => f.category))];
+                    html += '<ul>';
+                    uniqueCategories.forEach(cat => {
+                        const count = lightBillForecasts.filter(f => f.category === cat).length;
+                        html += `<li>${cat} - ${count} previsões</li>`;
+                    });
+                    html += '</ul>';
                 }
 
                 if (allSameCardId) {
                     html += `<div class="success">✅ Todos os cartões iguais: ${firstForecast.creditCardId || 'Nenhum'}</div>`;
                 } else {
                     html += '<div class="error">❌ Cartões diferentes encontrados</div>';
+                    const uniqueCards = [...new Set(lightBillForecasts.map(f => f.creditCardId))];
+                    html += '<ul>';
+                    uniqueCards.forEach(card => {
+                        const count = lightBillForecasts.filter(f => f.creditCardId === card).length;
+                        html += `<li>${card || 'Nenhum'} - ${count} previsões</li>`;
+                    });
+                    html += '</ul>';
                 }
 
-                // Verificar datas de vencimento
+                if (allSameExplicitBank) {
+                    if (firstForecast.explicitBankName) {
+                        html += `<div class="success">✅ Todos os bancos iguais: ${firstForecast.explicitBankName}</div>`;
+                    }
+                } else {
+                    html += '<div class="error">❌ Bancos diferentes encontrados</div>';
+                }
+
                 const dueDatesValid = lightBillForecasts.every(f => {
                     if (!f.dueDate) return false;
                     const dueDate = new Date(f.dueDate);
-                    return dueDate.getDate() === 5; // Dia 5
+                    return dueDate.getDate() === 5;
                 });
 
                 if (dueDatesValid) {
                     html += '<div class="success">✅ Todas as datas de vencimento no dia 05</div>';
                 } else {
                     html += '<div class="error">❌ Datas de vencimento incorretas</div>';
+                    const invalidDates = lightBillForecasts.filter(f => {
+                        if (!f.dueDate) return true;
+                        const dueDate = new Date(f.dueDate);
+                        return dueDate.getDate() !== 5;
+                    });
+                    html += `<p>${invalidDates.length} previsões com datas incorretas</p>`;
                 }
 
-                // Tabela com detalhes
                 html += '<h3>Detalhes das Previsões:</h3>';
                 html += '<table>';
-                html += '<tr><th>Mês</th><th>Data</th><th>Vencimento</th><th>Valor</th><th>Categoria</th><th>Cartão</th></tr>';
+                html += '<tr><th>#</th><th>Mês</th><th>Data</th><th>Vencimento</th><th>Valor</th><th>Categoria</th><th>Cartão/Banco</th></tr>';
 
                 lightBillForecasts.forEach((f, index) => {
                     const date = new Date(f.date);
                     const dueDate = f.dueDate ? new Date(f.dueDate) : null;
                     const monthName = date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
                     const dueDateStr = dueDate ? dueDate.toLocaleDateString('pt-BR') : 'N/A';
+                    const cardInfo = f.creditCardId ? `ID: ${f.creditCardId.substring(0, 8)}...` : (f.explicitBankName || 'N/A');
                     
                     html += `<tr>
                         <td>${index + 1}</td>
                         <td>${monthName}</td>
+                        <td>${date.toLocaleDateString('pt-BR')}</td>
                         <td>${dueDateStr}</td>
                         <td>R$ ${Math.abs(f.amount).toFixed(2)}</td>
                         <td>${f.category}</td>
-                        <td>${f.creditCardId || f.explicitBankName || 'N/A'}</td>
+                        <td>${cardInfo}</td>
                     </tr>`;
                 });
 
                 html += '</table>';
 
-                // Resumo
                 html += '<h3>Resumo:</h3>';
-                const allValid = lightBillForecasts.length === 12 && allSameAmount && allSameCategory && allSameCardId && dueDatesValid;
+                const allValid = lightBillForecasts.length === 12 && allSameAmount && allSameCategory && (allSameCardId || allSameExplicitBank) && dueDatesValid;
                 if (allValid) {
                     html += '<div class="success">🎉 SUCESSO! Todas as previsões recorrentes estão corretas!</div>';
                 } else {
@@ -228,6 +263,7 @@
                 resultsDiv.innerHTML = html;
             } catch (error) {
                 resultsDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+                console.error('Erro:', error);
             }
         }
     </script>

@@ -473,16 +473,67 @@ export default function ForecastsPage() {
       <div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6 animate-fade-in">
           <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight gradient-text">Dashboard de Previsões</h1>
-          <Button
-            variant="outline"
-            size="default"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="gap-2 button-modern"
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Atualizar Dashboard
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 bg-muted rounded-lg p-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
+                title="Mês anterior"
+              >
+                <ChevronLeftIcon className="h-4 w-4" />
+              </Button>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2 min-w-[140px] sm:min-w-[160px] justify-center"
+                  >
+                    <CalendarIcon className="h-4 w-4" />
+                    <span className="hidden sm:inline text-sm font-medium">{format(selectedMonth, 'MMMM yyyy', { locale: ptBR })}</span>
+                    <span className="sm:hidden text-sm font-medium">{format(selectedMonth, 'MMM/yy', { locale: ptBR })}</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="center">
+                  <Calendar
+                    mode="single"
+                    selected={selectedMonth}
+                    onSelect={(date) => {
+                      if (date) {
+                        setSelectedMonth(startOfMonth(date));
+                      }
+                    }}
+                    captionLayout="dropdown-buttons"
+                    fromYear={new Date().getFullYear() - 5}
+                    toYear={new Date().getFullYear() + 5}
+                    initialFocus
+                    locale={ptBR}
+                  />
+                </PopoverContent>
+              </Popover>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+                title="Próximo mês"
+              >
+                <ChevronRightIcon className="h-4 w-4" />
+              </Button>
+            </div>
+            <Button
+              variant="outline"
+              size="default"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              className="gap-2 button-modern"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Atualizar Dashboard
+            </Button>
+          </div>
         </div>
         <div className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-4 sm:mb-6">
           <StatCard

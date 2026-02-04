@@ -57,8 +57,19 @@ export function useForecastsDB() {
 
   const addForecastItem = useCallback(async (itemData: ForecastItemFormData) => {
     try {
+      console.log('🎯 [HOOK] addForecastItem chamado com:', {
+        description: itemData.description,
+        amount: itemData.amount,
+        isInstallment: itemData.isInstallment,
+        isRecurring: itemData.isRecurring,
+        recurringMonths: itemData.recurringMonths,
+        dueDate: itemData.dueDate,
+        creditCardId: itemData.creditCardId,
+      });
+
       if (itemData.isInstallment && itemData.currentInstallment && itemData.totalInstallments) {
         // Criar parcelas
+        console.log('💳 [HOOK] Criando parcelas...');
         const installmentId = uuidv4();
         const firstInstallmentDate = startOfMonth(new Date(itemData.date));
 
@@ -84,7 +95,15 @@ export function useForecastsDB() {
       } else if (itemData.isRecurring && itemData.recurringMonths) {
         // Criar recorrências
         console.log('🔄 [HOOK] Criando recorrências para', itemData.recurringMonths, 'meses');
-        console.log('📋 [HOOK] Dados:', { description: itemData.description, amount: itemData.amount, dueDate: itemData.dueDate, creditCardId: itemData.creditCardId });
+        console.log('📋 [HOOK] Dados completos:', {
+          description: itemData.description,
+          amount: itemData.amount,
+          dueDate: itemData.dueDate,
+          creditCardId: itemData.creditCardId,
+          explicitBankName: itemData.explicitBankName,
+          bankAccountId: itemData.bankAccountId,
+          isFixed: itemData.isFixed,
+        });
         
         const firstDate = startOfMonth(new Date(itemData.date));
 
@@ -102,7 +121,7 @@ export function useForecastsDB() {
             const recurringDueDateObj = new Date(recurringDate.getFullYear(), recurringDate.getMonth(), dueDateDay);
             recurringDueDate = recurringDueDateObj.toISOString();
             
-            console.log(`📅 [HOOK] Mês ${i + 1}: Data=${recurringDate.toISOString()}, Vencimento=${recurringDueDate}, Cartão=${itemData.creditCardId}`);
+            console.log(`📅 [HOOK] Mês ${i + 1}: Data=${recurringDate.toISOString()}, Vencimento=${recurringDueDate}, Cartão=${itemData.creditCardId}, Valor=${itemData.amount}`);
           } else {
             console.log(`⚠️ [HOOK] Mês ${i + 1}: Sem dueDate definido`);
           }
@@ -123,8 +142,10 @@ export function useForecastsDB() {
             recurringDueDate // dueDate
           );
         }
+        console.log('✅ [HOOK] Recorrências criadas com sucesso');
       } else {
         // Criar item único
+        console.log('📝 [HOOK] Criando item único');
         await createForecastItem(
           itemData.description,
           itemData.amount,
