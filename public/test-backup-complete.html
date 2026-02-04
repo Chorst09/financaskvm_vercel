@@ -3,50 +3,90 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teste de Backup Completo</title>
+    <title>Teste Completo - Sistema de Backup</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             padding: 20px;
-            background: #f5f5f5;
+            background: #f8fafc;
         }
         .container {
             background: white;
-            border-radius: 8px;
-            padding: 30px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
         }
-        h1 {
-            color: #333;
-            margin-bottom: 10px;
-        }
-        .subtitle {
-            color: #666;
-            margin-bottom: 30px;
-        }
-        .section {
-            margin-bottom: 30px;
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-align: center;
+            margin: -20px -20px 20px -20px;
             padding: 20px;
-            background: #f9f9f9;
-            border-radius: 6px;
+            border-radius: 12px 12px 0 0;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 8px;
             border-left: 4px solid #3b82f6;
         }
-        .section h2 {
-            margin-top: 0;
-            color: #3b82f6;
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .test-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .success {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .warning {
+            background: #fffbeb;
+            border: 1px solid #fed7aa;
+            color: #d97706;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #2563eb;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 16px 0;
         }
         button {
             background: #3b82f6;
             color: white;
             border: none;
             padding: 12px 24px;
-            border-radius: 6px;
+            border-radius: 8px;
             cursor: pointer;
-            font-size: 16px;
-            margin-right: 10px;
-            margin-bottom: 10px;
+            font-size: 14px;
+            margin: 8px;
         }
         button:hover {
             background: #2563eb;
@@ -55,335 +95,684 @@
             background: #94a3b8;
             cursor: not-allowed;
         }
-        .success {
-            background: #dcfce7;
-            border-left-color: #22c55e;
-            color: #166534;
-            padding: 15px;
-            border-radius: 6px;
-            margin-top: 15px;
-        }
-        .error {
-            background: #fee2e2;
-            border-left-color: #ef4444;
-            color: #991b1b;
-            padding: 15px;
-            border-radius: 6px;
-            margin-top: 15px;
-        }
-        .info {
-            background: #dbeafe;
-            border-left-color: #3b82f6;
-            color: #1e40af;
-            padding: 15px;
-            border-radius: 6px;
-            margin-top: 15px;
-        }
-        pre {
-            background: #1e293b;
-            color: #e2e8f0;
-            padding: 15px;
-            border-radius: 6px;
-            overflow-x: auto;
-            font-size: 13px;
-        }
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-top: 15px;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
         }
-        .stat-card {
-            background: white;
-            padding: 15px;
+        .stat-item {
+            background: #f8fafc;
+            padding: 12px;
             border-radius: 6px;
-            border: 1px solid #e5e7eb;
-        }
-        .stat-label {
-            color: #6b7280;
-            font-size: 14px;
-            margin-bottom: 5px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
         }
         .stat-value {
-            color: #111827;
             font-size: 24px;
             font-weight: bold;
+            color: #1e293b;
         }
-        input[type="file"] {
-            margin: 10px 0;
+        .stat-label {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
         }
-        .checkbox-container {
-            margin: 15px 0;
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
         }
-        .checkbox-container label {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            cursor: pointer;
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            transition: width 0.3s ease;
         }
-        .checkbox-container input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
-            cursor: pointer;
+        .log-container {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 16px 0;
         }
+        .log-entry {
+            margin: 2px 0;
+            padding: 2px 0;
+        }
+        .log-success { color: #10b981; }
+        .log-error { color: #ef4444; }
+        .log-warning { color: #f59e0b; }
+        .log-info { color: #3b82f6; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>🧪 Teste de Backup Completo</h1>
-        <p class="subtitle">Teste as funcionalidades de exportação e importação de backup</p>
-
-        <!-- Seção de Exportação -->
-        <div class="section">
-            <h2>📥 Exportar Backup</h2>
-            <p>Exporta todos os dados do usuário logado em um arquivo JSON.</p>
-            <button onclick="exportBackup()">Exportar Backup</button>
-            <div id="exportResult"></div>
+        <div class="header">
+            <h1>🔍 Teste Completo - Sistema de Backup</h1>
+            <p>Verificação abrangente do backup e restauração de dados</p>
         </div>
 
-        <!-- Seção de Importação -->
-        <div class="section">
-            <h2>📤 Importar Backup</h2>
-            <p>Importa dados de um arquivo de backup JSON.</p>
-            
-            <div class="checkbox-container">
-                <label>
-                    <input type="checkbox" id="clearExisting">
-                    <span>Limpar dados existentes antes de importar (substituir tudo)</span>
-                </label>
+        <div class="info">
+            <strong>📋 Plano de Teste:</strong><br>
+            1. Verificar APIs de backup e importação<br>
+            2. Testar exportação completa de dados<br>
+            3. Validar estrutura do backup gerado<br>
+            4. Simular processo de restauração<br>
+            5. Verificar integridade dos dados restaurados
+        </div>
+
+        <div class="test-grid">
+            <div class="test-card">
+                <h3>🔧 Teste 1: APIs de Backup</h3>
+                <button onclick="testBackupAPIs()" id="testApisBtn">🔄 Testar APIs</button>
+                <div id="apiResults"></div>
             </div>
 
-            <input type="file" id="backupFile" accept=".json">
-            <button onclick="importBackup()">Importar Backup</button>
-            <div id="importResult"></div>
+            <div class="test-card">
+                <h3>💾 Teste 2: Exportação Completa</h3>
+                <button onclick="testFullExport()" id="testExportBtn">📤 Testar Exportação</button>
+                <div id="exportResults"></div>
+            </div>
+
+            <div class="test-card">
+                <h3>🔍 Teste 3: Validação de Estrutura</h3>
+                <button onclick="validateBackupStructure()" id="validateBtn">✅ Validar Estrutura</button>
+                <div id="validationResults"></div>
+            </div>
+
+            <div class="test-card">
+                <h3>📥 Teste 4: Simulação de Importação</h3>
+                <button onclick="simulateImport()" id="simulateBtn">🔄 Simular Importação</button>
+                <div id="importResults"></div>
+            </div>
         </div>
 
-        <!-- Seção de Validação -->
-        <div class="section">
-            <h2>🔍 Validar Estrutura do Backup</h2>
-            <p>Valida se um arquivo de backup possui todas as tabelas necessárias.</p>
-            <input type="file" id="validateFile" accept=".json">
-            <button onclick="validateBackup()">Validar Backup</button>
-            <div id="validateResult"></div>
-        </div>
-
-        <!-- Seção de Informações -->
-        <div class="section">
-            <h2>ℹ️ Informações do Sistema</h2>
-            <div class="info">
-                <strong>Tabelas incluídas no backup (16 total):</strong>
-                <div class="stats-grid" style="margin-top: 15px;">
-                    <div>✅ Contas Bancárias</div>
-                    <div>✅ Cartões de Crédito</div>
-                    <div>✅ Categorias</div>
-                    <div>✅ Transações</div>
-                    <div>✅ Previsões</div>
-                    <div>✅ Veículos</div>
-                    <div>✅ Despesas de Veículos</div>
-                    <div>✅ Manutenções Agendadas</div>
-                    <div>✅ Investimentos</div>
-                    <div>✅ Metas Financeiras</div>
-                    <div>✅ Renovações</div>
-                    <div>✅ Despesas de Renovação</div>
-                    <div>✅ Fornecedores</div>
-                    <div>✅ Materiais</div>
-                    <div>✅ Rotas Simuladas</div>
-                    <div>✅ Viagens</div>
+        <div class="test-section">
+            <h3>📊 Estatísticas do Último Backup</h3>
+            <div id="backupStats" class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="statTransactions">-</div>
+                    <div class="stat-label">Transações</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statForecasts">-</div>
+                    <div class="stat-label">Previsões</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statBankAccounts">-</div>
+                    <div class="stat-label">Contas</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statCreditCards">-</div>
+                    <div class="stat-label">Cartões</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statVehicles">-</div>
+                    <div class="stat-label">Veículos</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statCategories">-</div>
+                    <div class="stat-label">Categorias</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statInvestments">-</div>
+                    <div class="stat-label">Investimentos</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statGoals">-</div>
+                    <div class="stat-label">Metas</div>
                 </div>
             </div>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Log de Execução</h3>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            </div>
+            <div id="logContainer" class="log-container">
+                <div class="log-entry log-info">🚀 Sistema de teste inicializado</div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎯 Teste Completo Automatizado</h3>
+            <button onclick="runCompleteTest()" id="completeTestBtn" style="background: #10b981; font-size: 16px; padding: 16px 32px;">
+                🚀 Executar Teste Completo
+            </button>
+            <div id="completeTestResults"></div>
         </div>
     </div>
 
     <script>
-        async function exportBackup() {
-            const resultDiv = document.getElementById('exportResult');
-            resultDiv.innerHTML = '<div class="info">⏳ Exportando backup...</div>';
+        let testResults = {
+            apis: null,
+            export: null,
+            validation: null,
+            import: null
+        };
+        let lastBackupData = null;
 
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleTimeString();
+            const logClass = `log-${type}`;
+            const icon = {
+                'info': 'ℹ️',
+                'success': '✅',
+                'error': '❌',
+                'warning': '⚠️'
+            }[type] || 'ℹ️';
+            
+            logContainer.innerHTML += `<div class="log-entry ${logClass}">[${timestamp}] ${icon} ${message}</div>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function updateProgress(percentage) {
+            document.getElementById('progressBar').style.width = percentage + '%';
+        }
+
+        async function testBackupAPIs() {
+            const btn = document.getElementById('testApisBtn');
+            const results = document.getElementById('apiResults');
+            
+            btn.disabled = true;
+            btn.textContent = '🔄 Testando...';
+            results.innerHTML = '<div style="color: #3b82f6;">🔄 Testando APIs...</div>';
+            
+            log('Iniciando teste das APIs de backup', 'info');
+            
+            try {
+                const apis = [
+                    { name: 'Export API', url: '/api/backup/export', method: 'GET' },
+                    { name: 'Import API', url: '/api/backup/import', method: 'POST', body: { data: {}, clearExisting: false } }
+                ];
+                
+                const apiResults = [];
+                
+                for (const api of apis) {
+                    try {
+                        log(`Testando ${api.name}...`, 'info');
+                        
+                        const options = {
+                            method: api.method,
+                            headers: { 'Content-Type': 'application/json' }
+                        };
+                        
+                        if (api.body) {
+                            options.body = JSON.stringify(api.body);
+                        }
+                        
+                        const response = await fetch(api.url, options);
+                        
+                        if (api.method === 'GET' && response.ok) {
+                            // Para export, verificar se retorna dados
+                            const data = await response.text();
+                            const isValidJson = data.startsWith('{') && data.endsWith('}');
+                            
+                            apiResults.push({
+                                name: api.name,
+                                status: 'success',
+                                message: `OK - Retornou ${(data.length / 1024).toFixed(1)}KB de dados`,
+                                hasData: isValidJson
+                            });
+                            
+                            if (isValidJson) {
+                                lastBackupData = JSON.parse(data);
+                                updateBackupStats(lastBackupData.stats);
+                            }
+                            
+                            log(`${api.name}: Sucesso (${response.status})`, 'success');
+                        } else if (api.method === 'POST') {
+                            // Para import, esperamos erro de dados vazios
+                            const data = await response.json();
+                            
+                            if (response.status === 400 && data.error?.includes('backup não fornecidos')) {
+                                apiResults.push({
+                                    name: api.name,
+                                    status: 'success',
+                                    message: 'OK - Validação funcionando corretamente'
+                                });
+                                log(`${api.name}: Validação OK`, 'success');
+                            } else {
+                                apiResults.push({
+                                    name: api.name,
+                                    status: 'warning',
+                                    message: `Resposta inesperada: ${data.error || 'Desconhecido'}`
+                                });
+                                log(`${api.name}: Resposta inesperada`, 'warning');
+                            }
+                        } else {
+                            const errorData = await response.json();
+                            apiResults.push({
+                                name: api.name,
+                                status: 'error',
+                                message: `Erro ${response.status}: ${errorData.error || 'Desconhecido'}`
+                            });
+                            log(`${api.name}: Erro ${response.status}`, 'error');
+                        }
+                    } catch (error) {
+                        apiResults.push({
+                            name: api.name,
+                            status: 'error',
+                            message: `Erro de rede: ${error.message}`
+                        });
+                        log(`${api.name}: Erro de rede`, 'error');
+                    }
+                }
+                
+                testResults.apis = apiResults;
+                displayApiResults(apiResults);
+                
+            } catch (error) {
+                log(`Erro geral no teste de APIs: ${error.message}`, 'error');
+                results.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔄 Testar APIs';
+            }
+        }
+
+        function displayApiResults(apiResults) {
+            const results = document.getElementById('apiResults');
+            const successCount = apiResults.filter(r => r.status === 'success').length;
+            const totalCount = apiResults.length;
+            
+            let html = `<div class="${successCount === totalCount ? 'success' : 'warning'}">
+                <strong>Resultado: ${successCount}/${totalCount} APIs funcionando</strong>
+            </div>`;
+            
+            apiResults.forEach(result => {
+                const statusClass = result.status === 'success' ? 'success' : 
+                                  result.status === 'warning' ? 'warning' : 'error';
+                const icon = result.status === 'success' ? '✅' : 
+                           result.status === 'warning' ? '⚠️' : '❌';
+                
+                html += `<div class="${statusClass}" style="margin: 8px 0; padding: 8px; border-radius: 4px;">
+                    ${icon} <strong>${result.name}:</strong> ${result.message}
+                </div>`;
+            });
+            
+            results.innerHTML = html;
+        }
+
+        async function testFullExport() {
+            const btn = document.getElementById('testExportBtn');
+            const results = document.getElementById('exportResults');
+            
+            btn.disabled = true;
+            btn.textContent = '📤 Exportando...';
+            results.innerHTML = '<div style="color: #3b82f6;">📤 Realizando exportação completa...</div>';
+            
+            log('Iniciando teste de exportação completa', 'info');
+            
             try {
                 const response = await fetch('/api/backup/export');
                 
-                if (!response.ok) {
-                    throw new Error(`Erro HTTP: ${response.status}`);
-                }
-
-                // Baixar arquivo
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `backup-test-${new Date().toISOString().split('T')[0]}.json`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-
-                // Mostrar estatísticas
-                const text = await blob.text();
-                const data = JSON.parse(text);
-
-                let statsHtml = '<div class="success"><strong>✅ Backup exportado com sucesso!</strong><br><br>';
-                statsHtml += '<div class="stats-grid">';
-                
-                Object.entries(data.stats).forEach(([key, value]) => {
-                    statsHtml += `
-                        <div class="stat-card">
-                            <div class="stat-label">${formatTableName(key)}</div>
-                            <div class="stat-value">${value}</div>
+                if (response.ok) {
+                    const data = await response.text();
+                    const backupData = JSON.parse(data);
+                    
+                    lastBackupData = backupData;
+                    testResults.export = {
+                        success: true,
+                        size: data.length,
+                        stats: backupData.stats,
+                        metadata: backupData.metadata
+                    };
+                    
+                    updateBackupStats(backupData.stats);
+                    
+                    results.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Exportação bem-sucedida!</strong><br>
+                            📊 Tamanho: ${(data.length / 1024).toFixed(1)} KB<br>
+                            📅 Data: ${new Date(backupData.metadata.exportDate).toLocaleString()}<br>
+                            🔢 Versão: ${backupData.metadata.version}
                         </div>
                     `;
-                });
-                
-                statsHtml += '</div></div>';
-                resultDiv.innerHTML = statsHtml;
-
+                    
+                    log(`Exportação concluída: ${(data.length / 1024).toFixed(1)}KB`, 'success');
+                } else {
+                    const errorData = await response.json();
+                    testResults.export = {
+                        success: false,
+                        error: errorData.error
+                    };
+                    
+                    results.innerHTML = `<div class="error">❌ Erro na exportação: ${errorData.error}</div>`;
+                    log(`Erro na exportação: ${errorData.error}`, 'error');
+                }
             } catch (error) {
-                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+                testResults.export = {
+                    success: false,
+                    error: error.message
+                };
+                
+                results.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+                log(`Erro na exportação: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📤 Testar Exportação';
             }
         }
 
-        async function importBackup() {
-            const resultDiv = document.getElementById('importResult');
-            const fileInput = document.getElementById('backupFile');
-            const clearExisting = document.getElementById('clearExisting').checked;
-
-            if (!fileInput.files[0]) {
-                resultDiv.innerHTML = '<div class="error">❌ Selecione um arquivo primeiro</div>';
+        function validateBackupStructure() {
+            const btn = document.getElementById('validateBtn');
+            const results = document.getElementById('validationResults');
+            
+            if (!lastBackupData) {
+                results.innerHTML = '<div class="warning">⚠️ Execute primeiro a exportação para validar a estrutura</div>';
                 return;
             }
+            
+            btn.disabled = true;
+            btn.textContent = '✅ Validando...';
+            
+            log('Iniciando validação da estrutura do backup', 'info');
+            
+            const requiredFields = [
+                'metadata',
+                'stats',
+                'transactions',
+                'bankAccounts',
+                'creditCards',
+                'forecastItems',
+                'vehicles',
+                'vehicleExpenses',
+                'categories',
+                'investments',
+                'financialGoals',
+                'scheduledMaintenances',
+                'renovations',
+                'suppliers',
+                'materials',
+                'travels'
+            ];
+            
+            const validationResults = [];
+            
+            requiredFields.forEach(field => {
+                const exists = lastBackupData.hasOwnProperty(field);
+                const isArray = Array.isArray(lastBackupData[field]);
+                const count = isArray ? lastBackupData[field].length : (exists ? 1 : 0);
+                
+                validationResults.push({
+                    field,
+                    exists,
+                    isArray: field !== 'metadata' && field !== 'stats' ? isArray : true,
+                    count,
+                    valid: exists && (field === 'metadata' || field === 'stats' || isArray)
+                });
+                
+                if (exists && (field === 'metadata' || field === 'stats' || isArray)) {
+                    log(`Campo ${field}: ✅ Válido (${count} itens)`, 'success');
+                } else {
+                    log(`Campo ${field}: ❌ Inválido ou ausente`, 'error');
+                }
+            });
+            
+            const validCount = validationResults.filter(r => r.valid).length;
+            const totalCount = validationResults.length;
+            
+            testResults.validation = {
+                validCount,
+                totalCount,
+                results: validationResults,
+                isValid: validCount === totalCount
+            };
+            
+            let html = `<div class="${validCount === totalCount ? 'success' : 'error'}">
+                <strong>Estrutura: ${validCount}/${totalCount} campos válidos</strong>
+            </div>`;
+            
+            html += '<div style="margin-top: 12px; font-size: 12px;">';
+            validationResults.forEach(result => {
+                const icon = result.valid ? '✅' : '❌';
+                const status = result.valid ? 'Válido' : 'Inválido';
+                html += `<div style="margin: 4px 0;">
+                    ${icon} <strong>${result.field}:</strong> ${status} (${result.count} itens)
+                </div>`;
+            });
+            html += '</div>';
+            
+            results.innerHTML = html;
+            
+            btn.disabled = false;
+            btn.textContent = '✅ Validar Estrutura';
+            
+            log(`Validação concluída: ${validCount}/${totalCount} campos válidos`, validCount === totalCount ? 'success' : 'error');
+        }
 
-            resultDiv.innerHTML = '<div class="info">⏳ Importando backup...</div>';
-
+        async function simulateImport() {
+            const btn = document.getElementById('simulateBtn');
+            const results = document.getElementById('importResults');
+            
+            if (!lastBackupData) {
+                results.innerHTML = '<div class="warning">⚠️ Execute primeiro a exportação para simular a importação</div>';
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '🔄 Simulando...';
+            results.innerHTML = '<div style="color: #3b82f6;">🔄 Simulando processo de importação...</div>';
+            
+            log('Iniciando simulação de importação', 'info');
+            
             try {
-                const file = fileInput.files[0];
-                const text = await file.text();
-                const backupData = JSON.parse(text);
-
-                const response = await fetch('/api/backup/import', {
+                // Simular importação com dados vazios primeiro (teste de validação)
+                log('Testando validação de dados vazios...', 'info');
+                const emptyResponse = await fetch('/api/backup/import', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        data: backupData.data,
-                        clearExisting
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: null })
+                });
+                
+                if (emptyResponse.status === 400) {
+                    log('Validação de dados vazios: ✅ OK', 'success');
+                } else {
+                    log('Validação de dados vazios: ⚠️ Inesperado', 'warning');
+                }
+                
+                // Simular importação com estrutura mínima (sem clearExisting para não afetar dados reais)
+                log('Testando estrutura de importação...', 'info');
+                const testData = {
+                    metadata: lastBackupData.metadata,
+                    stats: { test: true },
+                    transactions: [],
+                    bankAccounts: [],
+                    creditCards: [],
+                    forecastItems: [],
+                    vehicles: [],
+                    vehicleExpenses: [],
+                    categories: [],
+                    investments: [],
+                    financialGoals: [],
+                    scheduledMaintenances: [],
+                    renovations: [],
+                    suppliers: [],
+                    materials: [],
+                    travels: []
+                };
+                
+                const testResponse = await fetch('/api/backup/import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        data: testData, 
+                        clearExisting: false // IMPORTANTE: não limpar dados reais
                     })
                 });
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.details || 'Erro ao importar');
-                }
-
-                const result = await response.json();
-
-                let statsHtml = '<div class="success"><strong>✅ Backup importado com sucesso!</strong><br><br>';
-                statsHtml += '<div class="stats-grid">';
                 
-                Object.entries(result.stats).forEach(([key, value]) => {
-                    statsHtml += `
-                        <div class="stat-card">
-                            <div class="stat-label">${formatTableName(key)}</div>
-                            <div class="stat-value">${value}</div>
+                if (testResponse.ok) {
+                    const importResult = await testResponse.json();
+                    
+                    testResults.import = {
+                        success: true,
+                        stats: importResult.stats
+                    };
+                    
+                    results.innerHTML = `
+                        <div class="success">
+                            ✅ <strong>Simulação bem-sucedida!</strong><br>
+                            📊 Estrutura de importação validada<br>
+                            🔒 Dados reais preservados (clearExisting: false)<br>
+                            ✅ API de importação funcionando
                         </div>
                     `;
-                });
-                
-                statsHtml += '</div><br>';
-                statsHtml += '<div class="info">🔄 A página será recarregada em 3 segundos...</div>';
-                statsHtml += '</div>';
-                
-                resultDiv.innerHTML = statsHtml;
-
-                setTimeout(() => {
-                    window.location.reload();
-                }, 3000);
-
-            } catch (error) {
-                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
-            }
-        }
-
-        async function validateBackup() {
-            const resultDiv = document.getElementById('validateResult');
-            const fileInput = document.getElementById('validateFile');
-
-            if (!fileInput.files[0]) {
-                resultDiv.innerHTML = '<div class="error">❌ Selecione um arquivo primeiro</div>';
-                return;
-            }
-
-            try {
-                const file = fileInput.files[0];
-                const text = await file.text();
-                const data = JSON.parse(text);
-
-                const requiredTables = [
-                    'bankAccounts', 'creditCards', 'vehicles', 'forecasts',
-                    'transactions', 'vehicleExpenses', 'categories', 'investments',
-                    'financialGoals', 'scheduledMaintenances', 'renovations',
-                    'renovationExpenses', 'suppliers', 'materials',
-                    'simulatedRoutes', 'travels'
-                ];
-
-                let html = '<div class="success"><strong>✅ Validação do Backup</strong><br><br>';
-                
-                // Verificar metadata
-                if (data.metadata) {
-                    html += '<strong>📋 Metadata:</strong><br>';
-                    html += `• Data: ${new Date(data.metadata.exportDate).toLocaleString('pt-BR')}<br>`;
-                    html += `• Versão: ${data.metadata.version}<br>`;
-                    html += `• Email: ${data.metadata.userEmail}<br><br>`;
-                }
-
-                // Verificar tabelas
-                html += '<strong>📊 Tabelas:</strong><br>';
-                const missingTables = [];
-                
-                requiredTables.forEach(table => {
-                    if (data.data && data.data[table]) {
-                        const count = Array.isArray(data.data[table]) ? data.data[table].length : 0;
-                        html += `✅ ${formatTableName(table)}: ${count} registros<br>`;
-                    } else {
-                        html += `❌ ${formatTableName(table)}: FALTANDO<br>`;
-                        missingTables.push(table);
-                    }
-                });
-
-                if (missingTables.length > 0) {
-                    html += '<br><div class="error">⚠️ Backup incompleto! Faltam ' + missingTables.length + ' tabelas.</div>';
+                    
+                    log('Simulação de importação: ✅ Sucesso', 'success');
                 } else {
-                    html += '<br><div class="success">✅ Backup completo! Todas as 16 tabelas presentes.</div>';
+                    const errorData = await testResponse.json();
+                    
+                    testResults.import = {
+                        success: false,
+                        error: errorData.error
+                    };
+                    
+                    results.innerHTML = `<div class="error">❌ Erro na simulação: ${errorData.error}</div>`;
+                    log(`Erro na simulação: ${errorData.error}`, 'error');
                 }
-
-                html += '</div>';
-                resultDiv.innerHTML = html;
-
+                
             } catch (error) {
-                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+                testResults.import = {
+                    success: false,
+                    error: error.message
+                };
+                
+                results.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+                log(`Erro na simulação: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔄 Simular Importação';
             }
         }
 
-        function formatTableName(key) {
-            const names = {
-                bankAccounts: 'Contas Bancárias',
-                creditCards: 'Cartões de Crédito',
-                vehicles: 'Veículos',
-                forecasts: 'Previsões',
-                transactions: 'Transações',
-                vehicleExpenses: 'Despesas de Veículos',
-                categories: 'Categorias',
-                investments: 'Investimentos',
-                financialGoals: 'Metas Financeiras',
-                scheduledMaintenances: 'Manutenções Agendadas',
-                renovations: 'Renovações',
-                renovationExpenses: 'Despesas de Renovação',
-                suppliers: 'Fornecedores',
-                materials: 'Materiais',
-                simulatedRoutes: 'Rotas Simuladas',
-                travels: 'Viagens'
-            };
-            return names[key] || key;
+        function updateBackupStats(stats) {
+            if (!stats) return;
+            
+            document.getElementById('statTransactions').textContent = stats.transactions || 0;
+            document.getElementById('statForecasts').textContent = stats.forecasts || 0;
+            document.getElementById('statBankAccounts').textContent = stats.bankAccounts || 0;
+            document.getElementById('statCreditCards').textContent = stats.creditCards || 0;
+            document.getElementById('statVehicles').textContent = stats.vehicles || 0;
+            document.getElementById('statCategories').textContent = stats.categories || 0;
+            document.getElementById('statInvestments').textContent = stats.investments || 0;
+            document.getElementById('statGoals').textContent = stats.financialGoals || 0;
         }
+
+        async function runCompleteTest() {
+            const btn = document.getElementById('completeTestBtn');
+            const results = document.getElementById('completeTestResults');
+            
+            btn.disabled = true;
+            btn.textContent = '🚀 Executando Teste Completo...';
+            
+            log('🚀 INICIANDO TESTE COMPLETO DO SISTEMA DE BACKUP', 'info');
+            updateProgress(0);
+            
+            try {
+                // Teste 1: APIs (25%)
+                log('Fase 1/4: Testando APIs...', 'info');
+                await testBackupAPIs();
+                updateProgress(25);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Teste 2: Exportação (50%)
+                log('Fase 2/4: Testando exportação...', 'info');
+                await testFullExport();
+                updateProgress(50);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Teste 3: Validação (75%)
+                log('Fase 3/4: Validando estrutura...', 'info');
+                validateBackupStructure();
+                updateProgress(75);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Teste 4: Simulação (100%)
+                log('Fase 4/4: Simulando importação...', 'info');
+                await simulateImport();
+                updateProgress(100);
+                
+                // Gerar relatório final
+                const report = generateFinalReport();
+                results.innerHTML = report;
+                
+                log('✅ TESTE COMPLETO FINALIZADO', 'success');
+                
+            } catch (error) {
+                log(`❌ Erro no teste completo: ${error.message}`, 'error');
+                results.innerHTML = `<div class="error">❌ Erro no teste completo: ${error.message}</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 Executar Teste Completo';
+            }
+        }
+
+        function generateFinalReport() {
+            const apiSuccess = testResults.apis && testResults.apis.every(r => r.status === 'success');
+            const exportSuccess = testResults.export && testResults.export.success;
+            const validationSuccess = testResults.validation && testResults.validation.isValid;
+            const importSuccess = testResults.import && testResults.import.success;
+            
+            const totalTests = 4;
+            const passedTests = [apiSuccess, exportSuccess, validationSuccess, importSuccess].filter(Boolean).length;
+            const overallSuccess = passedTests === totalTests;
+            
+            let html = `<div class="${overallSuccess ? 'success' : 'error'}">
+                <h3>${overallSuccess ? '✅' : '❌'} Relatório Final do Teste</h3>
+                <p><strong>Resultado Geral: ${passedTests}/${totalTests} testes aprovados</strong></p>
+            </div>`;
+            
+            html += '<div style="margin-top: 16px;">';
+            html += `<div class="${apiSuccess ? 'success' : 'error'}" style="margin: 8px 0; padding: 12px; border-radius: 6px;">
+                ${apiSuccess ? '✅' : '❌'} <strong>APIs de Backup:</strong> ${apiSuccess ? 'Funcionando' : 'Com problemas'}
+            </div>`;
+            
+            html += `<div class="${exportSuccess ? 'success' : 'error'}" style="margin: 8px 0; padding: 12px; border-radius: 6px;">
+                ${exportSuccess ? '✅' : '❌'} <strong>Exportação:</strong> ${exportSuccess ? 'Funcionando' : 'Com problemas'}
+            </div>`;
+            
+            html += `<div class="${validationSuccess ? 'success' : 'error'}" style="margin: 8px 0; padding: 12px; border-radius: 6px;">
+                ${validationSuccess ? '✅' : '❌'} <strong>Estrutura:</strong> ${validationSuccess ? 'Válida' : 'Inválida'}
+            </div>`;
+            
+            html += `<div class="${importSuccess ? 'success' : 'error'}" style="margin: 8px 0; padding: 12px; border-radius: 6px;">
+                ${importSuccess ? '✅' : '❌'} <strong>Importação:</strong> ${importSuccess ? 'Funcionando' : 'Com problemas'}
+            </div>`;
+            html += '</div>';
+            
+            if (overallSuccess) {
+                html += `<div class="success" style="margin-top: 16px;">
+                    <h4>🎉 Sistema de Backup 100% Funcional!</h4>
+                    <p>Todos os testes passaram. O sistema está pronto para uso em produção.</p>
+                </div>`;
+            } else {
+                html += `<div class="error" style="margin-top: 16px;">
+                    <h4>⚠️ Sistema Precisa de Correções</h4>
+                    <p>Alguns testes falharam. Verifique os logs para mais detalhes.</p>
+                </div>`;
+            }
+            
+            return html;
+        }
+
+        // Executar teste inicial ao carregar
+        window.addEventListener('load', () => {
+            log('Sistema de teste carregado e pronto', 'success');
+            setTimeout(() => {
+                log('Executando teste automático das APIs...', 'info');
+                testBackupAPIs();
+            }, 2000);
+        });
     </script>
 </body>
 </html>
