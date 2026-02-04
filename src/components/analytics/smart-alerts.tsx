@@ -44,13 +44,13 @@ export function SmartAlerts({ className, maxAlerts = 5 }: SmartAlertsProps) {
     const [showDismissed, setShowDismissed] = React.useState(false);
 
     const currentMonth = new Date();
-    const lastMonth = subMonths(currentMonth, 1);
+    const lastMonth = React.useMemo(() => subMonths(currentMonth, 1), [currentMonth]);
     
-    // Buscar dados do mês atual e anterior
-    const currentMonthStart = startOfMonth(currentMonth).toISOString();
-    const currentMonthEnd = endOfMonth(currentMonth).toISOString();
-    const lastMonthStart = startOfMonth(lastMonth).toISOString();
-    const lastMonthEnd = endOfMonth(lastMonth).toISOString();
+    // SEMPRE calcular as datas primeiro, independente do estado
+    const currentMonthStart = React.useMemo(() => startOfMonth(currentMonth).toISOString(), [currentMonth]);
+    const currentMonthEnd = React.useMemo(() => endOfMonth(currentMonth).toISOString(), [currentMonth]);
+    const lastMonthStart = React.useMemo(() => startOfMonth(lastMonth).toISOString(), [lastMonth]);
+    const lastMonthEnd = React.useMemo(() => endOfMonth(lastMonth).toISOString(), [lastMonth]);
     
     const { transactions: currentTransactions, loading: currentLoading } = useTransactions(currentMonthStart, currentMonthEnd);
     const { transactions: lastTransactions, loading: lastLoading } = useTransactions(lastMonthStart, lastMonthEnd);

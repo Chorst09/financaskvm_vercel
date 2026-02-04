@@ -62,11 +62,20 @@ export function TrendsAnalysis({
     const [selectedCategory, setSelectedCategory] = React.useState<string>('all');
 
     const currentMonth = new Date();
-    const monthsToShow = selectedPeriod === '6m' ? 6 : selectedPeriod === '12m' ? 12 : 24;
     
-    // Buscar transações do período selecionado
-    const startDate = startOfMonth(subMonths(currentMonth, monthsToShow - 1)).toISOString();
-    const endDate = endOfMonth(currentMonth).toISOString();
+    // SEMPRE calcular os valores primeiro, independente do estado
+    const monthsToShow = React.useMemo(() => {
+        return selectedPeriod === '6m' ? 6 : selectedPeriod === '12m' ? 12 : 24;
+    }, [selectedPeriod]);
+    
+    const startDate = React.useMemo(() => {
+        return startOfMonth(subMonths(currentMonth, monthsToShow - 1)).toISOString();
+    }, [currentMonth, monthsToShow]);
+    
+    const endDate = React.useMemo(() => {
+        return endOfMonth(currentMonth).toISOString();
+    }, [currentMonth]);
+    
     const { transactions, loading } = useTransactions(startDate, endDate);
 
     console.log('📊 [TrendsAnalysis] Período:', selectedPeriod, 'Transações:', transactions.length, 'Loading:', loading);

@@ -46,9 +46,9 @@ export function ComparisonChart({
     const { forecastItems } = useForecasts();
     const currentMonth = new Date();
     
-    // Buscar transações dos últimos 6 meses
-    const startDate = startOfMonth(subMonths(currentMonth, 5)).toISOString();
-    const endDate = endOfMonth(currentMonth).toISOString();
+    // SEMPRE calcular as datas primeiro, independente do estado
+    const startDate = React.useMemo(() => startOfMonth(subMonths(currentMonth, 5)).toISOString(), [currentMonth]);
+    const endDate = React.useMemo(() => endOfMonth(currentMonth).toISOString(), [currentMonth]);
     const { transactions, loading } = useTransactions(startDate, endDate);
 
     console.log('📊 [ComparisonChart] Transações:', transactions.length, 'Previsões:', forecastItems.length, 'Loading:', loading);

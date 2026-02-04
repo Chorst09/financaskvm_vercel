@@ -61,9 +61,9 @@ export function MonthlyReport({
     const [selectedMonth, setSelectedMonth] = React.useState(currentMonth);
     const [viewType, setViewType] = React.useState<'monthly' | 'yearly'>('monthly');
 
-    // Buscar dados do mês selecionado
-    const monthStart = startOfMonth(selectedMonth).toISOString();
-    const monthEnd = endOfMonth(selectedMonth).toISOString();
+    // SEMPRE chamar useTransactions primeiro, independente do estado
+    const monthStart = React.useMemo(() => startOfMonth(selectedMonth).toISOString(), [selectedMonth]);
+    const monthEnd = React.useMemo(() => endOfMonth(selectedMonth).toISOString(), [selectedMonth]);
     const { transactions, loading } = useTransactions(monthStart, monthEnd);
 
     console.log('📊 [MonthlyReport] Mês:', format(selectedMonth, 'yyyy-MM'), 'Transações:', transactions.length, 'Loading:', loading);
