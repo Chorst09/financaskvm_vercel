@@ -58,32 +58,42 @@ export function LogoDisplay({
     return <div className={className} />;
   }
 
-  // Se houver logo URL personalizado, mostrar imagem personalizada
-  if (branding?.logoUrl) {
+  // Se houver logo URL personalizado e for válido, mostrar imagem personalizada
+  if (branding?.logoUrl && branding.logoUrl.trim() !== '') {
     return (
       <img
         src={branding.logoUrl}
         alt="Logo"
         className={className}
         style={{ maxHeight: '100%', width: 'auto' }}
+        onError={(e) => {
+          console.error('Erro ao carregar logo personalizado, usando logo padrão');
+          // Se o logo personalizado falhar, usar o padrão
+          (e.target as HTMLImageElement).src = '/logo.svg';
+        }}
       />
     );
   }
 
-  // Se não houver logo personalizado, mostrar logo padrão
-  if (!showText || !branding?.companyName) {
+  // Se não houver logo personalizado ou showText for false, mostrar logo padrão
+  if (!showText) {
     return (
       <img
         src="/logo.svg"
         alt="Finanças Zen"
         className={className}
         style={{ maxHeight: '100%', width: 'auto' }}
+        onError={(e) => {
+          console.error('Erro ao carregar logo padrão');
+          // Fallback para logo-zen.svg se logo.svg falhar
+          (e.target as HTMLImageElement).src = '/logo-zen.svg';
+        }}
       />
     );
   }
 
   // Se showText for true e houver nome personalizado, mostrar texto
-  if (showText && branding?.companyName) {
+  if (showText && branding?.companyName && branding.companyName.trim() !== '') {
     return (
       <span className={textClassName}>
         {branding.companyName}
@@ -91,5 +101,17 @@ export function LogoDisplay({
     );
   }
 
-  return null;
+  // Fallback final - sempre mostrar o logo padrão se nada mais funcionar
+  return (
+    <img
+      src="/logo.svg"
+      alt="Finanças Zen"
+      className={className}
+      style={{ maxHeight: '100%', width: 'auto' }}
+      onError={(e) => {
+        console.error('Erro ao carregar logo padrão no fallback');
+        (e.target as HTMLImageElement).src = '/logo-zen.svg';
+      }}
+    />
+  );
 }

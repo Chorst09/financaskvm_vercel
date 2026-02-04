@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Logo Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #1e293b;
+            color: white;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #374151;
+            border-radius: 8px;
+        }
+        .logo-test {
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        img {
+            border: 1px solid #374151;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste de Debug do Logo</h1>
+    
+    <div class="test-section">
+        <h2>1. Teste dos Arquivos SVG</h2>
+        
+        <div class="logo-test">
+            <strong>Logo padrão (logo.svg):</strong>
+            <img src="/logo.svg" alt="Logo padrão" style="height: 60px; width: auto;">
+        </div>
+        
+        <div class="logo-test">
+            <strong>Logo Zen (logo-zen.svg):</strong>
+            <img src="/logo-zen.svg" alt="Logo Zen" style="height: 60px; width: auto;">
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Teste de Diferentes Tamanhos</h2>
+        
+        <div class="logo-test">
+            <strong>Pequeno (30px):</strong>
+            <img src="/logo.svg" alt="Logo pequeno" style="height: 30px; width: auto;">
+        </div>
+        
+        <div class="logo-test">
+            <strong>Médio (60px):</strong>
+            <img src="/logo.svg" alt="Logo médio" style="height: 60px; width: auto;">
+        </div>
+        
+        <div class="logo-test">
+            <strong>Grande (120px):</strong>
+            <img src="/logo.svg" alt="Logo grande" style="height: 120px; width: auto;">
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Teste de LocalStorage</h2>
+        <div id="localStorage-info"></div>
+        <button onclick="clearBranding()">Limpar Branding do LocalStorage</button>
+        <button onclick="setBranding()">Definir Branding Padrão</button>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Teste de Carregamento</h2>
+        <div id="loading-test"></div>
+    </div>
+
+    <script>
+        // Verificar localStorage
+        function checkLocalStorage() {
+            const branding = localStorage.getItem('branding-settings');
+            const info = document.getElementById('localStorage-info');
+            
+            if (branding) {
+                try {
+                    const parsed = JSON.parse(branding);
+                    info.innerHTML = `
+                        <p><strong>Branding encontrado:</strong></p>
+                        <pre>${JSON.stringify(parsed, null, 2)}</pre>
+                    `;
+                } catch (e) {
+                    info.innerHTML = `<p style="color: red;">Erro ao parsear branding: ${e.message}</p>`;
+                }
+            } else {
+                info.innerHTML = '<p>Nenhum branding encontrado no localStorage</p>';
+            }
+        }
+
+        function clearBranding() {
+            localStorage.removeItem('branding-settings');
+            checkLocalStorage();
+            alert('Branding removido do localStorage');
+        }
+
+        function setBranding() {
+            const defaultBranding = {
+                companyName: 'Finanças Zen',
+                logoUrl: null
+            };
+            localStorage.setItem('branding-settings', JSON.stringify(defaultBranding));
+            checkLocalStorage();
+            alert('Branding padrão definido');
+        }
+
+        // Teste de carregamento das imagens
+        function testImageLoading() {
+            const loadingTest = document.getElementById('loading-test');
+            const images = ['/logo.svg', '/logo-zen.svg'];
+            
+            images.forEach(src => {
+                const img = new Image();
+                img.onload = () => {
+                    loadingTest.innerHTML += `<p style="color: green;">✅ ${src} carregou com sucesso</p>`;
+                };
+                img.onerror = () => {
+                    loadingTest.innerHTML += `<p style="color: red;">❌ ${src} falhou ao carregar</p>`;
+                };
+                img.src = src;
+            });
+        }
+
+        // Executar testes ao carregar a página
+        document.addEventListener('DOMContentLoaded', () => {
+            checkLocalStorage();
+            testImageLoading();
+        });
+    </script>
+</body>
+</html>

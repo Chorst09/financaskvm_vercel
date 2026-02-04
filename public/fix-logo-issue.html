@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corrigir Problema do Logo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #1e293b;
+            color: white;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            background: #374151;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        button.danger {
+            background: #ef4444;
+        }
+        button.danger:hover {
+            background: #dc2626;
+        }
+        .success {
+            color: #10b981;
+        }
+        .error {
+            color: #ef4444;
+        }
+        .info {
+            background: #1e40af;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        pre {
+            background: #111827;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 12px;
+        }
+        .logo-test {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 10px 0;
+            padding: 10px;
+            background: #111827;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 Correção do Problema do Logo</h1>
+    
+    <div class="info">
+        <strong>Problema identificado:</strong> O sistema de branding personalizado pode estar interferindo com o logo padrão.
+        Esta página vai ajudar a diagnosticar e corrigir o problema.
+    </div>
+
+    <div class="section">
+        <h2>1. Diagnóstico Atual</h2>
+        <div id="current-status"></div>
+        <button onclick="checkCurrentStatus()">🔍 Verificar Status Atual</button>
+    </div>
+
+    <div class="section">
+        <h2>2. Teste dos Logos</h2>
+        <div class="logo-test">
+            <strong>Logo Padrão:</strong>
+            <img src="/logo.svg" alt="Logo padrão" style="height: 50px; width: auto; background: white; padding: 5px; border-radius: 4px;">
+        </div>
+        <div class="logo-test">
+            <strong>Logo Zen:</strong>
+            <img src="/logo-zen.svg" alt="Logo Zen" style="height: 50px; width: auto; background: white; padding: 5px; border-radius: 4px;">
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>3. Ações de Correção</h2>
+        <button onclick="clearBrandingSettings()">🗑️ Limpar Configurações de Branding</button>
+        <button onclick="resetToDefault()">🔄 Restaurar Logo Padrão</button>
+        <button onclick="clearAllCache()" class="danger">⚠️ Limpar Todo Cache do Navegador</button>
+        <div id="action-results"></div>
+    </div>
+
+    <div class="section">
+        <h2>4. Teste Final</h2>
+        <button onclick="testLogoAfterFix()">✅ Testar Logo Após Correção</button>
+        <div id="final-test"></div>
+    </div>
+
+    <div class="section">
+        <h2>5. Instruções Manuais</h2>
+        <div class="info">
+            <p><strong>Se o problema persistir:</strong></p>
+            <ol>
+                <li>Pressione <kbd>Ctrl+Shift+R</kbd> (ou <kbd>Cmd+Shift+R</kbd> no Mac) para recarregar sem cache</li>
+                <li>Abra as Ferramentas do Desenvolvedor (F12)</li>
+                <li>Vá na aba "Application" ou "Aplicação"</li>
+                <li>No menu lateral, clique em "Local Storage"</li>
+                <li>Encontre e delete a chave "branding-settings"</li>
+                <li>Recarregue a página</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function checkCurrentStatus() {
+            const statusDiv = document.getElementById('current-status');
+            let html = '<h3>Status Atual:</h3>';
+            
+            // Verificar localStorage
+            const branding = localStorage.getItem('branding-settings');
+            if (branding) {
+                try {
+                    const parsed = JSON.parse(branding);
+                    html += '<div class="error">❌ Configuração de branding encontrada:</div>';
+                    html += `<pre>${JSON.stringify(parsed, null, 2)}</pre>`;
+                    
+                    if (parsed.logoUrl) {
+                        html += '<div class="error">⚠️ Logo personalizado detectado - pode estar causando o problema</div>';
+                    }
+                } catch (e) {
+                    html += '<div class="error">❌ Configuração de branding corrompida</div>';
+                }
+            } else {
+                html += '<div class="success">✅ Nenhuma configuração de branding encontrada</div>';
+            }
+            
+            // Verificar se os arquivos SVG estão acessíveis
+            testImageAccess('/logo.svg', (success) => {
+                if (success) {
+                    html += '<div class="success">✅ logo.svg acessível</div>';
+                } else {
+                    html += '<div class="error">❌ logo.svg não acessível</div>';
+                }
+                statusDiv.innerHTML = html;
+            });
+        }
+        
+        function testImageAccess(src, callback) {
+            const img = new Image();
+            img.onload = () => callback(true);
+            img.onerror = () => callback(false);
+            img.src = src;
+        }
+        
+        function clearBrandingSettings() {
+            const resultsDiv = document.getElementById('action-results');
+            
+            try {
+                localStorage.removeItem('branding-settings');
+                resultsDiv.innerHTML += '<div class="success">✅ Configurações de branding removidas</div>';
+                
+                // Disparar evento para atualizar componentes
+                window.dispatchEvent(new Event('branding-updated'));
+                resultsDiv.innerHTML += '<div class="success">✅ Evento de atualização disparado</div>';
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+        
+        function resetToDefault() {
+            const resultsDiv = document.getElementById('action-results');
+            
+            try {
+                // Definir configuração padrão
+                const defaultBranding = {
+                    companyName: 'Finanças Zen',
+                    logoUrl: null
+                };
+                
+                localStorage.setItem('branding-settings', JSON.stringify(defaultBranding));
+                resultsDiv.innerHTML += '<div class="success">✅ Configuração padrão restaurada</div>';
+                
+                // Disparar evento para atualizar componentes
+                window.dispatchEvent(new Event('branding-updated'));
+                resultsDiv.innerHTML += '<div class="success">✅ Componentes atualizados</div>';
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+        
+        function clearAllCache() {
+            const resultsDiv = document.getElementById('action-results');
+            
+            if (confirm('Isso vai limpar TODOS os dados do site. Continuar?')) {
+                try {
+                    // Limpar localStorage
+                    localStorage.clear();
+                    
+                    // Limpar sessionStorage
+                    sessionStorage.clear();
+                    
+                    resultsDiv.innerHTML += '<div class="success">✅ Cache limpo completamente</div>';
+                    resultsDiv.innerHTML += '<div class="info">ℹ️ Recarregue a página para ver as mudanças</div>';
+                    
+                } catch (error) {
+                    resultsDiv.innerHTML += `<div class="error">❌ Erro: ${error.message}</div>`;
+                }
+            }
+        }
+        
+        function testLogoAfterFix() {
+            const testDiv = document.getElementById('final-test');
+            testDiv.innerHTML = '<h3>Testando logos...</h3>';
+            
+            let html = '';
+            const logos = ['/logo.svg', '/logo-zen.svg'];
+            let testsCompleted = 0;
+            
+            logos.forEach(logoSrc => {
+                const img = new Image();
+                img.onload = () => {
+                    html += `<div class="success">✅ ${logoSrc} carregou com sucesso</div>`;
+                    testsCompleted++;
+                    if (testsCompleted === logos.length) {
+                        html += '<div class="success">🎉 Todos os logos estão funcionando!</div>';
+                        html += '<div class="info">Agora recarregue a página principal para ver o resultado</div>';
+                        testDiv.innerHTML = html;
+                    }
+                };
+                img.onerror = () => {
+                    html += `<div class="error">❌ ${logoSrc} falhou ao carregar</div>`;
+                    testsCompleted++;
+                    if (testsCompleted === logos.length) {
+                        testDiv.innerHTML = html;
+                    }
+                };
+                img.src = logoSrc;
+            });
+        }
+        
+        // Executar verificação inicial
+        document.addEventListener('DOMContentLoaded', () => {
+            checkCurrentStatus();
+        });
+    </script>
+</body>
+</html>
