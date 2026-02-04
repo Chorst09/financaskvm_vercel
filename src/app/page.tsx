@@ -292,19 +292,6 @@ export default function HomePage() {
               isActive: true
             }
           ]);
-              displayName: '36 Meses',
-              durationDays: 1095,
-              price: 699.90,
-              features: [
-                'Acesso completo por 36 meses',
-                'Backup automático no Google Drive',
-                'Suporte VIP',
-                'Todas as funcionalidades',
-                '12 meses grátis'
-              ],
-              isActive: true
-            }
-          ]);
         }
       } catch (error) {
         console.error('❌ Erro ao carregar planos:', error);
@@ -367,34 +354,6 @@ export default function HomePage() {
               'Todas as funcionalidades',
               'Economia: R$ 6,00/mês',
               '🏆 Melhor Preço'
-            ],
-            isActive: true
-          }
-        ]);
-            displayName: '24 Meses',
-            durationDays: 730,
-            price: 499.90,
-            features: [
-              'Acesso completo por 24 meses',
-              'Backup automático no Google Drive',
-              'Suporte prioritário',
-              'Todas as funcionalidades',
-              '6 meses grátis'
-            ],
-            isActive: true
-          },
-          {
-            id: '4',
-            name: '36_months',
-            displayName: '36 Meses',
-            durationDays: 1095,
-            price: 699.90,
-            features: [
-              'Acesso completo por 36 meses',
-              'Backup automático no Google Drive',
-              'Suporte VIP',
-              'Todas as funcionalidades',
-              '12 meses grátis'
             ],
             isActive: true
           }
