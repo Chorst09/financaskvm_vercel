@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Previsões Recorrentes</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #1e293b;
+            color: white;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            background: #374151;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .success {
+            color: #10b981;
+        }
+        .error {
+            color: #ef4444;
+        }
+        .info {
+            background: #1e40af;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        th, td {
+            border: 1px solid #555;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #1e40af;
+        }
+        tr:nth-child(even) {
+            background: #2d3748;
+        }
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Teste de Previsões Recorrentes</h1>
+    
+    <div class="info">
+        <strong>Objetivo:</strong> Verificar se as previsões recorrentes estão sendo criadas com os mesmos valores, vencimento e cartão/banco para todos os meses.
+    </div>
+
+    <div class="section">
+        <h2>1. Instruções de Teste</h2>
+        <ol>
+            <li>Faça login no sistema</li>
+            <li>Vá para "Previsões"</li>
+            <li>Crie uma nova previsão com:
+                <ul>
+                    <li>Descrição: "Conta de Luz"</li>
+                    <li>Valor: R$ 150,00</li>
+                    <li>Tipo: Despesa</li>
+                    <li>Categoria: Utilidades</li>
+                    <li>Data de Vencimento: 05 (dia 5 de cada mês)</li>
+                    <li>Cartão/Banco: Bradesco</li>
+                    <li>Recorrente: Sim</li>
+                    <li>Meses: 12</li>
+                </ul>
+            </li>
+            <li>Clique em "Salvar"</li>
+            <li>Volte para a página de previsões</li>
+            <li>Clique no botão "Verificar Previsões Recorrentes" abaixo</li>
+        </ol>
+    </div>
+
+    <div class="section">
+        <h2>2. Verificação de Previsões</h2>
+        <button onclick="checkRecurringForecasts()">🔍 Verificar Previsões Recorrentes</button>
+        <div id="forecast-results"></div>
+    </div>
+
+    <div class="section">
+        <h2>3. Critérios de Sucesso</h2>
+        <div class="info">
+            ✅ Todas as 12 previsões devem ter:
+            <ul>
+                <li>Mesma descrição: "Conta de Luz"</li>
+                <li>Mesmo valor: -150 (negativo para despesa)</li>
+                <li>Mesma categoria: "Utilidades"</li>
+                <li>Mesmo cartão: Bradesco</li>
+                <li>Vencimento no dia 05 de cada mês</li>
+                <li>Meses consecutivos (Jan, Fev, Mar, ... Dez)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        async function checkRecurringForecasts() {
+            const resultsDiv = document.getElementById('forecast-results');
+            resultsDiv.innerHTML = '<p>Carregando previsões...</p>';
+
+            try {
+                // Buscar previsões
+                const response = await fetch('/api/forecast-items');
+                if (!response.ok) {
+                    resultsDiv.innerHTML = '<div class="error">❌ Erro ao buscar previsões. Faça login primeiro.</div>';
+                    return;
+                }
+
+                const forecasts = await response.json();
+                
+                // Filtrar previsões de "Conta de Luz"
+                const lightBillForecasts = forecasts.filter(f => 
+                    f.description.toLowerCase().includes('luz') || 
+                    f.description.toLowerCase().includes('light')
+                );
+
+                if (lightBillForecasts.length === 0) {
+                    resultsDiv.innerHTML = '<div class="error">❌ Nenhuma previsão de "Conta de Luz" encontrada. Crie uma primeiro.</div>';
+                    return;
+                }
+
+                // Ordenar por data
+                lightBillForecasts.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                // Verificar se todas têm os mesmos valores
+                let html = `<h3>Previsões Encontradas: ${lightBillForecasts.length}</h3>`;
+                
+                if (lightBillForecasts.length === 12) {
+                    html += '<div class="success">✅ Quantidade correta: 12 previsões</div>';
+                } else {
+                    html += `<div class="error">❌ Quantidade incorreta: ${lightBillForecasts.length} previsões (esperado 12)</div>`;
+                }
+
+                // Verificar valores
+                const firstForecast = lightBillForecasts[0];
+                const allSameAmount = lightBillForecasts.every(f => f.amount === firstForecast.amount);
+                const allSameCategory = lightBillForecasts.every(f => f.category === firstForecast.category);
+                const allSameCardId = lightBillForecasts.every(f => f.creditCardId === firstForecast.creditCardId);
+
+                if (allSameAmount) {
+                    html += `<div class="success">✅ Todos os valores iguais: ${firstForecast.amount}</div>`;
+                } else {
+                    html += '<div class="error">❌ Valores diferentes encontrados</div>';
+                }
+
+                if (allSameCategory) {
+                    html += `<div class="success">✅ Todas as categorias iguais: ${firstForecast.category}</div>`;
+                } else {
+                    html += '<div class="error">❌ Categorias diferentes encontradas</div>';
+                }
+
+                if (allSameCardId) {
+                    html += `<div class="success">✅ Todos os cartões iguais: ${firstForecast.creditCardId || 'Nenhum'}</div>`;
+                } else {
+                    html += '<div class="error">❌ Cartões diferentes encontrados</div>';
+                }
+
+                // Verificar datas de vencimento
+                const dueDatesValid = lightBillForecasts.every(f => {
+                    if (!f.dueDate) return false;
+                    const dueDate = new Date(f.dueDate);
+                    return dueDate.getDate() === 5; // Dia 5
+                });
+
+                if (dueDatesValid) {
+                    html += '<div class="success">✅ Todas as datas de vencimento no dia 05</div>';
+                } else {
+                    html += '<div class="error">❌ Datas de vencimento incorretas</div>';
+                }
+
+                // Tabela com detalhes
+                html += '<h3>Detalhes das Previsões:</h3>';
+                html += '<table>';
+                html += '<tr><th>Mês</th><th>Data</th><th>Vencimento</th><th>Valor</th><th>Categoria</th><th>Cartão</th></tr>';
+
+                lightBillForecasts.forEach((f, index) => {
+                    const date = new Date(f.date);
+                    const dueDate = f.dueDate ? new Date(f.dueDate) : null;
+                    const monthName = date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+                    const dueDateStr = dueDate ? dueDate.toLocaleDateString('pt-BR') : 'N/A';
+                    
+                    html += `<tr>
+                        <td>${index + 1}</td>
+                        <td>${monthName}</td>
+                        <td>${dueDateStr}</td>
+                        <td>R$ ${Math.abs(f.amount).toFixed(2)}</td>
+                        <td>${f.category}</td>
+                        <td>${f.creditCardId || f.explicitBankName || 'N/A'}</td>
+                    </tr>`;
+                });
+
+                html += '</table>';
+
+                // Resumo
+                html += '<h3>Resumo:</h3>';
+                const allValid = lightBillForecasts.length === 12 && allSameAmount && allSameCategory && allSameCardId && dueDatesValid;
+                if (allValid) {
+                    html += '<div class="success">🎉 SUCESSO! Todas as previsões recorrentes estão corretas!</div>';
+                } else {
+                    html += '<div class="error">⚠️ Há problemas nas previsões recorrentes. Verifique os detalhes acima.</div>';
+                }
+
+                resultsDiv.innerHTML = html;
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
