@@ -27,7 +27,7 @@ import {
 import Link from 'next/link';
 import { useForecasts } from '@/hooks/useForecasts';
 import { useTransactions } from '@/hooks/useTransactions';
-import { startOfMonth, endOfMonth, subMonths, format } from 'date-fns';
+import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 interface AnalyticsSummaryProps {
@@ -55,9 +55,16 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
         const monthlySavings = monthlyIncome - monthlyExpenses;
 
         // Calcular previsões do mês
+        const monthStart = startOfMonth(currentMonth);
+        const monthEnd = endOfMonth(currentMonth);
+        
         const monthForecasts = forecastItems.filter(f => {
-            const forecastDate = new Date(f.date);
-            return forecastDate >= startOfMonth(currentMonth) && forecastDate <= endOfMonth(currentMonth);
+            try {
+                const forecastDate = parseISO(f.date);
+                return isWithinInterval(forecastDate, { start: monthStart, end: monthEnd });
+            } catch {
+                return false;
+            }
         });
 
         const forecastedIncome = monthForecasts
@@ -87,8 +94,8 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
         const totalCategories = Math.max(categoriesControlled, 5);
 
         // Calcular tendência (comparar com mês anterior)
-        const lastMonthStart = startOfMonth(subMonths(currentMonth, 1)).toISOString();
-        const lastMonthEnd = endOfMonth(subMonths(currentMonth, 1)).toISOString();
+        const lastMonthStart = startOfMonth(subMonths(currentMonth, 1));
+        const lastMonthEnd = endOfMonth(subMonths(currentMonth, 1));
         
         // Meta de economia (pode ser configurável no futuro)
         const savingsGoal = forecastedIncome > 0 ? forecastedIncome * 0.2 : 2000;
@@ -100,7 +107,11 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
             categoriesControlled,
             totalCategories,
             monthlyTrend: monthlySavings < 0 ? 'up' as const : 'down' as const,
-            trendPercentage: 0 // Será calculado quando tivermos dados do mês anterior
+            trendPercentage: 0,
+            forecastedIncome,
+            forecastedExpenses,
+            monthlyIncome,
+            monthlyExpenses
         };
     }, [transactions, forecastItems, currentMonth]);
 
@@ -110,10 +121,20 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
         for (let i = 5; i >= 0; i--) {
             const month = subMonths(currentMonth, i);
             const monthName = format(month, 'MMM', { locale: ptBR });
+            const monthStart = startOfMonth(month);
+            const monthEnd = endOfMonth(month);
             
-            // Por enquanto, usar dados do mês atual para todos
-            // TODO: Buscar dados históricos de cada mês
-            const value = transactions
+            // Calcular gastos do mês específico
+            const monthTransactions = transactions.filter(t => {
+                try {
+                    const transactionDate = parseISO(t.date);
+                    return isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
+                } catch {
+                    return false;
+                }
+            });
+            
+            const value = monthTransactions
                 .filter(t => t.type === 'expense' && t.status === 'completed')
                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
             
