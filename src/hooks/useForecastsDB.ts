@@ -17,6 +17,7 @@ export interface ForecastItemFormData {
   type: 'income' | 'expense';
   category: string;
   date: string;
+  dueDate?: string;
   creditCardId?: string;
   explicitBankName?: string;
   bankAccountId?: string;
@@ -90,10 +91,15 @@ export function useForecastsDB() {
           // Calcular a data de vencimento para cada mês recorrente
           let recurringDueDate: string | undefined;
           if (itemData.date) {
-            const firstDueDate = new Date(itemData.date);
-            const dueDateDay = firstDueDate.getDate();
+            // Extrair o dia da data original (que pode ser uma string ISO ou Date)
+            const originalDate = new Date(itemData.date);
+            const dueDateDay = originalDate.getDate();
+            
+            // Criar a data de vencimento para o mês recorrente
             const recurringDueDateObj = new Date(recurringDate.getFullYear(), recurringDate.getMonth(), dueDateDay);
             recurringDueDate = recurringDueDateObj.toISOString();
+            
+            console.log(`📅 Mês ${i + 1}: Data=${recurringDate.toISOString()}, Vencimento=${recurringDueDate}`);
           }
 
           await createForecastItem(
