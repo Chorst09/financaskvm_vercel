@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
     // Atualizar cada plano individualmente com valores específicos
     const updates = [];
 
-    // 30 Dias
+    // 30 Dias - Mensal
     const plan30 = await prisma.licensePlan.updateMany({
       where: { 
         OR: [
@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
         ]
       },
       data: {
+        name: '30_days',
         displayName: '30 Dias',
         durationDays: 30,
         price: 29.90,
@@ -47,77 +48,87 @@ export async function POST(request: NextRequest) {
     });
     updates.push({ plan: '30 Dias', updated: plan30.count });
 
-    // 12 Meses
-    const plan12 = await prisma.licensePlan.updateMany({
+    // 90 Dias - Trimestral
+    const plan90 = await prisma.licensePlan.updateMany({
       where: { 
         OR: [
+          { name: '90_days' },
           { name: '12_months' },
+          { durationDays: 90 },
           { durationDays: 365 }
         ]
       },
       data: {
-        displayName: '12 Meses',
-        durationDays: 365,
-        price: 299.90,
+        name: '90_days',
+        displayName: '90 Dias',
+        durationDays: 90,
+        price: 82.50,
         features: [
-          'Acesso completo por 12 meses',
+          'Acesso completo por 90 dias',
           'Backup automático no Google Drive',
           'Suporte prioritário',
           'Todas as funcionalidades',
-          '2 meses grátis'
+          'Economia: R$ 2,40/mês'
         ],
         isActive: true
       }
     });
-    updates.push({ plan: '12 Meses', updated: plan12.count });
+    updates.push({ plan: '90 Dias', updated: plan90.count });
 
-    // 24 Meses
-    const plan24 = await prisma.licensePlan.updateMany({
+    // 180 Dias - Semestral
+    const plan180 = await prisma.licensePlan.updateMany({
       where: { 
         OR: [
+          { name: '180_days' },
           { name: '24_months' },
+          { durationDays: 180 },
           { durationDays: 730 }
         ]
       },
       data: {
-        displayName: '24 Meses',
-        durationDays: 730,
-        price: 499.90,
+        name: '180_days',
+        displayName: '180 Dias',
+        durationDays: 180,
+        price: 152.40,
         features: [
-          'Acesso completo por 24 meses',
+          'Acesso completo por 180 dias',
           'Backup automático no Google Drive',
           'Suporte prioritário',
           'Todas as funcionalidades',
-          '6 meses grátis'
+          'Economia: R$ 4,50/mês'
         ],
         isActive: true
       }
     });
-    updates.push({ plan: '24 Meses', updated: plan24.count });
+    updates.push({ plan: '180 Dias', updated: plan180.count });
 
-    // 36 Meses
-    const plan36 = await prisma.licensePlan.updateMany({
+    // 365 Dias - Anual
+    const plan365 = await prisma.licensePlan.updateMany({
       where: { 
         OR: [
+          { name: '365_days' },
           { name: '36_months' },
+          { durationDays: 365 },
           { durationDays: 1095 }
         ]
       },
       data: {
-        displayName: '36 Meses',
-        durationDays: 1095,
-        price: 699.90,
+        name: '365_days',
+        displayName: '365 Dias',
+        durationDays: 365,
+        price: 286.80,
         features: [
-          'Acesso completo por 36 meses',
+          'Acesso completo por 365 dias',
           'Backup automático no Google Drive',
           'Suporte VIP',
           'Todas as funcionalidades',
-          '12 meses grátis'
+          'Economia: R$ 6,00/mês',
+          '🏆 Melhor Preço'
         ],
         isActive: true
       }
     });
-    updates.push({ plan: '36 Meses', updated: plan36.count });
+    updates.push({ plan: '365 Dias', updated: plan365.count });
 
     // Verificar os valores finais
     const finalPlans = await prisma.licensePlan.findMany({
