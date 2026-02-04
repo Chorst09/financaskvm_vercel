@@ -50,6 +50,14 @@ export function PredictionsSummaryCard() {
         fuelExpenses: 0,
     });
 
+    const [isEditing, setIsEditing] = React.useState(false);
+    const [editValues, setEditValues] = React.useState<PredictionData>({
+        weeklyExpenses: 0,
+        weekendExpenses: 0,
+        foodExpenses: 0,
+        fuelExpenses: 0,
+    });
+
     React.useEffect(() => {
         if (typeof window === 'undefined') return;
         
@@ -58,11 +66,33 @@ export function PredictionsSummaryCard() {
             try {
                 const parsed = JSON.parse(savedPredictions);
                 setPredictions(parsed);
+                setEditValues(parsed);
             } catch (error) {
                 console.error('Erro ao carregar previsões salvas:', error);
             }
         }
     }, []);
+
+    const handleSave = () => {
+        setPredictions(editValues);
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('financeiro-zen-predictions', JSON.stringify(editValues));
+        }
+        setIsEditing(false);
+    };
+
+    const handleCancel = () => {
+        setEditValues(predictions);
+        setIsEditing(false);
+    };
+
+    const handleInputChange = (field: keyof PredictionData, value: string) => {
+        const numValue = parseFloat(value) || 0;
+        setEditValues(prev => ({
+            ...prev,
+            [field]: numValue
+        }));
+    };
 
     // Calcular totais das previsões formais (do sistema) - FILTRADO POR MÊS
     const formalForecasts = React.useMemo(() => {
@@ -269,10 +299,35 @@ export function PredictionsSummaryCard() {
                             <TrendingDown className="h-5 w-5" />
                             Previsões de Gastos
                         </h3>
-                        <Button variant="outline" size="sm" className="gap-2">
-                            <Edit className="h-4 w-4" />
-                            Editar
-                        </Button>
+                        {isEditing ? (
+                            <div className="flex gap-2">
+                                <Button 
+                                    size="sm" 
+                                    className="gap-2"
+                                    onClick={handleSave}
+                                >
+                                    <span>Salvar</span>
+                                </Button>
+                                <Button 
+                                    variant="outline"
+                                    size="sm" 
+                                    className="gap-2"
+                                    onClick={handleCancel}
+                                >
+                                    <span>Cancelar</span>
+                                </Button>
+                            </div>
+                        ) : (
+                            <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="gap-2"
+                                onClick={() => setIsEditing(true)}
+                            >
+                                <Edit className="h-4 w-4" />
+                                Editar
+                            </Button>
+                        )}
                     </div>
 
                     {/* Gastos Semanais e Final de Semana */}
@@ -282,9 +337,19 @@ export function PredictionsSummaryCard() {
                                 <Calendar className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                                 <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Gastos Semanais</span>
                             </div>
-                            <span className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
-                                R$ {predictions.weeklyExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    value={editValues.weeklyExpenses}
+                                    onChange={(e) => handleInputChange('weeklyExpenses', e.target.value)}
+                                    className="w-24 px-2 py-1 text-right font-mono text-sm rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200"
+                                />
+                            ) : (
+                                <span className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                    R$ {editValues.weeklyExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                </span>
+                            )}
                         </div>
 
                         <div className="flex items-center justify-between p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
@@ -292,9 +357,19 @@ export function PredictionsSummaryCard() {
                                 <Coffee className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                                 <span className="text-sm font-medium text-purple-800 dark:text-purple-200">Final de Semana</span>
                             </div>
-                            <span className="font-mono text-sm font-semibold text-purple-800 dark:text-purple-200">
-                                R$ {predictions.weekendExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    value={editValues.weekendExpenses}
+                                    onChange={(e) => handleInputChange('weekendExpenses', e.target.value)}
+                                    className="w-24 px-2 py-1 text-right font-mono text-sm rounded border border-purple-300 dark:border-purple-600 bg-white dark:bg-purple-700 text-purple-800 dark:text-purple-200"
+                                />
+                            ) : (
+                                <span className="font-mono text-sm font-semibold text-purple-800 dark:text-purple-200">
+                                    R$ {editValues.weekendExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                </span>
+                            )}
                         </div>
                     </div>
 
@@ -305,9 +380,19 @@ export function PredictionsSummaryCard() {
                                 <UtensilsCrossed className="h-4 w-4 text-green-600 dark:text-green-400" />
                                 <span className="text-sm font-medium text-green-800 dark:text-green-200">Alimentação</span>
                             </div>
-                            <span className="font-mono text-sm font-semibold text-green-800 dark:text-green-200">
-                                R$ {predictions.foodExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    value={editValues.foodExpenses}
+                                    onChange={(e) => handleInputChange('foodExpenses', e.target.value)}
+                                    className="w-24 px-2 py-1 text-right font-mono text-sm rounded border border-green-300 dark:border-green-600 bg-white dark:bg-green-700 text-green-800 dark:text-green-200"
+                                />
+                            ) : (
+                                <span className="font-mono text-sm font-semibold text-green-800 dark:text-green-200">
+                                    R$ {editValues.foodExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                </span>
+                            )}
                         </div>
 
                         <div className="flex items-center justify-between p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
@@ -315,9 +400,19 @@ export function PredictionsSummaryCard() {
                                 <Fuel className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                                 <span className="text-sm font-medium text-orange-800 dark:text-orange-200">Combustível</span>
                             </div>
-                            <span className="font-mono text-sm font-semibold text-orange-800 dark:text-orange-200">
-                                R$ {predictions.fuelExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
+                            {isEditing ? (
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    value={editValues.fuelExpenses}
+                                    onChange={(e) => handleInputChange('fuelExpenses', e.target.value)}
+                                    className="w-24 px-2 py-1 text-right font-mono text-sm rounded border border-orange-300 dark:border-orange-600 bg-white dark:bg-orange-700 text-orange-800 dark:text-orange-200"
+                                />
+                            ) : (
+                                <span className="font-mono text-sm font-semibold text-orange-800 dark:text-orange-200">
+                                    R$ {editValues.fuelExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                </span>
+                            )}
                         </div>
                     </div>
 
@@ -329,7 +424,7 @@ export function PredictionsSummaryCard() {
                                 <span className="text-lg font-semibold text-white">Total Mensal:</span>
                             </div>
                             <span className="text-xl font-bold text-red-400">
-                                R$ {summary.totalPredictedExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                R$ {(editValues.weeklyExpenses * 4 + editValues.weekendExpenses * 4 + editValues.foodExpenses + editValues.fuelExpenses).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </span>
                         </div>
                     </div>
