@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { LogoDisplay } from '@/components/branding/logo-display';
 import { Check, Shield, TrendingUp, PieChart, ArrowRight, Sparkles } from 'lucide-react';
 
 interface LicensePlan {
@@ -200,13 +201,16 @@ export default function SignUp() {
           <div className="max-w-lg">
             {/* Logo principal - movido para o topo */}
             <div className="mb-8 flex items-center space-x-4">
-              <img 
-                src="/logo.svg" 
-                alt="Finanças Zen" 
+              <LogoDisplay 
                 className="h-16 w-16"
+                showText={false}
               />
               <div>
-                <h1 className="text-3xl font-bold text-white">Finanças Zen</h1>
+                <LogoDisplay 
+                  className="text-3xl font-bold text-white"
+                  textClassName="text-3xl font-bold text-white"
+                  showText={true}
+                />
               </div>
             </div>
 
@@ -320,12 +324,15 @@ export default function SignUp() {
             {/* Logo mobile */}
             <div className="lg:hidden text-center mb-6">
               <div className="flex items-center justify-center space-x-3">
-                <img 
-                  src="/logo.svg" 
-                  alt="Finanças Zen" 
+                <LogoDisplay 
                   className="h-12 w-12"
+                  showText={false}
                 />
-                <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+                <LogoDisplay 
+                  className="text-2xl font-bold text-white"
+                  textClassName="text-2xl font-bold text-white"
+                  showText={true}
+                />
               </div>
             </div>
 

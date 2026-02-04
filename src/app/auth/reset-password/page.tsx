@@ -118,12 +118,15 @@ function ResetPasswordForm() {
           <CardHeader className="space-y-2">
             <div className="flex justify-center mb-4">
               <div className="flex items-center space-x-3">
-                <img 
-                  src="/logo.svg" 
-                  alt="Finanças Zen" 
+                <LogoDisplay 
                   className="h-12 w-12"
+                  showText={false}
                 />
-                <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+                <LogoDisplay 
+                  className="text-2xl font-bold text-white"
+                  textClassName="text-2xl font-bold text-white"
+                  showText={true}
+                />
               </div>
             </div>
             <div className="text-center">
@@ -172,12 +175,15 @@ function ResetPasswordForm() {
           <CardHeader className="space-y-2">
             <div className="flex justify-center mb-4">
               <div className="flex items-center space-x-3">
-                <img 
-                  src="/logo.svg" 
-                  alt="Finanças Zen" 
+                <LogoDisplay 
                   className="h-12 w-12"
+                  showText={false}
                 />
-                <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+                <LogoDisplay 
+                  className="text-2xl font-bold text-white"
+                  textClassName="text-2xl font-bold text-white"
+                  showText={true}
+                />
               </div>
             </div>
             <div className="text-center">
@@ -248,12 +254,15 @@ function ResetPasswordForm() {
         <CardHeader className="space-y-2">
           <div className="flex justify-center mb-4">
             <div className="flex items-center space-x-3">
-              <img 
-                src="/logo.svg" 
-                alt="Finanças Zen" 
+              <LogoDisplay 
                 className="h-12 w-12"
+                showText={false}
               />
-              <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+              <LogoDisplay 
+                className="text-2xl font-bold text-white"
+                textClassName="text-2xl font-bold text-white"
+                showText={true}
+              />
             </div>
           </div>
           <CardTitle className="text-2xl text-white">Nova Senha</CardTitle>

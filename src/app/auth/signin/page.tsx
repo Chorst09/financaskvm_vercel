@@ -7,6 +7,7 @@ import { signIn } from 'next-auth/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { LogoDisplay } from '@/components/branding/logo-display';
 import { WelcomeModal } from '@/components/auth/welcome-modal';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { Eye, EyeOff, Shield, TrendingUp, PieChart, Banknote, CheckCircle, ArrowRight, Sparkles } from 'lucide-react';
@@ -125,14 +126,10 @@ export default function SignIn() {
           <div className="max-w-lg">
             {/* Logo principal */}
             <div className="mb-8 flex items-center space-x-4">
-              <img 
-                src="/logo.svg" 
-                alt="Finanças Zen" 
-                className="h-16 w-16"
+              <LogoDisplay 
+                className="h-32 w-32"
+                showText={false}
               />
-              <div>
-                <h1 className="text-3xl font-bold text-white">Finanças Zen</h1>
-              </div>
             </div>
 
             {/* Título e descrição */}
@@ -219,12 +216,15 @@ export default function SignIn() {
             {/* Logo mobile */}
             <div className="lg:hidden text-center mb-6">
               <div className="flex items-center justify-center space-x-3">
-                <img 
-                  src="/logo.svg" 
-                  alt="Finanças Zen" 
+                <LogoDisplay 
                   className="h-12 w-12"
+                  showText={false}
                 />
-                <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+                <LogoDisplay 
+                  className="text-2xl font-bold text-white"
+                  textClassName="text-2xl font-bold text-white"
+                  showText={true}
+                />
               </div>
             </div>
 

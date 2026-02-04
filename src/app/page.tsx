@@ -43,6 +43,7 @@ const features = [
     gradient: 'from-blue-500 to-cyan-500',
     iconBg: 'bg-gradient-to-br from-blue-100 to-cyan-100',
     iconColor: 'text-blue-600',
+    image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Gestão de Transações',
@@ -52,6 +53,7 @@ const features = [
     gradient: 'from-green-500 to-emerald-500',
     iconBg: 'bg-gradient-to-br from-green-100 to-emerald-100',
     iconColor: 'text-green-600',
+    image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Previsões Financeiras',
@@ -61,6 +63,7 @@ const features = [
     gradient: 'from-purple-500 to-pink-500',
     iconBg: 'bg-gradient-to-br from-purple-100 to-pink-100',
     iconColor: 'text-purple-600',
+    image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Análise Mensal',
@@ -70,6 +73,7 @@ const features = [
     gradient: 'from-orange-500 to-red-500',
     iconBg: 'bg-gradient-to-br from-orange-100 to-red-100',
     iconColor: 'text-orange-600',
+    image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Previsto x Realizado',
@@ -79,6 +83,7 @@ const features = [
     gradient: 'from-indigo-500 to-purple-500',
     iconBg: 'bg-gradient-to-br from-indigo-100 to-purple-100',
     iconColor: 'text-indigo-600',
+    image: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Investimentos',
@@ -88,6 +93,7 @@ const features = [
     gradient: 'from-teal-500 to-cyan-500',
     iconBg: 'bg-gradient-to-br from-teal-100 to-cyan-100',
     iconColor: 'text-teal-600',
+    image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Metas Financeiras',
@@ -97,6 +103,7 @@ const features = [
     gradient: 'from-pink-500 to-rose-500',
     iconBg: 'bg-gradient-to-br from-pink-100 to-rose-100',
     iconColor: 'text-pink-600',
+    image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Reformas',
@@ -106,6 +113,7 @@ const features = [
     gradient: 'from-amber-500 to-orange-500',
     iconBg: 'bg-gradient-to-br from-amber-100 to-orange-100',
     iconColor: 'text-amber-600',
+    image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Viagens e Lazer',
@@ -115,6 +123,7 @@ const features = [
     gradient: 'from-sky-500 to-blue-500',
     iconBg: 'bg-gradient-to-br from-sky-100 to-blue-100',
     iconColor: 'text-sky-600',
+    image: 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Cartões de Crédito',
@@ -124,6 +133,7 @@ const features = [
     gradient: 'from-violet-500 to-purple-500',
     iconBg: 'bg-gradient-to-br from-violet-100 to-purple-100',
     iconColor: 'text-violet-600',
+    image: 'https://images.unsplash.com/photo-1556742212-5b321f3c261d?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Contas Bancárias',
@@ -133,6 +143,7 @@ const features = [
     gradient: 'from-emerald-500 to-green-500',
     iconBg: 'bg-gradient-to-br from-emerald-100 to-green-100',
     iconColor: 'text-emerald-600',
+    image: 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Cálculos de Juros',
@@ -142,6 +153,7 @@ const features = [
     gradient: 'from-cyan-500 to-blue-500',
     iconBg: 'bg-gradient-to-br from-cyan-100 to-blue-100',
     iconColor: 'text-cyan-600',
+    image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Veículos',
@@ -151,6 +163,7 @@ const features = [
     gradient: 'from-slate-500 to-gray-500',
     iconBg: 'bg-gradient-to-br from-slate-100 to-gray-100',
     iconColor: 'text-slate-600',
+    image: 'https://images.unsplash.com/photo-1552820728-8ac41f1ce891?w=600&h=400&fit=crop&q=80',
   },
 ];
 
@@ -630,15 +643,25 @@ export default function HomePage() {
                   className="group"
                   style={{ animationDelay: `${index * 50}ms` }}
                 >
-                  <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md">
-                    <CardHeader className="space-y-4">
-                      <div className={`w-14 h-14 rounded-2xl ${feature.iconBg} flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
-                        <Icon className={`w-7 h-7 ${feature.iconColor}`} />
+                  <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md overflow-hidden">
+                    {/* Image Background */}
+                    <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-900 to-slate-800">
+                      <img
+                        src={feature.image}
+                        alt={feature.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent"></div>
+                    </div>
+                    
+                    <CardHeader className="space-y-3 relative z-10">
+                      <div className={`w-12 h-12 rounded-2xl ${feature.iconBg} flex items-center justify-center mb-2 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
+                        <Icon className={`w-6 h-6 ${feature.iconColor}`} />
                       </div>
-                      <CardTitle className="text-lg text-white group-hover:text-blue-400 transition-colors">
+                      <CardTitle className="text-base text-white group-hover:text-blue-400 transition-colors">
                         {feature.title}
                       </CardTitle>
-                      <CardDescription className="text-sm leading-relaxed text-blue-100">
+                      <CardDescription className="text-xs leading-relaxed text-blue-100">
                         {feature.description}
                       </CardDescription>
                     </CardHeader>
