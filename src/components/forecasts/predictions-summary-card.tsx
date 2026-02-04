@@ -11,17 +11,11 @@ import {
     TrendingDown,
     DollarSign,
     CreditCard,
-    Calendar,
-    Coffee,
-    UtensilsCrossed,
-    Fuel,
-    AlertTriangle,
-    CheckCircle,
     BarChart3,
     ChevronLeft,
     ChevronRight,
-    Edit,
-    Wallet,
+    AlertTriangle,
+    CheckCircle,
     PiggyBank
 } from 'lucide-react';
 import { useForecasts } from '@/hooks/useForecasts';
@@ -289,78 +283,7 @@ export function PredictionsSummaryCard() {
                     </div>
                 </div>
 
-                {/* Seção de Gastos Detalhados - Baseado no Print */}
-                <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                            <TrendingDown className="h-5 w-5" />
-                            Previsões de Gastos
-                        </h3>
-                        <Button variant="outline" size="sm" className="gap-2">
-                            <Edit className="h-4 w-4" />
-                            Editar
-                        </Button>
-                    </div>
 
-                    {/* Gastos Semanais e Final de Semana */}
-                    <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
-                        <div className="flex items-center justify-between p-3 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                            <div className="flex items-center gap-2">
-                                <Calendar className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-                                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Gastos Semanais</span>
-                            </div>
-                            <span className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
-                                R$ {predictions.weeklyExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center justify-between p-3 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                            <div className="flex items-center gap-2">
-                                <Coffee className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                                <span className="text-sm font-medium text-purple-800 dark:text-purple-200">Final de Semana</span>
-                            </div>
-                            <span className="font-mono text-sm font-semibold text-purple-800 dark:text-purple-200">
-                                R$ {predictions.weekendExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Alimentação e Combustível */}
-                    <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
-                        <div className="flex items-center justify-between p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                            <div className="flex items-center gap-2">
-                                <UtensilsCrossed className="h-4 w-4 text-green-600 dark:text-green-400" />
-                                <span className="text-sm font-medium text-green-800 dark:text-green-200">Alimentação</span>
-                            </div>
-                            <span className="font-mono text-sm font-semibold text-green-800 dark:text-green-200">
-                                R$ {predictions.foodExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center justify-between p-3 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
-                            <div className="flex items-center gap-2">
-                                <Fuel className="h-4 w-4 text-orange-600 dark:text-orange-400" />
-                                <span className="text-sm font-medium text-orange-800 dark:text-orange-200">Combustível</span>
-                            </div>
-                            <span className="font-mono text-sm font-semibold text-orange-800 dark:text-orange-200">
-                                R$ {predictions.fuelExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Total Mensal */}
-                    <div className="p-4 bg-slate-800 dark:bg-slate-700 rounded-lg border-l-4 border-l-red-500">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <Wallet className="h-5 w-5 text-white" />
-                                <span className="text-lg font-semibold text-white">Total Mensal:</span>
-                            </div>
-                            <span className="text-xl font-bold text-red-400">
-                                R$ {summary.totalPredictedExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                            </span>
-                        </div>
-                    </div>
-                </div>
 
                 {/* Saldo Final */}
                 <div className={`p-4 rounded-lg border-l-4 ${summary.status === 'positive' ? 'bg-green-100 dark:bg-green-900/30 border-l-green-500' : 'bg-red-100 dark:bg-red-900/30 border-l-red-500'}`}>
