@@ -80,7 +80,7 @@ export function TrendsAnalysis({
 
     console.log('📊 [TrendsAnalysis] Período:', selectedPeriod, 'Transações:', transactions.length, 'Loading:', loading);
 
-    // Gerar dados de tendência reais
+    // Gerar dados de tendência reais - SEMPRE executar
     const trendData = React.useMemo(() => {
         if (data.length > 0) return data;
 
@@ -133,31 +133,7 @@ export function TrendsAnalysis({
         return monthsData;
     }, [transactions, currentMonth, monthsToShow, data]);
 
-    if (loading) {
-        return (
-            <Card className="w-full">
-                <CardHeader className="pb-4">
-                    <CardTitle className="font-headline flex items-center gap-2 text-lg sm:text-xl">
-                        <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-                        Análise de Tendências
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
-                            <Activity className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                        <p className="text-lg font-semibold mb-2">Analisando tendências...</p>
-                        <p className="text-sm text-muted-foreground max-w-md">
-                            Processando dados de {monthsToShow} meses.
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
-
-    // Análise de tendências por categoria
+    // Análise de tendências por categoria - SEMPRE executar
     const categoryTrends: CategoryTrend[] = React.useMemo(() => {
         if (trendData.length < 2) return [];
 
@@ -204,8 +180,8 @@ export function TrendsAnalysis({
         }).sort((a, b) => b.avgValue - a.avgValue); // Ordenar por valor médio
     }, [trendData]);
 
-    // Tooltip customizado
-    const CustomTooltip = ({ active, payload, label }: any) => {
+    // Tooltip customizado - SEMPRE definir
+    const CustomTooltip = React.useCallback(({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
             return (
                 <div className="bg-background border border-border rounded-lg p-3 shadow-lg">
@@ -224,10 +200,10 @@ export function TrendsAnalysis({
             );
         }
         return null;
-    };
+    }, []);
 
-    // Filtrar dados por categoria selecionada
-    const getFilteredData = () => {
+    // Filtrar dados por categoria selecionada - SEMPRE executar
+    const getFilteredData = React.useCallback(() => {
         if (selectedCategory === 'all') {
             return trendData;
         }
@@ -239,11 +215,11 @@ export function TrendsAnalysis({
                 total: item.total
             };
         });
-    };
+    }, [selectedCategory, trendData]);
 
-    const filteredData = getFilteredData();
+    const filteredData = React.useMemo(() => getFilteredData(), [getFilteredData]);
 
-    // Calcular estatísticas gerais
+    // Calcular estatísticas gerais - SEMPRE executar
     const totalTrend = React.useMemo(() => {
         const totals = trendData.map(d => d.total);
         const firstTotal = totals[0] || 0;
@@ -262,6 +238,31 @@ export function TrendsAnalysis({
 
         return { trend, percentage: Math.abs(percentage), avgTotal };
     }, [trendData]);
+
+    // RENDERIZAÇÃO CONDICIONAL APENAS NO FINAL
+    if (loading) {
+        return (
+            <Card className="w-full">
+                <CardHeader className="pb-4">
+                    <CardTitle className="font-headline flex items-center gap-2 text-lg sm:text-xl">
+                        <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                        Análise de Tendências
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
+                            <Activity className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <p className="text-lg font-semibold mb-2">Analisando tendências...</p>
+                        <p className="text-sm text-muted-foreground max-w-md">
+                            Processando dados de {monthsToShow} meses.
+                        </p>
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
 
     return (
         <Card className="w-full">

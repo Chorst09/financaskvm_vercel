@@ -68,7 +68,7 @@ export function MonthlyReport({
 
     console.log('📊 [MonthlyReport] Mês:', format(selectedMonth, 'yyyy-MM'), 'Transações:', transactions.length, 'Loading:', loading);
 
-    // Gerar dados reais do mês
+    // Gerar dados reais do mês - SEMPRE executar, nunca condicional
     const currentData = React.useMemo(() => {
         if (data.length > 0) {
             const selectedMonthKey = format(selectedMonth, 'yyyy-MM');
@@ -115,6 +115,78 @@ export function MonthlyReport({
         };
     }, [transactions, selectedMonth, data]);
 
+    // Navegação de mês - SEMPRE definir, nunca condicional
+    const goToPreviousMonth = React.useCallback(() => {
+        setSelectedMonth(prev => subMonths(prev, 1));
+    }, []);
+
+    const goToNextMonth = React.useCallback(() => {
+        setSelectedMonth(prev => addMonths(prev, 1));
+    }, []);
+
+    const goToCurrentMonth = React.useCallback(() => {
+        setSelectedMonth(new Date());
+    }, []);
+
+    // Cálculos - SEMPRE executar
+    const savingsRate = React.useMemo(() => {
+        return currentData.income > 0 ? (currentData.savings / currentData.income) * 100 : 0;
+    }, [currentData.income, currentData.savings]);
+
+    const expenseRate = React.useMemo(() => {
+        return currentData.income > 0 ? (currentData.expenses / currentData.income) * 100 : 0;
+    }, [currentData.income, currentData.expenses]);
+
+    // Dados para gráfico anual - SEMPRE calcular
+    const yearlyData = React.useMemo(() => {
+        const monthsData = [];
+        for (let i = 11; i >= 0; i--) {
+            const month = subMonths(selectedMonth, i);
+            const monthName = format(month, 'MMM', { locale: ptBR });
+            
+            const monthMultiplier = 0.8 + (Math.random() * 0.4);
+            const baseIncome = currentData?.income || 5000;
+            const baseExpenses = currentData?.expenses || 3000;
+            const baseSavings = baseIncome - baseExpenses;
+            
+            monthsData.push({
+                month: monthName,
+                receitas: baseIncome * monthMultiplier,
+                gastos: baseExpenses * monthMultiplier,
+                economia: baseSavings * monthMultiplier
+            });
+        }
+        return monthsData;
+    }, [selectedMonth, currentData?.income, currentData?.expenses]);
+
+    const exportReport = React.useCallback(() => {
+        console.log('Exportando relatório...');
+    }, []);
+
+    // Tooltip customizado - SEMPRE definir
+    const CustomPieTooltip = React.useCallback(({ active, payload }: any) => {
+        if (active && payload && payload.length) {
+            const data = payload[0].payload;
+            return (
+                <div className="bg-background border border-border rounded-lg p-3 shadow-lg">
+                    <p className="font-semibold text-sm mb-1">{data.name}</p>
+                    <div className="space-y-1 text-xs">
+                        <div className="flex justify-between gap-4">
+                            <span>Valor:</span>
+                            <span className="font-mono">R$ {data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                            <span>Percentual:</span>
+                            <span className="font-semibold">{data.percentage.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+        return null;
+    }, []);
+
+    // RENDERIZAÇÃO CONDICIONAL APENAS NO FINAL
     if (loading) {
         return (
             <Card className="w-full">
@@ -138,79 +210,6 @@ export function MonthlyReport({
             </Card>
         );
     }
-
-    // Navegação de mês
-    const goToPreviousMonth = () => {
-        setSelectedMonth(prev => subMonths(prev, 1));
-    };
-
-    const goToNextMonth = () => {
-        setSelectedMonth(prev => addMonths(prev, 1));
-    };
-
-    const goToCurrentMonth = () => {
-        setSelectedMonth(new Date());
-    };
-
-    // Cálculos
-    const savingsRate = currentData.income > 0 ? (currentData.savings / currentData.income) * 100 : 0;
-    const expenseRate = currentData.income > 0 ? (currentData.expenses / currentData.income) * 100 : 0;
-
-    // Tooltip customizado para gráfico de pizza
-    const CustomPieTooltip = ({ active, payload }: any) => {
-        if (active && payload && payload.length) {
-            const data = payload[0].payload;
-            return (
-                <div className="bg-background border border-border rounded-lg p-3 shadow-lg">
-                    <p className="font-semibold text-sm mb-1">{data.name}</p>
-                    <div className="space-y-1 text-xs">
-                        <div className="flex justify-between gap-4">
-                            <span>Valor:</span>
-                            <span className="font-mono">R$ {data.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                        </div>
-                        <div className="flex justify-between gap-4">
-                            <span>Percentual:</span>
-                            <span className="font-semibold">{data.percentage.toFixed(1)}%</span>
-                        </div>
-                    </div>
-                </div>
-            );
-        }
-        return null;
-    };
-
-    // Dados para gráfico anual
-    const yearlyData = React.useMemo(() => {
-        // Para visão anual, vamos simular dados dos últimos 12 meses
-        // Em uma implementação completa, isso seria carregado via API
-        const monthsData = [];
-        for (let i = 11; i >= 0; i--) {
-            const month = subMonths(selectedMonth, i);
-            const monthName = format(month, 'MMM', { locale: ptBR });
-            
-            // Para demonstração, usar dados do mês atual como base
-            // Em produção, cada mês teria seus próprios dados
-            const monthMultiplier = 0.8 + (Math.random() * 0.4); // Variação de 80% a 120%
-            
-            // Usar valores base seguros para evitar dependência circular
-            const baseIncome = currentData?.income || 5000;
-            const baseExpenses = currentData?.expenses || 3000;
-            const baseSavings = baseIncome - baseExpenses;
-            
-            monthsData.push({
-                month: monthName,
-                receitas: baseIncome * monthMultiplier,
-                gastos: baseExpenses * monthMultiplier,
-                economia: baseSavings * monthMultiplier
-            });
-        }
-        return monthsData;
-    }, [selectedMonth, currentData?.income, currentData?.expenses]);
-
-    const exportReport = () => {
-        // Implementar exportação de relatório
-        console.log('Exportando relatório...');
-    };
 
     return (
         <Card className="w-full">
