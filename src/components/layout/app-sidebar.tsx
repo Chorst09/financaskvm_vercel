@@ -19,6 +19,7 @@ import { Separator } from '@/components/ui/separator';
 import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, CreditCard, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, LineChart, Plane, Hammer, Shield, Users, Key, Calculator } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SimpleThemeToggle } from '@/components/theme/theme-toggle';
+import { SessionDebug } from '@/components/debug/session-debug';
 
 
 const navItems = [
@@ -52,10 +53,25 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
   const pathname = usePathname();
   const { open, isMobile } = useSidebar();
   
+  console.log('AdminMenu - Session:', session);
+  console.log('AdminMenu - User role:', (session?.user as any)?.role);
+  
+  // Debug temporário
+  if (session?.user) {
+    console.log('AdminMenu - Usuário logado:', {
+      email: session.user.email,
+      role: (session.user as any).role,
+      status: (session.user as any).status
+    });
+  }
+  
   // Só mostra para admins
   if (!session?.user || (session.user as any).role !== 'admin') {
+    console.log('AdminMenu - Não é admin ou não logado');
     return null;
   }
+
+  console.log('AdminMenu - Renderizando menu admin');
 
   return (
     <>
@@ -178,6 +194,9 @@ export function AppSidebar() {
       </SidebarContent>
       <Separator />
       <SidebarFooter className="p-4 mt-auto">
+        {/* Debug temporário */}
+        <SessionDebug />
+        
         {/* Menu Administração - Só para admins */}
         <AdminMenu onLinkClick={handleLinkClick} />
         <Link href="/settings" onClick={handleLinkClick}>
