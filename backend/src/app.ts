@@ -12,6 +12,8 @@ import vehicleRoutes from '@/routes/vehicles';
 import forecastRoutes from '@/routes/forecasts';
 import bankAccountRoutes from '@/routes/bankAccounts';
 import categoryRoutes from '@/routes/categories';
+import creditCardRoutes from '@/routes/creditCards';
+import transactionRoutes from '@/routes/transactions';
 
 const app = express();
 
@@ -49,6 +51,8 @@ app.use('/api/v1/vehicles', vehicleRoutes);
 app.use('/api/v1/forecasts', forecastRoutes);
 app.use('/api/v1/bank-accounts', bankAccountRoutes);
 app.use('/api/v1/categories', categoryRoutes);
+app.use('/api/v1/credit-cards', creditCardRoutes);
+app.use('/api/v1/transactions', transactionRoutes);
 
 // Error handling
 app.use(notFoundHandler);

@@ -1,0 +1,67 @@
+name: Deploy to KVM Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Deploy to KVM Server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.KVM_HOST }}
+          username: ${{ secrets.KVM_USER }}
+          key: ${{ secrets.KVM_SSH_KEY }}
+          script: |
+            set -e
+            
+            echo "🚀 Iniciando deploy automático..."
+            
+            # Navegar para o diretório do projeto
+            cd /var/www/financaskvm
+            
+            echo "📥 Fazendo pull do repositório..."
+            git pull origin main
+            
+            echo "📦 Instalando dependências..."
+            npm install --production
+            
+            echo "🔧 Gerando Prisma Client..."
+            npx prisma generate
+            
+            echo "🏗️ Fazendo build da aplicação..."
+            npm run build
+            
+            echo "🔄 Reiniciando aplicação..."
+            # Encontrar e reiniciar o container
+            CONTAINER_ID=$(docker ps | grep -E "financaskvm|xookowgkgwwgws4ocwg0gc0k" | awk '{print $1}' | head -1)
+            
+            if [ -n "$CONTAINER_ID" ]; then
+              echo "Container encontrado: $CONTAINER_ID"
+              docker restart $CONTAINER_ID
+              
+              # Aguardar reinicialização
+              sleep 10
+              
+              # Verificar se está rodando
+              if docker ps | grep -q $CONTAINER_ID; then
+                echo "✅ Deploy concluído com sucesso!"
+                echo "🌐 Aplicação disponível em: http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io"
+              else
+                echo "❌ Erro: Container não está rodando após reinicialização"
+                exit 1
+              fi
+            else
+              echo "❌ Erro: Container da aplicação não encontrado"
+              docker ps
+              exit 1
+            fi
+            
+            echo "🎉 Deploy finalizado!"
