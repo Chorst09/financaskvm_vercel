@@ -118,6 +118,18 @@ export const authOptions: NextAuthOptions = {
     strategy: 'jwt',
     maxAge: 7 * 24 * 60 * 60, // Reduzido para 7 dias
   },
+  cookies: {
+    sessionToken: {
+      name: `next-auth.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: false, // HTTP para o KVM
+        domain: '.72.60.195.200.sslip.io'
+      }
+    }
+  },
   callbacks: {
     async signIn({ user, account }) {
       // Durante o build, permitir sempre
