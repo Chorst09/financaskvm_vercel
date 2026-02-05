@@ -109,7 +109,7 @@ if (googleClientId && googleClientSecret &&
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: isBuildTime() ? undefined : PrismaAdapter(prisma),
+  // Não usar PrismaAdapter com JWT strategy
   providers,
   debug: false, // Desabilitar debug para evitar logs excessivos
   pages: {
