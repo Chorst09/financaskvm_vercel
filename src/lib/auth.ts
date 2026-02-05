@@ -69,12 +69,14 @@ const providers = [
           return null;
         }
 
-        return {
+        const userObject = {
           id: user.id,
           email: user.email,
           name: user.name,
-          // image removida para evitar erro 431 - imagem é buscada separadamente via API
         };
+        
+        console.log('[CREDENTIALS] Login successful, returning user:', userObject);
+        return userObject;
       } catch (error) {
         console.error('[AUTH] Error in credentials provider:', error);
         return null;
