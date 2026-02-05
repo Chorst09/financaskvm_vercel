@@ -190,8 +190,17 @@ export const authOptions: NextAuthOptions = {
         return token;
       }
 
+      console.log('[JWT] Token callback:', { 
+        hasUser: !!user, 
+        userId: user?.id, 
+        userEmail: user?.email,
+        tokenId: token.id,
+        trigger 
+      });
+
       if (user) {
         token.id = user.id;
+        console.log('[JWT] User object found, setting token.id:', user.id);
         
         // Marcar se veio do Google para verificar primeiro login depois
         if (account?.provider === 'google') {
@@ -201,6 +210,7 @@ export const authOptions: NextAuthOptions = {
       
       // SEMPRE buscar role do banco se temos um ID
       if (token.id && !isBuildTime()) {
+        console.log('[JWT] Fetching user from database with ID:', token.id);
         try {
           const dbUser = await prisma.user.findUnique({
             where: { id: token.id as string },
@@ -212,7 +222,9 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
+            console.log('[JWT] User found in database:', { role: dbUser.role, status: dbUser.status });
           } else {
+            console.log('[JWT] User not found in database');
             // Se usuário não existe no banco, manter valores padrão
             token.role = token.role || 'user';
             token.status = token.status || 'active';
@@ -220,13 +232,15 @@ export const authOptions: NextAuthOptions = {
             token.googleDriveConnected = token.googleDriveConnected || false;
           }
         } catch (error) {
-          console.error('[AUTH] Error fetching user during JWT callback:', error);
+          console.error('[JWT] Error fetching user during JWT callback:', error);
           // Em caso de erro, manter valores existentes ou padrão
           token.role = token.role || 'user';
           token.status = token.status || 'active';
           token.licenseStatus = token.licenseStatus || 'trial';
           token.googleDriveConnected = token.googleDriveConnected || false;
         }
+      } else {
+        console.log('[JWT] No token.id, skipping database fetch');
       }
       
       // Limpar dados desnecessários do token para reduzir tamanho
@@ -247,6 +261,7 @@ export const authOptions: NextAuthOptions = {
         jti: token.jti,
       };
       
+      console.log('[JWT] Returning clean token:', { id: cleanToken.id, role: cleanToken.role });
       return cleanToken;
     },
     async session({ session, token }) {
