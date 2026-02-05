@@ -1,0 +1,3 @@
+Teste de webhook automático
+Data: $(date)
+Commit: Teste para verificar se webhook do Coolify funciona
