@@ -1,9 +1,9 @@
 name: Deploy to KVM Hostinger
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-  # push:
-  #   branches: [main]  # Desabilitado - usando webhook do Coolify
 
 jobs:
   deploy:
