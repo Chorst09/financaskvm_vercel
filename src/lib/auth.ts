@@ -243,33 +243,49 @@ export const authOptions: NextAuthOptions = {
           });
           
           if (dbUser) {
-            token.role = dbUser.role;
-            token.status = dbUser.status;
-            token.licenseStatus = dbUser.licenseStatus;
-            token.googleDriveConnected = dbUser.googleDriveConnected;
-            console.log('[JWT] Refreshed token for user', token.id, 'role:', token.role);
+            token.role = dbUser.role || 'user';
+            token.status = dbUser.status || 'pending';
+            token.licenseStatus = dbUser.licenseStatus || 'trial';
+            token.googleDriveConnected = dbUser.googleDriveConnected || false;
+            console.log('[JWT] Refreshed token for user', token.id, 'role:', token.role, 'status:', token.status);
           } else {
             console.warn('[JWT] User not found in database:', token.id);
+            // Definir valores padrão se usuário não encontrado
+            token.role = token.role || 'user';
+            token.status = token.status || 'pending';
+            token.licenseStatus = token.licenseStatus || 'trial';
+            token.googleDriveConnected = token.googleDriveConnected || false;
           }
         } catch (error) {
           console.error('[JWT] Error fetching user:', error);
+          // Manter valores existentes em caso de erro
+          token.role = token.role || 'user';
+          token.status = token.status || 'pending';
+          token.licenseStatus = token.licenseStatus || 'trial';
+          token.googleDriveConnected = token.googleDriveConnected || false;
         }
       }
       
+      // Garantir que role sempre tem um valor
+      if (!token.role) {
+        token.role = 'user';
+      }
+      
+      console.log('[JWT] Final token:', { id: token.id, email: token.email, role: token.role });
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id as string;
-        (session.user as any).role = token.role || 'user';
-        (session.user as any).status = token.status || 'pending';
-        (session.user as any).licenseStatus = token.licenseStatus || 'trial';
-        (session.user as any).googleDriveConnected = token.googleDriveConnected || false;
+        (session.user as any).id = token.id as string || '';
+        (session.user as any).role = token.role as string || 'user';
+        (session.user as any).status = token.status as string || 'pending';
+        (session.user as any).licenseStatus = token.licenseStatus as string || 'trial';
+        (session.user as any).googleDriveConnected = token.googleDriveConnected as boolean || false;
         (session.user as any).isGoogleLogin = token.isGoogleLogin;
         // Gerar backend token dinamicamente, não armazenar no JWT
         (session.user as any).token = generateBackendToken(token.id as string, token.email as string);
         
-        console.log('[SESSION] Session updated for user', (session.user as any).id, 'role:', (session.user as any).role);
+        console.log('[SESSION] Session updated for user', (session.user as any).id, 'role:', (session.user as any).role, 'email:', session.user.email);
       }
       return session;
     },
