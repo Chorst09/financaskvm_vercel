@@ -39,28 +39,26 @@ jobs:
             echo "🏗️ Fazendo build da aplicação..."
             npm run build
             
-            echo "🔄 Reiniciando aplicação..."
-            # Encontrar e reiniciar o container
-            CONTAINER_ID=$(docker ps | grep -E "financaskvm|xookowgkgwwgws4ocwg0gc0k" | awk '{print $1}' | head -1)
+            echo "🔄 Reiniciando aplicação via PM2..."
             
-            if [ -n "$CONTAINER_ID" ]; then
-              echo "Container encontrado: $CONTAINER_ID"
-              docker restart $CONTAINER_ID
+            # Tentar reiniciar via PM2
+            if command -v pm2 >/dev/null 2>&1; then
+              pm2 restart financaskvm
               
               # Aguardar reinicialização
-              sleep 10
+              sleep 5
               
-              # Verificar se está rodando
-              if docker ps | grep -q $CONTAINER_ID; then
+              # Verificar status
+              if pm2 status financaskvm | grep -q "online"; then
                 echo "✅ Deploy concluído com sucesso!"
                 echo "🌐 Aplicação disponível em: http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io"
               else
-                echo "❌ Erro: Container não está rodando após reinicialização"
+                echo "❌ Erro: Aplicação não está online após reinicialização"
+                pm2 status financaskvm
                 exit 1
               fi
             else
-              echo "❌ Erro: Container da aplicação não encontrado"
-              docker ps
+              echo "❌ Erro: PM2 não encontrado"
               exit 1
             fi
             
