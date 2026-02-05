@@ -42,8 +42,8 @@ npm run dev -- -p 3001
 
 ### 1. Clonar Repositório
 ```bash
-git clone https://github.com/Chorst09/FinancasNeon.git
-cd FinancasNeon
+git clone https://github.com/Chorst09/financaskvm.git
+cd financaskvm
 ```
 
 ### 2. Instalar Dependências

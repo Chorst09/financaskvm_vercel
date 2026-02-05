@@ -24,7 +24,7 @@
 ### Passo 2: Importar Projeto
 
 1. No dashboard da Vercel, clique em "Add New Project"
-2. Selecione o repositório: `FinancasNeon`
+2. Selecione o repositório: `financaskvm`
 3. Clique em "Import"
 
 ### Passo 3: Configurar Variáveis de Ambiente

@@ -164,7 +164,7 @@ src/hooks/
 ## 📊 Estrutura Visual Completa
 
 ```
-FinancasNeon/
+financaskvm/
 │
 ├── 📚 README/                         # Documentação (14 arquivos .md)
 │   ├── START_HERE.md

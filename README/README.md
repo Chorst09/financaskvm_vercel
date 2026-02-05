@@ -18,8 +18,8 @@ Uma aplicação completa de gestão financeira pessoal construída com Next.js, 
 
 ### 1. Clonar o Repositório
 ```bash
-git clone https://github.com/Chorst09/FinancasNeon.git
-cd FinancasNeon
+git clone https://github.com/Chorst09/financaskvm.git
+cd financaskvm
 ```
 
 ### 2. Instalar Dependências
@@ -62,7 +62,7 @@ Acesse: http://localhost:3000
 ## 📁 Estrutura do Projeto
 
 ```
-FinancasNeon/
+financaskvm/
 ├── prisma/
 │   ├── schema.prisma          # Schema do banco de dados
 │   └── seed.ts                # Script de seed

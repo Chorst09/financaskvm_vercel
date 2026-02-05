@@ -84,7 +84,7 @@ O plugin já foi instalado no projeto. Verifique se está no `package.json`:
 
 1. No Netlify, clique em **Add new site** → **Import an existing project**
 2. Conecte com GitHub
-3. Selecione o repositório `FinancasNeon`
+3. Selecione o repositório `financaskvm`
 4. As configurações serão detectadas automaticamente do `netlify.toml`
 5. Clique em **Deploy site**
 

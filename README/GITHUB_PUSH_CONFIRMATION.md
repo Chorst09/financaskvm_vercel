@@ -8,7 +8,7 @@ Toda a refatoração foi enviada para o GitHub com sucesso.
 
 ## 📊 Resumo do Push
 
-**Repositório:** https://github.com/Chorst09/FinancasNeon  
+**Repositório:** https://github.com/Chorst09/financaskvm  
 **Branch:** main  
 **Commit:** 6dd54bc  
 **Data:** 27 de Novembro de 2024
@@ -66,8 +66,8 @@ Toda a refatoração foi enviada para o GitHub com sucesso.
 ## 🔗 Links Úteis
 
 ### GitHub
-- **Repositório:** https://github.com/Chorst09/FinancasNeon
-- **Commit:** https://github.com/Chorst09/FinancasNeon/commit/6dd54bc
+- **Repositório:** https://github.com/Chorst09/financaskvm
+- **Commit:** https://github.com/Chorst09/financaskvm/commit/6dd54bc
 - **Branch:** main
 
 ### Documentação Local
@@ -82,8 +82,8 @@ Toda a refatoração foi enviada para o GitHub com sucesso.
 
 ### 1. Clonar o Repositório
 ```bash
-git clone https://github.com/Chorst09/FinancasNeon.git
-cd FinancasNeon
+git clone https://github.com/Chorst09/financaskvm.git
+cd financaskvm
 ```
 
 ### 2. Instalar Dependências
@@ -177,7 +177,7 @@ Se tiver dúvidas:
 
 **✅ CÓDIGO ENVIADO PARA GITHUB COM SUCESSO!**
 
-Repositório: https://github.com/Chorst09/FinancasNeon
+Repositório: https://github.com/Chorst09/financaskvm
 
 Tudo está pronto para começar a implementação! 🎉
 

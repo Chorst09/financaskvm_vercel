@@ -14,7 +14,7 @@ O domínio customizado precisa apontar para o Vercel. Siga os passos:
 ### 1. Acessar Vercel Dashboard
 
 1. Vá para: https://vercel.com/dashboard
-2. Selecione o projeto `FinancasNeon`
+2. Selecione o projeto `financaskvm`
 3. Clique em **Settings** → **Domains**
 
 ### 2. Adicionar Domínio Customizado
@@ -56,7 +56,7 @@ GOOGLE_CLIENT_SECRET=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
 ### 5. Aguardar Propagação DNS
 
 - Pode levar de 5 minutos a 48 horas
-- Verifique o status em: https://vercel.com/dashboard/project/FinancasNeon/settings/domains
+- Verifique o status em: https://vercel.com/dashboard/project/financaskvm/settings/domains
 
 ### 6. Testar Sincronização
 

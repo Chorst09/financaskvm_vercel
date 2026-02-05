@@ -36,7 +36,7 @@ Se quiser login com Google:
 
 1. Acesse https://vercel.com/new
 2. Clique em "Import Git Repository"
-3. Selecione: `Chorst09/FinancasNeon`
+3. Selecione: `Chorst09/financaskvm`
 4. Clique em "Import"
 
 ### Passo 2: Configurar Variáveis de Ambiente
@@ -239,4 +239,4 @@ Seu sistema está no ar e funcionando!
 - Documentação Vercel: https://vercel.com/docs
 - Documentação Next.js: https://nextjs.org/docs
 - Documentação Prisma: https://pris.ly/d/vercel-build
-- Repositório: https://github.com/Chorst09/FinancasNeon
+- Repositório: https://github.com/Chorst09/financaskvm

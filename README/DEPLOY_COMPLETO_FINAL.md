@@ -156,7 +156,7 @@
 
 ### 🔗 Links importantes:
 - **Sistema:** https://www.financaszen.com.br
-- **Repositório:** https://github.com/Chorst09/FinancasNeon
+- **Repositório:** https://github.com/Chorst09/financaskvm
 - **Commit:** `22ac1bc`
 
 ### 📞 Suporte:
