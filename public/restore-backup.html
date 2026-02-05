@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 800px;
+            max-width: 900px;
             margin: 0 auto;
             padding: 20px;
             background-color: #f5f5f5;
@@ -22,6 +22,31 @@
             color: #333;
             text-align: center;
             margin-bottom: 30px;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            color: #6b7280;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
         }
         .step {
             margin-bottom: 25px;
@@ -97,45 +122,126 @@
             border-radius: 6px;
             display: none;
         }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .stat-item {
+            background: #f3f4f6;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+        }
+        select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            width: 100%;
+            margin-bottom: 10px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>🔄 Restaurar Backup do Finanças Zen</h1>
         
-        <div class="info">
-            <strong>📋 Instruções:</strong>
-            <ol>
-                <li>Cole o conteúdo JSON do seu backup na área de texto abaixo</li>
-                <li>Clique em "Validar Backup" para verificar se os dados estão corretos</li>
-                <li>Se tudo estiver OK, clique em "Restaurar Dados"</li>
-                <li>Aguarde a conclusão e recarregue a página (F5)</li>
-            </ol>
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('new')">📥 Novo Formato</button>
+            <button class="tab" onclick="switchTab('old')">📦 Formato Antigo</button>
         </div>
 
-        <div class="step">
-            <h3>1️⃣ Cole o JSON do Backup</h3>
-            <textarea id="backupData" placeholder='Cole aqui o conteúdo JSON do backup (deve começar com { e terminar com })'></textarea>
-            <button onclick="validateBackup()">🔍 Validar Backup</button>
-            <button onclick="clearData()">🗑️ Limpar</button>
-        </div>
+        <!-- Novo Formato (backup 2026-01-26) -->
+        <div id="new-tab" class="tab-content active">
+            <div class="info">
+                <strong>📋 Instruções para o novo formato:</strong>
+                <ol>
+                    <li>Cole o conteúdo JSON do backup (arquivos da pasta Backup/)</li>
+                    <li>Clique em "Validar Backup" para verificar os dados</li>
+                    <li>Se tudo estiver OK, clique em "Restaurar Dados"</li>
+                    <li>Aguarde a conclusão da migração</li>
+                </ol>
+            </div>
 
-        <div class="step">
-            <h3>2️⃣ Informações do Backup</h3>
-            <div id="backupInfo">
-                <p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>
+            <div class="step">
+                <h3>1️⃣ Cole o JSON do Backup</h3>
+                <textarea id="backupDataNew" placeholder='Cole aqui o conteúdo JSON do backup (deve começar com { e terminar com })'></textarea>
+                <button onclick="validateNewBackup()">🔍 Validar Backup</button>
+                <button onclick="clearNewData()">🗑️ Limpar</button>
+                <button onclick="loadFromFile()">📁 Carregar do Arquivo</button>
+            </div>
+
+            <div class="step">
+                <h3>2️⃣ Informações do Backup</h3>
+                <div id="backupInfoNew">
+                    <p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <h3>3️⃣ Restaurar Dados</h3>
+                <label for="userIdSelect">Selecione o usuário para restaurar:</label>
+                <select id="userIdSelect">
+                    <option value="">-- Selecione um usuário --</option>
+                </select>
+                <button id="restoreBtnNew" onclick="restoreNewBackup()" disabled>📥 Restaurar Dados</button>
+                <button onclick="downloadCurrentData()">💾 Backup Atual (Segurança)</button>
+                
+                <div class="progress" id="progressContainerNew" style="display: none;">
+                    <p id="progressTextNew">Preparando...</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFillNew" style="width: 0%"></div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div class="step">
-            <h3>3️⃣ Restaurar Dados</h3>
-            <button id="restoreBtn" onclick="restoreBackup()" disabled>📥 Restaurar Dados</button>
-            <button onclick="downloadCurrentData()">💾 Backup Atual (Segurança)</button>
-            
-            <div class="progress" id="progressContainer" style="display: none;">
-                <p id="progressText">Preparando...</p>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        <!-- Formato Antigo (localStorage) -->
+        <div id="old-tab" class="tab-content">
+            <div class="info">
+                <strong>📋 Instruções para o formato antigo:</strong>
+                <ol>
+                    <li>Cole o conteúdo JSON do backup antigo (deve começar com {"financasZen":)</li>
+                    <li>Clique em "Validar Backup" para verificar os dados</li>
+                    <li>Se tudo estiver OK, clique em "Restaurar Dados"</li>
+                    <li>Aguarde a conclusão e recarregue a página (F5)</li>
+                </ol>
+            </div>
+
+            <div class="step">
+                <h3>1️⃣ Cole o JSON do Backup Antigo</h3>
+                <textarea id="backupDataOld" placeholder='Cole aqui o conteúdo JSON do backup antigo'></textarea>
+                <button onclick="validateOldBackup()">🔍 Validar Backup</button>
+                <button onclick="clearOldData()">🗑️ Limpar</button>
+            </div>
+
+            <div class="step">
+                <h3>2️⃣ Informações do Backup</h3>
+                <div id="backupInfoOld">
+                    <p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>
+                </div>
+            </div>
+
+            <div class="step">
+                <h3>3️⃣ Restaurar Dados</h3>
+                <button id="restoreBtnOld" onclick="restoreOldBackup()" disabled>📥 Restaurar Dados</button>
+                
+                <div class="progress" id="progressContainerOld" style="display: none;">
+                    <p id="progressTextOld">Preparando...</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFillOld" style="width: 0%"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -143,11 +249,29 @@
         <div id="result"></div>
     </div>
 
-    <script>
-        let validatedData = null;
+    <input type="file" id="fileInput" accept=".json" style="display: none;" onchange="handleFileLoad(event)">
 
-        function validateBackup() {
-            const textarea = document.getElementById('backupData');
+    <script>
+        let validatedNewData = null;
+        let validatedOldData = null;
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'new') {
+                document.querySelector('.tab:first-child').classList.add('active');
+                document.getElementById('new-tab').classList.add('active');
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('old-tab').classList.add('active');
+            }
+        }
+
+        // ========== NOVO FORMATO ==========
+
+        function validateNewBackup() {
+            const textarea = document.getElementById('backupDataNew');
             const data = textarea.value.trim();
             
             if (!data) {
@@ -157,9 +281,202 @@
 
             try {
                 const parsed = JSON.parse(data);
-                validatedData = parsed;
+                validatedNewData = parsed;
                 
-                // Verificar se tem a estrutura esperada
+                // Verificar se tem a estrutura do novo formato
+                const hasMetadata = parsed.metadata && parsed.metadata.exportDate;
+                const hasStats = parsed.stats && parsed.stats.bankAccounts !== undefined;
+                
+                if (!hasMetadata || !hasStats) {
+                    showResult('⚠️ Backup não parece conter dados do Finanças Zen (novo formato)', 'error');
+                    return;
+                }
+
+                // Mostrar informações do backup
+                let info = '<div class="success">✅ Backup válido! (Novo Formato)</div>';
+                info += '<h4>📊 Dados encontrados:</h4>';
+                info += '<div class="stats-grid">';
+                info += `<div class="stat-item"><div class="stat-value">${parsed.stats.transactions || 0}</div><div class="stat-label">Transações</div></div>`;
+                info += `<div class="stat-item"><div class="stat-value">${parsed.stats.bankAccounts || 0}</div><div class="stat-label">Contas</div></div>`;
+                info += `<div class="stat-item"><div class="stat-value">${parsed.stats.creditCards || 0}</div><div class="stat-label">Cartões</div></div>`;
+                info += `<div class="stat-item"><div class="stat-value">${parsed.stats.forecasts || 0}</div><div class="stat-label">Previsões</div></div>`;
+                info += `<div class="stat-item"><div class="stat-value">${parsed.stats.vehicles || 0}</div><div class="stat-label">Veículos</div></div>`;
+                info += `<div class="stat-item"><div class="stat-value">${parsed.stats.categories || 0}</div><div class="stat-label">Categorias</div></div>`;
+                info += `</div>`;
+                
+                info += '<h4>📅 Metadados:</h4>';
+                info += `<p><strong>Data:</strong> ${new Date(parsed.metadata.exportDate).toLocaleString('pt-BR')}</p>`;
+                info += `<p><strong>Usuário:</strong> ${parsed.metadata.userEmail}</p>`;
+                info += `<p><strong>User ID:</strong> ${parsed.metadata.userId}</p>`;
+                info += `<p><strong>Versão:</strong> ${parsed.metadata.version}</p>`;
+
+                document.getElementById('backupInfoNew').innerHTML = info;
+                loadUsers();
+                document.getElementById('restoreBtnNew').disabled = false;
+                showResult('✅ Backup validado com sucesso! Selecione um usuário para restaurar.', 'success');
+                
+            } catch (error) {
+                showResult(`❌ Erro ao validar JSON: ${error.message}`, 'error');
+                validatedNewData = null;
+                document.getElementById('restoreBtnNew').disabled = true;
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/v1/auth/users');
+                if (response.ok) {
+                    const users = await response.json();
+                    const select = document.getElementById('userIdSelect');
+                    select.innerHTML = '<option value="">-- Selecione um usuário --</option>';
+                    
+                    if (Array.isArray(users)) {
+                        users.forEach(user => {
+                            const option = document.createElement('option');
+                            option.value = user.id;
+                            option.textContent = `${user.email} (${user.name || 'Sem nome'})`;
+                            select.appendChild(option);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.log('Não foi possível carregar lista de usuários');
+            }
+        }
+
+        async function restoreNewBackup() {
+            if (!validatedNewData) {
+                showResult('❌ Por favor, valide o backup primeiro', 'error');
+                return;
+            }
+
+            const userId = document.getElementById('userIdSelect').value;
+            if (!userId) {
+                showResult('❌ Por favor, selecione um usuário para restaurar os dados', 'error');
+                return;
+            }
+
+            if (!confirm('⚠️ ATENÇÃO: Esta operação irá sobrescrever os dados do usuário selecionado. Tem certeza que deseja continuar?')) {
+                return;
+            }
+
+            const progressContainer = document.getElementById('progressContainerNew');
+            const progressText = document.getElementById('progressTextNew');
+            const progressFill = document.getElementById('progressFillNew');
+            
+            progressContainer.style.display = 'block';
+            document.getElementById('restoreBtnNew').disabled = true;
+
+            try {
+                const dataTypes = [
+                    { key: 'categories', name: 'Categorias' },
+                    { key: 'bankAccounts', name: 'Contas Bancárias' },
+                    { key: 'creditCards', name: 'Cartões de Crédito' },
+                    { key: 'vehicles', name: 'Veículos' },
+                    { key: 'transactions', name: 'Transações' },
+                    { key: 'forecastItems', name: 'Previsões' },
+                    { key: 'financialGoals', name: 'Metas Financeiras' }
+                ];
+
+                let processed = 0;
+                let totalRestored = 0;
+
+                progressText.textContent = 'Iniciando migração...';
+                progressFill.style.width = '0%';
+
+                for (const dataType of dataTypes) {
+                    if (validatedNewData[dataType.key] && Array.isArray(validatedNewData[dataType.key])) {
+                        const items = validatedNewData[dataType.key];
+                        
+                        progressText.textContent = `Migrando ${dataType.name}... (${items.length} itens)`;
+                        
+                        for (const item of items) {
+                            try {
+                                await fetch(`/api/v1/${getEndpoint(dataType.key)}`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ ...item, userId })
+                                });
+                                totalRestored++;
+                            } catch (error) {
+                                console.log(`Erro ao migrar item: ${error.message}`);
+                            }
+                        }
+                    }
+                    
+                    processed++;
+                    const progress = (processed / dataTypes.length) * 100;
+                    progressFill.style.width = progress + '%';
+                }
+
+                setTimeout(() => {
+                    progressText.textContent = 'Migração concluída!';
+                    progressFill.style.width = '100%';
+                    
+                    showResult(`🎉 Sucesso! ${totalRestored} itens foram migrados para o usuário selecionado.`, 'success');
+                    
+                    document.getElementById('restoreBtnNew').disabled = false;
+                }, 500);
+
+            } catch (error) {
+                showResult(`❌ Erro durante a migração: ${error.message}`, 'error');
+                document.getElementById('restoreBtnNew').disabled = false;
+                progressContainer.style.display = 'none';
+            }
+        }
+
+        function getEndpoint(key) {
+            const endpoints = {
+                categories: 'categories',
+                bankAccounts: 'bank-accounts',
+                creditCards: 'credit-cards',
+                vehicles: 'vehicles',
+                transactions: 'transactions',
+                forecastItems: 'forecasts',
+                financialGoals: 'financial-goals'
+            };
+            return endpoints[key] || key;
+        }
+
+        function loadFromFile() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileLoad(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('backupDataNew').value = e.target.result;
+                    validateNewBackup();
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function clearNewData() {
+            document.getElementById('backupDataNew').value = '';
+            document.getElementById('backupInfoNew').innerHTML = '<p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>';
+            document.getElementById('restoreBtnNew').disabled = true;
+            document.getElementById('result').style.display = 'none';
+            validatedNewData = null;
+        }
+
+        // ========== FORMATO ANTIGO ==========
+
+        function validateOldBackup() {
+            const textarea = document.getElementById('backupDataOld');
+            const data = textarea.value.trim();
+            
+            if (!data) {
+                showResult('❌ Por favor, cole o conteúdo do backup', 'error');
+                return;
+            }
+
+            try {
+                const parsed = JSON.parse(data);
+                validatedOldData = parsed;
+                
                 const keys = Object.keys(parsed);
                 const zenKeys = keys.filter(key => key.startsWith('financasZen'));
                 
@@ -168,8 +485,7 @@
                     return;
                 }
 
-                // Mostrar informações do backup
-                let info = '<div class="success">✅ Backup válido!</div>';
+                let info = '<div class="success">✅ Backup válido! (Formato Antigo)</div>';
                 info += '<h4>📊 Dados encontrados:</h4><ul>';
                 
                 let totalItems = 0;
@@ -178,36 +494,25 @@
                     if (Array.isArray(items)) {
                         info += `<li><strong>${key}:</strong> ${items.length} itens</li>`;
                         totalItems += items.length;
-                    } else if (typeof items === 'object') {
-                        const subKeys = Object.keys(items);
-                        info += `<li><strong>${key}:</strong> ${subKeys.length} propriedades</li>`;
                     }
                 });
                 
                 info += '</ul>';
                 info += `<p><strong>Total de itens:</strong> ${totalItems}</p>`;
-                
-                if (parsed._metadata) {
-                    info += '<h4>ℹ️ Metadados:</h4>';
-                    info += `<p><strong>Data:</strong> ${new Date(parsed._metadata.timestamp).toLocaleString('pt-BR')}</p>`;
-                    if (parsed._metadata.domain) {
-                        info += `<p><strong>Origem:</strong> ${parsed._metadata.domain}</p>`;
-                    }
-                }
 
-                document.getElementById('backupInfo').innerHTML = info;
-                document.getElementById('restoreBtn').disabled = false;
+                document.getElementById('backupInfoOld').innerHTML = info;
+                document.getElementById('restoreBtnOld').disabled = false;
                 showResult('✅ Backup validado com sucesso! Você pode prosseguir com a restauração.', 'success');
                 
             } catch (error) {
                 showResult(`❌ Erro ao validar JSON: ${error.message}`, 'error');
-                validatedData = null;
-                document.getElementById('restoreBtn').disabled = true;
+                validatedOldData = null;
+                document.getElementById('restoreBtnOld').disabled = true;
             }
         }
 
-        function restoreBackup() {
-            if (!validatedData) {
+        function restoreOldBackup() {
+            if (!validatedOldData) {
                 showResult('❌ Por favor, valide o backup primeiro', 'error');
                 return;
             }
@@ -216,15 +521,15 @@
                 return;
             }
 
-            const progressContainer = document.getElementById('progressContainer');
-            const progressText = document.getElementById('progressText');
-            const progressFill = document.getElementById('progressFill');
+            const progressContainer = document.getElementById('progressContainerOld');
+            const progressText = document.getElementById('progressTextOld');
+            const progressFill = document.getElementById('progressFillOld');
             
             progressContainer.style.display = 'block';
-            document.getElementById('restoreBtn').disabled = true;
+            document.getElementById('restoreBtnOld').disabled = true;
 
             try {
-                const keys = Object.keys(validatedData).filter(key => key.startsWith('financasZen'));
+                const keys = Object.keys(validatedOldData).filter(key => key.startsWith('financasZen'));
                 let processed = 0;
                 let totalRestored = 0;
 
@@ -234,15 +539,10 @@
                 keys.forEach((key, index) => {
                     setTimeout(() => {
                         try {
-                            const data = validatedData[key];
+                            const data = validatedOldData[key];
                             if (Array.isArray(data)) {
                                 localStorage.setItem(key, JSON.stringify(data));
                                 totalRestored += data.length;
-                                console.log(`✅ ${key}: ${data.length} itens restaurados`);
-                            } else if (typeof data === 'object') {
-                                localStorage.setItem(key, JSON.stringify(data));
-                                totalRestored++;
-                                console.log(`✅ ${key}: objeto restaurado`);
                             }
                             
                             processed++;
@@ -258,22 +558,32 @@
                                     showResult(`🎉 Sucesso! ${totalRestored} itens foram restaurados. 
                                                <br><br><strong>🔄 Recarregue a página (F5) para ver os dados restaurados.</strong>`, 'success');
                                     
-                                    document.getElementById('restoreBtn').disabled = false;
+                                    document.getElementById('restoreBtnOld').disabled = false;
                                 }, 500);
                             }
                             
                         } catch (error) {
-                            console.error(`❌ Erro ao restaurar ${key}:`, error);
+                            console.error(`Erro ao restaurar ${key}:`, error);
                         }
-                    }, index * 100); // Delay para mostrar progresso
+                    }, index * 100);
                 });
 
             } catch (error) {
                 showResult(`❌ Erro durante a restauração: ${error.message}`, 'error');
-                document.getElementById('restoreBtn').disabled = false;
+                document.getElementById('restoreBtnOld').disabled = false;
                 progressContainer.style.display = 'none';
             }
         }
+
+        function clearOldData() {
+            document.getElementById('backupDataOld').value = '';
+            document.getElementById('backupInfoOld').innerHTML = '<p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>';
+            document.getElementById('restoreBtnOld').disabled = true;
+            document.getElementById('result').style.display = 'none';
+            validatedOldData = null;
+        }
+
+        // ========== FUNÇÕES COMPARTILHADAS ==========
 
         function downloadCurrentData() {
             try {
@@ -311,14 +621,6 @@
             }
         }
 
-        function clearData() {
-            document.getElementById('backupData').value = '';
-            document.getElementById('backupInfo').innerHTML = '<p>ℹ️ Cole o JSON acima e clique em "Validar Backup" para ver as informações</p>';
-            document.getElementById('restoreBtn').disabled = true;
-            document.getElementById('result').style.display = 'none';
-            validatedData = null;
-        }
-
         function showResult(message, type) {
             const result = document.getElementById('result');
             result.innerHTML = message;
@@ -338,8 +640,7 @@
         window.onload = function() {
             const keys = Object.keys(localStorage).filter(key => key.startsWith('financasZen'));
             if (keys.length > 0) {
-                document.getElementById('backupInfo').innerHTML = 
-                    `<div class="info">ℹ️ Dados atuais encontrados: ${keys.length} chaves do Finanças Zen no localStorage</div>`;
+                console.log(`ℹ️ Dados atuais encontrados: ${keys.length} chaves do Finanças Zen no localStorage`);
             }
         };
     </script>

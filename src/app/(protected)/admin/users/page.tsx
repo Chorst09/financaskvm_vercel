@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useSession } from 'next-auth/react';
 import { Check, X, Loader2, UserCheck, UserX, AlertTriangle, Clock, Trash2, Plus, Edit, Eye, EyeOff } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
@@ -47,6 +48,7 @@ export default function AdminUsersPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
   const { toast } = useToast();
+  const { data: session, update } = useSession();
 
   useEffect(() => {
     fetchUsers();
@@ -125,14 +127,42 @@ export default function AdminUsersPage() {
         // Verificar se a role foi alterada
         const roleChanged = editingUser && formData.role !== editingUser.role;
         const becameAdmin = roleChanged && formData.role === 'admin';
+        const isCurrentUser = editingUser && session?.user?.email === editingUser.email;
         
         toast({
           title: 'Sucesso',
           description: editingUser ? 'Usuário atualizado com sucesso' : 'Usuário criado com sucesso',
         });
         
-        // Se a role foi alterada para admin, mostrar mensagem adicional
-        if (becameAdmin) {
+        // Se o usuário estiver editando a si mesmo e virou admin, atualizar a sessão
+        if (isCurrentUser && becameAdmin) {
+          toast({
+            title: '✅ Você agora é Admin!',
+            description: 'Atualizando sessão e recarregando página...',
+            duration: 3000,
+          });
+          
+          // Atualizar a sessão
+          await update();
+          
+          // Aguardar um pouco e recarregar a página
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+          return;
+        }
+        
+        // Se o usuário estiver editando a si mesmo (mas não virou admin), atualizar a sessão
+        if (isCurrentUser && roleChanged) {
+          await update();
+          setTimeout(() => {
+            window.location.reload();
+          }, 500);
+          return;
+        }
+        
+        // Se outro usuário foi promovido a admin
+        if (becameAdmin && !isCurrentUser) {
           toast({
             title: '⚠️ Importante',
             description: 'O usuário promovido a admin precisará fazer logout e login novamente para ver o menu Administração.',

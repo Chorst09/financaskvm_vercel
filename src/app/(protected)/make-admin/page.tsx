@@ -30,9 +30,9 @@ export default function MakeAdminPage() {
         // Atualizar a sessão imediatamente
         await update();
         
-        // Recarregar a página após 1 segundo para mostrar o menu admin
+        // Redirecionar para a página de usuários admin para confirmar acesso
         setTimeout(() => {
-          window.location.reload();
+          window.location.href = '/admin/users';
         }, 1000);
       } else {
         toast({
