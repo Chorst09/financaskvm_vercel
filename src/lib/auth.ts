@@ -133,11 +133,18 @@ export const authOptions: NextAuthOptions = {
     }
   },
   callbacks: {
+    async authorized({ auth }) {
+      // Este callback é chamado em cada requisição
+      // Aqui podemos verificar e atualizar o token se necessário
+      return !!auth;
+    },
     async signIn({ user, account }) {
       // Durante o build, permitir sempre
       if (isBuildTime()) {
         return true;
       }
+
+      console.log('[SIGNIN] User object:', user);
 
       // Para login com Google OAuth
       if (account?.provider === 'google' && user.email) {
@@ -185,6 +192,12 @@ export const authOptions: NextAuthOptions = {
         }
       }
       
+      // Para Credentials, o user já vem do authorize
+      if (user && user.email) {
+        console.log('[SIGNIN] Credentials login for:', user.email);
+        return true;
+      }
+      
       return true;
     },
     async jwt({ token, user, account, trigger, session }) {
@@ -192,27 +205,16 @@ export const authOptions: NextAuthOptions = {
         return token;
       }
 
-      console.log('[JWT] Token callback:', { 
-        hasUser: !!user, 
-        userId: user?.id, 
-        userEmail: user?.email,
-        tokenId: token.id,
-        trigger 
-      });
-
+      // Se há um user object (novo login), usar o ID dele
       if (user) {
         token.id = user.id;
-        console.log('[JWT] User object found, setting token.id:', user.id);
-        
-        // Marcar se veio do Google para verificar primeiro login depois
-        if (account?.provider === 'google') {
-          token.isGoogleLogin = true;
-        }
+        token.email = user.email;
+        token.name = user.name;
+        console.log('[JWT] New user login:', { id: user.id, email: user.email });
       }
-      
+
       // SEMPRE buscar role do banco se temos um ID
-      if (token.id && !isBuildTime()) {
-        console.log('[JWT] Fetching user from database with ID:', token.id);
+      if (token.id) {
         try {
           const dbUser = await prisma.user.findUnique({
             where: { id: token.id as string },
@@ -224,47 +226,14 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
-            console.log('[JWT] User found in database:', { role: dbUser.role, status: dbUser.status });
-          } else {
-            console.log('[JWT] User not found in database');
-            // Se usuário não existe no banco, manter valores padrão
-            token.role = token.role || 'user';
-            token.status = token.status || 'active';
-            token.licenseStatus = token.licenseStatus || 'trial';
-            token.googleDriveConnected = token.googleDriveConnected || false;
+            console.log('[JWT] Loaded from DB:', { role: dbUser.role });
           }
         } catch (error) {
-          console.error('[JWT] Error fetching user during JWT callback:', error);
-          // Em caso de erro, manter valores existentes ou padrão
-          token.role = token.role || 'user';
-          token.status = token.status || 'active';
-          token.licenseStatus = token.licenseStatus || 'trial';
-          token.googleDriveConnected = token.googleDriveConnected || false;
+          console.error('[JWT] Error fetching user:', error);
         }
-      } else {
-        console.log('[JWT] No token.id, skipping database fetch');
       }
       
-      // Limpar dados desnecessários do token para reduzir tamanho
-      // Remove access_token, refresh_token, image e outros dados do OAuth que não são necessários
-      const cleanToken: any = {
-        id: token.id,
-        email: token.email,
-        name: token.name,
-        // picture removido - imagem buscada via API quando necessário
-        role: token.role,
-        status: token.status,
-        licenseStatus: token.licenseStatus,
-        googleDriveConnected: token.googleDriveConnected,
-        isGoogleLogin: token.isGoogleLogin,
-        sub: token.sub,
-        iat: token.iat,
-        exp: token.exp,
-        jti: token.jti,
-      };
-      
-      console.log('[JWT] Returning clean token:', { id: cleanToken.id, role: cleanToken.role });
-      return cleanToken;
+      return token;
     },
     async session({ session, token }) {
       if (session.user) {
