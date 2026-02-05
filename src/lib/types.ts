@@ -490,3 +490,46 @@ export interface PriceSearchResponse {
   highestPrice: number;
   aiInsights?: string; // Insights gerados por IA sobre os preços
 }
+
+// ---- License System Types ----
+
+export interface LicensePlan {
+  id: string;
+  name: string;
+  displayName: string;
+  durationDays: number;
+  price: number;
+  isActive: boolean;
+  features: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface License {
+  id: string;
+  userId: string;
+  planId: string;
+  licenseKey: string;
+  status: 'active' | 'expired' | 'pending' | 'cancelled';
+  startDate: string;
+  expiryDate: string;
+  autoRenew: boolean;
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
+  paymentAmount: number;
+  paymentDate?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  plan: {
+    displayName: string;
+    durationDays: number;
+  };
+}
+
+export type LicensePlanFormData = Omit<LicensePlan, 'id' | 'createdAt' | 'updatedAt'>;
+export type LicenseFormData = Omit<License, 'id' | 'createdAt' | 'updatedAt' | 'user' | 'plan'>;
