@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Login KVM Direto</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .step { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .result { background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #007bff; }
+        .success { background: #d4edda; border-left-color: #28a745; color: #155724; }
+        .error { background: #f8d7da; border-left-color: #dc3545; color: #721c24; }
+        .warning { background: #fff3cd; border-left-color: #ffc107; color: #856404; }
+        button { padding: 12px 24px; margin: 5px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        input { padding: 10px; margin: 5px; width: 300px; border: 1px solid #ddd; border-radius: 4px; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; font-size: 12px; }
+        .info { background: #d1ecf1; border-left-color: #17a2b8; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Teste Login KVM - Diagnóstico Completo</h1>
+        <p><strong>URL:</strong> http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io</p>
+
+        <div class="step">
+            <h3>1. Verificar APIs Básicas</h3>
+            <button onclick="testBasicAPIs()">Testar APIs</button>
+            <div id="basicAPIsResult" class="result"></div>
+        </div>
+
+        <div class="step">
+            <h3>2. Testar Login</h3>
+            <div>
+                <label>Email:</label><br>
+                <input type="email" id="email" value="chorstconsult@gmail.com">
+            </div>
+            <div>
+                <label>Senha:</label><br>
+                <input type="password" id="password" value="Chorst@2025">
+            </div>
+            <button onclick="testLogin()">Fazer Login</button>
+            <div id="loginResult" class="result"></div>
+        </div>
+
+        <div class="step">
+            <h3>3. Verificar Sessão Após Login</h3>
+            <button onclick="checkSession()">Verificar Sessão</button>
+            <div id="sessionResult" class="result"></div>
+        </div>
+
+        <div class="step">
+            <h3>4. Testar Páginas Protegidas</h3>
+            <button onclick="testProtectedPages()">Testar Páginas</button>
+            <div id="protectedResult" class="result"></div>
+        </div>
+
+        <div class="step">
+            <h3>5. Verificar Menu Admin</h3>
+            <button onclick="testAdminMenu()">Verificar Menu</button>
+            <div id="adminMenuResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io';
+
+        async function testBasicAPIs() {
+            const resultDiv = document.getElementById('basicAPIsResult');
+            resultDiv.innerHTML = '<div class="info">🔄 Testando APIs básicas...</div>';
+
+            try {
+                // Testar página principal
+                const homeResponse = await fetch(BASE_URL);
+                const homeStatus = homeResponse.status;
+
+                // Testar API de sessão
+                const sessionResponse = await fetch(`${BASE_URL}/api/auth/session`);
+                const sessionData = await sessionResponse.text();
+
+                // Testar API de providers
+                const providersResponse = await fetch(`${BASE_URL}/api/auth/providers`);
+                const providersData = await providersResponse.text();
+
+                resultDiv.innerHTML = `
+                    <div class="success">✅ APIs básicas funcionando</div>
+                    <div><strong>Página principal:</strong> ${homeStatus}</div>
+                    <div><strong>API sessão:</strong> ${sessionData || 'null'}</div>
+                    <div><strong>API providers:</strong> ${providersData.substring(0, 100)}...</div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('loginResult');
+
+            if (!email || !password) {
+                resultDiv.innerHTML = '<div class="error">❌ Preencha email e senha</div>';
+                return;
+            }
+
+            try {
+                resultDiv.innerHTML = '<div class="info">🔄 Fazendo login...</div>';
+
+                // Método 1: Tentar via form data
+                const formData = new FormData();
+                formData.append('email', email);
+                formData.append('password', password);
+                formData.append('callbackUrl', `${BASE_URL}/dashboard`);
+
+                const response = await fetch(`${BASE_URL}/api/auth/callback/credentials`, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include',
+                    redirect: 'manual'
+                });
+
+                console.log('Login response:', response.status, response.headers);
+
+                if (response.status === 302) {
+                    const location = response.headers.get('location');
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Login realizado! Redirecionando...</div>
+                        <div><strong>Status:</strong> ${response.status}</div>
+                        <div><strong>Redirecionamento:</strong> ${location}</div>
+                        <div class="info">Aguarde 3 segundos e teste a sessão...</div>
+                    `;
+                    
+                    // Aguardar um pouco para a sessão ser criada
+                    setTimeout(() => {
+                        checkSession();
+                    }, 3000);
+                } else {
+                    const responseText = await response.text();
+                    resultDiv.innerHTML = `
+                        <div class="error">❌ Falha no login</div>
+                        <div><strong>Status:</strong> ${response.status}</div>
+                        <pre>${responseText}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function checkSession() {
+            const resultDiv = document.getElementById('sessionResult');
+            
+            try {
+                resultDiv.innerHTML = '<div class="info">🔄 Verificando sessão...</div>';
+
+                const response = await fetch(`${BASE_URL}/api/auth/session`, {
+                    credentials: 'include'
+                });
+
+                const sessionData = await response.json();
+
+                if (sessionData && sessionData.user) {
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ Sessão ativa!</div>
+                        <div><strong>Email:</strong> ${sessionData.user.email}</div>
+                        <div><strong>Nome:</strong> ${sessionData.user.name}</div>
+                        <div><strong>Role:</strong> ${sessionData.user.role || 'undefined'}</div>
+                        <div><strong>Status:</strong> ${sessionData.user.status || 'undefined'}</div>
+                        <pre>${JSON.stringify(sessionData, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="warning">⚠️ Nenhuma sessão ativa</div>
+                        <div>Resposta: ${JSON.stringify(sessionData)}</div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function testProtectedPages() {
+            const resultDiv = document.getElementById('protectedResult');
+            
+            try {
+                resultDiv.innerHTML = '<div class="info">🔄 Testando páginas protegidas...</div>';
+
+                const pages = [
+                    '/dashboard',
+                    '/debug-session',
+                    '/admin/users'
+                ];
+
+                let results = [];
+
+                for (const page of pages) {
+                    try {
+                        const response = await fetch(`${BASE_URL}${page}`, {
+                            credentials: 'include'
+                        });
+                        results.push(`${page}: ${response.status}`);
+                    } catch (error) {
+                        results.push(`${page}: Erro - ${error.message}`);
+                    }
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="info">📋 Resultados das páginas:</div>
+                    ${results.map(result => `<div>${result}</div>`).join('')}
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        async function testAdminMenu() {
+            const resultDiv = document.getElementById('adminMenuResult');
+            
+            try {
+                resultDiv.innerHTML = '<div class="info">🔄 Verificando menu admin...</div>';
+
+                // Primeiro verificar sessão
+                const sessionResponse = await fetch(`${BASE_URL}/api/auth/session`, {
+                    credentials: 'include'
+                });
+                const sessionData = await sessionResponse.json();
+
+                if (!sessionData || !sessionData.user) {
+                    resultDiv.innerHTML = `
+                        <div class="error">❌ Não há sessão ativa</div>
+                        <div>Faça login primeiro!</div>
+                    `;
+                    return;
+                }
+
+                const isAdmin = sessionData.user.role === 'admin';
+
+                // Testar página de debug
+                const debugResponse = await fetch(`${BASE_URL}/debug-session`, {
+                    credentials: 'include'
+                });
+
+                resultDiv.innerHTML = `
+                    <div class="${isAdmin ? 'success' : 'warning'}">
+                        ${isAdmin ? '✅' : '⚠️'} Usuário ${isAdmin ? 'É' : 'NÃO É'} admin
+                    </div>
+                    <div><strong>Email:</strong> ${sessionData.user.email}</div>
+                    <div><strong>Role:</strong> ${sessionData.user.role}</div>
+                    <div><strong>Menu deve aparecer:</strong> ${isAdmin ? 'SIM' : 'NÃO'}</div>
+                    <div><strong>Página debug:</strong> ${debugResponse.status}</div>
+                    <div class="info">
+                        ${isAdmin ? 
+                            'Se o menu não aparecer, há problema no componente React.' : 
+                            'Usuário não é admin, menu não deve aparecer.'
+                        }
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Erro: ${error.message}</div>`;
+            }
+        }
+
+        // Auto-executar teste básico
+        window.onload = function() {
+            testBasicAPIs();
+        };
+    </script>
+</body>
+</html>
