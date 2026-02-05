@@ -31,7 +31,8 @@
     "activate-production-user": "tsx scripts/activate-production-user.ts",
     "create-production-user": "tsx scripts/create-production-user.ts",
     "check-production-schema": "tsx scripts/check-production-schema.ts",
-    "create-test-admin": "tsx scripts/create-test-admin.ts"
+    "create-test-admin": "tsx scripts/create-test-admin.ts",
+    "check-chorst-admin": "tsx scripts/check-chorst-admin.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

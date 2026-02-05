@@ -46,7 +46,7 @@ interface DashboardStats {
 }
 
 export default function AdminDashboardPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [stats, setStats] = useState<DashboardStats>({
     totalUsers: 0,
     activeUsers: 0,
@@ -61,8 +61,21 @@ export default function AdminDashboardPage() {
   });
   const [loading, setLoading] = useState(true);
 
+  // Aguardar sessão carregar
+  if (status === 'loading') {
+    return (
+      <div className="w-full px-6 py-8 space-y-6">
+        <Card>
+          <CardContent className="text-center py-8">
+            <p className="text-muted-foreground">Carregando...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   // Verificar se é admin
-  if ((session?.user as any)?.role !== 'admin') {
+  if (!session?.user || (session?.user as any)?.role !== 'admin') {
     return (
       <div className="w-full px-6 py-8 space-y-6">
         <Card>
