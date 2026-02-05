@@ -134,7 +134,8 @@ export const authOptions: NextAuthOptions = {
               id: true,
               status: true, 
               licenseStatus: true,
-              role: true 
+              role: true,
+              googleDriveConnected: true
             },
           });
 
@@ -172,7 +173,7 @@ export const authOptions: NextAuthOptions = {
       
       return true;
     },
-    async jwt({ token, user, account, trigger }) {
+    async jwt({ token, user, account, trigger, session }) {
       if (isBuildTime()) {
         return token;
       }
@@ -186,8 +187,8 @@ export const authOptions: NextAuthOptions = {
         }
       }
       
-      // Buscar role do usuário no banco (skip durante build)
-      if (token.id && !isBuildTime()) {
+      // Quando há update (ex: /api/make-admin), buscar dados frescos do banco
+      if (trigger === 'update' && token.id && !isBuildTime()) {
         try {
           const dbUser = await prisma.user.findUnique({
             where: { id: token.id as string },
@@ -199,20 +200,39 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
-          } else {
-            // Se usuário não existe no banco, manter valores padrão mas não invalidar sessão
+          }
+        } catch (error) {
+          console.error('[AUTH] Error fetching user during update trigger:', error);
+        }
+      } else if (!token.role || trigger === 'signIn') {
+        // Buscar role do usuário no banco (skip durante build)
+        if (token.id && !isBuildTime()) {
+          try {
+            const dbUser = await prisma.user.findUnique({
+              where: { id: token.id as string },
+              select: { role: true, status: true, licenseStatus: true, googleDriveConnected: true },
+            });
+            
+            if (dbUser) {
+              token.role = dbUser.role;
+              token.status = dbUser.status;
+              token.licenseStatus = dbUser.licenseStatus;
+              token.googleDriveConnected = dbUser.googleDriveConnected;
+            } else {
+              // Se usuário não existe no banco, manter valores padrão mas não invalidar sessão
+              token.role = token.role || 'user';
+              token.status = token.status || 'active';
+              token.licenseStatus = token.licenseStatus || 'trial';
+              token.googleDriveConnected = token.googleDriveConnected || false;
+            }
+          } catch (error) {
+            console.error('[AUTH] Error fetching user during JWT callback:', error);
+            // Em caso de erro, manter valores existentes ou padrão
             token.role = token.role || 'user';
             token.status = token.status || 'active';
             token.licenseStatus = token.licenseStatus || 'trial';
             token.googleDriveConnected = token.googleDriveConnected || false;
           }
-        } catch (error) {
-          console.error('[AUTH] Error fetching user during JWT callback:', error);
-          // Em caso de erro, manter valores existentes ou padrão
-          token.role = token.role || 'user';
-          token.status = token.status || 'active';
-          token.licenseStatus = token.licenseStatus || 'trial';
-          token.googleDriveConnected = token.googleDriveConnected || false;
         }
       }
       

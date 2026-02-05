@@ -29,10 +29,28 @@ export async function POST(request: NextRequest) {
 
     console.log('✅ Usuário promovido para admin:', updatedUser);
 
+    // Buscar dados atualizados do banco para retornar
+    const freshUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        status: true,
+        licenseStatus: true,
+        googleDriveConnected: true
+      }
+    });
+
+    // Retornar dados frescos para o frontend atualizar
     return NextResponse.json({ 
       success: true, 
       message: 'Usuário promovido para administrador',
-      user: updatedUser
+      user: {
+        ...freshUser,
+        needsRefresh: true // Flag para indicar que a sessão precisa ser atualizada
+      }
     });
   } catch (error) {
     console.error('❌ Erro ao promover usuário:', error);

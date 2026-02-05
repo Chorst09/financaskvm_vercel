@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Crown, Loader2 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 
 export default function MakeAdminPage() {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
+  const { update } = useSession();
 
   const handleMakeAdmin = async () => {
     setLoading(true);
@@ -22,13 +24,16 @@ export default function MakeAdminPage() {
       if (response.ok) {
         toast({
           title: 'Sucesso!',
-          description: 'Você foi promovido para administrador. Recarregue a página para ver o menu admin.',
+          description: 'Você foi promovido para administrador. Atualizando sessão...',
         });
         
-        // Recarregar a página após 2 segundos
+        // Atualizar a sessão imediatamente
+        await update();
+        
+        // Recarregar a página após 1 segundo para mostrar o menu admin
         setTimeout(() => {
           window.location.reload();
-        }, 2000);
+        }, 1000);
       } else {
         toast({
           variant: 'destructive',

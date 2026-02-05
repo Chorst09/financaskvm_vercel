@@ -122,10 +122,24 @@ export default function AdminUsersPage() {
       const result = await response.json();
 
       if (response.ok) {
+        // Verificar se a role foi alterada
+        const roleChanged = editingUser && formData.role !== editingUser.role;
+        const becameAdmin = roleChanged && formData.role === 'admin';
+        
         toast({
           title: 'Sucesso',
           description: editingUser ? 'Usuário atualizado com sucesso' : 'Usuário criado com sucesso',
         });
+        
+        // Se a role foi alterada para admin, mostrar mensagem adicional
+        if (becameAdmin) {
+          toast({
+            title: '⚠️ Importante',
+            description: 'O usuário promovido a admin precisará fazer logout e login novamente para ver o menu Administração.',
+            duration: 8000,
+          });
+        }
+        
         setIsDialogOpen(false);
         resetForm();
         fetchUsers();
