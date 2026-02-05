@@ -15,6 +15,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { AdminMenu } from '@/components/admin/admin-menu';
 import {
   LineChart,
   Line,
@@ -155,11 +156,19 @@ export default function AdminDashboardPage() {
     <div className="w-full px-6 py-8 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold">Dashboard Administrativo</h1>
+        <h1 className="text-3xl font-bold">ADMINISTRAÇÃO</h1>
         <p className="text-muted-foreground mt-2">
-          Visão geral do sistema e métricas importantes
+          Painel de controle administrativo
         </p>
       </div>
+
+      {/* Admin Menu */}
+      <div className="mb-8">
+        <AdminMenu />
+      </div>
+
+      {/* Dashboard Content */}
+      <div className="space-y-6">
 
       {/* Main Stats */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -381,6 +390,7 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
       )}
+      </div>
     </div>
   );
 }
