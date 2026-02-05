@@ -21,7 +21,7 @@ info() { echo -e "${BLUE}[COOLIFY]${NC} $1"; }
 KVM_HOST="72.60.195.200"
 KVM_USER="root"
 COOLIFY_URL="http://72.60.195.200:8000"
-APP_URL="http://financas.72.60.195.200.sslip.io"
+APP_URL="http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io"
 
 info "🚀 Iniciando redeploy via Coolify..."
 echo ""

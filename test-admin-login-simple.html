@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Login Admin Simples</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .form-group { margin: 15px 0; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 12px 24px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Teste Login Admin - Produção</h1>
+        <p><strong>URL:</strong> http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io</p>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email Admin:</label>
+                <input type="email" id="email" value="carloshjlg@gmail.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Senha:</label>
+                <input type="password" id="password" required>
+            </div>
+            <button type="submit">Fazer Login</button>
+        </form>
+
+        <div id="result"></div>
+
+        <div style="margin-top: 30px;">
+            <h3>📋 Instruções:</h3>
+            <ol>
+                <li>Digite a senha do usuário carloshjlg@gmail.com</li>
+                <li>Clique em "Fazer Login"</li>
+                <li>Se o login for bem-sucedido, você será redirecionado</li>
+                <li>Verifique se o menu "Administração" aparece na sidebar</li>
+            </ol>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <h3>🔍 Links Diretos para Testar:</h3>
+            <ul>
+                <li><a href="http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io/auth/signin" target="_blank">Página de Login</a></li>
+                <li><a href="http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io/dashboard" target="_blank">Dashboard</a></li>
+                <li><a href="http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io/admin/users" target="_blank">Admin - Usuários</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io';
+
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+
+            try {
+                resultDiv.innerHTML = '<div class="info">🔄 Fazendo login...</div>';
+
+                // Método 1: Tentar login direto via form
+                const formData = new FormData();
+                formData.append('email', email);
+                formData.append('password', password);
+                formData.append('callbackUrl', `${BASE_URL}/dashboard`);
+
+                const response = await fetch(`${BASE_URL}/api/auth/callback/credentials`, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'include',
+                    redirect: 'manual'
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                if (response.status === 302 || response.status === 200) {
+                    // Login bem-sucedido
+                    resultDiv.innerHTML = `
+                        <div class="success">
+                            ✅ Login realizado com sucesso!<br>
+                            Status: ${response.status}<br>
+                            <strong>Agora acesse o dashboard para verificar o menu admin:</strong><br>
+                            <a href="${BASE_URL}/dashboard" target="_blank" style="color: #007bff;">
+                                ${BASE_URL}/dashboard
+                            </a>
+                        </div>
+                    `;
+
+                    // Tentar redirecionar automaticamente
+                    setTimeout(() => {
+                        window.open(`${BASE_URL}/dashboard`, '_blank');
+                    }, 2000);
+
+                } else {
+                    const responseText = await response.text();
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            ❌ Erro no login<br>
+                            Status: ${response.status}<br>
+                            <details>
+                                <summary>Ver detalhes</summary>
+                                <pre>${responseText}</pre>
+                            </details>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        ❌ Erro de conexão: ${error.message}<br>
+                        <br>
+                        <strong>Tente acessar diretamente:</strong><br>
+                        <a href="${BASE_URL}/auth/signin" target="_blank">
+                            Página de Login
+                        </a>
+                    </div>
+                `;
+            }
+        });
+
+        // Verificar se já está logado
+        window.onload = async function() {
+            try {
+                const response = await fetch(`${BASE_URL}/api/auth/session`, {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const session = await response.json();
+                    if (session && session.user) {
+                        document.getElementById('result').innerHTML = `
+                            <div class="success">
+                                ✅ Já está logado como: ${session.user.email}<br>
+                                Role: ${session.user.role || 'N/A'}<br>
+                                <a href="${BASE_URL}/dashboard" target="_blank">Ir para Dashboard</a>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                console.log('Não há sessão ativa');
+            }
+        };
+    </script>
+</body>
+</html>

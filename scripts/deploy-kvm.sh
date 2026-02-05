@@ -20,7 +20,7 @@ info() { echo -e "${BLUE}[DEPLOY]${NC} $1"; }
 # Configurações do KVM
 KVM_HOST="72.60.195.200"
 KVM_USER="root"
-APP_URL="http://financas.72.60.195.200.sslip.io"
+APP_URL="http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io"
 COOLIFY_URL="http://72.60.195.200:8000"
 
 info "🚀 Iniciando deploy no servidor KVM..."
