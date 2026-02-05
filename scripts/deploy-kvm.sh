@@ -64,6 +64,11 @@ echo ""
 
 # Executar deploy no servidor
 info "Executando deploy no servidor KVM..."
+info "O deploy será feito através do Coolify (webhook ou manual)"
+echo ""
+
+# Verificar se o Coolify está configurado
+log "Verificando configuração do Coolify..."
 ssh $KVM_USER@$KVM_HOST << 'ENDSSH'
 set -e
 
@@ -71,76 +76,88 @@ set -e
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
+RED='\033[0;31m'
 NC='\033[0m'
 
 log() { echo -e "${GREEN}[KVM]${NC} $1"; }
 warn() { echo -e "${YELLOW}[KVM]${NC} $1"; }
 info() { echo -e "${BLUE}[KVM]${NC} $1"; }
+error() { echo -e "${RED}[KVM]${NC} $1"; }
 
-# Navegar para o diretório da aplicação
-APP_DIR="/var/www/financaskvm"
-
-if [ ! -d "$APP_DIR" ]; then
-    warn "Diretório $APP_DIR não encontrado"
-    warn "Criando diretório..."
-    mkdir -p "$APP_DIR"
+# Verificar se Coolify está rodando
+log "Verificando Coolify..."
+if docker ps | grep -q coolify; then
+    log "✅ Coolify está rodando"
+else
+    error "❌ Coolify não está rodando"
+    exit 1
 fi
 
-cd "$APP_DIR"
-
-# Verificar se é um repositório git
-if [ ! -d ".git" ]; then
-    warn "Não é um repositório git. Inicializando..."
-    git init
-    git remote add origin https://github.com/seu-usuario/seu-repo.git || true
-fi
-
-# Atualizar código
-log "Atualizando código do repositório..."
-git fetch origin
-git reset --hard origin/main || git reset --hard origin/master
-
-# Instalar/atualizar dependências
-log "Instalando dependências..."
-npm install
-
-# Gerar Prisma Client
-log "Gerando Prisma Client..."
-npx prisma generate
-
-# Executar migrações do banco
-log "Executando migrações do banco..."
-npx prisma db push --accept-data-loss || warn "Migrações já aplicadas"
-
-# Build da aplicação
-log "Fazendo build da aplicação..."
-npm run build
-
-# Encontrar container da aplicação
-log "Procurando container da aplicação..."
-CONTAINER_ID=$(docker ps | grep financaskvm | awk '{print $1}' | head -1)
+# Procurar container da aplicação
+log "Procurando container da aplicação financaskvm..."
+CONTAINER_ID=$(docker ps | grep -E "financaskvm|xookowgkgwwgws4ocwg0gc0k" | awk '{print $1}' | head -1)
 
 if [ -z "$CONTAINER_ID" ]; then
-    warn "Container não encontrado. Verificando todos os containers..."
-    docker ps
-    warn "Deploy do código concluído. Reinicie a aplicação pelo Coolify."
-else
-    log "Container encontrado: $CONTAINER_ID"
+    warn "Container da aplicação não encontrado"
+    warn "Containers disponíveis:"
+    docker ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}"
+    echo ""
+    warn "⚠️  A aplicação precisa ser deployada pelo Coolify primeiro"
+    warn "Acesse: http://72.60.195.200:8000"
+    exit 0
+fi
+
+log "✅ Container encontrado: $CONTAINER_ID"
+
+# Verificar nome do container
+CONTAINER_NAME=$(docker ps --filter "id=$CONTAINER_ID" --format "{{.Names}}")
+log "Nome do container: $CONTAINER_NAME"
+
+# Verificar se há um diretório de trabalho
+log "Verificando diretório de trabalho do container..."
+WORKDIR=$(docker inspect $CONTAINER_ID | grep -A 1 '"WorkingDir"' | tail -1 | cut -d'"' -f4)
+log "WorkingDir: $WORKDIR"
+
+# Tentar encontrar o repositório git dentro do container
+log "Verificando repositório git no container..."
+if docker exec $CONTAINER_ID test -d .git; then
+    log "✅ Repositório git encontrado no container"
+    
+    # Atualizar código dentro do container
+    log "Atualizando código..."
+    docker exec $CONTAINER_ID git fetch origin || warn "Falha ao fazer fetch"
+    docker exec $CONTAINER_ID git pull origin main || docker exec $CONTAINER_ID git pull origin master || warn "Falha ao fazer pull"
+    
+    # Instalar dependências
+    log "Instalando dependências..."
+    docker exec $CONTAINER_ID npm install || warn "Falha ao instalar dependências"
+    
+    # Build
+    log "Fazendo build..."
+    docker exec $CONTAINER_ID npm run build || warn "Falha no build"
+    
+    # Reiniciar container
     log "Reiniciando container..."
     docker restart $CONTAINER_ID
     
-    # Aguardar container reiniciar
     sleep 5
     
-    # Verificar se está rodando
     if docker ps | grep -q $CONTAINER_ID; then
         log "✅ Container reiniciado com sucesso"
     else
-        warn "Container pode não ter reiniciado corretamente"
+        error "❌ Falha ao reiniciar container"
     fi
+else
+    warn "Repositório git não encontrado no container"
+    warn "O deploy deve ser feito através do Coolify"
+    warn ""
+    warn "Opções:"
+    warn "1. Configure um webhook no GitHub para deploy automático"
+    warn "2. Use o botão 'Redeploy' no painel do Coolify"
+    warn "3. Configure o repositório no Coolify para pull automático"
 fi
 
-log "✅ Deploy concluído no servidor!"
+log "✅ Verificação concluída!"
 ENDSSH
 
 echo ""
