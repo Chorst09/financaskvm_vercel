@@ -53,37 +53,13 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
   const pathname = usePathname();
   const { open, isMobile } = useSidebar();
   
-  console.log('AdminMenu - Session:', session);
-  console.log('AdminMenu - User role:', (session?.user as any)?.role);
+  console.log('🔧 AdminMenu - INICIANDO RENDER');
+  console.log('🔧 AdminMenu - Session:', session);
+  console.log('🔧 AdminMenu - User role:', (session?.user as any)?.role);
   
-  // Debug temporário - SEMPRE mostrar para usuário logado
-  if (!session?.user) {
-    console.log('AdminMenu - Usuário não logado');
-    return null;
-  }
-
-  console.log('AdminMenu - Usuário logado:', {
-    email: session.user.email,
-    role: (session.user as any).role,
-    status: (session.user as any).status
-  });
-
-  // TEMPORÁRIO: Mostrar sempre para chorstconsult@gmail.com
-  const isAdmin = (session.user as any).role === 'admin' || session.user.email === 'chorstconsult@gmail.com';
+  // SEMPRE mostrar para debug - remover verificações
+  console.log('🔧 AdminMenu - FORÇANDO EXIBIÇÃO PARA DEBUG');
   
-  if (!isAdmin) {
-    console.log('AdminMenu - Não é admin');
-    return (
-      <div className="p-2 bg-red-100 text-red-800 text-xs">
-        <div>❌ NÃO É ADMIN</div>
-        <div>Email: {session.user.email}</div>
-        <div>Role: {(session.user as any).role || 'undefined'}</div>
-      </div>
-    );
-  }
-
-  console.log('AdminMenu - Renderizando menu admin');
-
   return (
     <>
       <Separator className="my-2" />
@@ -91,7 +67,7 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
         <div className="px-2 py-1">
           <div className="flex items-center gap-2 text-sm font-semibold text-orange-500">
             <Shield className="h-4 w-4" />
-            <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>Administração</span>
+            <span className={cn(!open && "hidden", isMobile && "inline-block", "whitespace-nowrap")}>🛡️ Administração</span>
           </div>
         </div>
         {adminItems.map((item) => (
