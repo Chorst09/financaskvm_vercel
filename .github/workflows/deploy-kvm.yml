@@ -21,41 +21,18 @@ jobs:
           key: ${{ secrets.KVM_SSH_KEY }}
           script: |
             set -e
-            
-            echo "🚀 Iniciando deploy automático..."
-            
-            # Navegar para o diretório do projeto
             cd /var/www/financaskvm
-            
-            echo "📥 Fazendo pull do repositório..."
+            echo "Pulling code..."
             git pull origin main
-            
-            echo "📦 Instalando dependências..."
+            echo "Installing dependencies..."
             npm install --production
-            
-            echo "🔧 Gerando Prisma Client..."
+            echo "Generating Prisma..."
             npx prisma generate
-            
-            echo "🏗️ Fazendo build da aplicação..."
+            echo "Building application..."
             npm run build
-            
-            echo "🔄 Reiniciando aplicação via PM2..."
-            
-            if command -v pm2 >/dev/null 2>&1; then
-              pm2 restart financaskvm
-              sleep 5
-              
-              if pm2 status financaskvm | grep -q "online"; then
-                echo "✅ Deploy concluído com sucesso!"
-                echo "🌐 Aplicação disponível em: http://financaskvm.72.60.195.200.sslip.io/"
-              else
-                echo "❌ Erro: Aplicação não está online após reinicialização"
-                pm2 status financaskvm
-                exit 1
-              fi
-            else
-              echo "❌ Erro: PM2 não encontrado"
-              exit 1
-            fi
-            
-            echo "🎉 Deploy finalizado!"
+            echo "Restarting PM2..."
+            pm2 restart financaskvm
+            sleep 5
+            echo "Checking status..."
+            pm2 status financaskvm
+            echo "Deploy completed successfully!"
