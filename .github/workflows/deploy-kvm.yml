@@ -41,17 +41,13 @@ jobs:
             
             echo "🔄 Reiniciando aplicação via PM2..."
             
-            # Tentar reiniciar via PM2
             if command -v pm2 >/dev/null 2>&1; then
               pm2 restart financaskvm
-              
-              # Aguardar reinicialização
               sleep 5
               
-              # Verificar status
               if pm2 status financaskvm | grep -q "online"; then
                 echo "✅ Deploy concluído com sucesso!"
-                echo "🌐 Aplicação disponível em: http://xookowgkgwwgws4ocwg0gc0k.72.60.195.200.sslip.io"
+                echo "🌐 Aplicação disponível em: http://financaskvm.72.60.195.200.sslip.io/"
               else
                 echo "❌ Erro: Aplicação não está online após reinicialização"
                 pm2 status financaskvm
