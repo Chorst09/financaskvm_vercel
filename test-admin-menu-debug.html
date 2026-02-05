@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste Menu Admin - Debug Produção</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Debug Menu Admin - Produção KVM</h1>
+        
+        <div class="test-section info">
+            <h3>1. Verificar Sessão NextAuth</h3>
+            <button onclick="checkSession()">Verificar Sessão</button>
+            <div id="session-result"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>2. Verificar Dados do Usuário</h3>
+            <button onclick="checkUserData()">Verificar Usuário</button>
+            <div id="user-result"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>3. Testar API de Usuários Admin</h3>
+            <button onclick="testAdminAPI()">Testar API Admin</button>
+            <div id="admin-api-result"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>4. Verificar Variáveis de Ambiente</h3>
+            <button onclick="checkEnvironment()">Verificar Environment</button>
+            <div id="env-result"></div>
+        </div>
+    </div>
+
+    <script>
+        async function checkSession() {
+            const resultDiv = document.getElementById('session-result');
+            resultDiv.innerHTML = '<p>Verificando sessão...</p>';
+            
+            try {
+                const response = await fetch('/api/auth/session');
+                const session = await response.json();
+                
+                console.log('🔧 Sessão completa:', session);
+                
+                resultDiv.innerHTML = `
+                    <h4>Resultado da Sessão:</h4>
+                    <pre>${JSON.stringify(session, null, 2)}</pre>
+                    <p><strong>Usuário logado:</strong> ${session?.user ? 'Sim' : 'Não'}</p>
+                    <p><strong>Email:</strong> ${session?.user?.email || 'N/A'}</p>
+                    <p><strong>Nome:</strong> ${session?.user?.name || 'N/A'}</p>
+                    <p><strong>Role:</strong> ${session?.user?.role || 'N/A'}</p>
+                    <p><strong>É Admin:</strong> ${session?.user?.role === 'admin' ? '✅ SIM' : '❌ NÃO'}</p>
+                `;
+            } catch (error) {
+                console.error('❌ Erro ao verificar sessão:', error);
+                resultDiv.innerHTML = `<p class="error">Erro: ${error.message}</p>`;
+            }
+        }
+
+        async function checkUserData() {
+            const resultDiv = document.getElementById('user-result');
+            resultDiv.innerHTML = '<p>Verificando dados do usuário...</p>';
+            
+            try {
+                const response = await fetch('/api/user/profile');
+                const userData = await response.json();
+                
+                console.log('🔧 Dados do usuário:', userData);
+                
+                resultDiv.innerHTML = `
+                    <h4>Dados do Usuário:</h4>
+                    <pre>${JSON.stringify(userData, null, 2)}</pre>
+                `;
+            } catch (error) {
+                console.error('❌ Erro ao verificar dados do usuário:', error);
+                resultDiv.innerHTML = `<p class="error">Erro: ${error.message}</p>`;
+            }
+        }
+
+        async function testAdminAPI() {
+            const resultDiv = document.getElementById('admin-api-result');
+            resultDiv.innerHTML = '<p>Testando API admin...</p>';
+            
+            try {
+                const response = await fetch('/api/admin/users');
+                const adminData = await response.json();
+                
+                console.log('🔧 Resposta da API admin:', adminData);
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <h4>✅ API Admin Funcionando:</h4>
+                        <pre>${JSON.stringify(adminData, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h4>❌ Erro na API Admin:</h4>
+                        <p>Status: ${response.status}</p>
+                        <pre>${JSON.stringify(adminData, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                console.error('❌ Erro ao testar API admin:', error);
+                resultDiv.innerHTML = `<p class="error">Erro: ${error.message}</p>`;
+            }
+        }
+
+        async function checkEnvironment() {
+            const resultDiv = document.getElementById('env-result');
+            resultDiv.innerHTML = '<p>Verificando environment...</p>';
+            
+            try {
+                const response = await fetch('/api/debug/environment');
+                const envData = await response.json();
+                
+                console.log('🔧 Environment data:', envData);
+                
+                resultDiv.innerHTML = `
+                    <h4>Variáveis de Ambiente:</h4>
+                    <pre>${JSON.stringify(envData, null, 2)}</pre>
+                `;
+            } catch (error) {
+                console.error('❌ Erro ao verificar environment:', error);
+                resultDiv.innerHTML = `<p class="error">Erro: ${error.message}</p>`;
+            }
+        }
+
+        // Executar verificação automática ao carregar
+        window.onload = function() {
+            console.log('🔧 Iniciando debug do menu admin...');
+            checkSession();
+        };
+    </script>
+</body>
+</html>
