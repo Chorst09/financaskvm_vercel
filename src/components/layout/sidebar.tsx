@@ -59,6 +59,18 @@ export default function Sidebar() {
   const [isMobile, setIsMobile] = useState(false);
   const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string } | null>(null);
 
+  // Log da sessão para debug
+  useEffect(() => {
+    if (session?.user) {
+      console.log('[SIDEBAR] Session loaded:', {
+        email: session.user.email,
+        role: (session.user as any).role,
+        id: (session.user as any).id,
+        status: (session.user as any).status,
+      });
+    }
+  }, [session]);
+
   // Detectar se é mobile
   useEffect(() => {
     const checkMobile = () => {
@@ -184,7 +196,7 @@ export default function Sidebar() {
         })}
 
         {/* Admin Menu */}
-        {session?.user && (session.user as any).role === 'admin' && (
+        {session?.user && ((session.user as any).role === 'admin' || (session.user as any).role === 'ADMIN') && (
           <>
             {isOpen && (
               <div className="px-4 py-2 mt-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -196,7 +208,7 @@ export default function Sidebar() {
               const isActive = pathname === item.href;
 
               return (
-                <Link key={item.id} href={item.href}>
+                <Link key={item.id} href={item.href} onClick={() => isMobile && setIsOpen(false)}>
                   <div
                     className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-colors min-w-0 ${
                       isActive

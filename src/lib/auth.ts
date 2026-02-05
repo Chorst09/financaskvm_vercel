@@ -210,6 +210,7 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
+        console.log('[JWT] New login detected, setting token.id:', token.id);
       }
 
       // Se não temos ID mas temos email, buscar do banco
@@ -226,6 +227,7 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
+            console.log('[JWT] Fetched user by email, role:', token.role);
           }
         } catch (error) {
           console.error('[JWT] Error fetching user by email:', error);
@@ -245,6 +247,9 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
+            console.log('[JWT] Refreshed token for user', token.id, 'role:', token.role);
+          } else {
+            console.warn('[JWT] User not found in database:', token.id);
           }
         } catch (error) {
           console.error('[JWT] Error fetching user:', error);
@@ -256,13 +261,15 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.id as string;
-        (session.user as any).role = token.role;
-        (session.user as any).status = token.status;
-        (session.user as any).licenseStatus = token.licenseStatus;
-        (session.user as any).googleDriveConnected = token.googleDriveConnected;
+        (session.user as any).role = token.role || 'user';
+        (session.user as any).status = token.status || 'pending';
+        (session.user as any).licenseStatus = token.licenseStatus || 'trial';
+        (session.user as any).googleDriveConnected = token.googleDriveConnected || false;
         (session.user as any).isGoogleLogin = token.isGoogleLogin;
         // Gerar backend token dinamicamente, não armazenar no JWT
         (session.user as any).token = generateBackendToken(token.id as string, token.email as string);
+        
+        console.log('[SESSION] Session updated for user', (session.user as any).id, 'role:', (session.user as any).role);
       }
       return session;
     },
