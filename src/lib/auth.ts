@@ -210,7 +210,26 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
-        console.log('[JWT] New user login:', { id: user.id, email: user.email });
+      }
+
+      // Se não temos ID mas temos email, buscar do banco
+      if (!token.id && token.email) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { email: token.email as string },
+            select: { id: true, role: true, status: true, licenseStatus: true, googleDriveConnected: true },
+          });
+          
+          if (dbUser) {
+            token.id = dbUser.id;
+            token.role = dbUser.role;
+            token.status = dbUser.status;
+            token.licenseStatus = dbUser.licenseStatus;
+            token.googleDriveConnected = dbUser.googleDriveConnected;
+          }
+        } catch (error) {
+          console.error('[JWT] Error fetching user by email:', error);
+        }
       }
 
       // SEMPRE buscar role do banco se temos um ID
@@ -226,7 +245,6 @@ export const authOptions: NextAuthOptions = {
             token.status = dbUser.status;
             token.licenseStatus = dbUser.licenseStatus;
             token.googleDriveConnected = dbUser.googleDriveConnected;
-            console.log('[JWT] Loaded from DB:', { role: dbUser.role });
           }
         } catch (error) {
           console.error('[JWT] Error fetching user:', error);
