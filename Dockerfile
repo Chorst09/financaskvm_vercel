@@ -1,5 +1,5 @@
 # Dockerfile para FinançasKVM
-FROM node:20-alpine AS base
+FROM node:20-alpine AS builder
 
 # Instalar dependências necessárias
 RUN apk add --no-cache libc6-compat openssl
@@ -10,8 +10,8 @@ WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Instalar dependências (usando --legacy-peer-deps para resolver conflitos)
-RUN npm ci --legacy-peer-deps --omit=dev
+# Instalar TODAS as dependências (incluindo dev) para o build
+RUN npm ci --legacy-peer-deps
 
 # Gerar Prisma Client
 RUN npx prisma generate
@@ -21,6 +21,20 @@ COPY . .
 
 # Build da aplicação
 RUN npm run build
+
+# Estágio de produção
+FROM node:20-alpine AS runner
+
+RUN apk add --no-cache libc6-compat openssl
+
+WORKDIR /app
+
+# Copiar apenas o necessário do builder
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/prisma ./prisma
 
 # Expor porta
 EXPOSE 3000
