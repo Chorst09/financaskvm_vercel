@@ -21,18 +21,27 @@ jobs:
           key: ${{ secrets.KVM_SSH_KEY }}
           script: |
             set -e
-            cd /var/www/financaskvm
-            echo "Pulling code..."
+            cd /root/financaskvm
+            
+            echo "📋 Step 1: Pulling latest code..."
             git pull origin main
-            echo "Installing dependencies..."
+            
+            echo "📋 Step 2: Installing dependencies..."
             npm install --production
-            echo "Generating Prisma..."
+            
+            echo "📋 Step 3: Generating Prisma client..."
             npx prisma generate
-            echo "Building application..."
+            
+            echo "📋 Step 4: Building application..."
             npm run build
-            echo "Restarting PM2..."
+            
+            echo "📋 Step 5: Restarting PM2..."
             pm2 restart financaskvm
-            sleep 5
-            echo "Checking status..."
+            sleep 3
+            
+            echo "📋 Step 6: Checking status..."
             pm2 status financaskvm
-            echo "Deploy completed successfully!"
+            
+            echo ""
+            echo "✅ Deploy completed successfully!"
+            echo "🌐 URL: http://financaskvm.72.60.195.200.sslip.io:3000"
