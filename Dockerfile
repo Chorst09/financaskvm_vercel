@@ -10,8 +10,8 @@ WORKDIR /app
 COPY package*.json ./
 COPY prisma ./prisma/
 
-# Instalar dependências
-RUN npm ci --only=production
+# Instalar dependências (usando --legacy-peer-deps para resolver conflitos)
+RUN npm ci --legacy-peer-deps --omit=dev
 
 # Gerar Prisma Client
 RUN npx prisma generate
