@@ -1,7 +1,22 @@
-import 'dotenv/config';
-import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
+import dotenv from 'dotenv';
+import { PrismaClient } from '@prisma/client';
+
+function loadEnv() {
+  // Prefer explicit config path, otherwise auto-pick production env when available.
+  const explicit = process.env.DOTENV_CONFIG_PATH;
+  if (explicit) {
+    dotenv.config({ path: explicit });
+    return;
+  }
+
+  const prodPath = path.join(process.cwd(), '.env.production');
+  const devPath = path.join(process.cwd(), '.env');
+  dotenv.config({ path: fs.existsSync(prodPath) ? prodPath : devPath });
+}
+
+loadEnv();
 
 const prisma = new PrismaClient({
   datasourceUrl: process.env.DATABASE_URL,
@@ -31,7 +46,9 @@ type BackupForecastItem = {
 async function restoreForecastItems() {
   console.log('🔮 Restaurando previsões (ForecastItem)...\n');
 
-  const backupPath = path.join(__dirname, '..', 'Backup', 'financas-zen-backup-2026-02-05.json');
+  const backupPath =
+    process.env.BACKUP_PATH ||
+    path.join(__dirname, '..', 'Backup', 'financas-zen-backup-2026-02-05.json');
   const backupData = JSON.parse(fs.readFileSync(backupPath, 'utf-8'));
   const forecastItems: BackupForecastItem[] = backupData.forecastItems || [];
 
@@ -42,15 +59,28 @@ async function restoreForecastItems() {
     return;
   }
 
-  const cardIds = new Set(
-    (await prisma.creditCard.findMany({ select: { id: true } })).map((c) => c.id)
-  );
+  const targetEmail = process.env.TARGET_EMAIL;
+  let userIdOverride: string | null = null;
+
+  if (targetEmail) {
+    const u = await prisma.user.findUnique({
+      where: { email: targetEmail },
+      select: { id: true, email: true },
+    });
+    if (!u) {
+      throw new Error(`TARGET_EMAIL não encontrado no banco: ${targetEmail}`);
+    }
+    userIdOverride = u.id;
+    console.log(`👤 Restaurando previsões para usuário: ${u.email} (id=${u.id})`);
+  } else {
+    console.log('👤 TARGET_EMAIL não informado; mantendo userId do backup.');
+  }
+
+  const cardIds = new Set((await prisma.creditCard.findMany({ select: { id: true } })).map((c) => c.id));
   const bankAccountIds = new Set(
     (await prisma.bankAccount.findMany({ select: { id: true } })).map((a) => a.id)
   );
-  const familyIds = new Set(
-    (await prisma.families.findMany({ select: { id: true } })).map((f) => f.id)
-  );
+  const familyIds = new Set((await prisma.families.findMany({ select: { id: true } })).map((f) => f.id));
 
   let created = 0;
   let updated = 0;
@@ -84,7 +114,7 @@ async function restoreForecastItems() {
       });
 
       const data = {
-        userId: item.userId,
+        userId: userIdOverride || item.userId,
         description: item.description || 'Previsão',
         amount: parsedAmount,
         type: item.type || 'expense',
