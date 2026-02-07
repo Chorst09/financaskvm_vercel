@@ -211,6 +211,12 @@ async function restoreAllData() {
             description: expense.description,
             amount: expense.amount,
             type: expense.type || 'maintenance',
+            odometer: expense.odometer,
+            fuelType: expense.fuelType,
+            quantity: expense.quantity,
+            pricePerLiter: expense.pricePerLiter,
+            station: expense.station,
+            maintenanceType: expense.maintenanceType,
             updatedAt: new Date(expense.updatedAt)
           },
           create: {
@@ -221,6 +227,12 @@ async function restoreAllData() {
             amount: expense.amount,
             type: expense.type || 'maintenance',
             date: new Date(expense.date),
+            odometer: expense.odometer,
+            fuelType: expense.fuelType,
+            quantity: expense.quantity,
+            pricePerLiter: expense.pricePerLiter,
+            station: expense.station,
+            maintenanceType: expense.maintenanceType,
             createdAt: new Date(expense.createdAt),
             updatedAt: new Date(expense.updatedAt)
           }
