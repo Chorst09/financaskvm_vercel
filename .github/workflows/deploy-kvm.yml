@@ -27,7 +27,8 @@ jobs:
             git pull origin main
             
             echo "📋 Step 2: Installing dependencies..."
-            npm install --production
+            # Prisma CLI lives in devDependencies; production-only install breaks `postinstall`/build.
+            npm ci --legacy-peer-deps
             
             echo "📋 Step 3: Generating Prisma client..."
             npx prisma generate

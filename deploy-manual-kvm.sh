@@ -40,7 +40,8 @@ echo "✅ Code pulled"
 echo ""
 
 echo "📋 Step 3: Installing dependencies..."
-npm install --production
+# Prisma CLI lives in devDependencies; production-only install breaks `postinstall`/build.
+npm ci --legacy-peer-deps
 echo "✅ Dependencies installed"
 echo ""
 
