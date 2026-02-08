@@ -114,6 +114,22 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
     }
   }, [storedForecastItems]);
 
+  const buildRecurringDueDateForMonth = useCallback((monthDate: Date, originalDueDateIso?: string) => {
+    if (!originalDueDateIso) return undefined;
+
+    const original = new Date(originalDueDateIso);
+    if (Number.isNaN(original.getTime())) return undefined;
+
+    // Keep the same day-of-month across months, clamped to the month's last day (e.g. 31 -> 30/28).
+    const dueDay = original.getUTCDate();
+    const year = monthDate.getUTCFullYear();
+    const month = monthDate.getUTCMonth();
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const day = Math.min(dueDay, lastDay);
+
+    return new Date(Date.UTC(year, month, day)).toISOString();
+  }, []);
+
   const addForecastItem = useCallback(
     async (itemData: ForecastItemFormData) => {
       let newItems: ForecastItem[] = [];
@@ -132,7 +148,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 type: itemData.type,
                 category: itemData.category,
                 date: installmentDate.toISOString(),
-                dueDate: itemData.dueDate,
+                dueDate: buildRecurringDueDateForMonth(installmentDate, itemData.dueDate),
                 creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
                 explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
                 bankAccountId: itemData.bankAccountId,
@@ -155,7 +171,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 type: itemData.type,
                 category: itemData.category,
                 date: recurringDate.toISOString(),
-                dueDate: itemData.dueDate,
+                dueDate: buildRecurringDueDateForMonth(recurringDate, itemData.dueDate),
                 creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
                 explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
                 bankAccountId: itemData.bankAccountId,
@@ -198,7 +214,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         console.error('Erro ao salvar previsões no banco:', error);
       }
     },
-    [setStoredForecastItems]
+    [setStoredForecastItems, buildRecurringDueDateForMonth]
   );
 
   const updateForecastItem = useCallback(

@@ -36,6 +36,21 @@ export function useForecastsDB() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const buildRecurringDueDateForMonth = useCallback((monthDate: Date, originalDueDateIso?: string) => {
+    if (!originalDueDateIso) return undefined;
+
+    const original = new Date(originalDueDateIso);
+    if (Number.isNaN(original.getTime())) return undefined;
+
+    const dueDay = original.getUTCDate();
+    const year = monthDate.getUTCFullYear();
+    const month = monthDate.getUTCMonth();
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const day = Math.min(dueDay, lastDay);
+
+    return new Date(Date.UTC(year, month, day)).toISOString();
+  }, []);
+
   const fetchForecastItems = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -76,6 +91,7 @@ export function useForecastsDB() {
         for (let i = itemData.currentInstallment; i <= itemData.totalInstallments; i++) {
           const monthOffset = i - itemData.currentInstallment;
           const installmentDate = addMonths(firstInstallmentDate, monthOffset);
+          const installmentDueDate = buildRecurringDueDateForMonth(installmentDate, itemData.dueDate);
 
           await createForecastItem(
             itemData.description,
@@ -89,7 +105,8 @@ export function useForecastsDB() {
             false, // Parcelas não são fixas
             installmentId,
             i,
-            itemData.totalInstallments
+            itemData.totalInstallments,
+            installmentDueDate
           );
         }
       } else if (itemData.isRecurring && itemData.recurringMonths) {
@@ -111,16 +128,8 @@ export function useForecastsDB() {
           const recurringDate = addMonths(firstDate, i);
           
           // Calcular a data de vencimento para cada mês recorrente
-          let recurringDueDate: string | undefined;
-          if (itemData.dueDate) {
-            // Extrair o dia da data de vencimento original
-            const originalDueDate = new Date(itemData.dueDate);
-            const dueDateDay = originalDueDate.getDate();
-            
-            // Criar a data de vencimento para o mês recorrente
-            const recurringDueDateObj = new Date(recurringDate.getFullYear(), recurringDate.getMonth(), dueDateDay);
-            recurringDueDate = recurringDueDateObj.toISOString();
-            
+          const recurringDueDate = buildRecurringDueDateForMonth(recurringDate, itemData.dueDate);
+          if (recurringDueDate) {
             console.log(`📅 [HOOK] Mês ${i + 1}: Data=${recurringDate.toISOString()}, Vencimento=${recurringDueDate}, Cartão=${itemData.creditCardId}, Valor=${itemData.amount}`);
           } else {
             console.log(`⚠️ [HOOK] Mês ${i + 1}: Sem dueDate definido`);
@@ -165,7 +174,7 @@ export function useForecastsDB() {
       console.error('Erro ao adicionar previsão:', error);
       setError('Erro ao adicionar previsão');
     }
-  }, [fetchForecastItems]);
+  }, [fetchForecastItems, buildRecurringDueDateForMonth]);
 
   const updateForecastItemData = useCallback(async (updatedItemData: ForecastItem) => {
     try {
