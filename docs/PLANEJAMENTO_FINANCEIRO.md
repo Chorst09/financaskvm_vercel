@@ -11,12 +11,15 @@ Criar um modulo **independente** de **Metas Financeiras** para concentrar:
 - **Planejamento Financeiro** (`/planejamento-financeiro`): define **quanto** poupar e **como** distribuir (estrategia), sem ser o mesmo CRUD/extrato das metas.
 
 ## Escopo (MVP proposto, a validar)
-1. Criacao de um "Plano" (ex: "Plano 2026", ou por trimestre).
-2. Definicao de orcamento mensal (receitas/despesas) por categoria.
-3. Definicao de "capacidade de poupanca" mensal e prioridades.
-4. Recomendacao de alocacao:
-   - exibir sugestao de quanto aportar em cada frente (Metas, Investimentos, Reserva, etc.);
-   - **sem** efetuar movimentacoes automaticamente.
+Implementado (v1):
+1. Criacao/edicao/exclusao de um "Plano" (ex: "Plano 2026").
+2. Definicao de orcamento mensal por categoria (por mes, por plano).
+3. Comparacao planejado x realizado usando transacoes do mes.
+4. Recomendacao de alocacao para **Metas Financeiras** (baseada em prioridade/urgencia) usando a "Meta de Poupanca Mensal" do plano.
+
+Pendencias (proximo passo):
+- Alocacao por buckets (investimentos, reserva, etc.) com regras/percentuais.
+- Integracao com previsoes (evitar sobreposicao com Previsto x Realizado).
 
 ## Entidades (sugestao)
 ### Plano (`financial_plans`)
@@ -26,6 +29,7 @@ Criar um modulo **independente** de **Metas Financeiras** para concentrar:
 - `startMonth` (YYYY-MM)
 - `endMonth` (YYYY-MM, opcional)
 - `status` (`draft` | `active` | `archived`)
+- `monthlySavingsTarget` (meta de poupanca mensal usada na recomendacao de metas)
 - `createdAt`, `updatedAt`
 
 ### Orcamento Mensal (`financial_plan_budgets`)
@@ -33,8 +37,8 @@ Criar um modulo **independente** de **Metas Financeiras** para concentrar:
 - `planId` (FK -> `financial_plans.id`)
 - `month` (YYYY-MM)
 - `categoryId` (FK -> categories)
-- `type` (`income` | `expense`)
 - `plannedAmount`
+- `notes` (opcional)
 - `createdAt`, `updatedAt`
 
 ### Regras/Alocacao (`financial_plan_allocations`)
@@ -51,3 +55,11 @@ Criar um modulo **independente** de **Metas Financeiras** para concentrar:
 - Aderencia do plano: comparar contra transacoes reais (status completed) ou incluir pendentes?
 - Como o Planejamento conversa com Previsoes/Previsto x Realizado (evitar sobreposicao)?
 
+## API (rotas implementadas)
+- `GET /api/financial-plans` (listar planos)
+- `POST /api/financial-plans` (criar plano)
+- `PUT /api/financial-plans/[id]` (atualizar plano)
+- `DELETE /api/financial-plans/[id]` (remover plano)
+- `GET /api/financial-plans/[id]/budgets?month=YYYY-MM` (listar orcamentos do mes)
+- `POST /api/financial-plans/[id]/budgets` (criar/atualizar item por categoria)
+- `DELETE /api/financial-plans/[id]/budgets/[budgetId]` (remover item)
