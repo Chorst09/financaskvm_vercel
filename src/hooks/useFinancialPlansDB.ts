@@ -12,7 +12,6 @@ export type FinancialPlanFormDataDB = {
   name: string;
   startMonth: string; // YYYY-MM
   endMonth?: string | null; // YYYY-MM
-  monthlySavingsTarget?: number;
   status?: FinancialPlanStatusDB;
 };
 
@@ -37,8 +36,8 @@ export function useFinancialPlansDB() {
 
       setPlans(response.data || []);
     } catch (err) {
-      setError('Erro ao carregar planos');
-      console.error('Erro ao buscar planos:', err);
+      setError('Erro ao carregar planejamentos');
+      console.error('Erro ao buscar planejamentos:', err);
     } finally {
       setLoading(false);
     }
@@ -57,7 +56,6 @@ export function useFinancialPlansDB() {
           name: data.name,
           startMonth: data.startMonth,
           endMonth: data.endMonth || undefined,
-          monthlySavingsTarget: data.monthlySavingsTarget ?? 0,
           status: data.status,
         });
 
@@ -71,8 +69,8 @@ export function useFinancialPlansDB() {
           return true;
         }
       } catch (err) {
-        setError('Erro ao criar plano');
-        console.error('Erro ao criar plano:', err);
+        setError('Erro ao criar planejamento');
+        console.error('Erro ao criar planejamento:', err);
       }
 
       return false;
@@ -100,8 +98,8 @@ export function useFinancialPlansDB() {
           return true;
         }
       } catch (err) {
-        setError('Erro ao atualizar plano');
-        console.error('Erro ao atualizar plano:', err);
+        setError('Erro ao atualizar planejamento');
+        console.error('Erro ao atualizar planejamento:', err);
       }
 
       return false;
@@ -123,8 +121,8 @@ export function useFinancialPlansDB() {
         setPlans(prev => prev.filter(p => p.id !== id));
         return true;
       } catch (err) {
-        setError('Erro ao excluir plano');
-        console.error('Erro ao excluir plano:', err);
+        setError('Erro ao excluir planejamento');
+        console.error('Erro ao excluir planejamento:', err);
       }
 
       return false;
@@ -142,4 +140,3 @@ export function useFinancialPlansDB() {
     refetch: fetchPlans,
   };
 }
-

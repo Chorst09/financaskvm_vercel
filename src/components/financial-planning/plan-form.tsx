@@ -19,7 +19,6 @@ const formSchema = z.object({
   name: z.string().min(2, { message: 'Nome deve ter pelo menos 2 caracteres.' }).max(120),
   startMonth: monthSchema,
   endMonth: z.union([monthSchema, z.literal('')]).optional(),
-  monthlySavingsTarget: z.coerce.number().min(0, { message: 'Valor não pode ser negativo.' }).default(0),
   status: z.enum(['draft', 'active', 'archived']).default('active'),
 });
 
@@ -39,7 +38,6 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
         name: initialData.name,
         startMonth: initialData.startMonth,
         endMonth: initialData.endMonth || '',
-        monthlySavingsTarget: initialData.monthlySavingsTarget || 0,
         status: (initialData.status as FinancialPlanStatus) || 'active',
       };
     }
@@ -51,7 +49,6 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
       name: '',
       startMonth: month,
       endMonth: '',
-      monthlySavingsTarget: 0,
       status: 'active' as const,
     };
   }, [initialData]);
@@ -71,7 +68,6 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
         name: values.name.trim(),
         startMonth: values.startMonth,
         endMonth: values.endMonth?.trim() ? values.endMonth : null,
-        monthlySavingsTarget: values.monthlySavingsTarget,
         status: values.status,
       };
 
@@ -83,22 +79,22 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
       if (initialData) {
         const ok = await onUpdatePlan(initialData.id, data);
         if (!ok) {
-          toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível atualizar o plano.' });
+          toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível atualizar o planejamento.' });
           return;
         }
-        toast({ title: 'Sucesso!', description: 'Plano atualizado.' });
+        toast({ title: 'Sucesso!', description: 'Planejamento atualizado.' });
       } else {
         const ok = await onAddPlan(data);
         if (!ok) {
-          toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível criar o plano.' });
+          toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível criar o planejamento.' });
           return;
         }
-        toast({ title: 'Sucesso!', description: 'Plano criado.' });
+        toast({ title: 'Sucesso!', description: 'Planejamento criado.' });
       }
 
       onSubmitSuccess?.();
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível salvar o plano.' });
+      toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível salvar o planejamento.' });
       console.error('Failed to save plan', error);
     }
   }
@@ -111,9 +107,9 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nome do Plano</FormLabel>
+              <FormLabel>Nome do Planejamento</FormLabel>
               <FormControl>
-                <Input placeholder="Ex: Plano 2026" {...field} />
+                <Input placeholder="Ex: Troca de carro" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -152,20 +148,6 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
 
         <FormField
           control={form.control}
-          name="monthlySavingsTarget"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Meta de Poupança Mensal (R$)</FormLabel>
-              <FormControl>
-                <Input type="number" step="0.01" placeholder="1000.00" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
           name="status"
           render={({ field }) => (
             <FormItem>
@@ -188,10 +170,9 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
         />
 
         <Button type="submit" className="w-full">
-          {initialData ? 'Salvar Alterações' : 'Criar Plano'}
+          {initialData ? 'Salvar Alterações' : 'Criar Planejamento'}
         </Button>
       </form>
     </Form>
   );
 }
-

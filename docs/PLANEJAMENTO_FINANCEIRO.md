@@ -2,24 +2,23 @@
 
 ## Objetivo
 Criar um modulo **independente** de **Metas Financeiras** para concentrar:
-- definicao de plano (orcamento, capacidade de poupanca, regras);
-- simulacoes de cenarios ("what-if") e recomendacoes;
-- acompanhamento do plano versus realizado (alto nivel).
+- planejamento de **gastos/despesas futuras** (e receitas) por mes e categoria;
+- comparacao **planejado x realizado** quando o mes acontecer;
+- organizacao por “planejamentos” (ex: Troca de carro, Viagem, Tratamento).
 
 ## Relacao com Metas Financeiras
-- **Metas Financeiras** (`/financial-goals`): acompanha objetivos (ex: trocar de carro) com historico de aportes/retiradas e progresso.
-- **Planejamento Financeiro** (`/planejamento-financeiro`): define **quanto** poupar e **como** distribuir (estrategia), sem ser o mesmo CRUD/extrato das metas.
+- **Metas Financeiras** (`/financial-goals`): modulo de **economia/poupanca** (saldo guardado) com historico de aportes/retiradas.
+- **Planejamento Financeiro** (`/planejamento-financeiro`): modulo de **despesas futuras** (orcamento) e acompanhamento planejado x realizado.
 
 ## Escopo (MVP proposto, a validar)
 Implementado (v1):
-1. Criacao/edicao/exclusao de um "Plano" (ex: "Plano 2026").
+1. Criacao/edicao/exclusao de um "Planejamento" (ex: "Troca de carro").
 2. Definicao de orcamento mensal por categoria (por mes, por plano).
 3. Comparacao planejado x realizado usando transacoes do mes.
-4. Recomendacao de alocacao para **Metas Financeiras** (baseada em prioridade/urgencia) usando a "Meta de Poupanca Mensal" do plano.
 
 Pendencias (proximo passo):
-- Alocacao por buckets (investimentos, reserva, etc.) com regras/percentuais.
-- Integracao com previsoes (evitar sobreposicao com Previsto x Realizado).
+- Integracao com previsoes (planejar itens detalhados com vencimentos/parcelas).
+- Visao multi-mes (timeline do planejamento) e alertas de estouro de orcamento.
 
 ## Entidades (sugestao)
 ### Plano (`financial_plans`)
@@ -29,7 +28,6 @@ Pendencias (proximo passo):
 - `startMonth` (YYYY-MM)
 - `endMonth` (YYYY-MM, opcional)
 - `status` (`draft` | `active` | `archived`)
-- `monthlySavingsTarget` (meta de poupanca mensal usada na recomendacao de metas)
 - `createdAt`, `updatedAt`
 
 ### Orcamento Mensal (`financial_plan_budgets`)
