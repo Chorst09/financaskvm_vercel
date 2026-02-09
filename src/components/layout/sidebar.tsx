@@ -31,7 +31,7 @@ const menuItems = [
   { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: TrendingUp },
   { id: 'previsto-realizado', label: 'Previsto x Realizado', href: '/previsto-vs-realizado', icon: TrendingUp },
   { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
-  { id: 'financial-goals', label: 'Metas Financeiras', href: '/financial-goals', icon: Target },
+  { id: 'financial-goals', label: 'Planejamento Financeiro', href: '/financial-goals', icon: Target },
   { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Settings },
   { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Target },
   { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },

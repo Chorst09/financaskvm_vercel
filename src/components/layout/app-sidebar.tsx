@@ -31,7 +31,7 @@ const navItems = [
   { href: '/monthly-analysis', label: 'Análise Mensal', icon: ClipboardCheck },
   { href: '/previsto-vs-realizado', label: 'Previsto x Realizado', icon: LineChart },
   { href: '/investments', label: 'Investimentos', icon: Target },
-  { href: '/financial-goals', label: 'Metas Financeiras', icon: Target },
+  { href: '/financial-goals', label: 'Planejamento Financeiro', icon: Target },
   { href: '/renovations', label: 'Reformas', icon: Hammer },
   { href: '/travel', label: 'Viagens e Lazer', icon: Plane },
   { href: '/credit-cards', label: 'Cartões de Crédito', icon: CreditCardIcon },
