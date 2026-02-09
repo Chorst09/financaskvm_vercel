@@ -18,21 +18,38 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import type { FinancialGoal, FinancialGoalFormData } from '@/lib/types';
+import type { FinancialGoalDB, FinancialGoalFormDataDB } from '@/hooks/useFinancialGoalsDB';
+import type { FinancialGoalStatus } from '@/lib/api-client';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Nome da meta deve ter pelo menos 2 caracteres.' }).max(50),
+  description: z.string().max(500).optional(),
   targetAmount: z.coerce.number().positive({ message: 'O valor desejado deve ser maior que zero.' }),
+  initialAmount: z.coerce.number().min(0, { message: 'Valor inicial não pode ser negativo.' }).optional().default(0),
   startDate: z.string().min(1, { message: 'Data inicial é obrigatória.' }),
   deadline: z.string().min(1, { message: 'Data final é obrigatória.' }),
+  category: z.string().max(50).optional(),
+  priority: z.coerce.number().int().min(1).max(5).default(3),
+  status: z.enum(['active', 'paused', 'achieved', 'cancelled']).default('active'),
 });
 
 interface GoalFormProps {
   onSubmitSuccess?: () => void;
-  initialData?: FinancialGoal | null;
-  onAddGoal: (data: FinancialGoalFormData) => void;
-  onUpdateGoal: (data: FinancialGoal) => void;
+  initialData?: FinancialGoalDB | null;
+  onAddGoal: (data: FinancialGoalFormDataDB) => Promise<boolean> | boolean;
+  onUpdateGoal: (
+    id: string,
+    data: Partial<Omit<FinancialGoalFormDataDB, 'currentAmount'>>
+  ) => Promise<boolean> | boolean;
 }
 
 export function GoalForm({
@@ -66,16 +83,26 @@ export function GoalForm({
       
       return {
         name: initialData.name,
+        description: initialData.description || '',
         targetAmount: initialData.targetAmount,
+        initialAmount: initialData.currentAmount || 0,
         startDate: startDateValue,
         deadline: deadlineValue,
+        category: initialData.category || '',
+        priority: initialData.priority ?? 3,
+        status: (initialData.status as FinancialGoalStatus) ?? 'active',
       };
     }
     return {
       name: '',
+      description: '',
       targetAmount: 0,
+      initialAmount: 0,
       startDate: format(new Date(), 'dd/MM/yyyy', { locale: ptBR }),
       deadline: format(new Date(new Date().setFullYear(new Date().getFullYear() + 1)), 'dd/MM/yyyy', { locale: ptBR }),
+      category: '',
+      priority: 3,
+      status: 'active',
     };
   }, [initialData]);
 
@@ -89,7 +116,7 @@ export function GoalForm({
     form.reset(defaultValues);
   }, [defaultValues, form]);
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       // Converter strings DD/MM/AAAA para Date
       const startDate = parse(values.startDate, 'dd/MM/yyyy', new Date());
@@ -114,21 +141,34 @@ export function GoalForm({
 
       const goalData = {
         name: values.name,
+        description: values.description?.trim() ? values.description.trim() : undefined,
         targetAmount: values.targetAmount,
         startDate: startDate.toISOString(),
         deadline: deadline.toISOString(),
+        category: values.category?.trim() ? values.category.trim() : undefined,
+        priority: values.priority,
+        status: values.status,
       };
 
       if (initialData) {
-        onUpdateGoal({ ...goalData, id: initialData.id });
+        const ok = await onUpdateGoal(initialData.id, goalData);
+        if (!ok) {
+          toast({ variant: "destructive", title: "Erro!", description: "Não foi possível atualizar a meta." });
+          return;
+        }
         toast({ title: "Sucesso!", description: "Meta atualizada." });
       } else {
-        onAddGoal(goalData);
+        const ok = await onAddGoal({
+          ...goalData,
+          currentAmount: values.initialAmount ? Math.abs(values.initialAmount) : 0,
+        });
+        if (!ok) {
+          toast({ variant: "destructive", title: "Erro!", description: "Não foi possível criar a meta." });
+          return;
+        }
         toast({ title: "Sucesso!", description: "Meta adicionada." });
       }
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
-      }
+      onSubmitSuccess?.();
     } catch (error) {
       toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar a meta." });
       console.error("Failed to save goal", error);
@@ -153,6 +193,19 @@ export function GoalForm({
         />
         <FormField
           control={form.control}
+          name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Descrição (opcional)</FormLabel>
+              <FormControl>
+                <Textarea placeholder="Detalhes, motivação, observações..." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="targetAmount"
           render={({ field }) => (
             <FormItem>
@@ -164,6 +217,21 @@ export function GoalForm({
             </FormItem>
           )}
         />
+        {!initialData && (
+          <FormField
+            control={form.control}
+            name="initialAmount"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Valor Já Guardado (R$)</FormLabel>
+                <FormControl>
+                  <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
          <FormField
           control={form.control}
           name="startDate"
@@ -214,6 +282,66 @@ export function GoalForm({
                   }}
                 />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="category"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Categoria (opcional)</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex: Saúde, Bens, Lazer" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="priority"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Prioridade</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={String(field.value)}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a prioridade" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="1">1 (Muito alta)</SelectItem>
+                  <SelectItem value="2">2 (Alta)</SelectItem>
+                  <SelectItem value="3">3 (Média)</SelectItem>
+                  <SelectItem value="4">4 (Baixa)</SelectItem>
+                  <SelectItem value="5">5 (Muito baixa)</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="status"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Status</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o status" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="active">Ativa</SelectItem>
+                  <SelectItem value="paused">Pausada</SelectItem>
+                  <SelectItem value="achieved">Concluída</SelectItem>
+                  <SelectItem value="cancelled">Cancelada</SelectItem>
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}

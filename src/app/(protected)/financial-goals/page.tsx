@@ -2,7 +2,8 @@
 "use client";
 
 import * as React from 'react';
-import { useFinancialGoals } from '@/hooks/useFinancialGoals';
+import { useFinancialGoalsDB } from '@/hooks/useFinancialGoalsDB';
+import { useFinancialGoalContributionsDB } from '@/hooks/useFinancialGoalContributionsDB';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -31,32 +32,41 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { FinancialGoal } from '@/lib/types';
+import type { FinancialGoalDB } from '@/hooks/useFinancialGoalsDB';
 import { GoalForm } from '@/components/financial-goals/goal-form';
 import { ContributionForm } from '@/components/financial-goals/contribution-form';
 import { GoalProgressChart } from '@/components/financial-goals/goal-progress-chart';
 import { PlusCircle, Edit, Trash2, TrendingUp, TrendingDown, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format, differenceInMonths, max, startOfDay } from 'date-fns';
+import { format, differenceInMonths, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 
 export default function FinancialGoalsPage() {
-  const { 
-    goals, 
-    addGoal, 
-    updateGoal, 
-    deleteGoal,
-    getContributionsForGoal,
-    addContribution,
-    deleteContribution
-  } = useFinancialGoals();
   const { toast } = useToast();
 
   const [selectedGoalId, setSelectedGoalId] = React.useState<string | null>(null);
+
+  const {
+    goals,
+    loading: goalsLoading,
+    error: goalsError,
+    addGoal,
+    updateGoal,
+    deleteGoal,
+    refetch: refetchGoals,
+  } = useFinancialGoalsDB();
+
+  const {
+    contributions,
+    loading: contributionsLoading,
+    error: contributionsError,
+    addContribution,
+    deleteContribution,
+  } = useFinancialGoalContributionsDB(selectedGoalId);
   
   const [isGoalFormOpen, setGoalFormOpen] = React.useState(false);
-  const [editingGoal, setEditingGoal] = React.useState<FinancialGoal | null>(null);
+  const [editingGoal, setEditingGoal] = React.useState<FinancialGoalDB | null>(null);
 
   const [isContributionFormOpen, setContributionFormOpen] = React.useState(false);
 
@@ -72,15 +82,10 @@ export default function FinancialGoalsPage() {
   const selectedGoal = React.useMemo(() => {
     return goals.find(g => g.id === selectedGoalId) || null;
   }, [goals, selectedGoalId]);
-  
-  const contributions = React.useMemo(() => {
-      if (!selectedGoalId) return [];
-      return getContributionsForGoal(selectedGoalId);
-  }, [selectedGoalId, getContributionsForGoal]);
 
   const progress = React.useMemo(() => {
     if (!selectedGoal) return { current: 0, target: 0, pending: 0, percentage: 0, monthlyNeeded: 0, remainingMonths: 0 };
-    const current = contributions.reduce((acc, c) => acc + c.amount, 0);
+    const current = selectedGoal.currentAmount || 0;
     const target = selectedGoal.targetAmount;
     const pending = Math.max(0, target - current);
     const percentage = target > 0 ? Math.min(100, (current / target) * 100) : 0;
@@ -108,7 +113,7 @@ export default function FinancialGoalsPage() {
   }, [selectedGoal, contributions]);
 
 
-  const handleOpenGoalForm = (goal: FinancialGoal | null) => {
+  const handleOpenGoalForm = (goal: FinancialGoalDB | null) => {
     setEditingGoal(goal);
     setGoalFormOpen(true);
   };
@@ -122,14 +127,23 @@ export default function FinancialGoalsPage() {
     setContributionFormOpen(false);
   };
   
-  const handleDeleteGoal = (id: string) => {
-      deleteGoal(id);
-      toast({ title: "Meta excluída", description: "A meta financeira e suas contribuições foram removidas." });
+  const handleDeleteGoal = async (id: string) => {
+    const ok = await deleteGoal(id);
+    if (ok) {
+      toast({ title: "Meta excluída", description: "A meta financeira foi removida." });
+    } else {
+      toast({ variant: "destructive", title: "Erro!", description: "Não foi possível excluir a meta." });
+    }
   };
   
-  const handleDeleteContribution = (id: string) => {
-    deleteContribution(id);
-    toast({ title: "Contribuição removida", description: "A movimentação foi removida da meta." });
+  const handleDeleteContribution = async (id: string) => {
+    const ok = await deleteContribution(id);
+    if (ok) {
+      await refetchGoals();
+      toast({ title: "Transferência removida", description: "A movimentação foi removida da meta." });
+    } else {
+      toast({ variant: "destructive", title: "Erro!", description: "Não foi possível remover a transferência." });
+    }
   };
 
   return (
@@ -158,7 +172,11 @@ export default function FinancialGoalsPage() {
           <ContributionForm
             onSubmitSuccess={handleContributionFormSuccess}
             goalId={selectedGoalId || ''}
-            onAddContribution={addContribution}
+            onAddContribution={async (data) => {
+              const ok = await addContribution(data);
+              if (ok) await refetchGoals();
+              return ok;
+            }}
           />
         </DialogContent>
       </Dialog>
@@ -191,12 +209,20 @@ export default function FinancialGoalsPage() {
                   <Target className="h-12 w-12 text-white" />
                 </div>
                 <CardTitle className="mt-4 font-headline text-slate-800 dark:text-slate-200">
-                  {goals.length === 0 ? 'Nenhuma meta financeira criada' : 'Selecione uma meta'}
+                  {goalsLoading
+                    ? 'Carregando metas...'
+                    : goals.length === 0
+                    ? 'Nenhuma meta financeira criada'
+                    : 'Selecione uma meta'}
                 </CardTitle>
             </CardHeader>
             <CardContent>
                 <CardDescription className="text-slate-600 dark:text-slate-400">
-                  {goals.length === 0 
+                  {goalsError
+                    ? goalsError
+                    : goalsLoading
+                    ? 'Buscando suas metas financeiras no servidor.'
+                    : goals.length === 0
                     ? 'Comece adicionando sua primeira meta para acompanhar seu progresso.'
                     : 'Escolha uma meta no seletor acima para ver os detalhes.'}
                 </CardDescription>
@@ -347,41 +373,60 @@ export default function FinancialGoalsPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {contributions.length === 0 ? (
-                                <TableRow><TableCell colSpan={5} className="h-24 text-center">Nenhuma transferência registrada.</TableCell></TableRow>
+                            {contributionsError ? (
+                              <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center text-destructive">
+                                  {contributionsError}
+                                </TableCell>
+                              </TableRow>
+                            ) : contributionsLoading ? (
+                              <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center">
+                                  Carregando transferências...
+                                </TableCell>
+                              </TableRow>
+                            ) : contributions.length === 0 ? (
+                              <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center">
+                                  Nenhuma transferência registrada.
+                                </TableCell>
+                              </TableRow>
                             ) : (
-                                contributions.map((c) => (
-                                    <TableRow key={c.id}>
-                                        <TableCell>{format(new Date(c.date), 'dd/MM/yyyy', { locale: ptBR })}</TableCell>
-                                        <TableCell>
-                                            <Badge variant={c.amount > 0 ? "secondary" : "destructive"}>
-                                                {c.amount > 0 ? <TrendingUp className="mr-1 h-3 w-3" /> : <TrendingDown className="mr-1 h-3 w-3" />}
-                                                {c.amount > 0 ? 'Entrada' : 'Saída'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>{c.description}</TableCell>
-                                        <TableCell className={`text-right font-medium ${c.amount > 0 ? 'text-green-600' : 'text-destructive'}`}>
-                                            R$ {Math.abs(c.amount).toFixed(2)}
-                                        </TableCell>
-                                        <TableCell className="text-center">
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                                                        <AlertDialogDescription>Tem certeza que deseja excluir esta transferência?</AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={() => handleDeleteContribution(c.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </TableCell>
-                                    </TableRow>
-                                ))
+                              contributions.map((c) => {
+                                const isContribution = c.type === 'contribution';
+                                return (
+                                  <TableRow key={c.id}>
+                                    <TableCell>{format(new Date(c.date), 'dd/MM/yyyy', { locale: ptBR })}</TableCell>
+                                    <TableCell>
+                                      <Badge variant={isContribution ? "secondary" : "destructive"}>
+                                        {isContribution ? <TrendingUp className="mr-1 h-3 w-3" /> : <TrendingDown className="mr-1 h-3 w-3" />}
+                                        {isContribution ? 'Entrada' : 'Saída'}
+                                      </Badge>
+                                    </TableCell>
+                                    <TableCell>{c.description}</TableCell>
+                                    <TableCell className={`text-right font-medium ${isContribution ? 'text-green-600' : 'text-destructive'}`}>
+                                      R$ {c.amount.toFixed(2)}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                      <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                          <AlertDialogHeader>
+                                            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                                            <AlertDialogDescription>Tem certeza que deseja excluir esta transferência?</AlertDialogDescription>
+                                          </AlertDialogHeader>
+                                          <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleDeleteContribution(c.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                                          </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                      </AlertDialog>
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })
                             )}
                         </TableBody>
                     </Table>

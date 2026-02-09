@@ -4,13 +4,17 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 
+const financialGoalStatusSchema = z.enum(['active', 'paused', 'achieved', 'cancelled']);
+
 const financialGoalUpdateSchema = z.object({
   name: z.string().min(1).optional(),
+  description: z.string().max(500).optional(),
   targetAmount: z.number().positive().optional(),
-  currentAmount: z.number().min(0).optional(),
-  startDate: z.string().optional(),
-  deadline: z.string().optional(),
+  startDate: z.string().datetime().optional(),
+  deadline: z.string().datetime().optional(),
   category: z.string().optional(),
+  priority: z.number().int().min(1).max(5).optional(),
+  status: financialGoalStatusSchema.optional(),
 });
 
 // GET - Buscar meta específica

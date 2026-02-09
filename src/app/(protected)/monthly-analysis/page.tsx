@@ -18,7 +18,8 @@ import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, PiggyBank, LineCha
 import { useTransactions } from '@/hooks/useTransactions';
 import { useBankAccounts } from '@/hooks/useBankAccounts';
 import { useForecasts } from '@/hooks/useForecasts';
-import { useFinancialGoals } from '@/hooks/useFinancialGoals';
+import { useFinancialGoalsDB } from '@/hooks/useFinancialGoalsDB';
+import { useFinancialGoalContributionsAllDB } from '@/hooks/useFinancialGoalContributionsAllDB';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -52,7 +53,29 @@ export default function MonthlyAnalysisPage() {
   const { transactions = [] } = useTransactions() || {};
   const { accounts: bankAccounts = [] } = useBankAccounts() || {};
   const { forecastItems = [] } = useForecasts() || {};
-  const { goalContributions = [], goals: financialGoals = [] } = useFinancialGoals() || {};
+  const { goals: financialGoalsDB = [] } = useFinancialGoalsDB();
+  const { contributions: goalContributionsDB = [] } = useFinancialGoalContributionsAllDB();
+
+  // Adaptar dados do banco para o formato esperado (compatibilidade com componente atual)
+  const goalContributions = React.useMemo(() => (
+    goalContributionsDB.map(c => ({
+      id: c.id,
+      goalId: c.goalId,
+      date: c.date,
+      // Mantém compatibilidade com a lógica existente (entrada positiva, retirada negativa)
+      amount: c.type === 'withdrawal' ? -Math.abs(c.amount) : Math.abs(c.amount),
+    }))
+  ), [goalContributionsDB]);
+
+  const financialGoals = React.useMemo(() => (
+    financialGoalsDB.map(g => ({
+      id: g.id,
+      name: g.name,
+      targetAmount: g.targetAmount,
+      startDate: g.startDate,
+      endDate: g.deadline,
+    }))
+  ), [financialGoalsDB]);
 
   const period = React.useMemo(() => ({
     start: startOfMonth(currentMonth),

@@ -4,24 +4,19 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import * as apiClient from '@/lib/api-client';
 
-export interface FinancialGoalDB {
-  id: string;
-  name: string;
-  targetAmount: number;
-  currentAmount: number;
-  deadline: string;
-  category?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type FinancialGoalDB = apiClient.FinancialGoal;
 
-export interface FinancialGoalFormDataDB {
+export type FinancialGoalFormDataDB = {
   name: string;
+  description?: string;
   targetAmount: number;
+  currentAmount?: number; // saldo inicial
+  startDate: string;
   deadline: string;
-  currentAmount?: number;
   category?: string;
-}
+  priority?: number;
+  status?: apiClient.FinancialGoalStatus;
+};
 
 export function useFinancialGoalsDB() {
   const { data: session } = useSession();
@@ -60,13 +55,7 @@ export function useFinancialGoalsDB() {
     if (!session?.user) return false;
 
     try {
-      const response = await apiClient.createFinancialGoal(
-        data.name,
-        data.targetAmount,
-        data.deadline,
-        data.currentAmount,
-        data.category
-      );
+      const response = await apiClient.createFinancialGoal(data);
 
       if (response.error) {
         setError(response.error);
@@ -74,7 +63,12 @@ export function useFinancialGoalsDB() {
       }
 
       if (response.data) {
-        setGoals(prev => [response.data!, ...prev]);
+        setGoals(prev => {
+          const next = [...prev, response.data!];
+          // manter consistente com a ordenação do backend (deadline asc)
+          next.sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+          return next;
+        });
         return true;
       }
     } catch (err) {
@@ -85,7 +79,7 @@ export function useFinancialGoalsDB() {
     return false;
   }, [session]);
 
-  const updateGoal = useCallback(async (id: string, data: Partial<FinancialGoalFormDataDB>) => {
+  const updateGoal = useCallback(async (id: string, data: Partial<Omit<FinancialGoalFormDataDB, 'currentAmount'>>) => {
     if (!session?.user) return false;
 
     try {

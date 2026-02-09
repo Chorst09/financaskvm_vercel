@@ -74,6 +74,7 @@ export async function POST(request: NextRequest) {
       transactions: 0,
       forecastItems: 0,
       financialGoals: 0,
+      goalContributions: 0,
       investments: 0,
       vehicles: 0,
       vehicleExpenses: 0,
@@ -81,6 +82,8 @@ export async function POST(request: NextRequest) {
       travels: 0,
       errors: [] as string[],
     };
+
+    const goalsNeedingBalanceRecalc = new Set<string>();
 
     // Importar sem transação para permitir importação parcial
     console.log('Iniciando importação...');
@@ -364,19 +367,177 @@ export async function POST(request: NextRequest) {
               continue;
             }
             
-            await prisma.financialGoal.create({
-              data: {
-                userId,
-                name: goal.name,
-                targetAmount: parseFloat(goal.targetAmount) || 0,
-                currentAmount: parseFloat(goal.currentAmount) || 0,
-                deadline,
-                category: goal.category || null,
-              },
-            });
+            const goalId =
+              typeof goal.id === 'string' && goal.id.trim().length > 0
+                ? goal.id.trim()
+                : null;
+
+            const hasExplicitCurrentAmount =
+              goal.currentAmount !== undefined &&
+              goal.currentAmount !== null &&
+              goal.currentAmount !== '';
+
+            const currentAmount = hasExplicitCurrentAmount
+              ? parseFloat(goal.currentAmount) || 0
+              : 0;
+
+            // Suportar startDate quando existir no backup
+            const startDateValue = goal.startDate || null;
+            const startDateParsed = startDateValue ? new Date(startDateValue) : null;
+            const startDate =
+              startDateParsed && !isNaN(startDateParsed.getTime())
+                ? startDateParsed
+                : undefined;
+
+            // Campos novos do módulo (fallbacks seguros)
+            const allowedStatuses = new Set(['active', 'paused', 'achieved', 'cancelled']);
+            const statusRaw = typeof goal.status === 'string' ? goal.status : '';
+            const status = allowedStatuses.has(statusRaw) ? statusRaw : 'active';
+
+            const priorityRaw = parseInt(goal.priority, 10);
+            const priority =
+              Number.isFinite(priorityRaw) && priorityRaw >= 1 && priorityRaw <= 5
+                ? priorityRaw
+                : 3;
+
+            const goalData = {
+              userId,
+              name: goal.name,
+              description: goal.description || null,
+              targetAmount: parseFloat(goal.targetAmount) || 0,
+              currentAmount,
+              startDate,
+              deadline,
+              category: goal.category || null,
+              priority,
+              status,
+            };
+
+            const savedGoal = goalId
+              ? await prisma.financialGoal.upsert({
+                  where: { id: goalId },
+                  create: { id: goalId, ...goalData },
+                  update: goalData,
+                })
+              : await prisma.financialGoal.create({ data: goalData });
+
+            if (!hasExplicitCurrentAmount) {
+              goalsNeedingBalanceRecalc.add(savedGoal.id);
+            }
             results.financialGoals++;
           } catch (err) {
             const errorMsg = `Erro ao importar meta ${goal.name}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
+          }
+        }
+      }
+
+      // Importar contribuições/retiradas de metas (se existirem)
+      if (backupData.goalContributions && Array.isArray(backupData.goalContributions)) {
+        console.log(`Importando ${backupData.goalContributions.length} transferências de metas...`);
+
+        const netByGoalId = new Map<string, number>();
+
+        for (const raw of backupData.goalContributions) {
+          try {
+            if (!raw.goalId || typeof raw.goalId !== 'string') {
+              results.errors.push(`Erro ao importar transferência de meta: goalId ausente`);
+              continue;
+            }
+
+            const goalId = raw.goalId;
+
+            // Validar se a meta existe no banco para este usuário
+            const goalExists = await prisma.financialGoal.findFirst({
+              where: { id: goalId, userId },
+              select: { id: true },
+            });
+
+            if (!goalExists) {
+              results.errors.push(`Erro ao importar transferência: meta não encontrada (${goalId})`);
+              continue;
+            }
+
+            const date = new Date(raw.date);
+            if (isNaN(date.getTime())) {
+              results.errors.push(`Erro ao importar transferência: data inválida (${raw.date})`);
+              continue;
+            }
+
+            const rawAmount = parseFloat(raw.amount) || 0;
+            if (!rawAmount) continue;
+
+            const typeRaw = typeof raw.type === 'string' ? raw.type : '';
+            const type =
+              typeRaw === 'withdrawal' || rawAmount < 0 ? 'withdrawal' : 'contribution';
+            const amount = Math.abs(rawAmount);
+
+            const description =
+              (typeof raw.description === 'string' && raw.description.trim().length > 0)
+                ? raw.description.trim()
+                : 'Importado';
+
+            const contributionId =
+              typeof raw.id === 'string' && raw.id.trim().length > 0
+                ? raw.id.trim()
+                : null;
+
+            if (contributionId) {
+              await prisma.financialGoalContribution.upsert({
+                where: { id: contributionId },
+                create: {
+                  id: contributionId,
+                  userId,
+                  goalId,
+                  date,
+                  type,
+                  amount,
+                  description,
+                },
+                update: {
+                  userId,
+                  goalId,
+                  date,
+                  type,
+                  amount,
+                  description,
+                },
+              });
+            } else {
+              await prisma.financialGoalContribution.create({
+                data: {
+                  userId,
+                  goalId,
+                  date,
+                  type,
+                  amount,
+                  description,
+                },
+              });
+            }
+
+            results.goalContributions++;
+
+            const signed = type === 'withdrawal' ? -amount : amount;
+            netByGoalId.set(goalId, (netByGoalId.get(goalId) || 0) + signed);
+          } catch (err) {
+            const errorMsg = `Erro ao importar transferência de meta: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
+            console.error(errorMsg);
+            results.errors.push(errorMsg);
+          }
+        }
+
+        // Recalcular saldo da meta para casos em que o backup não traz currentAmount
+        for (const goalId of goalsNeedingBalanceRecalc) {
+          try {
+            const net = netByGoalId.get(goalId) || 0;
+            await prisma.financialGoal.update({
+              where: { id: goalId },
+              data: { currentAmount: Math.max(0, net) },
+            });
+          } catch (err) {
+            const errorMsg = `Erro ao recalcular saldo da meta ${goalId}: ${err instanceof Error ? err.message : 'Erro desconhecido'}`;
             console.error(errorMsg);
             results.errors.push(errorMsg);
           }
@@ -563,6 +724,7 @@ export async function POST(request: NextRequest) {
         transactions: results.transactions,
         forecastItems: results.forecastItems,
         financialGoals: results.financialGoals,
+        goalContributions: results.goalContributions,
         investments: results.investments,
         vehicles: results.vehicles,
         vehicleExpenses: results.vehicleExpenses,

@@ -720,13 +720,19 @@ export async function deleteScheduledMaintenance(id: string) {
 // METAS FINANCEIRAS
 // ============================================
 
+export type FinancialGoalStatus = 'active' | 'paused' | 'achieved' | 'cancelled';
+
 export interface FinancialGoal {
   id: string;
   name: string;
+  description?: string | null;
   targetAmount: number;
   currentAmount: number;
+  startDate: string;
   deadline: string;
   category?: string;
+  priority: number;
+  status: FinancialGoalStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -737,22 +743,20 @@ export async function getFinancialGoals() {
   });
 }
 
-export async function createFinancialGoal(
-  name: string,
-  targetAmount: number,
-  deadline: string,
-  currentAmount: number = 0,
-  category?: string
-) {
+export async function createFinancialGoal(data: {
+  name: string;
+  description?: string;
+  targetAmount: number;
+  currentAmount?: number;
+  startDate: string;
+  deadline: string;
+  category?: string;
+  priority?: number;
+  status?: FinancialGoalStatus;
+}) {
   return apiCall<FinancialGoal>('/api/financial-goals', {
     method: 'POST',
-    body: JSON.stringify({
-      name,
-      targetAmount,
-      currentAmount,
-      deadline,
-      category,
-    }),
+    body: JSON.stringify(data),
   });
 }
 
@@ -760,10 +764,13 @@ export async function updateFinancialGoal(
   id: string,
   data: {
     name?: string;
+    description?: string;
     targetAmount?: number;
-    currentAmount?: number;
+    startDate?: string;
     deadline?: string;
     category?: string;
+    priority?: number;
+    status?: FinancialGoalStatus;
   }
 ) {
   return apiCall<FinancialGoal>(`/api/financial-goals/${id}`, {
@@ -776,6 +783,63 @@ export async function deleteFinancialGoal(id: string) {
   return apiCall<{ success: boolean }>(`/api/financial-goals/${id}`, {
     method: 'DELETE',
   });
+}
+
+export type FinancialGoalContributionType = 'contribution' | 'withdrawal';
+
+export interface FinancialGoalContribution {
+  id: string;
+  userId: string;
+  goalId: string;
+  date: string;
+  type: FinancialGoalContributionType;
+  amount: number;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  familyId?: string | null;
+}
+
+export async function getFinancialGoalContributions(goalId: string) {
+  return apiCall<FinancialGoalContribution[]>(
+    `/api/financial-goals/${goalId}/contributions`,
+    { method: 'GET' }
+  );
+}
+
+export async function getAllFinancialGoalContributions() {
+  return apiCall<FinancialGoalContribution[]>(
+    `/api/financial-goals/contributions`,
+    { method: 'GET' }
+  );
+}
+
+export async function createFinancialGoalContribution(
+  goalId: string,
+  data: {
+    date: string;
+    description: string;
+    amount: number;
+    type: FinancialGoalContributionType;
+  }
+) {
+  return apiCall<{ contribution: FinancialGoalContribution; goal: FinancialGoal }>(
+    `/api/financial-goals/${goalId}/contributions`,
+    {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }
+  );
+}
+
+export async function deleteFinancialGoalContribution(
+  goalId: string,
+  contributionId: string
+) {
+  return apiCall<{ success: boolean }>(
+    `/api/financial-goals/${goalId}/contributions/${contributionId}`,
+    { method: 'DELETE' }
+  );
 }
 
 // ============================================

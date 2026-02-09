@@ -27,37 +27,39 @@ export function GoalProgressChart({ progress }: GoalProgressChartProps) {
 
   return (
     <div className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-all duration-300 rounded-lg p-6 w-80 max-w-sm">
-      <ChartContainer
-        config={chartConfig}
-        className="mx-auto aspect-square w-full h-64 relative"
-      >
-        <PieChart>
-          <Pie
-            data={chartData}
-            dataKey="value"
-            nameKey="name"
-            cx="50%"
-            cy="50%"
-            innerRadius="60%"
-            outerRadius="80%"
-            startAngle={90}
-            endAngle={450}
-            cornerRadius={8}
-          >
-            {chartData.map((entry) => (
-              <Cell key={entry.name} fill={entry.fill} />
-            ))}
-          </Pie>
-        </PieChart>
-         <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                  <p className="text-4xl font-bold font-headline text-indigo-800 dark:text-indigo-200">
-                      {progress.toFixed(0)}%
-                  </p>
-                  <p className="text-sm text-indigo-600 dark:text-indigo-400">Alcançado</p>
-              </div>
+      <div className="relative mx-auto aspect-square w-full h-64">
+        <ChartContainer
+          config={chartConfig}
+          className="mx-auto aspect-square w-full h-64"
+        >
+          <PieChart>
+            <Pie
+              data={chartData}
+              dataKey="value"
+              nameKey="name"
+              cx="50%"
+              cy="50%"
+              innerRadius="60%"
+              outerRadius="80%"
+              startAngle={90}
+              endAngle={450}
+              cornerRadius={8}
+            >
+              {chartData.map((entry) => (
+                <Cell key={entry.name} fill={entry.fill} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ChartContainer>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-4xl font-bold font-headline text-indigo-800 dark:text-indigo-200">
+              {progress.toFixed(0)}%
+            </p>
+            <p className="text-sm text-indigo-600 dark:text-indigo-400">Alcançado</p>
           </div>
-      </ChartContainer>
+        </div>
+      </div>
     </div>
   )
 }

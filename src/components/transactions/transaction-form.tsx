@@ -512,13 +512,14 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
             {console.log('🎨 [RENDER] cardsLoading:', cardsLoading)}
             {console.log('🎨 [RENDER] cardsError:', cardsError)}
             
-            {/* Para categoria "Cartão de Crédito", mostrar AMBOS os campos sempre */}
-            {console.log('🔍 [RENDER CONDITION] selectedCategoryName:', selectedCategoryName, 'showBankAccountField:', showBankAccountField)}
-            {selectedCategoryName === 'Cartão de Crédito' && (
-              <FormField
-                control={form.control}
-                name="bankAccountId"
-                render={({ field }) => (
+	            {/* Para categoria "Cartão de Crédito", mostrar AMBOS os campos sempre */}
+	            {console.log('🔍 [RENDER CONDITION] selectedCategoryName:', selectedCategoryName, 'showBankAccountField:', showBankAccountField)}
+	            {selectedCategoryName === 'Cartão de Crédito' && (
+	              <>
+	              <FormField
+	                control={form.control}
+	                name="bankAccountId"
+	                render={({ field }) => (
                   <FormItem>
                     <FormLabel>Conta que Paga a Fatura (Obrigatório)</FormLabel>
                     <Select 
@@ -549,11 +550,11 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                     </Select>
                     <FormMessage />
                   </FormItem>
-                )}
-              />
-              
-              {/* Campo NOVO e INDEPENDENTE para o cartão a ser pago */}
-              <div className="space-y-2">
+	                )}
+	              />
+	              
+	              {/* Campo NOVO e INDEPENDENTE para o cartão a ser pago */}
+	              <div className="space-y-2">
                 <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                   Cartão que Está Sendo Pago (Obrigatório)
                 </label>
@@ -587,9 +588,10 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                       );
                     })}
                   </SelectContent>
-                </Select>
-              </div>
-            )}
+	                </Select>
+	              </div>
+	              </>
+	            )}
             
             <FormField
               control={form.control}
@@ -629,20 +631,18 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                       }} 
                       value={field.value || NO_CARD_SELECTED_VALUE}
                     >
-                      <SelectTrigger 
-                        disabled={false}
-                        className="cursor-pointer opacity-100"
-                        style={{ pointerEvents: 'auto', opacity: 1 }}
-                        onClick={() => console.log('🖱️ [CLICK] SelectTrigger clicado!')}
-                        onPointerDown={() => console.log('🖱️ [POINTER] SelectTrigger pointer down!')}
-                      >
+                      <FormControl>
+                        <SelectTrigger 
+                          disabled={false}
+                          className="cursor-pointer opacity-100"
+                          style={{ pointerEvents: 'auto', opacity: 1 }}
+                          onClick={() => console.log('🖱️ [CLICK] SelectTrigger clicado!')}
+                          onPointerDown={() => console.log('🖱️ [POINTER] SelectTrigger pointer down!')}
+                        >
                           <SelectValue placeholder="Selecione um cartão ou insira a bandeira manualmente" />
                         </SelectTrigger>
                       </FormControl>
-                        <SelectValue placeholder="Selecione um cartão ou insira a bandeira manualmente" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
+                      <SelectContent>
                       <SelectItem value={NO_CARD_SELECTED_VALUE}>Nenhum / Entrada Manual de Bandeira</SelectItem>
                       {(() => {
                         console.log('💳 [RENDER] Renderizando dropdown, creditCards:', creditCards);
@@ -670,7 +670,8 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
                   </Select>
                   <FormMessage />
                 </FormItem>
-              )}
+                );
+              }}
             />
             <FormField
               control={form.control}

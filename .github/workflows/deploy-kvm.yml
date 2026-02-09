@@ -31,6 +31,10 @@ jobs:
             npm ci --legacy-peer-deps
             
             echo "📋 Step 3: Generating Prisma client..."
+            echo "📋 Step 3.1: Applying database migrations..."
+            npx prisma migrate deploy
+
+            echo "📋 Step 3.2: Generating Prisma client..."
             npx prisma generate
             
             echo "📋 Step 4: Building application..."

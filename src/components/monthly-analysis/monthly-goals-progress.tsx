@@ -33,18 +33,17 @@ export function MonthlyGoalsProgress({
   financialGoals, 
   period 
 }: MonthlyGoalsProgressProps) {
-  const goalsData = React.useMemo(() => {
-    // Helper function to safely parse dates
-    const safeParseDateISO = (dateString: string) => {
-      try {
-        if (!dateString) return null;
-        const parsed = parseISO(dateString);
-        return isNaN(parsed.getTime()) ? null : parsed;
-      } catch {
-        return null;
-      }
-    };
+  const safeParseDateISO = React.useCallback((dateString: string) => {
+    try {
+      if (!dateString) return null;
+      const parsed = parseISO(dateString);
+      return isNaN(parsed.getTime()) ? null : parsed;
+    } catch {
+      return null;
+    }
+  }, []);
 
+  const goalsData = React.useMemo(() => {
     return financialGoals.map(goal => {
       const monthlyContributions = goalContributions.filter(contribution => {
         const date = safeParseDateISO(contribution.date);
@@ -81,7 +80,7 @@ export function MonthlyGoalsProgress({
         monthsRemaining
       };
     }).sort((a, b) => b.monthlyContributions - a.monthlyContributions);
-  }, [goalContributions, financialGoals, period]);
+  }, [goalContributions, financialGoals, period, safeParseDateISO]);
 
   const formatCurrency = (value: number) => {
     return Math.abs(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

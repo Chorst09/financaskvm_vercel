@@ -20,7 +20,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
-import type { GoalContributionFormData } from '@/lib/types';
+import type { FinancialGoalContributionType } from '@/lib/api-client';
 
 const formSchema = z.object({
   date: z.string().min(1, { message: 'Data é obrigatória.' }),
@@ -32,7 +32,12 @@ const formSchema = z.object({
 interface ContributionFormProps {
   onSubmitSuccess?: () => void;
   goalId: string;
-  onAddContribution: (data: GoalContributionFormData) => void;
+  onAddContribution: (data: {
+    date: string;
+    description: string;
+    amount: number;
+    type: FinancialGoalContributionType;
+  }) => Promise<boolean> | boolean;
 }
 
 export function ContributionForm({
@@ -51,8 +56,13 @@ export function ContributionForm({
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
+      if (!goalId) {
+        toast({ variant: "destructive", title: "Erro!", description: "Meta inválida." });
+        return;
+      }
+
       // Converter string DD/MM/AAAA para Date
       const date = parse(values.date, 'dd/MM/yyyy', new Date());
 
@@ -62,18 +72,20 @@ export function ContributionForm({
         return;
       }
 
-      const contributionData: GoalContributionFormData = {
-        goalId,
+      const ok = await onAddContribution({
         date: date.toISOString(),
         description: values.description,
-        amount: values.type === 'contribution' ? Math.abs(values.amount) : -Math.abs(values.amount),
-      };
+        amount: Math.abs(values.amount),
+        type: values.type,
+      });
 
-      onAddContribution(contributionData);
-      toast({ title: "Sucesso!", description: "Transferência registrada." });
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
+      if (!ok) {
+        toast({ variant: "destructive", title: "Erro!", description: "Não foi possível registrar a transferência." });
+        return;
       }
+
+      toast({ title: "Sucesso!", description: "Transferência registrada." });
+      onSubmitSuccess?.();
     } catch (error) {
       toast({ variant: "destructive", title: "Erro!", description: "Não foi possível registrar a transferência." });
       console.error("Failed to save contribution", error);

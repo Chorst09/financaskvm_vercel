@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
       categories,
       investments,
       financialGoals,
+      goalContributionsRaw,
       scheduledMaintenances,
       renovations,
       renovationExpenses,
@@ -52,6 +53,7 @@ export async function GET(request: NextRequest) {
       prisma.category.findMany({ where: { userId } }),
       prisma.investment.findMany({ where: { userId } }),
       prisma.financialGoal.findMany({ where: { userId } }),
+      prisma.financialGoalContribution.findMany({ where: { userId } }),
       prisma.scheduledMaintenance.findMany({ where: { userId } }),
       prisma.renovation.findMany({ where: { userId } }),
       prisma.renovationExpense.findMany({ where: { userId } }),
@@ -74,7 +76,13 @@ export async function GET(request: NextRequest) {
       financialGoals,
       
       // Campos vazios para compatibilidade com o tipo BackupData antigo
-      goalContributions: [],
+      goalContributions: goalContributionsRaw.map(c => ({
+        id: c.id,
+        goalId: c.goalId,
+        date: c.date,
+        description: c.description,
+        amount: c.type === 'withdrawal' ? -Math.abs(c.amount) : Math.abs(c.amount),
+      })),
       customCategories: categories, // Mapear categories para customCategories
       fixedIncomeAssets: [],
       variableIncomeAssets: [],
@@ -104,6 +112,7 @@ export async function GET(request: NextRequest) {
       categories: categories.length,
       investments: investments.length,
       financialGoals: financialGoals.length,
+      goalContributions: goalContributionsRaw.length,
       scheduledMaintenances: scheduledMaintenances.length,
       renovations: renovations.length,
       renovationExpenses: renovationExpenses.length,
