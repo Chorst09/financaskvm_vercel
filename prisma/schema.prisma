@@ -77,6 +77,8 @@ model User {
   family_members        family_members[]
   financialGoals        FinancialGoal[]
   financialGoalContributions FinancialGoalContribution[]
+  financialPlans        FinancialPlan[]
+  financialPlanBudgets  FinancialPlanBudget[]
   forecastItems         ForecastItem[]
   investments           Investment[]
   licenses              License[]
@@ -220,6 +222,7 @@ model Category {
   families     families?      @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  financialPlanBudgets FinancialPlanBudget[]
 
   @@unique([familyId, name])
   @@index([familyId])
@@ -297,6 +300,51 @@ model FinancialGoalContribution {
   @@index([userId])
   @@index([familyId])
   @@map("financial_goal_contributions")
+  @@schema("public")
+}
+
+model FinancialPlan {
+  id                   String               @id @default(cuid())
+  userId               String
+  name                 String
+  startMonth           String
+  endMonth             String?
+  monthlySavingsTarget Float                @default(0)
+  status               String               @default("active")
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  familyId             String?
+  budgets              FinancialPlanBudget[]
+  families             families?            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("financial_plans")
+  @@schema("public")
+}
+
+model FinancialPlanBudget {
+  id            String        @id @default(cuid())
+  userId        String
+  planId        String
+  month         String
+  categoryId    String
+  plannedAmount Float
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  familyId      String?
+  category      Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  families      families?     @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  plan          FinancialPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, month, categoryId])
+  @@index([planId, month])
+  @@index([familyId])
+  @@index([userId])
+  @@map("financial_plan_budgets")
   @@schema("public")
 }
 
@@ -573,6 +621,8 @@ model families {
   family_members         family_members[]
   financial_goals        FinancialGoal[]
   financial_goal_contributions FinancialGoalContribution[]
+  financial_plans        FinancialPlan[]
+  financial_plan_budgets FinancialPlanBudget[]
   forecast_items         ForecastItem[]
   investments            Investment[]
   materials              Material[]

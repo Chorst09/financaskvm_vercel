@@ -843,6 +843,109 @@ export async function deleteFinancialGoalContribution(
 }
 
 // ============================================
+// PLANEJAMENTO FINANCEIRO (PLANOS / ORCAMENTOS)
+// ============================================
+
+export type FinancialPlanStatus = 'draft' | 'active' | 'archived';
+
+export interface FinancialPlan {
+  id: string;
+  userId: string;
+  name: string;
+  startMonth: string; // YYYY-MM
+  endMonth?: string | null; // YYYY-MM
+  monthlySavingsTarget: number;
+  status: FinancialPlanStatus;
+  createdAt: string;
+  updatedAt: string;
+  familyId?: string | null;
+}
+
+export interface FinancialPlanBudget {
+  id: string;
+  userId: string;
+  planId: string;
+  month: string; // YYYY-MM
+  categoryId: string;
+  plannedAmount: number;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  familyId?: string | null;
+  category?: Category;
+}
+
+export async function getFinancialPlans() {
+  return apiCall<FinancialPlan[]>('/api/financial-plans', { method: 'GET' });
+}
+
+export async function createFinancialPlan(data: {
+  name: string;
+  startMonth: string;
+  endMonth?: string;
+  monthlySavingsTarget?: number;
+  status?: FinancialPlanStatus;
+}) {
+  return apiCall<FinancialPlan>('/api/financial-plans', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateFinancialPlan(
+  id: string,
+  data: Partial<{
+    name: string;
+    startMonth: string;
+    endMonth: string | null;
+    monthlySavingsTarget: number;
+    status: FinancialPlanStatus;
+  }>
+) {
+  return apiCall<FinancialPlan>(`/api/financial-plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteFinancialPlan(id: string) {
+  return apiCall<{ success: boolean }>(`/api/financial-plans/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getFinancialPlanBudgets(planId: string, month: string) {
+  const params = new URLSearchParams();
+  params.append('month', month);
+  return apiCall<FinancialPlanBudget[]>(
+    `/api/financial-plans/${planId}/budgets?${params.toString()}`,
+    { method: 'GET' }
+  );
+}
+
+export async function upsertFinancialPlanBudget(
+  planId: string,
+  data: {
+    month: string;
+    categoryId: string;
+    plannedAmount: number;
+    notes?: string;
+  }
+) {
+  return apiCall<FinancialPlanBudget>(`/api/financial-plans/${planId}/budgets`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteFinancialPlanBudget(planId: string, budgetId: string) {
+  return apiCall<{ success: boolean }>(
+    `/api/financial-plans/${planId}/budgets/${budgetId}`,
+    { method: 'DELETE' }
+  );
+}
+
+// ============================================
 // REFORMAS
 // ============================================
 
