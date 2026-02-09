@@ -253,6 +253,31 @@ export default function HomePage() {
             </Card>
           </Link>
 
+          {/* Planejamento Financeiro */}
+          <Link href="/planejamento-financeiro">
+            <Card className="group hover:shadow-xl transition-all cursor-pointer overflow-hidden h-full">
+              <div className="relative h-48 overflow-hidden">
+                <img
+                  src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&h=400&fit=crop"
+                  alt="Planejamento Financeiro"
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+              </div>
+              <CardHeader className="relative -mt-20 z-10">
+                <CardTitle className="text-white text-2xl mb-2">Planejamento Financeiro</CardTitle>
+                <CardDescription className="text-gray-300">
+                  Defina um plano, simule cenários e acompanhe aderência ao longo do tempo.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button variant="link" className="text-blue-400 p-0">
+                  Acessar →
+                </Button>
+              </CardContent>
+            </Card>
+          </Link>
+
           {/* Contas Bancárias */}
           <Link href="/bank-accounts">
             <Card className="group hover:shadow-xl transition-all cursor-pointer overflow-hidden h-full">

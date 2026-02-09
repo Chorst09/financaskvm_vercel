@@ -182,7 +182,7 @@ export default function FinancialGoalsPage() {
       </Dialog>
       
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <h1 className="text-2xl font-headline font-semibold">Planejamento Financeiro</h1>
+        <h1 className="text-2xl font-headline font-semibold">Metas Financeiras</h1>
         <div className="flex items-center gap-2 w-full sm:w-auto">
           {goals.length > 0 && (
             <Select onValueChange={setSelectedGoalId} value={selectedGoalId || ''}>
