@@ -64,7 +64,8 @@ export interface Transaction {
   amount: number;
   type: 'income' | 'expense';
   date: string;
-  status: 'pending' | 'completed' | 'cancelled';
+  // 'paid' aparece em bases importadas/legadas; tratamos como equivalente a 'completed' em varias telas.
+  status: 'pending' | 'completed' | 'cancelled' | 'paid';
   categoryId?: string;
   bankAccountId?: string;
   creditCardId?: string;

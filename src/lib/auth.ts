@@ -127,8 +127,10 @@ export const authOptions: NextAuthOptions = {
         httpOnly: true,
         sameSite: 'lax',
         path: '/',
-        secure: false, // HTTP para o KVM
-        domain: '.72.60.195.200.sslip.io'
+        // HTTP para o KVM (sem TLS). Se/Quando migrar para HTTPS, ajustar para true.
+        secure: false,
+        // Nao fixe "domain": isso quebra login quando o usuario acessa por IP (72.60.195.200:3000),
+        // pois o cookie nao e enviado para hosts diferentes do dominio configurado.
       }
     }
   },

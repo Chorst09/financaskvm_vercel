@@ -32,13 +32,15 @@ import { ptBR } from 'date-fns/locale';
 
 interface AnalyticsSummaryProps {
     className?: string;
+    // Permite alinhar o resumo com o "mes selecionado" (ex: no Dashboard).
+    month?: Date;
 }
 
-export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
+export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
     const { forecastItems } = useForecasts();
-    const currentMonth = new Date();
-    const startDate = startOfMonth(currentMonth).toISOString();
-    const endDate = endOfMonth(currentMonth).toISOString();
+    const selectedMonth = month ?? new Date();
+    const startDate = startOfMonth(selectedMonth).toISOString();
+    const endDate = endOfMonth(selectedMonth).toISOString();
     const { transactions, loading } = useTransactions(startDate, endDate);
 
     console.log('📊 [Analytics] Transações carregadas:', transactions.length, 'Loading:', loading);
@@ -46,20 +48,22 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {
+        const isCompletedLike = (status: any) => status === 'completed' || status === 'paid';
+
         // Calcular receitas e despesas do mês
         const monthlyIncome = transactions
-            .filter(t => t.type === 'income' && t.status === 'completed')
+            .filter(t => t.type === 'income' && isCompletedLike(t.status))
             .reduce((sum, t) => sum + t.amount, 0);
 
         const monthlyExpenses = transactions
-            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .filter(t => t.type === 'expense' && isCompletedLike(t.status))
             .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
         const monthlySavings = monthlyIncome - monthlyExpenses;
 
         // Calcular previsões do mês
-        const monthStart = startOfMonth(currentMonth);
-        const monthEnd = endOfMonth(currentMonth);
+        const monthStart = startOfMonth(selectedMonth);
+        const monthEnd = endOfMonth(selectedMonth);
         
         const monthForecasts = forecastItems.filter(f => {
             try {
@@ -97,8 +101,8 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
         const totalCategories = Math.max(categoriesControlled, 5);
 
         // Calcular tendência (comparar com mês anterior)
-        const lastMonthStart = startOfMonth(subMonths(currentMonth, 1));
-        const lastMonthEnd = endOfMonth(subMonths(currentMonth, 1));
+        const lastMonthStart = startOfMonth(subMonths(selectedMonth, 1));
+        const lastMonthEnd = endOfMonth(subMonths(selectedMonth, 1));
         
         // Meta de economia (pode ser configurável no futuro)
         const savingsGoal = forecastedIncome > 0 ? forecastedIncome * 0.2 : 2000;
@@ -116,13 +120,13 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
             monthlyIncome,
             monthlyExpenses
         };
-    }, [transactions, forecastItems, currentMonth]);
+    }, [transactions, forecastItems, selectedMonth]);
 
     // Dados para mini gráficos - últimos 6 meses
     const monthlyData = React.useMemo(() => {
         const data = [];
         for (let i = 5; i >= 0; i--) {
-            const month = subMonths(currentMonth, i);
+            const month = subMonths(selectedMonth, i);
             const monthName = format(month, 'MMM', { locale: ptBR });
             const monthStart = startOfMonth(month);
             const monthEnd = endOfMonth(month);
@@ -138,20 +142,20 @@ export function AnalyticsSummary({ className }: AnalyticsSummaryProps) {
             });
             
             const value = monthTransactions
-                .filter(t => t.type === 'expense' && t.status === 'completed')
+                .filter(t => t.type === 'expense' && (t.status === 'completed' || t.status === 'paid'))
                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
             
             data.push({ month: monthName, value: value || 0 });
         }
         return data;
-    }, [transactions, currentMonth]);
+    }, [transactions, selectedMonth]);
 
     // Dados por categoria
     const categoryData = React.useMemo(() => {
         const categoryTotals: Record<string, number> = {};
         
         transactions
-            .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+            .filter(t => t.type === 'expense' && (t.status === 'completed' || t.status === 'paid') && t.category?.name)
             .forEach(t => {
                 const categoryName = t.category!.name;
                 categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);

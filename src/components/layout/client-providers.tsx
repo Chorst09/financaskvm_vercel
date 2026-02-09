@@ -1,7 +1,6 @@
 
 "use client";
 
-import { ThemeProvider } from "next-themes";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import dynamic from 'next/dynamic';
 import type { PropsWithChildren } from 'react';
@@ -15,18 +14,11 @@ const BackupInitializer = dynamic(
 
 export function ClientProviders({ children }: PropsWithChildren) {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
-      <DataBackupProvider>
-        <SidebarProvider>
-          <BackupInitializer />
-          {children}
-        </SidebarProvider>
-      </DataBackupProvider>
-    </ThemeProvider>
+    <DataBackupProvider>
+      <SidebarProvider>
+        <BackupInitializer />
+        {children}
+      </SidebarProvider>
+    </DataBackupProvider>
   );
 }

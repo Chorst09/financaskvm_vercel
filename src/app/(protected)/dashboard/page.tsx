@@ -192,7 +192,7 @@ export default function Dashboard() {
       </React.Suspense>
 
       {/* Resumo Analytics */}
-      <AnalyticsSummary />
+      <AnalyticsSummary month={currentMonth} />
 
       {/* Transações Recentes */}
       <Card className="border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">

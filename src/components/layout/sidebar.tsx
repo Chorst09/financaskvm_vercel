@@ -151,16 +151,20 @@ export default function Sidebar() {
                 onLoad={() => console.log('✅ Logo carregado com sucesso')}
               />
             </div>
-          ) : (isOpen || !isMobile) && (
-            <div className="flex-1 flex items-center justify-center gap-3 py-2">
-              <img
-                src="/logo.svg"
-                alt="Finanças Zen"
-                className="h-12 sm:h-14 object-contain flex-shrink-0"
-              />
-              <h1 className="text-lg sm:text-xl font-bold text-blue-600 dark:text-blue-400 truncate">
-                {branding?.companyName || 'Finanças Zen'}
-              </h1>
+          ) : (
+            <div className="flex-1 flex items-center justify-center py-2">
+              <div className={`flex items-center justify-center ${isOpen || isMobile ? 'gap-3' : ''}`}>
+                <img
+                  src="/logo.svg"
+                  alt="Finanças Zen"
+                  className={`${isOpen || isMobile ? 'h-16 sm:h-20 w-auto' : 'h-10 w-auto'} object-contain flex-shrink-0`}
+                />
+                {(isOpen || isMobile) && (
+                  <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400 truncate">
+                    {branding?.companyName || 'Finanças Zen'}
+                  </h1>
+                )}
+              </div>
             </div>
           )}
           <button

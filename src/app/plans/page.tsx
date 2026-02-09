@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Loader2, Check, Crown, Zap, Shield, Star, LogIn, CreditCard, ArrowRight } from 'lucide-react';
 
 interface LicensePlan {
@@ -258,20 +259,23 @@ export default function PlansPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
+      <div className="min-h-screen relative bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 flex items-center justify-center">
+        <div className="absolute top-4 right-4 z-20">
+          <ThemeToggle />
+        </div>
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center">
             <Loader2 className="h-8 w-8 animate-spin text-white" />
           </div>
-          <h2 className="text-xl font-semibold text-white mb-2">Carregando planos...</h2>
-          <p className="text-blue-100">Aguarde enquanto buscamos os melhores planos para você</p>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">Carregando planos...</h2>
+          <p className="text-slate-700 dark:text-blue-100">Aguarde enquanto buscamos os melhores planos para você</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4 md:p-8 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 p-4 md:p-8 relative overflow-hidden">
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
@@ -284,27 +288,31 @@ export default function PlansPage() {
         <div className="absolute bottom-32 left-1/3 w-1.5 h-1.5 bg-white/35 rounded-full animate-twinkle delay-500"></div>
         <div className="absolute top-1/2 right-1/3 w-1 h-1 bg-white/30 rounded-full animate-twinkle delay-2000"></div>
       </div>
-      <div className="max-w-6xl mx-auto space-y-8 relative z-10">
-        {/* Header */}
-        <div className="text-center space-y-4 mb-12">
-          <div className="inline-flex items-center gap-2 bg-purple-500/20 backdrop-blur-sm border border-purple-400/30 text-purple-200 px-4 py-2 rounded-full text-sm font-semibold mb-6">
-            <Crown className="w-4 h-4" />
-            Planos Premium
+	        <div className="max-w-6xl mx-auto space-y-8 relative z-10">
+          <div className="absolute top-0 right-0">
+            <ThemeToggle />
           </div>
+
+	        {/* Header */}
+	        <div className="text-center space-y-4 mb-12">
+	          <div className="inline-flex items-center gap-2 bg-purple-500/20 backdrop-blur-sm border border-purple-400/30 text-purple-700 dark:text-purple-200 px-4 py-2 rounded-full text-sm font-semibold mb-6">
+	            <Crown className="w-4 h-4" />
+	            Planos Premium
+	          </div>
           <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
             Escolha o Plano Ideal
           </h1>
-          <p className="text-xl text-blue-100 max-w-2xl mx-auto mb-4">
-            Desbloqueie todo o potencial da plataforma com recursos avançados e suporte prioritário
-          </p>
-          {status !== 'authenticated' && (
-            <div className="bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-4 py-3 rounded-lg max-w-2xl mx-auto">
-              <p className="text-sm">
-                💡 <strong>Como funciona:</strong> Escolha seu plano → Crie sua conta → Pague com segurança → Acesso liberado!
-              </p>
-            </div>
-          )}
-        </div>
+	          <p className="text-xl text-slate-700 dark:text-blue-100 max-w-2xl mx-auto mb-4">
+	            Desbloqueie todo o potencial da plataforma com recursos avançados e suporte prioritário
+	          </p>
+	          {status !== 'authenticated' && (
+	            <div className="bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-800 dark:text-blue-200 px-4 py-3 rounded-lg max-w-2xl mx-auto">
+	              <p className="text-sm">
+	                💡 <strong>Como funciona:</strong> Escolha seu plano → Crie sua conta → Pague com segurança → Acesso liberado!
+	              </p>
+	            </div>
+	          )}
+	        </div>
 
         {/* Card de Teste Gratuito - Posição Destacada */}
         <div className="max-w-lg mx-auto mb-16">

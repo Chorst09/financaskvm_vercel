@@ -8,7 +8,9 @@ module.exports = {
       NODE_ENV: 'production',
       DATABASE_URL: 'postgresql://postgres:00Wab7mYk062ICGz0GFVKRD5D0sBj6vHiN41HGq5z6ONlEnlLVbI47lTpAwZKVt7@127.0.0.1:5432/postgres',
       NEXTAUTH_SECRET: 'K8n2mP9qR5tW8yE3uI7oA1sD6fG9hJ2kL5nQ8rT1vY4z',
-      NEXTAUTH_URL: 'http://financaskvm.72.60.195.200.sslip.io:3000',
+      // Usar o IP direto porque o acesso atual esta sendo feito via http://72.60.195.200:3000
+      // e o cookie/sessoes do NextAuth dependem do host.
+      NEXTAUTH_URL: 'http://72.60.195.200:3000',
       GOOGLE_CLIENT_ID: '207042846897-fjn2at00nh2kduv7d4dm83elmevu9qor.apps.googleusercontent.com',
       GOOGLE_CLIENT_SECRET: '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',
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: 'AIzaSyDCMHsY1qehPouxgEL_lH-JZPml5leBQ8E',

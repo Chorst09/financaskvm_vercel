@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LogoDisplay } from '@/components/branding/logo-display';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Eye, EyeOff, CheckCircle, AlertCircle, Lock, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
@@ -113,18 +114,21 @@ function ResetPasswordForm() {
   // Página de sucesso
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4">
-        <Card className="w-full max-w-md backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl">
+      <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 p-4">
+        <div className="absolute top-4 right-4 z-20">
+          <ThemeToggle />
+        </div>
+        <Card className="w-full max-w-md backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl">
           <CardHeader className="space-y-2">
             <div className="flex justify-center mb-4">
               <div className="flex items-center space-x-3">
                 <LogoDisplay 
-                  className="h-12 w-12"
+                  className="h-16 w-16"
                   showText={false}
                 />
                 <LogoDisplay 
-                  className="text-2xl font-bold text-white"
-                  textClassName="text-2xl font-bold text-white"
+                  className="text-2xl font-bold text-slate-900 dark:text-white"
+                  textClassName="text-2xl font-bold text-slate-900 dark:text-white"
                   showText={true}
                 />
               </div>
@@ -134,7 +138,7 @@ function ResetPasswordForm() {
                 <CheckCircle className="w-8 h-8 text-green-400" />
               </div>
               <CardTitle className="text-2xl text-green-400">Senha Redefinida!</CardTitle>
-              <CardDescription className="text-center mt-2 text-gray-300">
+              <CardDescription className="text-center mt-2 text-slate-600 dark:text-gray-300">
                 Sua senha foi alterada com sucesso
               </CardDescription>
             </div>
@@ -170,18 +174,21 @@ function ResetPasswordForm() {
   // Token inválido ou erro
   if (tokenValid === false) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4">
-        <Card className="w-full max-w-md backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl">
+      <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 p-4">
+        <div className="absolute top-4 right-4 z-20">
+          <ThemeToggle />
+        </div>
+        <Card className="w-full max-w-md backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl">
           <CardHeader className="space-y-2">
             <div className="flex justify-center mb-4">
               <div className="flex items-center space-x-3">
                 <LogoDisplay 
-                  className="h-12 w-12"
+                  className="h-16 w-16"
                   showText={false}
                 />
                 <LogoDisplay 
-                  className="text-2xl font-bold text-white"
-                  textClassName="text-2xl font-bold text-white"
+                  className="text-2xl font-bold text-slate-900 dark:text-white"
+                  textClassName="text-2xl font-bold text-slate-900 dark:text-white"
                   showText={true}
                 />
               </div>
@@ -191,7 +198,7 @@ function ResetPasswordForm() {
                 <AlertCircle className="w-8 h-8 text-red-400" />
               </div>
               <CardTitle className="text-2xl text-red-400">Token Inválido</CardTitle>
-              <CardDescription className="text-center mt-2 text-gray-300">
+              <CardDescription className="text-center mt-2 text-slate-600 dark:text-gray-300">
                 O link de recuperação não é válido
               </CardDescription>
             </div>
@@ -234,12 +241,15 @@ function ResetPasswordForm() {
   // Loading
   if (tokenValid === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4">
-        <Card className="w-full max-w-md backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl">
+      <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 p-4">
+        <div className="absolute top-4 right-4 z-20">
+          <ThemeToggle />
+        </div>
+        <Card className="w-full max-w-md backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl">
           <CardContent className="flex items-center justify-center py-12">
             <div className="text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mx-auto mb-4"></div>
-              <p className="text-gray-300">Validando link de recuperação...</p>
+              <p className="text-slate-600 dark:text-gray-300">Validando link de recuperação...</p>
             </div>
           </CardContent>
         </Card>
@@ -249,24 +259,27 @@ function ResetPasswordForm() {
 
   // Formulário de redefinição
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4">
-      <Card className="w-full max-w-md backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl">
+    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 p-4">
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
+      <Card className="w-full max-w-md backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl">
         <CardHeader className="space-y-2">
           <div className="flex justify-center mb-4">
             <div className="flex items-center space-x-3">
               <LogoDisplay 
-                className="h-12 w-12"
+                className="h-16 w-16"
                 showText={false}
               />
               <LogoDisplay 
-                className="text-2xl font-bold text-white"
-                textClassName="text-2xl font-bold text-white"
+                className="text-2xl font-bold text-slate-900 dark:text-white"
+                textClassName="text-2xl font-bold text-slate-900 dark:text-white"
                 showText={true}
               />
             </div>
           </div>
-          <CardTitle className="text-2xl text-white">Nova Senha</CardTitle>
-          <CardDescription className="text-gray-300">
+          <CardTitle className="text-2xl text-slate-900 dark:text-white">Nova Senha</CardTitle>
+          <CardDescription className="text-slate-600 dark:text-gray-300">
             Defina uma nova senha para sua conta
           </CardDescription>
           {userEmail && (
@@ -284,11 +297,11 @@ function ResetPasswordForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-300">
+              <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-gray-300">
                 Nova Senha
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 dark:text-gray-400 w-4 h-4" />
                 <Input
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Digite sua nova senha"
@@ -296,12 +309,12 @@ function ResetPasswordForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   disabled={loading}
-                  className="pl-10 pr-10 bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  className="pl-10 pr-10 bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-300"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -309,11 +322,11 @@ function ResetPasswordForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2 text-gray-300">
+              <label className="block text-sm font-medium mb-2 text-slate-700 dark:text-gray-300">
                 Confirmar Nova Senha
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 dark:text-gray-400 w-4 h-4" />
                 <Input
                   type={showConfirmPassword ? 'text' : 'password'}
                   placeholder="Confirme sua nova senha"
@@ -321,19 +334,19 @@ function ResetPasswordForm() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   disabled={loading}
-                  className="pl-10 pr-10 bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
+                  className="pl-10 pr-10 bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-500 hover:text-slate-700 dark:text-gray-400 dark:hover:text-gray-300"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="bg-slate-700/50 border border-slate-600 text-gray-300 px-4 py-3 rounded-lg text-sm">
+            <div className="bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-gray-300 px-4 py-3 rounded-lg text-sm">
               <p className="font-medium mb-2">📋 Requisitos da senha:</p>
               <ul className="list-disc list-inside space-y-1 text-xs">
                 <li>Mínimo de 6 caracteres</li>
@@ -367,12 +380,15 @@ function ResetPasswordForm() {
 // Loading fallback component
 function ResetPasswordLoading() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 p-4">
-      <Card className="w-full max-w-md backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl">
+    <div className="min-h-screen relative flex items-center justify-center bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 p-4">
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
+      <Card className="w-full max-w-md backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl">
         <CardContent className="flex items-center justify-center py-12">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-400 mx-auto mb-4"></div>
-            <p className="text-gray-300">Carregando...</p>
+            <p className="text-slate-600 dark:text-gray-300">Carregando...</p>
           </div>
         </CardContent>
       </Card>

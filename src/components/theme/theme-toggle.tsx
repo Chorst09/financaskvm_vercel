@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Moon, Sun } from "lucide-react"
+import { Monitor, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
@@ -34,7 +34,7 @@ export function ThemeToggle() {
                     Escuro
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTheme("system")}>
-                    <span className="mr-2 h-4 w-4">🖥️</span>
+                    <Monitor className="mr-2 h-4 w-4" />
                     Sistema
                 </DropdownMenuItem>
             </DropdownMenuContent>

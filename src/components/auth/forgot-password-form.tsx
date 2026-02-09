@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { 
   ArrowLeft, 
   Mail, 
@@ -58,12 +59,16 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 relative overflow-hidden">
         {/* Background decorativo */}
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute -top-40 -right-40 w-80 h-80 bg-green-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
           <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-blue-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
           <div className="absolute top-40 left-40 w-80 h-80 bg-purple-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+        </div>
+
+        <div className="absolute top-4 right-4 z-20">
+          <ThemeToggle />
         </div>
 
         <div className="relative z-10 flex min-h-screen">
@@ -78,17 +83,17 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                   className="h-16 w-16"
                 />
                 <div>
-                  <h1 className="text-3xl font-bold text-white">Finanças Zen</h1>
+                  <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Finanças Zen</h1>
                 </div>
               </div>
 
               {/* Título */}
               <div className="mb-12">
-                <h1 className="text-4xl font-bold text-white mb-4 leading-tight">
+                <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-4 leading-tight">
                   Recuperação de senha
                   <span className="text-green-400 block">segura e rápida</span>
                 </h1>
-                <p className="text-xl text-gray-300 leading-relaxed">
+                <p className="text-xl text-slate-700 dark:text-gray-300 leading-relaxed">
                   Seu acesso será restaurado em poucos minutos com total segurança 
                   e proteção dos seus dados financeiros.
                 </p>
@@ -101,8 +106,8 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                     <CheckCircle className="w-6 h-6 text-green-400" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-white mb-1">Email Enviado</h3>
-                    <p className="text-gray-300">Instruções seguras enviadas para sua caixa de entrada</p>
+                    <h3 className="font-semibold text-slate-900 dark:text-white mb-1">Email Enviado</h3>
+                    <p className="text-slate-700 dark:text-gray-300">Instruções seguras enviadas para sua caixa de entrada</p>
                   </div>
                 </div>
 
@@ -111,8 +116,8 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                     <Shield className="w-6 h-6 text-blue-400" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-white mb-1">Link Seguro</h3>
-                    <p className="text-gray-300">Token criptografado válido por apenas 1 hora</p>
+                    <h3 className="font-semibold text-slate-900 dark:text-white mb-1">Link Seguro</h3>
+                    <p className="text-slate-700 dark:text-gray-300">Token criptografado válido por apenas 1 hora</p>
                   </div>
                 </div>
 
@@ -121,19 +126,19 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                     <Key className="w-6 h-6 text-purple-400" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-white mb-1">Nova Senha</h3>
-                    <p className="text-gray-300">Defina uma nova senha forte e segura</p>
+                    <h3 className="font-semibold text-slate-900 dark:text-white mb-1">Nova Senha</h3>
+                    <p className="text-slate-700 dark:text-gray-300">Defina uma nova senha forte e segura</p>
                   </div>
                 </div>
               </div>
 
               {/* Garantias de segurança */}
-              <div className="mt-12 bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
-                <h3 className="font-semibold text-white mb-4 flex items-center">
+              <div className="mt-12 bg-white/70 dark:bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
+                <h3 className="font-semibold text-slate-900 dark:text-white mb-4 flex items-center">
                   <Shield className="w-5 h-5 text-green-400 mr-2" />
                   Garantias de Segurança
                 </h3>
-                <div className="space-y-3 text-sm text-gray-300">
+                <div className="space-y-3 text-sm text-slate-700 dark:text-gray-300">
                   <div className="flex items-center space-x-2">
                     <CheckCircle className="w-4 h-4 text-green-400" />
                     <span>Criptografia de nível bancário</span>
@@ -160,22 +165,22 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                   <img 
                     src="/logo.svg" 
                     alt="Finanças Zen" 
-                    className="h-12 w-12"
+                    className="h-16 w-16"
                   />
-                  <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Finanças Zen</h1>
                 </div>
               </div>
 
-              <Card className="backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl hover-lift fade-in">
+              <Card className="backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl hover-lift fade-in">
                 <CardHeader className="space-y-2 pb-6">
                   <div className="text-center">
                     <div className="w-20 h-20 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg">
                       <Mail className="w-10 h-10 text-white" />
                     </div>
-                    <CardTitle className="text-2xl font-bold text-white">
+                    <CardTitle className="text-2xl font-bold text-slate-900 dark:text-white">
                       Email Enviado com Sucesso!
                     </CardTitle>
-                    <CardDescription className="text-gray-300 mt-2">
+                    <CardDescription className="text-slate-600 dark:text-gray-300 mt-2">
                       Verifique sua caixa de entrada para continuar
                     </CardDescription>
                   </div>
@@ -259,7 +264,7 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                         setError('');
                       }}
                       variant="outline"
-                      className="w-full h-12 rounded-xl border-slate-600 bg-slate-700 text-gray-300 hover:bg-slate-600 transition-all duration-200 flex items-center justify-center space-x-2"
+                      className="w-full h-12 rounded-xl border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-gray-300 hover:bg-slate-50 dark:hover:bg-slate-600 transition-all duration-200 flex items-center justify-center space-x-2"
                     >
                       <RefreshCw className="w-5 h-5" />
                       <span>Enviar para outro email</span>
@@ -267,8 +272,8 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                   </div>
 
                   {/* Garantias de segurança */}
-                  <div className="pt-4 border-t border-slate-700">
-                    <div className="flex items-center justify-center space-x-6 text-xs text-gray-400">
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
+                    <div className="flex items-center justify-center space-x-6 text-xs text-slate-500 dark:text-gray-400">
                       <div className="flex items-center space-x-1">
                         <Shield className="w-3 h-3" />
                         <span>SSL 256-bit</span>
@@ -312,12 +317,16 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50 to-indigo-100 dark:from-slate-900 dark:via-blue-900 dark:to-indigo-900 relative overflow-hidden">
       {/* Background decorativo */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
         <div className="absolute top-40 left-40 w-80 h-80 bg-indigo-500/20 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
+      </div>
+
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
       </div>
 
       <div className="relative z-10 flex min-h-screen">
@@ -332,17 +341,17 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                 className="h-16 w-16"
               />
               <div>
-                <h1 className="text-3xl font-bold text-white">Finanças Zen</h1>
+                <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Finanças Zen</h1>
               </div>
             </div>
 
             {/* Título */}
             <div className="mb-12">
-              <h1 className="text-4xl font-bold text-white mb-4 leading-tight">
+              <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-4 leading-tight">
                 Recupere seu acesso de forma
                 <span className="text-blue-400 block">segura e rápida</span>
               </h1>
-              <p className="text-xl text-gray-300 leading-relaxed">
+              <p className="text-xl text-slate-700 dark:text-gray-300 leading-relaxed">
                 Processo simples e seguro para restaurar o acesso à sua conta 
                 e continuar gerenciando suas finanças.
               </p>
@@ -355,8 +364,8 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                   <Mail className="w-6 h-6 text-blue-400" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-white mb-1">Email Seguro</h3>
-                  <p className="text-gray-300">Enviamos um link criptografado para seu email</p>
+                  <h3 className="font-semibold text-slate-900 dark:text-white mb-1">Email Seguro</h3>
+                  <p className="text-slate-700 dark:text-gray-300">Enviamos um link criptografado para seu email</p>
                 </div>
               </div>
 
@@ -365,8 +374,8 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                   <Shield className="w-6 h-6 text-green-400" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-white mb-1">Proteção Total</h3>
-                  <p className="text-gray-300">Seus dados financeiros permanecem seguros</p>
+                  <h3 className="font-semibold text-slate-900 dark:text-white mb-1">Proteção Total</h3>
+                  <p className="text-slate-700 dark:text-gray-300">Seus dados financeiros permanecem seguros</p>
                 </div>
               </div>
 
@@ -375,23 +384,23 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                   <Clock className="w-6 h-6 text-purple-400" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-white mb-1">Acesso Rápido</h3>
-                  <p className="text-gray-300">Processo completo em menos de 5 minutos</p>
+                  <h3 className="font-semibold text-slate-900 dark:text-white mb-1">Acesso Rápido</h3>
+                  <p className="text-slate-700 dark:text-gray-300">Processo completo em menos de 5 minutos</p>
                 </div>
               </div>
             </div>
 
             {/* Estatísticas de segurança */}
-            <div className="mt-12 bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-700">
-              <h3 className="font-semibold text-white mb-4">Segurança Garantida</h3>
+            <div className="mt-12 bg-white/70 dark:bg-slate-800/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
+              <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Segurança Garantida</h3>
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-400">256-bit</div>
-                  <div className="text-sm text-gray-300">Criptografia SSL</div>
+                  <div className="text-sm text-slate-700 dark:text-gray-300">Criptografia SSL</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-400">1h</div>
-                  <div className="text-sm text-gray-300">Validade do link</div>
+                  <div className="text-sm text-slate-700 dark:text-gray-300">Validade do link</div>
                 </div>
               </div>
             </div>
@@ -407,22 +416,22 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                 <img 
                   src="/logo.svg" 
                   alt="Finanças Zen" 
-                  className="h-12 w-12"
+                  className="h-16 w-16"
                 />
-                <h1 className="text-2xl font-bold text-white">Finanças Zen</h1>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Finanças Zen</h1>
               </div>
             </div>
 
-            <Card className="backdrop-blur-sm bg-slate-800/90 shadow-2xl border border-slate-700 rounded-2xl hover-lift fade-in">
+            <Card className="backdrop-blur-sm bg-white/90 dark:bg-slate-800/90 shadow-2xl border border-slate-200 dark:border-slate-700 rounded-2xl hover-lift fade-in">
               <CardHeader className="space-y-2 pb-6">
                 <div className="text-center">
                   <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
                     <Key className="w-8 h-8 text-white" />
                   </div>
-                  <CardTitle className="text-2xl font-bold text-white">
+                  <CardTitle className="text-2xl font-bold text-slate-900 dark:text-white">
                     Recuperar Senha
                   </CardTitle>
-                  <CardDescription className="text-gray-300 mt-2">
+                  <CardDescription className="text-slate-600 dark:text-gray-300 mt-2">
                     Digite seu email para receber as instruções seguras
                   </CardDescription>
                 </div>
@@ -430,19 +439,19 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
 
               <CardContent className="space-y-6">
                 {error && (
-                  <div className="bg-red-900/30 border border-red-700 text-red-300 px-4 py-3 rounded-xl flex items-start space-x-2">
-                    <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                    <span className="text-sm">{error}</span>
-                  </div>
-                )}
+                    <div className="bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-700 text-red-700 dark:text-red-300 px-4 py-3 rounded-xl flex items-start space-x-2">
+                      <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                      <span className="text-sm">{error}</span>
+                    </div>
+                  )}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="space-y-2">
-                    <label className="block text-sm font-medium text-gray-300">
+                    <label className="block text-sm font-medium text-slate-700 dark:text-gray-300">
                       Email cadastrado
                     </label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 dark:text-gray-400 w-5 h-5" />
                       <Input
                         type="email"
                         placeholder="seu@email.com"
@@ -450,7 +459,7 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                         onChange={(e) => setEmail(e.target.value)}
                         required
                         disabled={loading}
-                        className="h-12 rounded-xl bg-slate-700 border-slate-600 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500 pl-12"
+                        className="h-12 rounded-xl bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500 pl-12"
                       />
                     </div>
                   </div>
@@ -475,19 +484,19 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                 </form>
 
                 {/* Informação de segurança */}
-                <div className="bg-slate-700/50 border border-slate-600 rounded-xl p-4">
-                  <h4 className="font-medium text-white mb-2 flex items-center">
-                    <Shield className="w-4 h-4 mr-2 text-gray-400" />
+                <div className="bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 rounded-xl p-4">
+                  <h4 className="font-medium text-slate-900 dark:text-white mb-2 flex items-center">
+                    <Shield className="w-4 h-4 mr-2 text-slate-500 dark:text-gray-400" />
                     Política de Segurança
                   </h4>
-                  <p className="text-sm text-gray-300">
+                  <p className="text-sm text-slate-600 dark:text-gray-300">
                     Por motivos de segurança, sempre mostraremos a mensagem de confirmação, 
                     mesmo se o email não estiver cadastrado em nossa base.
                   </p>
                 </div>
 
                 {/* Voltar ao login */}
-                <div className="text-center pt-4 border-t border-slate-700">
+                <div className="text-center pt-4 border-t border-slate-200 dark:border-slate-700">
                   <Button 
                     onClick={onBack}
                     variant="ghost" 
@@ -499,8 +508,8 @@ export function ForgotPasswordForm({ onBack }: ForgotPasswordFormProps) {
                 </div>
 
                 {/* Garantias de segurança */}
-                <div className="pt-4 border-t border-slate-700">
-                  <div className="flex items-center justify-center space-x-6 text-xs text-gray-400">
+                <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
+                  <div className="flex items-center justify-center space-x-6 text-xs text-slate-500 dark:text-gray-400">
                     <div className="flex items-center space-x-1">
                       <Shield className="w-3 h-3" />
                       <span>SSL 256-bit</span>
