@@ -56,16 +56,6 @@ const features = [
     image: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&h=400&fit=crop&q=80',
   },
   {
-    title: 'Previsões Financeiras',
-    description: 'Planeje seu futuro financeiro com previsões inteligentes de receitas e despesas recorrentes.',
-    href: '/forecasts',
-    icon: TrendingUp,
-    gradient: 'from-purple-500 to-pink-500',
-    iconBg: 'bg-gradient-to-br from-purple-100 to-pink-100',
-    iconColor: 'text-purple-600',
-    image: 'https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80',
-  },
-  {
     title: 'Análise Mensal',
     description: 'Acompanhe seus gastos mensais com análises detalhadas e comparações entre períodos.',
     href: '/monthly-analysis',
@@ -74,16 +64,6 @@ const features = [
     iconBg: 'bg-gradient-to-br from-orange-100 to-red-100',
     iconColor: 'text-orange-600',
     image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop&q=80',
-  },
-  {
-    title: 'Previsto x Realizado',
-    description: 'Compare suas previsões com os gastos reais e ajuste seu planejamento financeiro.',
-    href: '/previsto-vs-realizado',
-    icon: TrendingUp,
-    gradient: 'from-indigo-500 to-purple-500',
-    iconBg: 'bg-gradient-to-br from-indigo-100 to-purple-100',
-    iconColor: 'text-indigo-600',
-    image: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Investimentos',
@@ -733,7 +713,7 @@ export default function HomePage() {
                   { icon: CheckCircle2, text: 'Controle completo de receitas e despesas', color: 'text-blue-600' },
                   { icon: BarChart3, text: 'Análises detalhadas com gráficos interativos', color: 'text-purple-600' },
                   { icon: Target, text: 'Planejamento de metas e objetivos financeiros', color: 'text-green-600' },
-                  { icon: Calendar, text: 'Previsões financeiras e orçamento mensal', color: 'text-orange-600' },
+                  { icon: Calendar, text: 'Planejamento financeiro e orçamento mensal', color: 'text-orange-600' },
                   { icon: Shield, text: 'Segurança e privacidade dos seus dados', color: 'text-red-600' },
                   { icon: Zap, text: 'Interface moderna, rápida e intuitiva', color: 'text-cyan-600' },
                 ].map((item, index) => (

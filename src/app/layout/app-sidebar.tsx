@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Home, LayoutDashboard, List, Upload, Target, Package2, Settings, CreditCard as CreditCardIcon, Landmark as BankIcon, Car, AreaChart, BarChart3, ClipboardCheck, Tags, LineChart, Plane, Hammer, TrendingUp } from 'lucide-react';
+import { Home, LayoutDashboard, List, Upload, Target, Package2, Settings, CreditCard as CreditCardIcon, Landmark as BankIcon, Car, BarChart3, Tags, LineChart, Plane, Hammer, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Navigation items - Updated with Renovations module
@@ -22,9 +22,7 @@ const navItems = [
   { href: '/', label: 'Página Principal', icon: Home },
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/transactions', label: 'Transações', icon: List },
-  { href: '/forecasts', label: 'Previsões', icon: AreaChart },
   { href: '/monthly-analysis', label: 'Análise Mensal', icon: BarChart3 },
-  { href: '/previsto-vs-realizado', label: 'Previsto x Realizado', icon: ClipboardCheck },
   { href: '/investments', label: 'Investimentos', icon: LineChart },
   { href: '/financial-goals', label: 'Metas Financeiras', icon: Target },
   { href: '/planejamento-financeiro', label: 'Planejamento Financeiro', icon: TrendingUp },
@@ -36,10 +34,6 @@ const navItems = [
   { href: '/categories', label: 'Categorias', icon: Tags },
   { href: '/import', label: 'Importar Dados', icon: Upload },
 ];
-
-// Debug: verificar se o item está presente
-console.log('NavItems count:', navItems.length);
-console.log('Renovations item:', navItems.find(item => item.href === '/renovations'));
 
 export function AppSidebar() {
   const pathname = usePathname();

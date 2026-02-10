@@ -15,7 +15,7 @@ const contributionSchema = z.object({
 // GET - Listar contribuições/retiradas de uma meta
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -23,8 +23,10 @@ export async function GET(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
     const goal = await prisma.financialGoal.findFirst({
-      where: { id: params.id, userId: session.user.id },
+      where: { id, userId: session.user.id },
       select: { id: true },
     });
 
@@ -33,7 +35,7 @@ export async function GET(
     }
 
     const contributions = await prisma.financialGoalContribution.findMany({
-      where: { goalId: params.id, userId: session.user.id },
+      where: { goalId: id, userId: session.user.id },
       orderBy: { date: 'desc' },
     });
 
@@ -47,7 +49,7 @@ export async function GET(
 // POST - Adicionar contribuição/retirada a uma meta
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -55,11 +57,13 @@ export async function POST(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
     const body = await request.json();
     const validatedData = contributionSchema.parse(body);
 
     const goal = await prisma.financialGoal.findFirst({
-      where: { id: params.id, userId: session.user.id },
+      where: { id, userId: session.user.id },
       select: { id: true, currentAmount: true, familyId: true },
     });
 
@@ -88,7 +92,7 @@ export async function POST(
       prisma.financialGoalContribution.create({
         data: {
           userId: session.user.id,
-          goalId: params.id,
+          goalId: id,
           familyId: goal.familyId,
           date: new Date(validatedData.date),
           type: validatedData.type,
@@ -97,7 +101,7 @@ export async function POST(
         },
       }),
       prisma.financialGoal.update({
-        where: { id: params.id },
+        where: { id },
         data: { currentAmount: currentAmountUpdate },
       }),
     ]);
@@ -114,4 +118,3 @@ export async function POST(
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
-

@@ -52,48 +52,50 @@ model VerificationToken {
 }
 
 model User {
-  id                    String                 @id @default(cuid())
-  email                 String                 @unique
-  emailVerified         DateTime?
-  name                  String?
-  image                 String?
-  password              String?
-  role                  String                 @default("user")
-  status                String                 @default("pending")
-  googleDriveConnected  Boolean                @default(false)
-  licenseStatus         String                 @default("trial")
-  licenseExpiry         DateTime?
-  trialEndsAt           DateTime?
-  resetToken            String?
-  resetTokenExpiry      DateTime?
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @default(now()) @updatedAt
-  accounts              Account[]
-  sessions              Session[]
-  bankAccounts          BankAccount[]
-  categories            Category[]
-  creditCards           CreditCard[]
-  family_invitations    family_invitations[]
-  family_members        family_members[]
-  financialGoals        FinancialGoal[]
+  id                         String                      @id @default(cuid())
+  email                      String                      @unique
+  emailVerified              DateTime?
+  name                       String?
+  image                      String?
+  password                   String?
+  role                       String                      @default("user")
+  status                     String                      @default("pending")
+  googleDriveConnected       Boolean                     @default(false)
+  licenseStatus              String                      @default("trial")
+  licenseExpiry              DateTime?
+  trialEndsAt                DateTime?
+  resetToken                 String?
+  resetTokenExpiry           DateTime?
+  createdAt                  DateTime                    @default(now())
+  updatedAt                  DateTime                    @default(now()) @updatedAt
+  accounts                   Account[]
+  sessions                   Session[]
+  bankAccounts               BankAccount[]
+  categories                 Category[]
+  creditCards                CreditCard[]
+  family_invitations         family_invitations[]
+  family_members             family_members[]
+  familyFinancialPlannings   FamilyFinancialPlanning[]
+  financialGoals             FinancialGoal[]
+  cashFlowProjections        CashFlowProjection[]
   financialGoalContributions FinancialGoalContribution[]
-  financialPlans        FinancialPlan[]
-  financialPlanBudgets  FinancialPlanBudget[]
-  forecastItems         ForecastItem[]
-  investments           Investment[]
-  licenses              License[]
-  materials             Material[]
-  renovationExpenses    RenovationExpense[]
-  renovations           Renovation[]
-  scheduledMaintenances ScheduledMaintenance[]
-  sharedAccessesGranted SharedAccess[]         @relation("AccessGrantee")
-  sharedAccessesOwned   SharedAccess[]         @relation("AccessOwner")
-  simulatedRoutes       SimulatedRoute[]
-  suppliers             Supplier[]
-  transactions          Transaction[]
-  travels               Travel[]
-  vehicleExpenses       VehicleExpense[]
-  vehicles              Vehicle[]
+  financialPlans             FinancialPlan[]
+  financialPlanBudgets       FinancialPlanBudget[]
+  forecastItems              ForecastItem[]
+  investments                Investment[]
+  licenses                   License[]
+  materials                  Material[]
+  renovationExpenses         RenovationExpense[]
+  renovations                Renovation[]
+  scheduledMaintenances      ScheduledMaintenance[]
+  sharedAccessesGranted      SharedAccess[]              @relation("AccessGrantee")
+  sharedAccessesOwned        SharedAccess[]              @relation("AccessOwner")
+  simulatedRoutes            SimulatedRoute[]
+  suppliers                  Supplier[]
+  transactions               Transaction[]
+  travels                    Travel[]
+  vehicleExpenses            VehicleExpense[]
+  vehicles                   Vehicle[]
 
   @@map("users")
   @@schema("public")
@@ -210,18 +212,18 @@ model CreditCard {
 }
 
 model Category {
-  id           String        @id @default(cuid())
-  userId       String
-  name         String
-  type         String
-  color        String?       @default("#3b82f6")
-  icon         String?       @default("HelpCircle")
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  familyId     String?
-  families     families?      @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[]
+  id                   String                @id @default(cuid())
+  userId               String
+  name                 String
+  type                 String
+  color                String?               @default("#3b82f6")
+  icon                 String?               @default("HelpCircle")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  familyId             String?
+  families             families?             @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions         Transaction[]
   financialPlanBudgets FinancialPlanBudget[]
 
   @@unique([familyId, name])
@@ -247,7 +249,7 @@ model Transaction {
   bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id])
   category      Category?    @relation(fields: [categoryId], references: [id])
   creditCard    CreditCard?  @relation(fields: [creditCardId], references: [id])
-  families      families?     @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families      families?    @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId, date])
@@ -257,23 +259,23 @@ model Transaction {
 }
 
 model FinancialGoal {
-  id            String   @id @default(cuid())
+  id            String                      @id @default(cuid())
   userId        String
   name          String
   description   String?
   targetAmount  Float
-  currentAmount Float    @default(0)
-  startDate     DateTime @default(now())
+  currentAmount Float                       @default(0)
+  startDate     DateTime                    @default(now())
   deadline      DateTime
   category      String?
-  priority      Int      @default(3)
-  status        String   @default("active")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  priority      Int                         @default(3)
+  status        String                      @default("active")
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
   familyId      String?
   contributions FinancialGoalContribution[]
-  families      families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  families      families?                   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user          User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@index([userId])
@@ -282,15 +284,15 @@ model FinancialGoal {
 }
 
 model FinancialGoalContribution {
-  id          String   @id @default(cuid())
+  id          String        @id @default(cuid())
   userId      String
   goalId      String
   date        DateTime
-  type        String   @default("contribution")
+  type        String        @default("contribution")
   amount      Float
   description String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
   familyId    String?
   families    families?     @relation(fields: [familyId], references: [id], onDelete: Cascade)
   goal        FinancialGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
@@ -304,19 +306,19 @@ model FinancialGoalContribution {
 }
 
 model FinancialPlan {
-  id                   String               @id @default(cuid())
+  id                   String                @id @default(cuid())
   userId               String
   name                 String
   startMonth           String
   endMonth             String?
-  monthlySavingsTarget Float                @default(0)
-  status               String               @default("active")
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  monthlySavingsTarget Float                 @default(0)
+  status               String                @default("active")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
   familyId             String?
   budgets              FinancialPlanBudget[]
-  families             families?            @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  families             families?             @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@index([userId])
@@ -348,19 +350,42 @@ model FinancialPlanBudget {
   @@schema("public")
 }
 
+model FamilyFinancialPlanning {
+  id                String    @id @default(cuid())
+  userId            String
+  name              String
+  monthlyNetIncome  Float
+  familyComposition String
+  fixedExpenses     Float
+  debts             String
+  objectives        String[]
+  riskProfile       String    @default("MODERADO")
+  report            Json
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  familyId          String?
+  families          families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([familyId])
+  @@map("family_financial_plannings")
+  @@schema("public")
+}
+
 model Investment {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
   name          String
   type          String
   initialAmount Float
   currentAmount Float
   purchaseDate  DateTime
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   familyId      String?
   families      families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@map("investments")
@@ -385,7 +410,7 @@ model Vehicle {
   familyId              String?
   scheduledMaintenances ScheduledMaintenance[]
   expenses              VehicleExpense[]
-  families              families?               @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families              families?              @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, licensePlate])
@@ -408,7 +433,7 @@ model Renovation {
   updatedAt   DateTime            @updatedAt
   familyId    String?
   expenses    RenovationExpense[]
-  families    families?            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families    families?           @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -417,19 +442,19 @@ model Renovation {
 }
 
 model Travel {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   userId      String
   name        String
   destination String
   budget      Float
-  spent       Float    @default(0)
+  spent       Float     @default(0)
   startDate   DateTime
   endDate     DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   familyId    String?
   families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@map("travels")
@@ -455,7 +480,7 @@ model ForecastItem {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   familyId           String?
-  families           families?  @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families           families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
@@ -464,7 +489,7 @@ model ForecastItem {
 }
 
 model VehicleExpense {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   userId          String
   vehicleId       String
   description     String
@@ -475,14 +500,14 @@ model VehicleExpense {
   fuelType        String?
   quantity        Float?
   pricePerLiter   Float?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
   maintenanceType String?
   station         String?
   familyId        String?
   families        families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle         Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@map("vehicle_expenses")
@@ -490,20 +515,20 @@ model VehicleExpense {
 }
 
 model ScheduledMaintenance {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   userId      String
   vehicleId   String
   title       String
   description String?
   date        DateTime
   type        String
-  isCompleted Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isCompleted Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   familyId    String?
   families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@map("scheduled_maintenances")
@@ -511,7 +536,7 @@ model ScheduledMaintenance {
 }
 
 model Supplier {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
   name      String
   contact   String?
@@ -520,11 +545,11 @@ model Supplier {
   address   String?
   category  String?
   notes     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   familyId  String?
   families  families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, name])
   @@index([familyId])
@@ -533,7 +558,7 @@ model Supplier {
 }
 
 model Material {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   userId      String
   name        String
   category    String?
@@ -541,11 +566,11 @@ model Material {
   unitPrice   Float?
   supplier    String?
   description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
   familyId    String?
   families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, name])
   @@index([familyId])
@@ -554,7 +579,7 @@ model Material {
 }
 
 model SimulatedRoute {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
   name          String
   origin        String
@@ -565,11 +590,11 @@ model SimulatedRoute {
   tollCost      Float?
   totalCost     Float?
   notes         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   familyId      String?
   families      families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@map("simulated_routes")
@@ -589,12 +614,26 @@ model RenovationExpense {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   familyId     String?
-  families     families?   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families     families?  @relation(fields: [familyId], references: [id], onDelete: Cascade)
   renovation   Renovation @relation(fields: [renovationId], references: [id], onDelete: Cascade)
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([familyId])
   @@map("renovation_expenses")
+  @@schema("public")
+}
+
+// NOVO: Modelo para armazenar projeções de fluxo de caixa
+model CashFlowProjection {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date             DateTime // Data da projeção (ex: final de cada mês)
+  projectedBalance Float // Saldo projetado para essa data
+  generatedAt      DateTime @default(now())
+
+  @@index([userId, date])
+  @@map("cash_flow_projections")
   @@schema("public")
 }
 
@@ -609,32 +648,33 @@ model app_settings {
 }
 
 model families {
-  id                     String                 @id
-  name                   String
-  description            String?
-  createdAt              DateTime               @default(now())
-  updatedAt              DateTime
-  bank_accounts          BankAccount[]
-  categories             Category[]
-  credit_cards           CreditCard[]
-  family_invitations     family_invitations[]
-  family_members         family_members[]
-  financial_goals        FinancialGoal[]
+  id                           String                      @id
+  name                         String
+  description                  String?
+  createdAt                    DateTime                    @default(now())
+  updatedAt                    DateTime
+  bank_accounts                BankAccount[]
+  categories                   Category[]
+  credit_cards                 CreditCard[]
+  family_invitations           family_invitations[]
+  family_members               family_members[]
+  family_financial_plannings   FamilyFinancialPlanning[]
+  financial_goals              FinancialGoal[]
   financial_goal_contributions FinancialGoalContribution[]
-  financial_plans        FinancialPlan[]
-  financial_plan_budgets FinancialPlanBudget[]
-  forecast_items         ForecastItem[]
-  investments            Investment[]
-  materials              Material[]
-  renovation_expenses    RenovationExpense[]
-  renovations            Renovation[]
-  scheduled_maintenances ScheduledMaintenance[]
-  simulated_routes       SimulatedRoute[]
-  suppliers              Supplier[]
-  transactions           Transaction[]
-  travels                Travel[]
-  vehicle_expenses       VehicleExpense[]
-  vehicles               Vehicle[]
+  financial_plans              FinancialPlan[]
+  financial_plan_budgets       FinancialPlanBudget[]
+  forecast_items               ForecastItem[]
+  investments                  Investment[]
+  materials                    Material[]
+  renovation_expenses          RenovationExpense[]
+  renovations                  Renovation[]
+  scheduled_maintenances       ScheduledMaintenance[]
+  simulated_routes             SimulatedRoute[]
+  suppliers                    Supplier[]
+  transactions                 Transaction[]
+  travels                      Travel[]
+  vehicle_expenses             VehicleExpense[]
+  vehicles                     Vehicle[]
 
   @@schema("public")
 }
@@ -652,7 +692,7 @@ model family_invitations {
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime
-  families   families?  @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  families   families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   users      User      @relation(fields: [invitedBy], references: [id], onDelete: Cascade)
 
   @@index([email, status])
@@ -662,15 +702,15 @@ model family_invitations {
 }
 
 model family_members {
-  id        String   @id
+  id        String    @id
   familyId  String?
   userId    String
-  role      String   @default("member")
-  joinedAt  DateTime @default(now())
-  createdAt DateTime @default(now())
+  role      String    @default("member")
+  joinedAt  DateTime  @default(now())
+  createdAt DateTime  @default(now())
   updatedAt DateTime
   families  families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  users     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  users     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([familyId, userId])
   @@index([familyId, role])

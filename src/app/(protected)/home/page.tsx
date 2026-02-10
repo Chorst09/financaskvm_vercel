@@ -128,31 +128,6 @@ export default function HomePage() {
             </Card>
           </Link>
 
-          {/* Previsões */}
-          <Link href="/forecasts">
-            <Card className="group hover:shadow-xl transition-all cursor-pointer overflow-hidden h-full">
-              <div className="relative h-48 overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=600&h=400&fit=crop"
-                  alt="Previsões"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-              </div>
-              <CardHeader className="relative -mt-20 z-10">
-                <CardTitle className="text-white text-2xl mb-2">Previsões</CardTitle>
-                <CardDescription className="text-gray-300">
-                  Planeje seus gastos e receitas futuras.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="link" className="text-blue-400 p-0">
-                  Acessar →
-                </Button>
-              </CardContent>
-            </Card>
-          </Link>
-
           {/* Análise Mensal */}
           <Link href="/monthly-analysis">
             <Card className="group hover:shadow-xl transition-all cursor-pointer overflow-hidden h-full">
@@ -168,31 +143,6 @@ export default function HomePage() {
                 <CardTitle className="text-white text-2xl mb-2">Análise Mensal</CardTitle>
                 <CardDescription className="text-gray-300">
                   Compare seu desempenho financeiro mês a mês.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="link" className="text-blue-400 p-0">
-                  Acessar →
-                </Button>
-              </CardContent>
-            </Card>
-          </Link>
-
-          {/* Previsto vs. Realizado */}
-          <Link href="/previsto-vs-realizado">
-            <Card className="group hover:shadow-xl transition-all cursor-pointer overflow-hidden h-full">
-              <div className="relative h-48 overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1554224154-26032ffc0d07?w=600&h=400&fit=crop"
-                  alt="Previsto vs Realizado"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-              </div>
-              <CardHeader className="relative -mt-20 z-10">
-                <CardTitle className="text-white text-2xl mb-2">Previsto vs. Realizado</CardTitle>
-                <CardDescription className="text-gray-300">
-                  Veja se seu planejamento está alinhado com a realidade.
                 </CardDescription>
               </CardHeader>
               <CardContent>

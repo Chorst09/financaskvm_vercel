@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 // DELETE - Remover uma contribuição/retirada de uma meta
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string; contributionId: string } }
+  { params }: { params: Promise<{ id: string; contributionId: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -15,8 +15,10 @@ export async function DELETE(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id, contributionId } = await params;
+
     const goal = await prisma.financialGoal.findFirst({
-      where: { id: params.id, userId: session.user.id },
+      where: { id, userId: session.user.id },
       select: { id: true, currentAmount: true },
     });
 
@@ -26,8 +28,8 @@ export async function DELETE(
 
     const contribution = await prisma.financialGoalContribution.findFirst({
       where: {
-        id: params.contributionId,
-        goalId: params.id,
+        id: contributionId,
+        goalId: id,
         userId: session.user.id,
       },
     });
@@ -63,7 +65,7 @@ export async function DELETE(
         where: { id: contribution.id },
       }),
       prisma.financialGoal.update({
-        where: { id: params.id },
+        where: { id },
         data: { currentAmount: currentAmountUpdate },
       }),
     ]);
@@ -74,4 +76,3 @@ export async function DELETE(
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
-

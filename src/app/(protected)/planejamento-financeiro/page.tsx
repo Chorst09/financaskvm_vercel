@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from 'react';
-import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,6 +26,7 @@ import { useFinancialPlansDB } from '@/hooks/useFinancialPlansDB';
 import { useTransactions } from '@/hooks/useTransactions';
 import { BudgetForm } from '@/components/financial-planning/budget-form';
 import { PlanForm } from '@/components/financial-planning/plan-form';
+import { FamilyFinancialPlanningCard } from '@/components/financial-planning/family-financial-planning-card';
 import * as apiClient from '@/lib/api-client';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -256,13 +256,6 @@ export default function FinancialPlanningPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-            <Link href="/forecasts">
-              <Button variant="outline">Previsões</Button>
-            </Link>
-            <Link href="/previsto-vs-realizado">
-              <Button variant="outline">Previsto x Realizado</Button>
-            </Link>
-
             {selectedPlan && (
               <>
                 <Button variant="outline" onClick={handleOpenEditPlan} className="gap-2">
@@ -281,7 +274,7 @@ export default function FinancialPlanningPage() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Excluir planejamento?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Esta ação remove o planejamento e seus orçamentos mensais. As transações e previsões não são alteradas.
+                        Esta ação remove o planejamento e seus orçamentos mensais. As transações não são alteradas.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -297,6 +290,8 @@ export default function FinancialPlanningPage() {
           </div>
         </div>
       </div>
+
+      <FamilyFinancialPlanningCard />
 
       {/* Errors */}
       {(plansError || budgetsError) && (

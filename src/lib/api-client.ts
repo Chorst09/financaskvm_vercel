@@ -22,19 +22,49 @@ async function apiCall<T>(
       },
     });
 
-    const data = await response.json();
+    const text = await response.text();
+    let data: any = undefined;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = undefined;
+      }
+    }
 
     if (!response.ok) {
       return {
-        error: data.error || 'Erro na requisição',
-        details: data.details,
+        error:
+          data && typeof data === 'object' && typeof data.error === 'string'
+            ? data.error
+            : `Erro na requisição (${response.status})`,
+        details:
+          data && typeof data === 'object' && 'details' in data
+            ? (data as any).details
+            : text
+              ? text.slice(0, 800)
+              : undefined,
       };
     }
 
-    return { data };
+    // Resposta OK mas não veio JSON: mostrar trecho do body para facilitar debug.
+    if (text && data === undefined) {
+      return {
+        error: 'Resposta inválida do servidor',
+        details: text.slice(0, 800),
+      };
+    }
+
+    return { data: data as T };
   } catch (error) {
     return {
       error: 'Erro ao conectar com o servidor',
+      details:
+        process.env.NODE_ENV !== 'production'
+          ? error instanceof Error
+            ? error.message
+            : String(error)
+          : undefined,
     };
   }
 }
@@ -943,6 +973,90 @@ export async function deleteFinancialPlanBudget(planId: string, budgetId: string
     `/api/financial-plans/${planId}/budgets/${budgetId}`,
     { method: 'DELETE' }
   );
+}
+
+// ============================================
+// PLANEJAMENTO FINANCEIRO FAMILIAR
+// ============================================
+
+export type FamilyRiskProfile = 'CONSERVADOR' | 'MODERADO' | 'ARROJADO';
+
+export interface FamilyFinancialPlanning {
+  id: string;
+  userId: string;
+  name: string;
+  monthlyNetIncome: number;
+  familyComposition: string;
+  fixedExpenses: number;
+  debts: string;
+  objectives: string[];
+  riskProfile: FamilyRiskProfile;
+  report: any;
+  createdAt: string;
+  updatedAt: string;
+  familyId?: string | null;
+}
+
+export async function getFamilyFinancialPlannings() {
+  return apiCall<FamilyFinancialPlanning[]>('/api/family-financial-planning', {
+    method: 'GET',
+  });
+}
+
+export async function getFamilyFinancialPlanning(id: string) {
+  return apiCall<FamilyFinancialPlanning>(`/api/family-financial-planning/${id}`, {
+    method: 'GET',
+  });
+}
+
+export async function createFamilyFinancialPlanning(data: {
+  monthlyNetIncome: number;
+  familyComposition: string;
+  fixedExpenses: number;
+  debts: string;
+  objectives: string[];
+  riskProfile: FamilyRiskProfile;
+  name?: string;
+}) {
+  return apiCall<FamilyFinancialPlanning>('/api/family-financial-planning', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function createFamilyFinancialPlanningAuto(data?: {
+  month?: string; // YYYY-MM
+  monthsBack?: number; // 1..12 (transacoes)
+  name?: string;
+}) {
+  return apiCall<FamilyFinancialPlanning>('/api/family-financial-planning/auto', {
+    method: 'POST',
+    body: data ? JSON.stringify(data) : undefined,
+  });
+}
+
+export async function updateFamilyFinancialPlanning(
+  id: string,
+  data: {
+    monthlyNetIncome: number;
+    familyComposition: string;
+    fixedExpenses: number;
+    debts: string;
+    objectives: string[];
+    riskProfile: FamilyRiskProfile;
+    name?: string;
+  }
+) {
+  return apiCall<FamilyFinancialPlanning>(`/api/family-financial-planning/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export async function deleteFamilyFinancialPlanning(id: string) {
+  return apiCall<{ success: boolean }>(`/api/family-financial-planning/${id}`, {
+    method: 'DELETE',
+  });
 }
 
 // ============================================

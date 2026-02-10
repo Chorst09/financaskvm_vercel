@@ -13,6 +13,25 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20' # Use a versão do seu projeto
+          cache: 'npm'
+
+      - name: Get npm cache directory
+        id: npm-cache-dir
+        run: |
+          echo "dir=$(npm config get cache)" >> $GITHUB_OUTPUT
+
+      - name: Cache node modules
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.npm-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
       - name: Deploy to KVM Server
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -27,7 +46,7 @@ jobs:
             git pull origin main
             
             echo "📋 Step 2: Installing dependencies..."
-            # Prisma CLI lives in devDependencies; production-only install breaks `postinstall`/build.
+            # Using npm ci for consistent installs
             npm ci --legacy-peer-deps
             
             echo "📋 Step 3: Generating Prisma client..."
@@ -42,10 +61,14 @@ jobs:
             
             echo "📋 Step 5: Restarting PM2..."
             pm2 restart financaskvm
-            sleep 3
+            sleep 5 # Give it a moment to restart
             
             echo "📋 Step 6: Checking status..."
             pm2 status financaskvm
+
+            echo "📋 Step 7: Health Check..."
+            # Assumes you have a health check endpoint at /api/health that returns 200 OK
+            curl --fail http://localhost:3000/api/health || (echo "🚨 Health check failed!" && exit 1)
             
             echo ""
             echo "✅ Deploy completed successfully!"

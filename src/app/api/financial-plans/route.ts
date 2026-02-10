@@ -34,7 +34,18 @@ export async function GET(_request: NextRequest) {
     return NextResponse.json(plans);
   } catch (error) {
     console.error('Erro ao buscar planos financeiros:', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'Erro interno do servidor',
+        details:
+          process.env.NODE_ENV !== 'production'
+            ? error instanceof Error
+              ? error.message
+              : String(error)
+            : undefined,
+      },
+      { status: 500 }
+    );
   }
 }
 
@@ -75,7 +86,17 @@ export async function POST(request: NextRequest) {
       );
     }
     console.error('Erro ao criar plano financeiro:', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: 'Erro interno do servidor',
+        details:
+          process.env.NODE_ENV !== 'production'
+            ? error instanceof Error
+              ? error.message
+              : String(error)
+            : undefined,
+      },
+      { status: 500 }
+    );
   }
 }
-

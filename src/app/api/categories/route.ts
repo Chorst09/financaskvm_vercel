@@ -37,7 +37,15 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Erro ao buscar categorias:', error);
     return NextResponse.json(
-      { error: 'Erro ao buscar categorias' },
+      {
+        error: 'Erro ao buscar categorias',
+        details:
+          process.env.NODE_ENV !== 'production'
+            ? error instanceof Error
+              ? error.message
+              : String(error)
+            : undefined,
+      },
       { status: 500 }
     );
   }
@@ -73,7 +81,15 @@ export async function POST(request: NextRequest) {
       } catch (createError) {
         console.error('Error creating user:', createError);
         return NextResponse.json(
-          { error: 'Erro ao criar usuário' },
+          {
+            error: 'Erro ao criar usuário',
+            details:
+              process.env.NODE_ENV !== 'production'
+                ? createError instanceof Error
+                  ? createError.message
+                  : String(createError)
+                : undefined,
+          },
           { status: 500 }
         );
       }
@@ -115,7 +131,15 @@ export async function POST(request: NextRequest) {
 
     console.error('Erro ao criar categoria:', error);
     return NextResponse.json(
-      { error: 'Erro ao criar categoria' },
+      {
+        error: 'Erro ao criar categoria',
+        details:
+          process.env.NODE_ENV !== 'production'
+            ? error instanceof Error
+              ? error.message
+              : String(error)
+            : undefined,
+      },
       { status: 500 }
     );
   }

@@ -20,7 +20,7 @@ const financialGoalUpdateSchema = z.object({
 // GET - Buscar meta específica
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -28,9 +28,11 @@ export async function GET(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
     const financialGoal = await prisma.financialGoal.findFirst({
       where: {
-        id: params.id,
+        id,
         userId: session.user.id,
       },
     });
@@ -49,7 +51,7 @@ export async function GET(
 // PUT - Atualizar meta
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -57,13 +59,15 @@ export async function PUT(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
     const body = await request.json();
     const validatedData = financialGoalUpdateSchema.parse(body);
 
     // Verificar se a meta existe e pertence ao usuário
     const existingGoal = await prisma.financialGoal.findFirst({
       where: {
-        id: params.id,
+        id,
         userId: session.user.id,
       },
     });
@@ -81,7 +85,7 @@ export async function PUT(
     }
 
     const financialGoal = await prisma.financialGoal.update({
-      where: { id: params.id },
+      where: { id },
       data: updateData,
     });
 
@@ -98,7 +102,7 @@ export async function PUT(
 // DELETE - Deletar meta
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -106,10 +110,12 @@ export async function DELETE(
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
+
     // Verificar se a meta existe e pertence ao usuário
     const existingGoal = await prisma.financialGoal.findFirst({
       where: {
-        id: params.id,
+        id,
         userId: session.user.id,
       },
     });
@@ -119,7 +125,7 @@ export async function DELETE(
     }
 
     await prisma.financialGoal.delete({
-      where: { id: params.id },
+      where: { id },
     });
 
     return NextResponse.json({ success: true });

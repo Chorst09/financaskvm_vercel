@@ -376,6 +376,38 @@ export interface CashFlowEntry {
 
 export type CashFlowEntryFormData = Omit<CashFlowEntry, 'id'>;
 
+// ---- Financial Planning Types ----
+
+export interface MonthlyBudget {
+  id: string;
+  planId: string;
+  categoryId: string;
+  categoryName: string;
+  categoryColor?: string;
+  categoryIcon?: string;
+  month: string; // "YYYY-MM"
+  plannedAmount: number;
+  actualAmount: number; // Calculated
+  remainingAmount: number; // Calculated
+  progress: number; // Calculated
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  type: 'income' | 'expense';
+  color?: string;
+  icon?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CashFlowProjectionPoint {
+  date: string; // ISO String
+  projectedBalance: number;
+  targetBalance?: number;
+}
+
 // ---- Backup & Google Drive Types ----
 
 export interface UserProfile {
@@ -385,6 +417,8 @@ export interface UserProfile {
 }
 
 export interface BackupData {
+    financialPlans: FinancialPlan[];
+    financialPlanBudgets: FinancialPlanBudget[];
     transactions: Transaction[];
     bankAccounts: BankAccount[];
     creditCards: CreditCard[];
@@ -403,6 +437,25 @@ export interface BackupData {
     suppliers: Supplier[];
     materials: Material[];
     cashFlowEntries: CashFlowEntry[];
+    cashFlowProjections: CashFlowProjectionPoint[];
+}
+
+// Prisma-like types for backup, can be simplified
+export interface FinancialPlan {
+  id: string;
+  name: string;
+  startMonth: string;
+  endMonth?: string | null;
+  monthlySavingsTarget: number;
+  status: string;
+}
+
+export interface FinancialPlanBudget {
+  id: string;
+  planId: string;
+  month: string;
+  categoryId: string;
+  plannedAmount: number;
 }
 
 export interface BackupFileInfo {
@@ -448,6 +501,9 @@ export interface DataBackupContextType {
     setRenovationExpenses: (value: RenovationExpense[] | ((val: RenovationExpense[]) => RenovationExpense[])) => void;
     setSuppliers: (value: Supplier[] | ((val: Supplier[]) => Supplier[])) => void;
     setMaterials: (value: Material[] | ((val: Material[]) => Material[])) => void;
+    // Add new restore functions if they are managed by this context
+    // setFinancialPlans: (value: FinancialPlan[] | ((val: FinancialPlan[]) => FinancialPlan[])) => void;
+    // setFinancialPlanBudgets: (value: FinancialPlanBudget[] | ((val: FinancialPlanBudget[]) => FinancialPlanBudget[])) => void;
   };
 }
 

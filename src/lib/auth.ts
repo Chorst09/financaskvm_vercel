@@ -251,12 +251,82 @@ export const authOptions: NextAuthOptions = {
             token.googleDriveConnected = dbUser.googleDriveConnected || false;
             console.log('[JWT] Refreshed token for user', token.id, 'role:', token.role, 'status:', token.status);
           } else {
-            console.warn('[JWT] User not found in database:', token.id);
-            // Definir valores padrão se usuário não encontrado
-            token.role = token.role || 'user';
-            token.status = token.status || 'pending';
-            token.licenseStatus = token.licenseStatus || 'trial';
-            token.googleDriveConnected = token.googleDriveConnected || false;
+            // token.id pode estar desatualizado (ex.: troca de banco) ou ser o ID do provider (Google OAuth).
+            // Tentar relinkar pelo email antes de cair em defaults.
+            if (token.email) {
+              const userByEmail = await prisma.user.findUnique({
+                where: { email: token.email as string },
+                select: { id: true, role: true, status: true, licenseStatus: true, googleDriveConnected: true },
+              });
+
+              if (userByEmail) {
+                token.id = userByEmail.id;
+                token.role = userByEmail.role || 'user';
+                token.status = userByEmail.status || 'pending';
+                token.licenseStatus = userByEmail.licenseStatus || 'trial';
+                token.googleDriveConnected = userByEmail.googleDriveConnected || false;
+                console.warn('[JWT] User not found by id; linked by email:', token.email, '->', token.id);
+              } else {
+                // Ultimo recurso: criar usuario para evitar falhas por FK (ex.: Google login sem cadastro previo
+                // ou banco resetado mantendo cookie JWT).
+                try {
+                  const created = await prisma.user.create({
+                    data: {
+                      id: token.id as string,
+                      email: token.email as string,
+                      name: (token.name as string) || 'Usuário',
+                      status: 'active',
+                      licenseStatus: 'trial',
+                      googleDriveConnected: account?.provider === 'google',
+                    },
+                    select: { id: true, role: true, status: true, licenseStatus: true, googleDriveConnected: true },
+                  });
+
+                  token.id = created.id;
+                  token.role = created.role || 'user';
+                  token.status = created.status || 'pending';
+                  token.licenseStatus = created.licenseStatus || 'trial';
+                  token.googleDriveConnected = created.googleDriveConnected || false;
+                  console.warn('[JWT] User not found; created new user record for:', token.email);
+                } catch (createError) {
+                  console.error('[JWT] Error creating user fallback:', createError);
+                  // Pode ter havido corrida de requests e o usuario foi criado em paralelo.
+                  try {
+                    const userAfterFailure = await prisma.user.findUnique({
+                      where: { email: token.email as string },
+                      select: { id: true, role: true, status: true, licenseStatus: true, googleDriveConnected: true },
+                    });
+
+                    if (userAfterFailure) {
+                      token.id = userAfterFailure.id;
+                      token.role = userAfterFailure.role || 'user';
+                      token.status = userAfterFailure.status || 'pending';
+                      token.licenseStatus = userAfterFailure.licenseStatus || 'trial';
+                      token.googleDriveConnected = userAfterFailure.googleDriveConnected || false;
+                      console.warn('[JWT] Linked user after create failure:', token.email, '->', token.id);
+                    } else {
+                      token.role = token.role || 'user';
+                      token.status = token.status || 'pending';
+                      token.licenseStatus = token.licenseStatus || 'trial';
+                      token.googleDriveConnected = token.googleDriveConnected || false;
+                    }
+                  } catch (requeryError) {
+                    console.error('[JWT] Error requerying user after create failure:', requeryError);
+                    token.role = token.role || 'user';
+                    token.status = token.status || 'pending';
+                    token.licenseStatus = token.licenseStatus || 'trial';
+                    token.googleDriveConnected = token.googleDriveConnected || false;
+                  }
+                }
+              }
+            } else {
+              console.warn('[JWT] User not found in database:', token.id);
+              // Definir valores padrão se usuário não encontrado
+              token.role = token.role || 'user';
+              token.status = token.status || 'pending';
+              token.licenseStatus = token.licenseStatus || 'trial';
+              token.googleDriveConnected = token.googleDriveConnected || false;
+            }
           }
         } catch (error) {
           console.error('[JWT] Error fetching user:', error);
