@@ -45,6 +45,18 @@ jobs:
             
             echo "📋 Step 1: Pulling latest code..."
             git pull origin main
+
+            echo "📋 Step 1.1: Loading environment variables..."
+            if [ -f .env.production ]; then
+              set -a
+              . ./.env.production
+              set +a
+            elif [ -f .env ]; then
+              set -a
+              . ./.env
+              set +a
+            fi
+            echo "📋 DATABASE_URL loaded: ${DATABASE_URL:+yes}"
             
             echo "📋 Step 2: Installing dependencies..."
             # Using npm ci for consistent installs
