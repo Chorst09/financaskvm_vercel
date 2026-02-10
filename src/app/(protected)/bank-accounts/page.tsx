@@ -263,93 +263,25 @@ export default function BankAccounts() {
         </DialogContent>
       </Dialog>
 
-      <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-2 border-green-200 dark:border-green-800 shadow-md">
-          <CardHeader className="pb-2 sm:pb-3">
-            <CardTitle className="text-sm sm:text-base font-semibold text-green-700 dark:text-green-400 flex items-center gap-2">
-              <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
-              Saldo Total
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-green-700 dark:text-green-400 break-words">
-              R$ {totalBalance.toFixed(2)}
-            </div>
-            <p className="text-xs sm:text-sm text-green-600 dark:text-green-500 mt-1 sm:mt-2">Soma de todas as contas</p>
-          </CardContent>
-        </Card>
+      <div className="space-y-6">
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {safeAccounts.map((account) => {
+            const forecastedAmount = 0; // Você pode calcular isso se tiver previsões para contas
+            const isNegative = (account?.balance || 0) < 0;
+            const limitUsed = isNegative ? Math.abs(account?.balance || 0) : 0;
+            const availableLimit = (account?.accountLimit || 0) ? (account.accountLimit - limitUsed) : 0;
+            const limitUsagePercentage = (account?.accountLimit && account.accountLimit > 0) 
+              ? (limitUsed / account.accountLimit) * 100 
+              : 0;
 
-        {/* Card de informações sobre limites */}
-        {accountsWithLimit.length > 0 && (
-          <Card className={cn(
-            "bg-gradient-to-br border-2 shadow-md",
-            (accountsUsingLimit || []).length > 0 
-              ? "from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 border-yellow-200 dark:border-yellow-800"
-              : "from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800"
-          )}>
-            <CardHeader className="pb-2 sm:pb-3">
-              <CardTitle className={cn(
-                "text-sm sm:text-base font-semibold flex items-center gap-2",
-                (accountsUsingLimit || []).length > 0 
-                  ? "text-yellow-700 dark:text-yellow-400"
-                  : "text-blue-700 dark:text-blue-400"
-              )}>
-                <div className={cn(
-                  "w-3 h-3 rounded-full",
-                  (accountsUsingLimit || []).length > 0 ? "bg-yellow-500" : "bg-blue-500"
-                )}></div>
-                Limites
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div>
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Limite disponível</p>
-                  <p className={cn(
-                    "text-lg sm:text-xl font-bold break-words",
-                    (accountsUsingLimit || []).length > 0 
-                      ? "text-yellow-700 dark:text-yellow-400"
-                      : "text-blue-700 dark:text-blue-400"
-                  )}>
-                    R$ {totalLimitAvailable.toFixed(2)}
-                  </p>
-                </div>
-                {(accountsUsingLimit || []).length > 0 && (
-                  <div>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Em uso</p>
-                    <p className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
-                      R$ {totalLimitUsed.toFixed(2)}
-                    </p>
-                  </div>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {(accountsUsingLimit || []).length > 0 
-                    ? `${accountsUsingLimit.length} conta(s) usando limite`
-                    : `${accountsWithLimit.length} conta(s) com limite`
-                  }
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {safeAccounts.map((account) => {
-          const forecastedAmount = 0; // Você pode calcular isso se tiver previsões para contas
-          const isNegative = (account?.balance || 0) < 0;
-          const limitUsed = isNegative ? Math.abs(account?.balance || 0) : 0;
-          const availableLimit = (account?.accountLimit || 0) ? (account.accountLimit - limitUsed) : 0;
-          const limitUsagePercentage = (account?.accountLimit && account.accountLimit > 0) 
-            ? (limitUsed / account.accountLimit) * 100 
-            : 0;
-
-          const accountTypeLabel = 
-            account?.accountType === 'checking' ? 'Conta Corrente' :
-            account?.accountType === 'savings' ? 'Conta Poupança' :
-            account?.accountType === 'investment' ? 'Conta Investimento' :
-            account?.accountType || 'Conta';
-          
-          return (
-            <div key={account?.id} className="space-y-4">
+            const accountTypeLabel = 
+              account?.accountType === 'checking' ? 'Conta Corrente' :
+              account?.accountType === 'savings' ? 'Conta Poupança' :
+              account?.accountType === 'investment' ? 'Conta Investimento' :
+              account?.accountType || 'Conta';
+            
+            return (
+              <div key={account?.id} className="space-y-4">
               {/* Bank Account Card Visual */}
               <div className="relative w-full aspect-[1.586/1] rounded-2xl overflow-hidden shadow-2xl">
                 {/* Background Image or Gradient */}
@@ -525,20 +457,93 @@ export default function BankAccounts() {
                   </AlertDialog>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
 
-      {safeAccounts.length === 0 && !showForm && (
-        <Card>
-          <CardContent className="pt-6">
-            <div className="text-center py-8 text-gray-500">
-              Nenhuma conta cadastrada ainda
-            </div>
-          </CardContent>
-        </Card>
-      )}
+        {safeAccounts.length === 0 && !showForm && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center py-8 text-gray-500">
+                Nenhuma conta cadastrada ainda
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Cards de resumo abaixo dos cartões */}
+        <div className="flex flex-col gap-6">
+          <Card className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-2 border-green-200 dark:border-green-800 shadow-md">
+            <CardHeader className="pb-2 sm:pb-3">
+              <CardTitle className="text-sm sm:text-base font-semibold text-green-700 dark:text-green-400 flex items-center gap-2">
+                <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
+                Saldo Total
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-green-700 dark:text-green-400 break-words">
+                R$ {totalBalance.toFixed(2)}
+              </div>
+              <p className="text-xs sm:text-sm text-green-600 dark:text-green-500 mt-1 sm:mt-2">Soma de todas as contas</p>
+            </CardContent>
+          </Card>
+
+          {/* Card de informações sobre limites */}
+          {accountsWithLimit.length > 0 && (
+            <Card className={cn(
+              "bg-gradient-to-br border-2 shadow-md",
+              (accountsUsingLimit || []).length > 0 
+                ? "from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 border-yellow-200 dark:border-yellow-800"
+                : "from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800"
+            )}>
+              <CardHeader className="pb-2 sm:pb-3">
+                <CardTitle className={cn(
+                  "text-sm sm:text-base font-semibold flex items-center gap-2",
+                  (accountsUsingLimit || []).length > 0 
+                    ? "text-yellow-700 dark:text-yellow-400"
+                    : "text-blue-700 dark:text-blue-400"
+                )}>
+                  <div className={cn(
+                    "w-3 h-3 rounded-full",
+                    (accountsUsingLimit || []).length > 0 ? "bg-yellow-500" : "bg-blue-500"
+                  )}></div>
+                  Limites
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Limite disponível</p>
+                    <p className={cn(
+                      "text-lg sm:text-xl font-bold break-words",
+                      (accountsUsingLimit || []).length > 0 
+                        ? "text-yellow-700 dark:text-yellow-400"
+                        : "text-blue-700 dark:text-blue-400"
+                    )}>
+                      R$ {totalLimitAvailable.toFixed(2)}
+                    </p>
+                  </div>
+                  {(accountsUsingLimit || []).length > 0 && (
+                    <div>
+                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">Em uso</p>
+                      <p className="text-sm font-semibold text-yellow-700 dark:text-yellow-400">
+                        R$ {totalLimitUsed.toFixed(2)}
+                      </p>
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {(accountsUsingLimit || []).length > 0 
+                      ? `${accountsUsingLimit.length} conta(s) usando limite`
+                      : `${accountsWithLimit.length} conta(s) com limite`
+                    }
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
