@@ -63,8 +63,10 @@ jobs:
             npm ci --legacy-peer-deps
             
             echo "📋 Step 3: Generating Prisma client..."
-            echo "📋 Step 3.1: Applying database migrations..."
-            npx prisma migrate deploy
+            echo "📋 Step 3.1: Applying database schema..."
+            # Em alguns ambientes (KVM) o banco pode ter sido criado via `db push`/SQL sem baseline de migrations.
+            # Se `migrate deploy` falhar (ex.: P3005), fazemos fallback para `db push`.
+            npx prisma migrate deploy || (echo "⚠️ migrate deploy falhou. Tentando prisma db push..." && npx prisma db push)
 
             echo "📋 Step 3.2: Generating Prisma client..."
             npx prisma generate
