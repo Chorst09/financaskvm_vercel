@@ -35,9 +35,10 @@ jobs:
       - name: Deploy to KVM Server
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.KVM_HOST }}
-          username: ${{ secrets.KVM_USER }}
-          key: ${{ secrets.KVM_SSH_KEY }}
+          # Compat: repos antigos usam DEPLOY_*; alguns usam KVM_*
+          host: ${{ secrets.KVM_HOST || secrets.DEPLOY_HOST }}
+          username: ${{ secrets.KVM_USER || secrets.DEPLOY_USER }}
+          key: ${{ secrets.KVM_SSH_KEY || secrets.DEPLOY_SSH_KEY }}
           script: |
             set -e
             cd /root/financaskvm
