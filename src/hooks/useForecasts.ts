@@ -219,42 +219,131 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
   const updateForecastItem = useCallback(
     async (updatedItemData: ForecastItem) => {
-      // Atualizar no localStorage
-      setStoredForecastItems(prev =>
-        prev
-          .map(item => 
-            item.id === updatedItemData.id 
-            ? { 
-                ...updatedItemData, 
-                amount: Number(updatedItemData.amount), 
-                date: startOfMonth(new Date(updatedItemData.date)).toISOString(),
-                dueDate: updatedItemData.dueDate ? new Date(updatedItemData.dueDate).toISOString() : undefined,
-                creditCardId: updatedItemData.creditCardId ? updatedItemData.creditCardId : undefined,
-                explicitBankName: updatedItemData.creditCardId ? undefined : updatedItemData.explicitBankName,
-                bankAccountId: updatedItemData.bankAccountId,
-                isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
-              } 
-            : item
-          )
-          .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      );
+      // Verificar se há mudanças na data de vencimento ou cartão/banco
+      const originalItem = internalForecastItems.find(item => item.id === updatedItemData.id);
+      
+      if (!originalItem) return;
+
+      const dueDateChanged = originalItem.dueDate !== updatedItemData.dueDate;
+      const creditCardChanged = originalItem.creditCardId !== updatedItemData.creditCardId;
+      const bankAccountChanged = originalItem.bankAccountId !== updatedItemData.bankAccountId;
+      const explicitBankNameChanged = originalItem.explicitBankName !== updatedItemData.explicitBankName;
+
+      // Se houve mudança em dueDate ou cartão/banco E é um item recorrente/parcelado
+      const isRecurringOrInstallment = originalItem.installmentId || 
+        internalForecastItems.some(item => 
+          item.installmentId === originalItem.installmentId || 
+          (item.description === originalItem.description && 
+           item.category === originalItem.category &&
+           item.type === originalItem.type)
+        );
+
+      if ((dueDateChanged || creditCardChanged || bankAccountChanged || explicitBankNameChanged) && isRecurringOrInstallment) {
+        // Atualizar este item e todos os meses seguintes com as mesmas características
+        const itemsToUpdate = internalForecastItems.filter(item => {
+          // Se é parcelado, atualizar todas as parcelas futuras
+          if (originalItem.installmentId && item.installmentId === originalItem.installmentId) {
+            const itemDate = new Date(item.date);
+            const originalDate = new Date(originalItem.date);
+            return itemDate >= originalDate;
+          }
+          
+          // Se é recorrente (mesma descrição, categoria, tipo), atualizar futuras
+          if (item.description === originalItem.description &&
+              item.category === originalItem.category &&
+              item.type === originalItem.type) {
+            const itemDate = new Date(item.date);
+            const originalDate = new Date(originalItem.date);
+            return itemDate >= originalDate;
+          }
+          
+          return false;
+        });
+
+        // Atualizar no localStorage
+        setStoredForecastItems(prev =>
+          prev
+            .map(item => {
+              const shouldUpdate = itemsToUpdate.some(u => u.id === item.id);
+              
+              if (shouldUpdate) {
+                return {
+                  ...item,
+                  amount: Number(updatedItemData.amount),
+                  dueDate: dueDateChanged ? buildRecurringDueDateForMonth(new Date(item.date), updatedItemData.dueDate) : item.dueDate,
+                  creditCardId: creditCardChanged ? updatedItemData.creditCardId : item.creditCardId,
+                  bankAccountId: bankAccountChanged ? updatedItemData.bankAccountId : item.bankAccountId,
+                  explicitBankName: explicitBankNameChanged ? updatedItemData.explicitBankName : item.explicitBankName,
+                  isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
+                };
+              }
+              
+              return item;
+            })
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        );
+
+        // Atualizar no banco de dados
+        try {
+          for (const item of itemsToUpdate) {
+            const updatedItem = {
+              ...item,
+              amount: Number(updatedItemData.amount),
+              dueDate: dueDateChanged ? buildRecurringDueDateForMonth(new Date(item.date), updatedItemData.dueDate) : item.dueDate,
+              creditCardId: creditCardChanged ? updatedItemData.creditCardId : item.creditCardId,
+              bankAccountId: bankAccountChanged ? updatedItemData.bankAccountId : item.bankAccountId,
+              explicitBankName: explicitBankNameChanged ? updatedItemData.explicitBankName : item.explicitBankName,
+              isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
+            };
+
+            await fetch(`/api/forecasts/${item.id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(updatedItem),
+            });
+          }
+          console.log(`✅ ${itemsToUpdate.length} previsão(ões) atualizada(s) no banco (incluindo meses seguintes)`);
+        } catch (error) {
+          console.error('Erro ao atualizar previsões no banco:', error);
+        }
+      } else {
+        // Atualizar apenas este item
+        setStoredForecastItems(prev =>
+          prev
+            .map(item => 
+              item.id === updatedItemData.id 
+              ? { 
+                  ...updatedItemData, 
+                  amount: Number(updatedItemData.amount), 
+                  date: startOfMonth(new Date(updatedItemData.date)).toISOString(),
+                  dueDate: updatedItemData.dueDate ? new Date(updatedItemData.dueDate).toISOString() : undefined,
+                  creditCardId: updatedItemData.creditCardId ? updatedItemData.creditCardId : undefined,
+                  explicitBankName: updatedItemData.creditCardId ? undefined : updatedItemData.explicitBankName,
+                  bankAccountId: updatedItemData.bankAccountId,
+                  isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
+                } 
+              : item
+            )
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        );
+        
+        // Atualizar no banco de dados
+        try {
+          await fetch(`/api/forecasts/${updatedItemData.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedItemData),
+          });
+          console.log('✅ Previsão atualizada no banco');
+        } catch (error) {
+          console.error('Erro ao atualizar previsão no banco:', error);
+        }
+      }
       
       // Disparar evento para sincronizar alertas
       window.dispatchEvent(new CustomEvent('forecastsUpdated'));
-      
-      // Atualizar no banco de dados
-      try {
-        await fetch(`/api/forecasts/${updatedItemData.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updatedItemData),
-        });
-        console.log('✅ Previsão atualizada no banco');
-      } catch (error) {
-        console.error('Erro ao atualizar previsão no banco:', error);
-      }
     },
-    [setStoredForecastItems]
+    [setStoredForecastItems, internalForecastItems, buildRecurringDueDateForMonth]
   );
 
   const deleteForecastItem = useCallback(
