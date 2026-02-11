@@ -288,9 +288,9 @@ export default function InterestCalculatorPage() {
 
         {/* Resultado da Análise */}
         {result && (
-          <Card className="bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+          <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-900 dark:to-slate-800 text-slate-900 dark:text-white border-blue-200 dark:border-slate-700">
             <CardHeader className="pb-3 sm:pb-6">
-              <CardTitle className="flex items-center gap-2 text-blue-300 text-base sm:text-lg">
+              <CardTitle className="flex items-center gap-2 text-blue-600 dark:text-blue-300 text-base sm:text-lg">
                 <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
                 Resultado da Análise
               </CardTitle>
@@ -298,15 +298,15 @@ export default function InterestCalculatorPage() {
             <CardContent className="space-y-3 sm:space-y-4">
               {/* Taxas */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div className="bg-slate-800 p-3 sm:p-4 rounded-lg text-center">
-                  <div className="text-xs sm:text-sm text-slate-400 mb-1">TAXA MENSAL</div>
-                  <div className="text-xl sm:text-2xl font-bold text-green-400">
+                <div className="bg-blue-100 dark:bg-slate-800 p-3 sm:p-4 rounded-lg text-center">
+                  <div className="text-xs sm:text-sm text-blue-700 dark:text-slate-400 mb-1">TAXA MENSAL</div>
+                  <div className="text-xl sm:text-2xl font-bold text-green-600 dark:text-green-400">
                     {formatPercentage(result.monthlyRate)}
                   </div>
                 </div>
-                <div className="bg-slate-800 p-3 sm:p-4 rounded-lg text-center">
-                  <div className="text-xs sm:text-sm text-slate-400 mb-1">TAXA ANUAL</div>
-                  <div className="text-xl sm:text-2xl font-bold text-blue-400">
+                <div className="bg-blue-100 dark:bg-slate-800 p-3 sm:p-4 rounded-lg text-center">
+                  <div className="text-xs sm:text-sm text-blue-700 dark:text-slate-400 mb-1">TAXA ANUAL</div>
+                  <div className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400">
                     {formatPercentage(result.annualRate)}
                   </div>
                 </div>
@@ -315,20 +315,20 @@ export default function InterestCalculatorPage() {
               {/* Valores */}
               <div className="space-y-2 sm:space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-300 text-sm sm:text-base">Valor à vista:</span>
-                  <span className="font-semibold text-sm sm:text-base">{formatCurrency(result.originalValue)}</span>
+                  <span className="text-slate-700 dark:text-slate-300 text-sm sm:text-base">Valor à vista:</span>
+                  <span className="font-semibold text-slate-900 dark:text-white text-sm sm:text-base">{formatCurrency(result.originalValue)}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-300 text-sm sm:text-base">Total a pagar (parcelado):</span>
-                  <span className="font-semibold text-sm sm:text-base">{formatCurrency(result.totalToPay)}</span>
+                  <span className="text-slate-700 dark:text-slate-300 text-sm sm:text-base">Total a pagar (parcelado):</span>
+                  <span className="font-semibold text-slate-900 dark:text-white text-sm sm:text-base">{formatCurrency(result.totalToPay)}</span>
                 </div>
-                <div className="flex justify-between items-center bg-red-900/30 p-2 sm:p-3 rounded-lg">
-                  <span className="text-red-300 font-medium text-sm sm:text-base">Juros pagos (Custo extra):</span>
-                  <span className="font-bold text-red-400 text-base sm:text-lg">{formatCurrency(result.totalInterest)}</span>
+                <div className="flex justify-between items-center bg-red-100 dark:bg-red-900/30 p-2 sm:p-3 rounded-lg">
+                  <span className="text-red-700 dark:text-red-300 font-medium text-sm sm:text-base">Juros pagos (Custo extra):</span>
+                  <span className="font-bold text-red-600 dark:text-red-400 text-base sm:text-lg">{formatCurrency(result.totalInterest)}</span>
                 </div>
               </div>
 
-              <div className="text-xs text-slate-400 mt-4">
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-4">
                 *Cálculo baseado no método de equivalência de fluxos de caixa.
               </div>
             </CardContent>
@@ -449,36 +449,36 @@ export default function InterestCalculatorPage() {
 
             {/* Resultado da Simulação */}
             {customResult && (
-              <Card className="bg-gradient-to-br from-green-900 to-emerald-800 text-white">
+              <Card className="bg-gradient-to-br from-white to-green-50 dark:from-green-900 dark:to-emerald-800 text-slate-900 dark:text-white border-green-200 dark:border-green-700">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-green-300">
+                  <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-300">
                     <Calculator className="h-5 w-5" />
                     Resultado da Simulação
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {/* Valor da Parcela em Destaque */}
-                  <div className="bg-green-800 p-6 rounded-lg text-center">
-                    <div className="text-sm text-green-300 mb-2">VALOR DA PARCELA</div>
-                    <div className="text-4xl font-bold text-white">
+                  <div className="bg-green-100 dark:bg-green-800 p-6 rounded-lg text-center">
+                    <div className="text-sm text-green-700 dark:text-green-300 mb-2">VALOR DA PARCELA</div>
+                    <div className="text-4xl font-bold text-green-600 dark:text-white">
                       {formatCurrency(customResult.installmentValue)}
                     </div>
-                    <div className="text-sm text-green-300 mt-1">
+                    <div className="text-sm text-green-700 dark:text-green-300 mt-1">
                       {customResult.installments}x sem entrada
                     </div>
                   </div>
 
                   {/* Taxas */}
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-green-800 p-4 rounded-lg text-center">
-                      <div className="text-sm text-green-300 mb-1">TAXA MENSAL</div>
-                      <div className="text-xl font-bold text-green-200">
+                    <div className="bg-green-100 dark:bg-green-800 p-4 rounded-lg text-center">
+                      <div className="text-sm text-green-700 dark:text-green-300 mb-1">TAXA MENSAL</div>
+                      <div className="text-xl font-bold text-green-600 dark:text-green-200">
                         {formatPercentage(customResult.monthlyRate)}
                       </div>
                     </div>
-                    <div className="bg-green-800 p-4 rounded-lg text-center">
-                      <div className="text-sm text-green-300 mb-1">TAXA ANUAL</div>
-                      <div className="text-xl font-bold text-blue-300">
+                    <div className="bg-green-100 dark:bg-green-800 p-4 rounded-lg text-center">
+                      <div className="text-sm text-green-700 dark:text-green-300 mb-1">TAXA ANUAL</div>
+                      <div className="text-xl font-bold text-blue-600 dark:text-blue-300">
                         {formatPercentage(customResult.annualRate)}
                       </div>
                     </div>
@@ -487,30 +487,30 @@ export default function InterestCalculatorPage() {
                   {/* Valores Detalhados */}
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <span className="text-green-300">Valor total:</span>
-                      <span className="font-semibold">{formatCurrency(customResult.originalValue)}</span>
+                      <span className="text-slate-700 dark:text-green-300">Valor total:</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(customResult.originalValue)}</span>
                     </div>
                     {customResult.downPayment > 0 && (
                       <div className="flex justify-between items-center">
-                        <span className="text-green-300">Entrada:</span>
-                        <span className="font-semibold">{formatCurrency(customResult.downPayment)}</span>
+                        <span className="text-slate-700 dark:text-green-300">Entrada:</span>
+                        <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(customResult.downPayment)}</span>
                       </div>
                     )}
                     <div className="flex justify-between items-center">
-                      <span className="text-green-300">Valor financiado:</span>
-                      <span className="font-semibold">{formatCurrency(customResult.financedValue)}</span>
+                      <span className="text-slate-700 dark:text-green-300">Valor financiado:</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(customResult.financedValue)}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-green-300">Total das parcelas:</span>
-                      <span className="font-semibold">{formatCurrency(customResult.totalToPay)}</span>
+                      <span className="text-slate-700 dark:text-green-300">Total das parcelas:</span>
+                      <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(customResult.totalToPay)}</span>
                     </div>
-                    <div className="flex justify-between items-center bg-orange-900/30 p-3 rounded-lg">
-                      <span className="text-orange-300 font-medium">Juros totais:</span>
-                      <span className="font-bold text-orange-400 text-lg">{formatCurrency(customResult.totalInterest)}</span>
+                    <div className="flex justify-between items-center bg-orange-100 dark:bg-orange-900/30 p-3 rounded-lg">
+                      <span className="text-orange-700 dark:text-orange-300 font-medium">Juros totais:</span>
+                      <span className="font-bold text-orange-600 dark:text-orange-400 text-lg">{formatCurrency(customResult.totalInterest)}</span>
                     </div>
                   </div>
 
-                  <div className="text-xs text-green-400 mt-4">
+                  <div className="text-xs text-slate-600 dark:text-green-400 mt-4">
                     *Sistema Francês (Price) - Parcelas fixas com juros compostos.
                   </div>
                 </CardContent>
