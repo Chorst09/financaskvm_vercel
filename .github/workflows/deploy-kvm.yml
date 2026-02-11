@@ -53,6 +53,12 @@ jobs:
             fi
             echo "✅ .env.production file found."
             
+            echo "📋 Step 1.2: Loading environment variables..."
+            set -a
+            source .env.production
+            set +a
+            echo "✅ Environment variables loaded."
+            
             echo "📋 Step 2: Installing dependencies with npm ci..."
             npm ci --legacy-peer-deps
             
