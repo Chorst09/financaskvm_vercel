@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, CreditCard, Landmark as BankIcon, Car, BarChart3, ClipboardCheck, Plane, Hammer, Shield, Users, Key, Calculator, TrendingUp } from 'lucide-react';
+import { Home, LayoutDashboard, List, Target, Package2, Settings, CreditCard as CreditCardIcon, CreditCard, Landmark as BankIcon, Car, BarChart3, ClipboardCheck, Plane, Hammer, Shield, Users, Key, Calculator, TrendingUp, GitCompare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SimpleThemeToggle } from '@/components/theme/theme-toggle';
 import { SessionDebug } from '@/components/debug/session-debug';
@@ -28,6 +28,7 @@ const navItems = [
   { href: '/transactions', label: 'Transações', icon: List },
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/monthly-analysis', label: 'Análise Mensal', icon: ClipboardCheck },
+  { href: '/previsto-vs-realizado', label: 'Previsto vs Realizado', icon: GitCompare },
   { href: '/investments', label: 'Investimentos', icon: Target },
   { href: '/financial-goals', label: 'Metas Financeiras', icon: Target },
   { href: '/planejamento-financeiro', label: 'Planejamento Financeiro', icon: TrendingUp },

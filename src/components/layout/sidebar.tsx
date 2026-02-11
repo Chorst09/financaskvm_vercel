@@ -20,6 +20,7 @@ import {
   Key,
   BookOpen,
   Calculator,
+  GitCompare,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ const menuItems = [
   { id: 'transactions', label: 'Transações', href: '/transactions', icon: CreditCard },
   { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: LineChart },
   { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: TrendingUp },
+  { id: 'previsto-vs-realizado', label: 'Previsto vs Realizado', href: '/previsto-vs-realizado', icon: GitCompare },
   { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
   { id: 'financial-goals', label: 'Metas Financeiras', href: '/financial-goals', icon: Target },
   { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
