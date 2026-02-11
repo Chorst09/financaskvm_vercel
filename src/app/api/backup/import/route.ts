@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     console.log('💾 [BACKUP] Importando dados para:', userEmail);
 
     // USAR TRANSAÇÃO ÚNICA PARA TODA A IMPORTAÇÃO
-    const stats = await prisma.$transaction(async (tx) => {
+    const statsResult = await prisma.$transaction(async (tx) => {
       // Se clearExisting for true, limpar dados existentes primeiro
       if (clearExisting) {
         console.log('🗑️ [BACKUP] Limpando dados existentes...');
@@ -82,7 +82,8 @@ export async function POST(request: NextRequest) {
       suppliers: 0,
       materials: 0,
       simulatedRoutes: 0,
-      travels: 0
+      travels: 0,
+      errors: [] as string[],
     };
 
     // Importar dados em ordem (entidades independentes primeiro)
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
     if (data.categories && Array.isArray(data.categories)) {
       for (const category of data.categories) {
         try {
-          await prisma.category.create({
+          await tx.category.create({
             data: {
               ...category,
               userId,
@@ -102,7 +103,9 @@ export async function POST(request: NextRequest) {
           });
           stats.categories++;
         } catch (error) {
-          console.error('Erro ao importar categoria:', error);
+          const msg = `Categoria: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar categoria:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -111,7 +114,7 @@ export async function POST(request: NextRequest) {
     if (data.bankAccounts && Array.isArray(data.bankAccounts)) {
       for (const account of data.bankAccounts) {
         try {
-          await prisma.bankAccount.create({
+          await tx.bankAccount.create({
             data: {
               ...account,
               userId,
@@ -122,7 +125,9 @@ export async function POST(request: NextRequest) {
           });
           stats.bankAccounts++;
         } catch (error) {
-          console.error('Erro ao importar conta bancária:', error);
+          const msg = `Conta Bancária: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar conta bancária:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -131,7 +136,7 @@ export async function POST(request: NextRequest) {
     if (data.creditCards && Array.isArray(data.creditCards)) {
       for (const card of data.creditCards) {
         try {
-          await prisma.creditCard.create({
+          await tx.creditCard.create({
             data: {
               ...card,
               userId,
@@ -142,7 +147,9 @@ export async function POST(request: NextRequest) {
           });
           stats.creditCards++;
         } catch (error) {
-          console.error('Erro ao importar cartão de crédito:', error);
+          const msg = `Cartão de Crédito: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar cartão de crédito:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -151,7 +158,7 @@ export async function POST(request: NextRequest) {
     if (data.vehicles && Array.isArray(data.vehicles)) {
       for (const vehicle of data.vehicles) {
         try {
-          await prisma.vehicle.create({
+          await tx.vehicle.create({
             data: {
               ...vehicle,
               userId,
@@ -162,7 +169,9 @@ export async function POST(request: NextRequest) {
           });
           stats.vehicles++;
         } catch (error) {
-          console.error('Erro ao importar veículo:', error);
+          const msg = `Veículo: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar veículo:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -171,7 +180,7 @@ export async function POST(request: NextRequest) {
     if (data.investments && Array.isArray(data.investments)) {
       for (const investment of data.investments) {
         try {
-          await prisma.investment.create({
+          await tx.investment.create({
             data: {
               ...investment,
               userId,
@@ -183,7 +192,9 @@ export async function POST(request: NextRequest) {
           });
           stats.investments++;
         } catch (error) {
-          console.error('Erro ao importar investimento:', error);
+          const msg = `Investimento: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar investimento:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -192,7 +203,7 @@ export async function POST(request: NextRequest) {
     if (data.financialGoals && Array.isArray(data.financialGoals)) {
       for (const goal of data.financialGoals) {
         try {
-          await prisma.financialGoal.create({
+          await tx.financialGoal.create({
             data: {
               ...goal,
               userId,
@@ -204,7 +215,9 @@ export async function POST(request: NextRequest) {
           });
           stats.financialGoals++;
         } catch (error) {
-          console.error('Erro ao importar meta financeira:', error);
+          const msg = `Meta Financeira: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar meta financeira:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -213,7 +226,7 @@ export async function POST(request: NextRequest) {
     if (data.suppliers && Array.isArray(data.suppliers)) {
       for (const supplier of data.suppliers) {
         try {
-          await prisma.supplier.create({
+          await tx.supplier.create({
             data: {
               ...supplier,
               userId,
@@ -224,7 +237,9 @@ export async function POST(request: NextRequest) {
           });
           stats.suppliers++;
         } catch (error) {
-          console.error('Erro ao importar fornecedor:', error);
+          const msg = `Fornecedor: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar fornecedor:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -233,7 +248,7 @@ export async function POST(request: NextRequest) {
     if (data.materials && Array.isArray(data.materials)) {
       for (const material of data.materials) {
         try {
-          await prisma.material.create({
+          await tx.material.create({
             data: {
               ...material,
               userId,
@@ -244,7 +259,9 @@ export async function POST(request: NextRequest) {
           });
           stats.materials++;
         } catch (error) {
-          console.error('Erro ao importar material:', error);
+          const msg = `Material: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar material:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -253,7 +270,7 @@ export async function POST(request: NextRequest) {
     if (data.renovations && Array.isArray(data.renovations)) {
       for (const renovation of data.renovations) {
         try {
-          await prisma.renovation.create({
+          await tx.renovation.create({
             data: {
               ...renovation,
               userId,
@@ -266,7 +283,9 @@ export async function POST(request: NextRequest) {
           });
           stats.renovations++;
         } catch (error) {
-          console.error('Erro ao importar renovação:', error);
+          const msg = `Renovação: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar renovação:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -275,7 +294,7 @@ export async function POST(request: NextRequest) {
     if (data.travels && Array.isArray(data.travels)) {
       for (const travel of data.travels) {
         try {
-          await prisma.travel.create({
+          await tx.travel.create({
             data: {
               ...travel,
               userId,
@@ -288,7 +307,9 @@ export async function POST(request: NextRequest) {
           });
           stats.travels++;
         } catch (error) {
-          console.error('Erro ao importar viagem:', error);
+          const msg = `Viagem: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar viagem:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -297,7 +318,7 @@ export async function POST(request: NextRequest) {
     if (data.simulatedRoutes && Array.isArray(data.simulatedRoutes)) {
       for (const route of data.simulatedRoutes) {
         try {
-          await prisma.simulatedRoute.create({
+          await tx.simulatedRoute.create({
             data: {
               ...route,
               userId,
@@ -308,7 +329,9 @@ export async function POST(request: NextRequest) {
           });
           stats.simulatedRoutes++;
         } catch (error) {
-          console.error('Erro ao importar rota simulada:', error);
+          const msg = `Rota Simulada: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar rota simulada:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -317,7 +340,7 @@ export async function POST(request: NextRequest) {
     if (data.transactions && Array.isArray(data.transactions)) {
       for (const transaction of data.transactions) {
         try {
-          await prisma.transaction.create({
+          await tx.transaction.create({
             data: {
               ...transaction,
               userId,
@@ -329,7 +352,9 @@ export async function POST(request: NextRequest) {
           });
           stats.transactions++;
         } catch (error) {
-          console.error('Erro ao importar transação:', error);
+          const msg = `Transação: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar transação:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -338,7 +363,7 @@ export async function POST(request: NextRequest) {
     if (data.forecasts && Array.isArray(data.forecasts)) {
       for (const forecast of data.forecasts) {
         try {
-          await prisma.forecastItem.create({
+          await tx.forecastItem.create({
             data: {
               ...forecast,
               userId,
@@ -351,7 +376,9 @@ export async function POST(request: NextRequest) {
           });
           stats.forecasts++;
         } catch (error) {
-          console.error('Erro ao importar previsão:', error);
+          const msg = `Previsão: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar previsão:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -360,7 +387,7 @@ export async function POST(request: NextRequest) {
     if (data.vehicleExpenses && Array.isArray(data.vehicleExpenses)) {
       for (const expense of data.vehicleExpenses) {
         try {
-          await prisma.vehicleExpense.create({
+          await tx.vehicleExpense.create({
             data: {
               ...expense,
               userId,
@@ -372,7 +399,9 @@ export async function POST(request: NextRequest) {
           });
           stats.vehicleExpenses++;
         } catch (error) {
-          console.error('Erro ao importar despesa de veículo:', error);
+          const msg = `Despesa de Veículo: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar despesa de veículo:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -381,7 +410,7 @@ export async function POST(request: NextRequest) {
     if (data.scheduledMaintenances && Array.isArray(data.scheduledMaintenances)) {
       for (const maintenance of data.scheduledMaintenances) {
         try {
-          await prisma.scheduledMaintenance.create({
+          await tx.scheduledMaintenance.create({
             data: {
               ...maintenance,
               userId,
@@ -393,7 +422,9 @@ export async function POST(request: NextRequest) {
           });
           stats.scheduledMaintenances++;
         } catch (error) {
-          console.error('Erro ao importar manutenção agendada:', error);
+          const msg = `Manutenção Agendada: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar manutenção agendada:', msg);
+          stats.errors.push(msg);
         }
       }
     }
@@ -423,13 +454,12 @@ export async function POST(request: NextRequest) {
 
     return stats;
     });
-
-    console.log('✅ [BACKUP] Importação concluída:', stats);
+    console.log('✅ [BACKUP] Importação concluída:', statsResult);
 
     return NextResponse.json({
       success: true,
       message: 'Backup importado com sucesso',
-      stats
+      stats: statsResult
     });
 
   } catch (error) {
