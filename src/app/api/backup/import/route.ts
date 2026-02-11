@@ -18,6 +18,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
     }
 
+    // Validar que o usuário ainda existe
+    const user = await prisma.user.findUnique({
+      where: { id: userId }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 401 });
+    }
+
     const body = await request.json();
     const { data, clearExisting = false } = body;
 
@@ -27,32 +36,34 @@ export async function POST(request: NextRequest) {
 
     console.log('💾 [BACKUP] Importando dados para:', userEmail);
 
-    // Se clearExisting for true, limpar dados existentes primeiro
-    if (clearExisting) {
-      console.log('🗑️ [BACKUP] Limpando dados existentes...');
-      
-      await prisma.$transaction([
-        // Deletar na ordem correta (dependências primeiro)
-        prisma.renovationExpense.deleteMany({ where: { userId } }),
-        prisma.vehicleExpense.deleteMany({ where: { userId } }),
-        prisma.scheduledMaintenance.deleteMany({ where: { userId } }),
-        prisma.transaction.deleteMany({ where: { userId } }),
-        prisma.forecastItem.deleteMany({ where: { userId } }),
+    // USAR TRANSAÇÃO ÚNICA PARA TODA A IMPORTAÇÃO
+    const stats = await prisma.$transaction(async (tx) => {
+      // Se clearExisting for true, limpar dados existentes primeiro
+      if (clearExisting) {
+        console.log('🗑️ [BACKUP] Limpando dados existentes...');
         
-        // Depois as entidades principais
-        prisma.renovation.deleteMany({ where: { userId } }),
-        prisma.travel.deleteMany({ where: { userId } }),
-        prisma.simulatedRoute.deleteMany({ where: { userId } }),
-        prisma.material.deleteMany({ where: { userId } }),
-        prisma.supplier.deleteMany({ where: { userId } }),
-        prisma.financialGoal.deleteMany({ where: { userId } }),
-        prisma.investment.deleteMany({ where: { userId } }),
-        prisma.vehicle.deleteMany({ where: { userId } }),
-        prisma.creditCard.deleteMany({ where: { userId } }),
-        prisma.bankAccount.deleteMany({ where: { userId } }),
-        prisma.category.deleteMany({ where: { userId } }),
-      ]);
-    }
+        await Promise.all([
+          // Deletar na ordem correta (dependências primeiro)
+          tx.renovationExpense.deleteMany({ where: { userId } }),
+          tx.vehicleExpense.deleteMany({ where: { userId } }),
+          tx.scheduledMaintenance.deleteMany({ where: { userId } }),
+          tx.transaction.deleteMany({ where: { userId } }),
+          tx.forecastItem.deleteMany({ where: { userId } }),
+          
+          // Depois as entidades principais
+          tx.renovation.deleteMany({ where: { userId } }),
+          tx.travel.deleteMany({ where: { userId } }),
+          tx.simulatedRoute.deleteMany({ where: { userId } }),
+          tx.material.deleteMany({ where: { userId } }),
+          tx.supplier.deleteMany({ where: { userId } }),
+          tx.financialGoal.deleteMany({ where: { userId } }),
+          tx.investment.deleteMany({ where: { userId } }),
+          tx.vehicle.deleteMany({ where: { userId } }),
+          tx.creditCard.deleteMany({ where: { userId } }),
+          tx.bankAccount.deleteMany({ where: { userId } }),
+          tx.category.deleteMany({ where: { userId } }),
+        ]);
+      }
 
     // Contar itens importados
     const stats = {

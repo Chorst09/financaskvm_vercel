@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { updateBankAccountBalance } from '@/lib/balance-calculator';
 import { z } from 'zod';
 
 const transactionSchema = z.object({
@@ -84,115 +83,126 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    // Validar que o usuário ainda existe
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id }
+    });
+
+    if (!user) {
+      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 401 });
+    }
+
     const body = await request.json();
     const validatedData = transactionSchema.parse(body);
 
-    // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
-    let finalCategoryId = validatedData.categoryId;
-    
-    if (!finalCategoryId && validatedData.categoryName) {
-      // Tentar encontrar categoria existente com este nome
-      let category = await prisma.category.findFirst({
-        where: {
-          userId: session.user.id,
-          name: validatedData.categoryName,
-        },
-      });
-
-      // Se não encontrou, criar uma nova categoria
-      if (!category) {
-        category = await prisma.category.create({
-          data: {
+    // USAR TRANSAÇÃO PARA GARANTIR ATOMICIDADE
+    const transaction = await prisma.$transaction(async (tx) => {
+      // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
+      let finalCategoryId = validatedData.categoryId;
+      
+      if (!finalCategoryId && validatedData.categoryName) {
+        // Tentar encontrar categoria existente com este nome
+        let category = await tx.category.findFirst({
+          where: {
             userId: session.user.id,
             name: validatedData.categoryName,
-            type: validatedData.type,
-            color: '#3b82f6',
-            icon: 'HelpCircle',
           },
         });
-      }
-      
-      finalCategoryId = category.id;
-    }
 
-    // Validar que categoria, conta e cartão pertencem ao usuário
-    if (finalCategoryId) {
-      const category = await prisma.category.findFirst({
-        where: {
-          id: finalCategoryId,
+        // Se não encontrou, criar uma nova categoria
+        if (!category) {
+          category = await tx.category.create({
+            data: {
+              userId: session.user.id,
+              name: validatedData.categoryName,
+              type: validatedData.type,
+              color: '#3b82f6',
+              icon: 'HelpCircle',
+            },
+          });
+        }
+        
+        finalCategoryId = category.id;
+      }
+
+      // Validar que categoria, conta e cartão pertencem ao usuário
+      if (finalCategoryId) {
+        const category = await tx.category.findFirst({
+          where: {
+            id: finalCategoryId,
+            userId: session.user.id,
+          },
+        });
+
+        if (!category) {
+          throw new Error('Categoria não encontrada');
+        }
+      }
+
+      if (validatedData.bankAccountId) {
+        const account = await tx.bankAccount.findFirst({
+          where: {
+            id: validatedData.bankAccountId,
+            userId: session.user.id,
+          },
+        });
+
+        if (!account) {
+          throw new Error('Conta bancária não encontrada');
+        }
+      }
+
+      if (validatedData.creditCardId) {
+        const card = await tx.creditCard.findFirst({
+          where: {
+            id: validatedData.creditCardId,
+            userId: session.user.id,
+          },
+        });
+
+        if (!card) {
+          throw new Error('Cartão de crédito não encontrado');
+        }
+      }
+
+      // Criar transação
+      const newTransaction = await tx.transaction.create({
+        data: {
           userId: session.user.id,
+          description: validatedData.description,
+          amount: validatedData.type === 'income' ? validatedData.amount : -validatedData.amount,
+          type: validatedData.type,
+          date: new Date(validatedData.date),
+          status: validatedData.status,
+          categoryId: finalCategoryId,
+          bankAccountId: validatedData.bankAccountId,
+          creditCardId: validatedData.creditCardId,
+        },
+        include: {
+          category: true,
+          bankAccount: true,
+          creditCard: true,
         },
       });
 
-      if (!category) {
-        return NextResponse.json(
-          { error: 'Categoria não encontrada' },
-          { status: 404 }
-        );
+      // Atualizar saldo da conta bancária se a transação estiver associada a uma
+      if (validatedData.bankAccountId && validatedData.status === 'completed') {
+        const amountChange = validatedData.type === 'income' ? validatedData.amount : -validatedData.amount;
+        
+        await tx.bankAccount.update({
+          where: { id: validatedData.bankAccountId },
+          data: {
+            balance: {
+              increment: amountChange
+            }
+          }
+        });
+
+        console.log(`✅ Saldo da conta ${validatedData.bankAccountId} atualizado: ${amountChange > 0 ? '+' : ''}${amountChange}`);
       }
-    }
 
-    if (validatedData.bankAccountId) {
-      const account = await prisma.bankAccount.findFirst({
-        where: {
-          id: validatedData.bankAccountId,
-          userId: session.user.id,
-        },
-      });
-
-      if (!account) {
-        return NextResponse.json(
-          { error: 'Conta bancária não encontrada' },
-          { status: 404 }
-        );
-      }
-    }
-
-    if (validatedData.creditCardId) {
-      const card = await prisma.creditCard.findFirst({
-        where: {
-          id: validatedData.creditCardId,
-          userId: session.user.id,
-        },
-      });
-
-      if (!card) {
-        return NextResponse.json(
-          { error: 'Cartão de crédito não encontrado' },
-          { status: 404 }
-        );
-      }
-    }
-
-    const transaction = await prisma.transaction.create({
-      data: {
-        userId: session.user.id,
-        description: validatedData.description,
-        amount: validatedData.amount,
-        type: validatedData.type,
-        date: new Date(validatedData.date),
-        status: validatedData.status,
-        categoryId: finalCategoryId,
-        bankAccountId: validatedData.bankAccountId,
-        creditCardId: validatedData.creditCardId,
-      },
-      include: {
-        category: true,
-        bankAccount: true,
-        creditCard: true,
-      },
+      return newTransaction;
     });
-
-    // Atualizar saldo da conta bancária se a transação estiver associada a uma
-    if (validatedData.bankAccountId && validatedData.status === 'completed') {
-      try {
-        await updateBankAccountBalance(validatedData.bankAccountId, session.user.id);
-        console.log(`✅ Saldo da conta ${validatedData.bankAccountId} atualizado automaticamente`);
-      } catch (error) {
-        console.error('⚠️ Erro ao atualizar saldo da conta:', error);
-        // Não falhar a criação da transação por causa do erro de saldo
-      }
-    }
 
     return NextResponse.json(transaction, { status: 201 });
   } catch (error) {
@@ -203,9 +213,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Erro ao criar transação:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
+    
+    console.error('Erro ao criar transação:', errorMessage);
     return NextResponse.json(
-      { error: 'Erro ao criar transação' },
+      { error: 'Erro ao criar transação', details: errorMessage },
       { status: 500 }
     );
   }
