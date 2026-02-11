@@ -402,7 +402,7 @@ export async function POST(request: NextRequest) {
     if (data.renovationExpenses && Array.isArray(data.renovationExpenses)) {
       for (const expense of data.renovationExpenses) {
         try {
-          await prisma.renovationExpense.create({
+          await tx.renovationExpense.create({
             data: {
               ...expense,
               userId,
@@ -414,10 +414,15 @@ export async function POST(request: NextRequest) {
           });
           stats.renovationExpenses++;
         } catch (error) {
-          console.error('Erro ao importar despesa de renovação:', error);
+          const msg = `Despesa de renovação: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
+          console.error('❌ Erro ao importar despesa de renovação:', msg);
+          stats.errors.push(msg);
         }
       }
     }
+
+    return stats;
+    });
 
     console.log('✅ [BACKUP] Importação concluída:', stats);
 
