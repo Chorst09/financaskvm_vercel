@@ -26,16 +26,6 @@ COPY . .
 # O build já executa prisma generate, conforme package.json
 RUN npm run build
 
-# ---- Pruning Stage ----
-# Remove devDependencies para a imagem final
-FROM node:20-alpine AS pruner
-LABEL stage=pruner
-
-WORKDIR /app
-COPY --from=builder /app/package*.json ./
-RUN npm prune --production
-
-
 # ---- Runner Stage ----
 FROM node:20-alpine AS runner
 
@@ -43,12 +33,11 @@ RUN apk add --no-cache libc6-compat openssl
 
 # Criar um usuário não-root para segurança
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-USER appuser
 
 WORKDIR /app
 
-# Copiar apenas o necessário do builder e pruner
-COPY --from=pruner /app/node_modules ./node_modules
+# Copiar node_modules do builder (já tem tudo que precisa)
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
