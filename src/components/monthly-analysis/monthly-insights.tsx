@@ -201,10 +201,10 @@ export function MonthlyInsights({
 
   const getInsightColor = (type: Insight['type']) => {
     switch (type) {
-      case 'positive': return 'text-green-300 bg-green-900/30 border-green-700';
-      case 'negative': return 'text-red-300 bg-red-900/30 border-red-700';
-      case 'warning': return 'text-orange-300 bg-orange-900/30 border-orange-700';
-      default: return 'text-blue-300 bg-blue-900/30 border-blue-700';
+      case 'positive': return 'text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-900/30 border-green-200 dark:border-green-700';
+      case 'negative': return 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-700';
+      case 'warning': return 'text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-900/30 border-orange-200 dark:border-orange-700';
+      default: return 'text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-700';
     }
   };
 
@@ -218,10 +218,10 @@ export function MonthlyInsights({
   };
 
   return (
-    <Card className="bg-slate-800 text-white border-slate-700">
+    <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 text-slate-900 dark:text-white border-blue-200 dark:border-slate-700">
       <CardHeader>
-        <CardTitle className="font-headline flex items-center gap-2 text-white">
-          <Lightbulb className="h-5 w-5 text-yellow-400" />
+        <CardTitle className="font-headline flex items-center gap-2 text-slate-900 dark:text-white">
+          <Lightbulb className="h-5 w-5 text-yellow-500 dark:text-yellow-400" />
           Insights do Mês
         </CardTitle>
       </CardHeader>
@@ -233,14 +233,14 @@ export function MonthlyInsights({
                 {insight.icon}
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-1">
-                    <h4 className="font-medium">{insight.title}</h4>
+                    <h4 className="font-medium text-slate-900 dark:text-white">{insight.title}</h4>
                     {insight.value && (
                       <Badge variant={getBadgeVariant(insight.type)} className="text-xs">
                         {insight.value}
                       </Badge>
                     )}
                   </div>
-                  <AlertDescription className="text-sm text-slate-200">
+                  <AlertDescription className="text-sm text-slate-700 dark:text-slate-200">
                     {insight.description}
                   </AlertDescription>
                 </div>

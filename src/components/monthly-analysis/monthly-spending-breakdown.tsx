@@ -62,9 +62,9 @@ export function MonthlySpendingBreakdown({ transactions }: MonthlySpendingBreakd
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="bg-slate-700 border border-slate-600 rounded-lg p-3 shadow-lg">
-          <p className="font-medium text-white">{data.category}</p>
-          <p className="text-sm text-slate-300">
+        <div className="bg-white dark:bg-slate-700 border border-blue-200 dark:border-slate-600 rounded-lg p-3 shadow-lg">
+          <p className="font-medium text-slate-900 dark:text-white">{data.category}</p>
+          <p className="text-sm text-slate-700 dark:text-slate-300">
             {formatCurrency(data.amount)} ({data.percentage.toFixed(1)}%)
           </p>
         </div>
@@ -75,12 +75,12 @@ export function MonthlySpendingBreakdown({ transactions }: MonthlySpendingBreakd
 
   if (spendingData.length === 0) {
     return (
-      <Card>
+      <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 border-blue-200 dark:border-slate-700">
         <CardHeader>
-          <CardTitle className="font-headline">Gastos por Categoria</CardTitle>
+          <CardTitle className="font-headline text-slate-900 dark:text-white">Gastos por Categoria</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center h-64 text-muted-foreground">
+          <div className="flex items-center justify-center h-64 text-slate-600 dark:text-slate-400">
             Nenhum gasto registrado neste período
           </div>
         </CardContent>
@@ -89,9 +89,9 @@ export function MonthlySpendingBreakdown({ transactions }: MonthlySpendingBreakd
   }
 
   return (
-    <Card className="bg-slate-800 text-white border-slate-700">
+    <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 text-slate-900 dark:text-white border-blue-200 dark:border-slate-700">
       <CardHeader>
-        <CardTitle className="font-headline text-white">Gastos por Categoria</CardTitle>
+        <CardTitle className="font-headline text-slate-900 dark:text-white">Gastos por Categoria</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -124,13 +124,13 @@ export function MonthlySpendingBreakdown({ transactions }: MonthlySpendingBreakd
                     className="w-3 h-3 rounded-full" 
                     style={{ backgroundColor: item.color }}
                   />
-                  <span className="text-sm font-medium truncate text-white">{item.category}</span>
+                  <span className="text-sm font-medium truncate text-slate-900 dark:text-white">{item.category}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="text-xs">
+                  <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
                     {item.percentage.toFixed(1)}%
                   </Badge>
-                  <span className="text-sm font-medium text-white">
+                  <span className="text-sm font-medium text-slate-900 dark:text-white">
                     {formatCurrency(item.amount)}
                   </span>
                 </div>

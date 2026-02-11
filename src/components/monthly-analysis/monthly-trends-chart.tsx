@@ -89,10 +89,10 @@ export function MonthlyTrendsChart({ transactions, currentMonth }: MonthlyTrends
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-slate-700 border border-slate-600 rounded-lg p-3 shadow-lg">
-          <p className="font-medium mb-2 text-white">{label}</p>
+        <div className="bg-white dark:bg-slate-700 border border-blue-200 dark:border-slate-600 rounded-lg p-3 shadow-lg">
+          <p className="font-medium mb-2 text-slate-900 dark:text-white">{label}</p>
           {payload.map((entry: any, index: number) => (
-            <p key={index} className="text-sm text-white" style={{ color: entry.color }}>
+            <p key={index} className="text-sm text-slate-700 dark:text-white" style={{ color: entry.color }}>
               {entry.name}: {formatCurrency(entry.value)}
             </p>
           ))}
@@ -103,23 +103,25 @@ export function MonthlyTrendsChart({ transactions, currentMonth }: MonthlyTrends
   };
 
   return (
-    <Card className="bg-slate-800 text-white border-slate-700">
+    <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 text-slate-900 dark:text-white border-blue-200 dark:border-slate-700">
       <CardHeader>
-        <CardTitle className="font-headline text-white">Tendência dos Últimos 6 Meses</CardTitle>
+        <CardTitle className="font-headline text-slate-900 dark:text-white">Tendência dos Últimos 6 Meses</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trendsData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" className="dark:opacity-30" />
               <XAxis 
                 dataKey="month" 
                 className="text-xs"
-                tick={{ fontSize: 12 }}
+                tick={{ fontSize: 12, fill: '#1f2937' }}
+                stroke="#9ca3af"
               />
               <YAxis 
                 className="text-xs"
-                tick={{ fontSize: 12 }}
+                tick={{ fontSize: 12, fill: '#1f2937' }}
+                stroke="#9ca3af"
                 tickFormatter={(value) => `R$ ${(value / 1000).toFixed(0)}k`}
               />
               <Tooltip content={<CustomTooltip />} />

@@ -90,15 +90,15 @@ export function MonthlyGoalsProgress({
 
   if (goalsData.length === 0) {
     return (
-      <Card>
+      <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 border-blue-200 dark:border-slate-700">
         <CardHeader>
-          <CardTitle className="font-headline flex items-center gap-2">
+          <CardTitle className="font-headline flex items-center gap-2 text-slate-900 dark:text-white">
             <Target className="h-5 w-5" />
             Progresso das Metas
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center h-32 text-muted-foreground">
+          <div className="flex items-center justify-center h-32 text-slate-600 dark:text-slate-400">
             <div className="text-center">
               <Target className="h-8 w-8 mx-auto mb-2 opacity-50" />
               <p>Nenhuma meta financeira cadastrada</p>
@@ -110,14 +110,14 @@ export function MonthlyGoalsProgress({
   }
 
   return (
-    <Card className="bg-slate-800 text-white border-slate-700">
+    <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 text-slate-900 dark:text-white border-blue-200 dark:border-slate-700">
       <CardHeader>
-        <CardTitle className="font-headline flex items-center gap-2 text-white">
-          <Target className="h-5 w-5 text-blue-400" />
+        <CardTitle className="font-headline flex items-center gap-2 text-slate-900 dark:text-white">
+          <Target className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           Progresso das Metas
         </CardTitle>
         {totalMonthlyContributions > 0 && (
-          <div className="flex items-center gap-2 text-sm text-slate-300">
+          <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
             <TrendingUp className="h-4 w-4" />
             Total investido este mês: {formatCurrency(totalMonthlyContributions)}
           </div>
@@ -129,19 +129,19 @@ export function MonthlyGoalsProgress({
             <div key={goal.id} className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <h4 className="font-medium text-white">{goal.name}</h4>
+                  <h4 className="font-medium text-slate-900 dark:text-white">{goal.name}</h4>
                   {goal.isCompleted && (
-                    <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">
+                    <Badge variant="default" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-green-200 dark:border-green-700">
                       <CheckCircle2 className="h-3 w-3 mr-1" />
                       Concluída
                     </Badge>
                   )}
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-medium text-white">
+                  <div className="text-sm font-medium text-slate-900 dark:text-white">
                     {formatCurrency(goal.currentAmount)} / {formatCurrency(goal.targetAmount)}
                   </div>
-                  <div className="text-xs text-slate-300">
+                  <div className="text-xs text-slate-700 dark:text-slate-300">
                     {goal.progressPercentage.toFixed(1)}% concluído
                   </div>
                 </div>
@@ -151,30 +151,30 @@ export function MonthlyGoalsProgress({
               
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-green-600" />
+                  <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
                   <div>
-                    <div className="font-medium text-white">Este mês</div>
-                    <div className="text-slate-300">
+                    <div className="font-medium text-slate-900 dark:text-white">Este mês</div>
+                    <div className="text-slate-700 dark:text-slate-300">
                       {formatCurrency(goal.monthlyContributions)}
                     </div>
                   </div>
                 </div>
                 
                 <div className="flex items-center gap-2">
-                  <Target className="h-4 w-4 text-blue-600" />
+                  <Target className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   <div>
-                    <div className="font-medium text-white">Sugerido/mês</div>
-                    <div className="text-slate-300">
+                    <div className="font-medium text-slate-900 dark:text-white">Sugerido/mês</div>
+                    <div className="text-slate-700 dark:text-slate-300">
                       {formatCurrency(goal.suggestedMonthlyContribution)}
                     </div>
                   </div>
                 </div>
                 
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-orange-600" />
+                  <Calendar className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                   <div>
-                    <div className="font-medium text-white">Prazo</div>
-                    <div className="text-slate-300">
+                    <div className="font-medium text-slate-900 dark:text-white">Prazo</div>
+                    <div className="text-slate-700 dark:text-slate-300">
                       {goal.endDate ? (() => {
                         const date = safeParseDateISO(goal.endDate);
                         return date ? format(date, 'MMM/yyyy', { locale: ptBR }) : 'Data inválida';
@@ -187,12 +187,12 @@ export function MonthlyGoalsProgress({
               {goal.monthlyContributions > 0 && goal.suggestedMonthlyContribution > 0 && (
                 <div className="mt-2">
                   {goal.monthlyContributions >= goal.suggestedMonthlyContribution ? (
-                    <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">
+                    <Badge variant="default" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 border-green-200 dark:border-green-700">
                       <CheckCircle2 className="h-3 w-3 mr-1" />
                       Meta mensal atingida!
                     </Badge>
                   ) : (
-                    <Badge variant="secondary">
+                    <Badge variant="secondary" className="bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 border-orange-200 dark:border-orange-700">
                       Faltam {formatCurrency(goal.suggestedMonthlyContribution - goal.monthlyContributions)} para a meta mensal
                     </Badge>
                   )}
