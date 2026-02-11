@@ -206,23 +206,23 @@ export default function Transactions() {
       </div>
 
       {/* Seletor de Mês */}
-      <div className="flex items-center justify-center gap-2 sm:gap-4 bg-slate-800 p-3 sm:p-4 rounded-lg">
+      <div className="flex items-center justify-center gap-2 sm:gap-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 p-3 sm:p-4 rounded-lg border border-blue-200 dark:border-slate-700">
         <Button
           variant="ghost"
           size="icon"
           onClick={handlePreviousMonth}
-          className="text-green-500 hover:text-green-400 hover:bg-slate-700"
+          className="text-blue-600 dark:text-green-500 hover:text-blue-700 dark:hover:text-green-400 hover:bg-blue-100 dark:hover:bg-slate-700"
         >
           <ChevronLeft className="w-5 h-5" />
         </Button>
-        <span className="text-white text-lg font-medium min-w-[200px] text-center">
+        <span className="text-slate-900 dark:text-white text-lg font-medium min-w-[200px] text-center">
           {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
         </span>
         <Button
           variant="ghost"
           size="icon"
           onClick={handleNextMonth}
-          className="text-white hover:text-gray-300 hover:bg-slate-700"
+          className="text-blue-600 dark:text-white hover:text-blue-700 dark:hover:text-gray-300 hover:bg-blue-100 dark:hover:bg-slate-700"
         >
           <ChevronRight className="w-5 h-5" />
         </Button>
@@ -230,34 +230,34 @@ export default function Transactions() {
 
       {/* Cards de Totais */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-        <Card className="bg-green-600 border-green-700">
+        <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-600 dark:to-green-700 border-green-200 dark:border-green-700">
           <CardHeader className="pb-2">
-            <CardTitle className="text-white text-sm font-medium">Total de Receitas</CardTitle>
+            <CardTitle className="text-slate-900 dark:text-white text-sm font-medium">Total de Receitas</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-bold text-white">
+            <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
               R$ {totalIncome.toFixed(2)}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-red-600 border-red-700">
+        <Card className="bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-600 dark:to-red-700 border-red-200 dark:border-red-700">
           <CardHeader className="pb-2">
-            <CardTitle className="text-white text-sm font-medium">Total de Despesas</CardTitle>
+            <CardTitle className="text-slate-900 dark:text-white text-sm font-medium">Total de Despesas</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-bold text-white">
+            <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
               R$ {totalExpenses.toFixed(2)}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-blue-600 border-blue-700">
+        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-600 dark:to-blue-700 border-blue-200 dark:border-blue-700">
           <CardHeader className="pb-2">
-            <CardTitle className="text-white text-sm font-medium">Saldo do Mês</CardTitle>
+            <CardTitle className="text-slate-900 dark:text-white text-sm font-medium">Saldo do Mês</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl sm:text-3xl font-bold ${balance >= 0 ? 'text-green-300' : 'text-red-300'}`}>
+            <div className={`text-2xl sm:text-3xl font-bold ${balance >= 0 ? 'text-green-600 dark:text-green-300' : 'text-red-600 dark:text-red-300'}`}>
               R$ {balance.toFixed(2)}
             </div>
           </CardContent>
@@ -452,12 +452,12 @@ export default function Transactions() {
       </Dialog>
 
       {/* Histórico de Transações */}
-      <Card className="bg-slate-800 border-slate-700">
+      <Card className="bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900 border-blue-200 dark:border-slate-700">
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <CardTitle className="text-white">Histórico de Transações</CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardTitle className="text-slate-900 dark:text-white">Histórico de Transações</CardTitle>
+              <CardDescription className="text-slate-700 dark:text-gray-400">
                 Visualize e gerencie suas receitas e despesas do mês selecionado.
               </CardDescription>
             </div>
@@ -466,7 +466,7 @@ export default function Transactions() {
                 variant={transactionTypeFilter === 'all' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setTransactionTypeFilter('all')}
-                className={transactionTypeFilter === 'all' ? 'bg-blue-600 hover:bg-blue-700' : 'border-slate-600 text-gray-400 hover:bg-slate-700'}
+                className={transactionTypeFilter === 'all' ? 'bg-blue-600 hover:bg-blue-700' : 'border-blue-300 dark:border-slate-600 text-slate-700 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-slate-700'}
               >
                 Todos
               </Button>
@@ -474,7 +474,7 @@ export default function Transactions() {
                 variant={transactionTypeFilter === 'income' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setTransactionTypeFilter('income')}
-                className={transactionTypeFilter === 'income' ? 'bg-green-600 hover:bg-green-700' : 'border-slate-600 text-gray-400 hover:bg-slate-700'}
+                className={transactionTypeFilter === 'income' ? 'bg-green-600 hover:bg-green-700' : 'border-green-300 dark:border-slate-600 text-slate-700 dark:text-gray-400 hover:bg-green-50 dark:hover:bg-slate-700'}
               >
                 Receitas
               </Button>
@@ -482,7 +482,7 @@ export default function Transactions() {
                 variant={transactionTypeFilter === 'expense' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => setTransactionTypeFilter('expense')}
-                className={transactionTypeFilter === 'expense' ? 'bg-red-600 hover:bg-red-700' : 'border-slate-600 text-gray-400 hover:bg-slate-700'}
+                className={transactionTypeFilter === 'expense' ? 'bg-red-600 hover:bg-red-700' : 'border-red-300 dark:border-slate-600 text-slate-700 dark:text-gray-400 hover:bg-red-50 dark:hover:bg-slate-700'}
               >
                 Despesas
               </Button>
@@ -491,72 +491,72 @@ export default function Transactions() {
         </CardHeader>
         <CardContent>
           {filteredTransactions.length === 0 ? (
-            <div className="text-center py-8 text-gray-400">
+            <div className="text-center py-8 text-slate-600 dark:text-gray-400">
               Nenhuma transação registrada neste mês
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-slate-700">
-                    <th className="text-left py-3 px-4 text-gray-400 font-medium">Data</th>
-                    <th className="text-left py-3 px-4 text-gray-400 font-medium">Descrição</th>
-                    <th className="text-left py-3 px-4 text-gray-400 font-medium">Categoria</th>
-                    <th className="text-left py-3 px-4 text-gray-400 font-medium">Conta/Cartão</th>
-                    <th className="text-left py-3 px-4 text-gray-400 font-medium">Status</th>
-                    <th className="text-right py-3 px-4 text-gray-400 font-medium">Valor</th>
-                    <th className="text-center py-3 px-4 text-gray-400 font-medium">Ações</th>
+                  <tr className="border-b border-blue-200 dark:border-slate-700 bg-blue-50 dark:bg-slate-800/50">
+                    <th className="text-left py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Data</th>
+                    <th className="text-left py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Descrição</th>
+                    <th className="text-left py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Categoria</th>
+                    <th className="text-left py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Conta/Cartão</th>
+                    <th className="text-left py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Status</th>
+                    <th className="text-right py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Valor</th>
+                    <th className="text-center py-3 px-4 text-slate-900 dark:text-slate-300 font-medium">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredTransactions.map((transaction) => (
                     <tr
                       key={transaction.id}
-                      className="border-b border-slate-700 hover:bg-slate-700/50 transition-colors"
+                      className="border-b border-blue-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700/50 transition-colors"
                     >
-                      <td className="py-4 px-4 text-gray-300">
+                      <td className="py-4 px-4 text-slate-700 dark:text-gray-300">
                         {new Date(transaction.date).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="py-4 px-4 text-white font-medium">
+                      <td className="py-4 px-4 text-slate-900 dark:text-white font-medium">
                         {transaction.description}
                       </td>
                       <td className="py-4 px-4">
                         {transaction.category ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-500/20 text-blue-400 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-500"></span>
                             {transaction.category.name}
                           </span>
                         ) : (
-                          <span className="text-gray-500 text-sm">-</span>
+                          <span className="text-slate-500 dark:text-gray-500 text-sm">-</span>
                         )}
                       </td>
                       <td className="py-4 px-4">
                         {transaction.bankAccount ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-500/20 text-green-400 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-green-600 dark:bg-green-500"></span>
                             {transaction.bankAccount.name}
                           </span>
                         ) : transaction.creditCard ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-purple-500/20 text-purple-400 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-purple-600 dark:bg-purple-500"></span>
                             {transaction.creditCard.name}
                           </span>
                         ) : (
-                          <span className="text-gray-500 text-sm">-</span>
+                          <span className="text-slate-500 dark:text-gray-500 text-sm">-</span>
                         )}
                       </td>
                       <td className="py-4 px-4">
                         <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
                           transaction.status === 'completed'
-                            ? 'bg-green-500/20 text-green-400'
-                            : 'bg-orange-500/20 text-orange-400'
+                            ? 'bg-green-100 dark:bg-green-500/20 text-green-700 dark:text-green-400'
+                            : 'bg-orange-100 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400'
                         }`}>
                           {transaction.status === 'completed' ? 'Pago' : 'Pendente'}
                         </span>
                       </td>
                       <td className="py-4 px-4 text-right">
                         <span className={`font-bold ${
-                          transaction.type === 'income' ? 'text-green-400' : 'text-white'
+                          transaction.type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-slate-900 dark:text-white'
                         }`}>
                           R$ {Math.abs(transaction.amount).toFixed(2)}
                         </span>
@@ -566,7 +566,7 @@ export default function Transactions() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-white hover:bg-slate-600"
+                            className="h-8 w-8 text-blue-600 dark:text-gray-400 hover:text-blue-700 dark:hover:text-white hover:bg-blue-100 dark:hover:bg-slate-600"
                             onClick={() => handleEdit(transaction)}
                           >
                             <Edit className="w-4 h-4" />
@@ -574,7 +574,7 @@ export default function Transactions() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-red-400 hover:bg-slate-600"
+                            className="h-8 w-8 text-red-600 dark:text-gray-400 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-100 dark:hover:bg-slate-600"
                             onClick={() => handleDelete(transaction.id)}
                           >
                             <Trash2 className="w-4 h-4" />

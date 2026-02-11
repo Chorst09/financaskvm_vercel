@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useForecasts } from '@/hooks/useForecasts';
-import { startOfMonth, endOfMonth, subMonths, parseISO, isWithinInterval } from 'date-fns';
+import { startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
 
 export default function AnalyticsPage() {
     const [isLoading, setIsLoading] = React.useState(false);
@@ -153,11 +153,11 @@ export default function AnalyticsPage() {
                 </div>
                 
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
-                        <BarChart3 className="h-12 w-12 text-muted-foreground" />
+                    <div className="p-4 bg-blue-100 dark:bg-muted rounded-full mb-4 animate-pulse">
+                        <BarChart3 className="h-12 w-12 text-blue-600 dark:text-muted-foreground" />
                     </div>
-                    <p className="text-xl font-semibold mb-2">Carregando Analytics...</p>
-                    <p className="text-sm text-muted-foreground max-w-md">
+                    <p className="text-xl font-semibold mb-2 text-slate-900 dark:text-white">Carregando Analytics...</p>
+                    <p className="text-sm text-slate-700 dark:text-muted-foreground max-w-md">
                         Processando suas transações e previsões para gerar insights inteligentes.
                     </p>
                 </div>
@@ -170,11 +170,11 @@ export default function AnalyticsPage() {
             {/* Header */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
-                    <h1 className="text-2xl sm:text-3xl font-bold font-headline flex items-center gap-2">
-                        <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
+                    <h1 className="text-2xl sm:text-3xl font-bold font-headline flex items-center gap-2 text-slate-900 dark:text-white">
+                        <BarChart3 className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 dark:text-primary" />
                         Analytics Financeiro
                     </h1>
-                    <p className="text-muted-foreground">
+                    <p className="text-slate-700 dark:text-muted-foreground">
                         Análise completa dos seus dados financeiros com insights e tendências
                     </p>
                 </div>
@@ -184,12 +184,12 @@ export default function AnalyticsPage() {
                         size="sm"
                         onClick={refreshData}
                         disabled={isLoading}
-                        className="gap-1"
+                        className="gap-1 border-blue-300 dark:border-slate-600 text-slate-700 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-slate-700"
                     >
                         <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
                         <span className="hidden xs:inline">Atualizar</span>
                     </Button>
-                    <Button size="sm" className="gap-1">
+                    <Button size="sm" className="gap-1 bg-blue-600 hover:bg-blue-700">
                         <Download className="h-4 w-4" />
                         <span className="hidden xs:inline">Exportar</span>
                     </Button>
@@ -232,7 +232,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Última Atualização */}
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <div className="flex items-center justify-between text-sm text-slate-700 dark:text-muted-foreground">
                 <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
                     <span>
@@ -245,36 +245,36 @@ export default function AnalyticsPage() {
                         })}
                     </span>
                 </div>
-                <Badge variant="secondary" className="gap-1">
+                <Badge variant="secondary" className="gap-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-200 dark:border-green-800">
                     <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
                     Dados atualizados
                 </Badge>
             </div>
 
             {/* Analytics Tabs */}
-            <Tabs defaultValue="comparison" className="w-full p-8 space-y-6">
-                <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="comparison" className="gap-1 text-xs sm:text-sm">
+            <Tabs defaultValue="comparison" className="w-full space-y-6">
+                <TabsList className="grid w-full grid-cols-3 bg-blue-100 dark:bg-slate-800">
+                    <TabsTrigger value="comparison" className="gap-1 text-xs sm:text-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white text-slate-700 dark:text-gray-400">
                         <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4" />
                         <span className="hidden xs:inline">Comparação</span>
                     </TabsTrigger>
-                    <TabsTrigger value="reports" className="gap-1 text-xs sm:text-sm">
+                    <TabsTrigger value="reports" className="gap-1 text-xs sm:text-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white text-slate-700 dark:text-gray-400">
                         <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
                         <span className="hidden xs:inline">Relatórios</span>
                     </TabsTrigger>
-                    <TabsTrigger value="trends" className="gap-1 text-xs sm:text-sm">
+                    <TabsTrigger value="trends" className="gap-1 text-xs sm:text-sm data-[state=active]:bg-blue-600 data-[state=active]:text-white text-slate-700 dark:text-gray-400">
                         <Activity className="h-3 w-3 sm:h-4 sm:w-4" />
                         <span className="hidden xs:inline">Tendências</span>
                     </TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="comparison" className="w-full p-8 space-y-6">
+                <TabsContent value="comparison" className="w-full space-y-6">
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
-                            <BarChart3 className="h-5 w-5 text-primary" />
-                            <h2 className="text-xl font-semibold">Previsões vs Gastos Reais</h2>
+                            <BarChart3 className="h-5 w-5 text-blue-600 dark:text-primary" />
+                            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Previsões vs Gastos Reais</h2>
                         </div>
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-slate-700 dark:text-muted-foreground text-sm">
                             Compare suas previsões com os gastos efetivos para avaliar a precisão do seu planejamento financeiro.
                         </p>
                     </div>
@@ -293,26 +293,26 @@ export default function AnalyticsPage() {
                     </div>
                 </TabsContent>
 
-                <TabsContent value="reports" className="w-full p-8 space-y-6">
+                <TabsContent value="reports" className="w-full space-y-6">
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
-                            <FileText className="h-5 w-5 text-primary" />
-                            <h2 className="text-xl font-semibold">Relatórios Detalhados</h2>
+                            <FileText className="h-5 w-5 text-blue-600 dark:text-primary" />
+                            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Relatórios Detalhados</h2>
                         </div>
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-slate-700 dark:text-muted-foreground text-sm">
                             Relatórios mensais e anuais com análise completa das suas finanças, incluindo categorização de gastos e metas de economia.
                         </p>
                     </div>
                     <MonthlyReport />
                 </TabsContent>
 
-                <TabsContent value="trends" className="w-full p-8 space-y-6">
+                <TabsContent value="trends" className="w-full space-y-6">
                     <div className="space-y-4">
                         <div className="flex items-center gap-2">
-                            <Activity className="h-5 w-5 text-primary" />
-                            <h2 className="text-xl font-semibold">Análise de Tendências</h2>
+                            <Activity className="h-5 w-5 text-blue-600 dark:text-primary" />
+                            <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Análise de Tendências</h2>
                         </div>
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-slate-700 dark:text-muted-foreground text-sm">
                             Identifique padrões e tendências nos seus gastos por categoria ao longo do tempo para otimizar seu orçamento.
                         </p>
                     </div>
