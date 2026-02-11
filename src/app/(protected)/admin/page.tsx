@@ -369,7 +369,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {stats.pendingUsers > 0 && (
-              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800/50 rounded-lg">
                 <div>
                   <p className="font-medium">
                     {stats.pendingUsers} usuário(s) aguardando aprovação
@@ -384,7 +384,7 @@ export default function AdminDashboardPage() {
               </div>
             )}
             {stats.expiringLicenses > 0 && (
-              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-900 rounded-lg">
+              <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-800/50 rounded-lg">
                 <div>
                   <p className="font-medium">
                     {stats.expiringLicenses} licença(s) expirando em 30 dias

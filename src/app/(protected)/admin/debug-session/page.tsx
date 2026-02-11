@@ -62,7 +62,7 @@ export default function DebugSessionPage() {
               <CardTitle>JSON Completo</CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="bg-gray-100 dark:bg-gray-900 p-4 rounded overflow-auto text-sm">
+              <pre className="bg-gray-100 dark:bg-gray-800/50 p-4 rounded overflow-auto text-sm">
                 {JSON.stringify(session, null, 2)}
               </pre>
             </CardContent>

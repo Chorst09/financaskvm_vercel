@@ -1,35 +1,39 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
 
-interface ModernCardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: "default" | "gradient" | "glass" | "bordered"
-  hover?: boolean
-  animate?: boolean
+export interface ModernCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: 'default' | 'gradient' | 'glass' | 'neu' | 'glow'
+  hover?: 'lift' | 'glow' | 'scale' | 'none'
 }
 
 const ModernCard = React.forwardRef<HTMLDivElement, ModernCardProps>(
-  ({ className, variant = "default", hover = true, animate = true, children, ...props }, ref) => {
-    const variants = {
-      default: "bg-card text-card-foreground",
-      gradient: "card-gradient bg-card text-card-foreground",
-      glass: "glass-effect text-card-foreground",
-      bordered: "gradient-border bg-card text-card-foreground"
+  ({ className, variant = 'default', hover = 'lift', ...props }, ref) => {
+    const variantClasses = {
+      default: 'bg-card text-card-foreground border border-border shadow-sm',
+      gradient: 'card-gradient bg-card text-card-foreground border border-border/50',
+      glass: 'glass-card text-card-foreground',
+      neu: 'neu-card text-card-foreground',
+      glow: 'bg-card text-card-foreground border border-primary/20 shadow-lg',
+    }
+
+    const hoverClasses = {
+      lift: 'card-hover-lift',
+      glow: 'card-hover-glow',
+      scale: 'hover-scale-sm',
+      none: '',
     }
 
     return (
       <div
         ref={ref}
         className={cn(
-          "rounded-xl shadow-sm",
-          variants[variant],
-          hover && "card-modern",
-          animate && "animate-fade-in",
+          'rounded-xl p-6 transition-all duration-300',
+          variantClasses[variant],
+          hoverClasses[hover],
           className
         )}
         {...props}
-      >
-        {children}
-      </div>
+      />
     )
   }
 )
@@ -41,7 +45,7 @@ const ModernCardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex flex-col space-y-1.5 p-6", className)}
+    className={cn("flex flex-col space-y-1.5 pb-4", className)}
     {...props}
   />
 ))
@@ -50,7 +54,7 @@ ModernCardHeader.displayName = "ModernCardHeader"
 const ModernCardTitle = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLHeadingElement>
->(({ className, children, ...props }, ref) => (
+>(({ className, ...props }, ref) => (
   <h3
     ref={ref}
     className={cn(
@@ -58,9 +62,7 @@ const ModernCardTitle = React.forwardRef<
       className
     )}
     {...props}
-  >
-    {children}
-  </h3>
+  />
 ))
 ModernCardTitle.displayName = "ModernCardTitle"
 
@@ -80,7 +82,7 @@ const ModernCardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
+  <div ref={ref} className={cn("", className)} {...props} />
 ))
 ModernCardContent.displayName = "ModernCardContent"
 
@@ -90,10 +92,17 @@ const ModernCardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex items-center p-6 pt-0", className)}
+    className={cn("flex items-center pt-4", className)}
     {...props}
   />
 ))
 ModernCardFooter.displayName = "ModernCardFooter"
 
-export { ModernCard, ModernCardHeader, ModernCardFooter, ModernCardTitle, ModernCardDescription, ModernCardContent }
+export { 
+  ModernCard, 
+  ModernCardHeader, 
+  ModernCardFooter, 
+  ModernCardTitle, 
+  ModernCardDescription, 
+  ModernCardContent 
+}

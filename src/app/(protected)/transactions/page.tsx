@@ -271,12 +271,12 @@ export default function Transactions() {
       )}
 
       <Dialog open={showForm} onOpenChange={handleCloseForm}>
-        <DialogContent className="bg-slate-900 border-slate-700 text-white max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-white dark:bg-slate-900 border-border dark:border-slate-700 text-foreground dark:text-white max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl font-bold">
               {editingTransaction ? 'Editar Transação' : 'Adicionar Nova Transação'}
             </DialogTitle>
-            <DialogDescription className="text-gray-400">
+            <DialogDescription className="text-muted-foreground dark:text-gray-400">
               {editingTransaction ? 'Atualize os detalhes da transação.' : 'Preencha os detalhes da nova transação.'}
             </DialogDescription>
           </DialogHeader>

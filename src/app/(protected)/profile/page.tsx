@@ -353,7 +353,7 @@ export default function ProfilePage() {
               {licenses.map((license) => (
                 <div
                   key={license.id}
-                  className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg"
+                  className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg"
                 >
                   <div>
                     <p className="font-medium">{license.plan.displayName}</p>

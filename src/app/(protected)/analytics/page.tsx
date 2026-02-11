@@ -412,8 +412,8 @@ export default function AnalyticsPage() {
                                 );
                             } else {
                                 return (
-                                    <div className="p-4 rounded-lg border bg-gray-50 dark:bg-gray-900/20 border-gray-200 dark:border-gray-800">
-                                        <h4 className="font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                                    <div className="p-4 rounded-lg border bg-gray-50 dark:bg-gray-800/50 border-gray-200 dark:border-gray-700">
+                                        <h4 className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
                                             📊 Sem Dados de Categoria
                                         </h4>
                                         <p className="text-sm text-gray-600 dark:text-gray-400">

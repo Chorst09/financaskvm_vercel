@@ -3,13 +3,12 @@
 
 import * as React from 'react';
 import { format, parseISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import {
   Fuel, DollarSign, Gauge, SlidersHorizontal, Coins, Droplets, Car, FileText, Wrench, Shield, Ellipsis, PlusCircle, Edit, Trash2
 } from 'lucide-react';
 
 import type { Vehicle, VehicleExpense, FuelType } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,7 +68,6 @@ interface VehicleFuelDashboardProps {
 export function VehicleFuelDashboard({
   vehicle,
   expenses,
-  allVehicles,
   onOpenForm,
   onDeleteExpense,
   onAddExpense,
@@ -196,67 +194,67 @@ export function VehicleFuelDashboard({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="bg-gradient-to-br from-slate-800 to-slate-900 text-white border-0 shadow-xl">
+        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 text-foreground dark:text-white border-0 shadow-xl">
           <CardHeader>
-            <CardTitle className="font-headline text-lg flex items-center gap-2 text-white">
+            <CardTitle className="font-headline text-lg flex items-center gap-2 text-slate-900 dark:text-white">
               <div className="p-2 bg-blue-500/20 rounded-lg">
-                <SlidersHorizontal className="h-5 w-5 text-blue-400" />
+                <SlidersHorizontal className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               </div>
               Médias (Combustível)
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex justify-between items-center p-3 bg-white/5 rounded-lg">
-              <span className="flex items-center gap-2 text-slate-300">
-                <Droplets size={16} className="text-blue-400"/>
+            <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-blue-200 dark:border-slate-600">
+              <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
+                <Droplets size={16} className="text-blue-600 dark:text-blue-400"/>
                 Total Litros
-              </span> 
-              <span className="font-semibold text-white">{averages.totalLiters.toFixed(2)} L</span>
+              </span>
+              <span className="font-semibold text-slate-900 dark:text-white">{averages.totalLiters.toFixed(2)} L</span>
             </div>
-            <div className="flex justify-between items-center p-3 bg-white/5 rounded-lg">
-              <span className="flex items-center gap-2 text-slate-300">
-                <DollarSign size={16} className="text-green-400"/>
+            <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-green-200 dark:border-slate-600">
+              <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
+                <DollarSign size={16} className="text-green-600 dark:text-green-400"/>
                 Custo Total
-              </span> 
-              <span className="font-semibold text-white">R$ {averages.totalCost.toFixed(2)}</span>
+              </span>
+              <span className="font-semibold text-slate-900 dark:text-white">R$ {averages.totalCost.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between items-center p-3 bg-white/5 rounded-lg">
-              <span className="flex items-center gap-2 text-slate-300">
-                <Fuel size={16} className="text-red-400"/>
+            <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-red-200 dark:border-slate-600">
+              <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
+                <Fuel size={16} className="text-red-600 dark:text-red-400"/>
                 Custo/Litro
-              </span> 
-              <span className="font-semibold text-white">R$ {averages.avgCostPerLiter.toFixed(2)}</span>
+              </span>
+              <span className="font-semibold text-slate-900 dark:text-white">R$ {averages.avgCostPerLiter.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between items-center p-3 bg-white/5 rounded-lg">
-              <span className="flex items-center gap-2 text-slate-300">
-                <Gauge size={16} className="text-purple-400"/>
+            <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-purple-200 dark:border-slate-600">
+              <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
+                <Gauge size={16} className="text-purple-600 dark:text-purple-400"/>
                 Km/Litro
-              </span> 
-              <span className="font-semibold text-white">{averages.avgKmPerLiter.toFixed(2)}</span>
+              </span>
+              <span className="font-semibold text-slate-900 dark:text-white">{averages.avgKmPerLiter.toFixed(2)}</span>
             </div>
-            <div className="flex justify-between items-center p-3 bg-white/5 rounded-lg">
-              <span className="flex items-center gap-2 text-slate-300">
-                <Car size={16} className="text-orange-400"/>
+            <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-orange-200 dark:border-slate-600">
+              <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
+                <Car size={16} className="text-orange-600 dark:text-orange-400"/>
                 Custo/Km
-              </span> 
-              <span className="font-semibold text-white">R$ {averages.avgCostPerKm.toFixed(2)}</span>
+              </span>
+              <span className="font-semibold text-slate-900 dark:text-white">R$ {averages.avgCostPerKm.toFixed(2)}</span>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="bg-gradient-to-br from-slate-800 to-slate-900 text-white border-0 shadow-xl">
+        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 text-foreground dark:text-white border-0 shadow-xl">
           <CardHeader>
-            <CardTitle className="font-headline text-lg text-white flex items-center gap-2">
+            <CardTitle className="font-headline text-lg dark:text-white flex items-center gap-2 text-slate-900">
               <div className="p-2 bg-blue-500/20 rounded-lg">
-                <Car className="h-5 w-5 text-blue-400" />
+                <Car className="h-5 w-5 text-blue-600 dark:text-blue-400" />
               </div>
               Simulador de Viagem
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
-              <label htmlFor="trip-distance" className="text-sm font-medium flex items-center gap-2 mb-3 text-slate-300">
-                <Gauge size={16} className="text-purple-400"/>
+              <label htmlFor="trip-distance" className="text-sm font-medium flex items-center gap-2 mb-3 text-slate-800 dark:text-slate-300">
+                <Gauge size={16} className="text-purple-600 dark:text-purple-400"/>
                 Km da Viagem
               </label>
               <Input 
@@ -265,15 +263,15 @@ export function VehicleFuelDashboard({
                 value={tripDistance} 
                 onChange={(e) => setTripDistance(Number(e.target.value))} 
                 placeholder="ex: 500" 
-                className="bg-white/5 border-slate-600 text-white placeholder:text-slate-400 focus:bg-white/10"
+                className="bg-white border-blue-300 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 dark:bg-white/5 dark:border-slate-600 dark:text-white dark:placeholder:text-slate-400 dark:focus:bg-white/10"
               />
             </div>
-            <div className="p-4 bg-white/5 rounded-xl border border-slate-600">
-              <p className="text-sm font-medium flex items-center gap-2 mb-2 text-slate-300">
-                <Coins size={16} className="text-green-400"/>
+            <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:bg-white/5 rounded-xl border border-green-300 dark:border-slate-600">
+              <p className="text-sm font-medium flex items-center gap-2 mb-2 text-slate-800 dark:text-slate-300">
+                <Coins size={16} className="text-green-600 dark:text-green-400"/>
                 Custo Estimado da Viagem
               </p>
-              <p className="text-3xl font-bold font-headline text-white">R$ {tripCost.toFixed(2)}</p>
+              <p className="text-3xl font-bold font-headline text-slate-900 dark:text-white">R$ {tripCost.toFixed(2)}</p>
             </div>
           </CardContent>
         </Card>
@@ -281,7 +279,7 @@ export function VehicleFuelDashboard({
 
       <div>
         <div className="flex items-center justify-between mb-6">
-            <h3 className="text-2xl font-headline font-bold text-white">
+            <h3 className="text-2xl font-headline font-bold text-slate-900 dark:text-white">
               Histórico de Despesas
             </h3>
             <div className="flex gap-2">
@@ -303,53 +301,53 @@ export function VehicleFuelDashboard({
             </div>
         </div>
         
-        <Card className="shadow-xl border-0 bg-gradient-to-br from-slate-800 to-slate-900">
+        <Card className="shadow-xl border-0 bg-gradient-to-br from-white to-blue-50 dark:from-slate-800 dark:to-slate-900">
             <CardContent className="p-0">
             <Table>
                 <TableHeader>
-                <TableRow className="border-slate-700">
-                    <TableHead className="text-slate-300">Data</TableHead>
-                    <TableHead className="text-slate-300">Tipo</TableHead>
-                    <TableHead className="text-slate-300">Combustível</TableHead>
-                    <TableHead className="text-right text-slate-300">Km Inicial</TableHead>
-                    <TableHead className="text-right text-slate-300">Km Final</TableHead>
-                    <TableHead className="text-right text-slate-300">Km Rodados</TableHead>
-                    <TableHead className="text-right text-slate-300">Litros</TableHead>
-                    <TableHead className="text-slate-300">Posto</TableHead>
-                    <TableHead className="text-right text-slate-300">Custo Total</TableHead>
-                    <TableHead className="text-right text-slate-300">R$/Litro</TableHead>
-                    <TableHead className="text-right text-slate-300">Km/Litro</TableHead>
-                    <TableHead className="text-right text-slate-300">R$/Km</TableHead>
-                    <TableHead className="text-center text-slate-300">Ações</TableHead>
+                <TableRow className="border-blue-200 dark:border-slate-700 bg-blue-50 dark:bg-slate-800/50">
+                    <TableHead className="text-slate-900 dark:text-slate-300 font-semibold">Data</TableHead>
+                    <TableHead className="text-slate-900 dark:text-slate-300 font-semibold">Tipo</TableHead>
+                    <TableHead className="text-slate-900 dark:text-slate-300 font-semibold">Combustível</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">Km Inicial</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">Km Final</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">Km Rodados</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">Litros</TableHead>
+                    <TableHead className="text-slate-900 dark:text-slate-300 font-semibold">Posto</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">Custo Total</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">R$/Litro</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">Km/Litro</TableHead>
+                    <TableHead className="text-right text-slate-900 dark:text-slate-300 font-semibold">R$/Km</TableHead>
+                    <TableHead className="text-center text-slate-900 dark:text-slate-300 font-semibold">Ações</TableHead>
                 </TableRow>
                 </TableHeader>
                 <TableBody>
                 {fuelData.length === 0 && otherExpenses.length === 0 && (
-                    <TableRow className="border-slate-700">
-                        <TableCell colSpan={13} className="h-24 text-center text-slate-300">Nenhuma despesa registrada para este veículo.</TableCell>
+                    <TableRow className="border-blue-200 dark:border-slate-700">
+                        <TableCell colSpan={13} className="h-24 text-center text-slate-600 dark:text-slate-300">Nenhuma despesa registrada para este veículo.</TableCell>
                     </TableRow>
                 )}
                 {fuelData.map((data) => (
-                    <TableRow key={data.id} className="border-slate-700">
-                    <TableCell className="text-white">{format(parseISO(data.date), 'dd/MM/yyyy')}</TableCell>
-                    <TableCell><Badge variant="outline" className="border-slate-600 text-slate-300"><Fuel className="h-3 w-3 mr-1" /> Combustível</Badge></TableCell>
-                    <TableCell className="text-white">{data.originalExpense.fuelType ? fuelTypeLabels[data.originalExpense.fuelType] : '-'}</TableCell>
-                    <TableCell className="text-right text-white">{data.kmInitial || '-'}</TableCell>
-                    <TableCell className="text-right text-white">{data.kmFinal}</TableCell>
-                    <TableCell className="text-right text-white">{data.kmDriven > 0 ? data.kmDriven : '-'}</TableCell>
-                    <TableCell className="text-right text-white">{data.liters.toFixed(2)}</TableCell>
-                    <TableCell className="text-white">{data.station || '-'}</TableCell>
-                    <TableCell className="text-right font-medium text-white">R$ {data.totalCost.toFixed(2)}</TableCell>
-                    <TableCell className="text-right text-white">{data.costPerLiter > 0 ? `R$ ${data.costPerLiter.toFixed(2)}` : '-'}</TableCell>
-                    <TableCell className="text-right text-white">{data.kmPerLiter > 0 ? data.kmPerLiter.toFixed(2) : '-'}</TableCell>
-                    <TableCell className="text-right text-white">{data.costPerKm > 0 ? `R$ ${data.costPerKm.toFixed(2)}` : '-'}</TableCell>
+                    <TableRow key={data.id} className="border-blue-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700/50">
+                    <TableCell className="text-slate-900 dark:text-white">{format(parseISO(data.date), 'dd/MM/yyyy')}</TableCell>
+                    <TableCell><Badge variant="outline" className="border-blue-300 text-slate-900 dark:border-slate-600 dark:text-slate-300 bg-blue-50 dark:bg-slate-700/50"><Fuel className="h-3 w-3 mr-1" /> Combustível</Badge></TableCell>
+                    <TableCell className="text-slate-900 dark:text-white">{data.originalExpense.fuelType ? fuelTypeLabels[data.originalExpense.fuelType] : '-'}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.kmInitial || '-'}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.kmFinal}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.kmDriven > 0 ? data.kmDriven : '-'}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.liters.toFixed(2)}</TableCell>
+                    <TableCell className="text-slate-900 dark:text-white">{data.station || '-'}</TableCell>
+                    <TableCell className="text-right font-medium text-slate-900 dark:text-white">R$ {data.totalCost.toFixed(2)}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.costPerLiter > 0 ? `R$ ${data.costPerLiter.toFixed(2)}` : '-'}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.kmPerLiter > 0 ? data.kmPerLiter.toFixed(2) : '-'}</TableCell>
+                    <TableCell className="text-right text-slate-900 dark:text-white">{data.costPerKm > 0 ? `R$ ${data.costPerKm.toFixed(2)}` : '-'}</TableCell>
                     <TableCell className="text-center">
-                        <Button variant="ghost" size="icon" onClick={() => onOpenForm(data.originalExpense)} className="mr-1 text-slate-300 hover:text-white hover:bg-slate-700">
+                        <Button variant="ghost" size="icon" onClick={() => onOpenForm(data.originalExpense)} className="mr-1 text-blue-600 dark:text-slate-300 hover:text-blue-700 hover:bg-blue-100 dark:hover:text-white dark:hover:bg-slate-700">
                             <Edit className="h-4 w-4" />
                         </Button>
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300 hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></Button>
+                                <Button variant="ghost" size="icon" className="text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-100 dark:hover:text-red-300 dark:hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                             <AlertDialogHeader>
@@ -368,22 +366,22 @@ export function VehicleFuelDashboard({
                 {otherExpenses.map((expense) => {
                     const typeInfo = otherExpenseTypeDetails[expense.expenseType] || otherExpenseTypeDetails.other;
                     return (
-                        <TableRow key={expense.id} className="border-slate-700">
-                             <TableCell className="text-white">{format(parseISO(expense.date), 'dd/MM/yyyy')}</TableCell>
+                        <TableRow key={expense.id} className="border-blue-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700/50">
+                             <TableCell className="text-slate-900 dark:text-white">{format(parseISO(expense.date), 'dd/MM/yyyy')}</TableCell>
                              <TableCell>
-                                <Badge variant="secondary" className="bg-slate-700 text-slate-300 border-slate-600"><typeInfo.icon className="h-3 w-3 mr-1" />{typeInfo.label}</Badge>
+                                <Badge variant="secondary" className="bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600"><typeInfo.icon className="h-3 w-3 mr-1" />{typeInfo.label}</Badge>
                              </TableCell>
-                             <TableCell className="text-white">-</TableCell>
-                             <TableCell colSpan={5} className="text-slate-300">{expense.description}</TableCell>
-                             <TableCell className="text-right font-medium text-white">R$ {expense.amount.toFixed(2)}</TableCell>
+                             <TableCell className="text-slate-900 dark:text-white">-</TableCell>
+                             <TableCell colSpan={5} className="text-slate-800 dark:text-slate-300">{expense.description}</TableCell>
+                             <TableCell className="text-right font-medium text-slate-900 dark:text-white">R$ {expense.amount.toFixed(2)}</TableCell>
                              <TableCell colSpan={3}></TableCell>
                              <TableCell className="text-center">
-                                <Button variant="ghost" size="icon" onClick={() => onOpenForm(expense)} className="mr-1 text-slate-300 hover:text-white hover:bg-slate-700">
+                                <Button variant="ghost" size="icon" onClick={() => onOpenForm(expense)} className="mr-1 text-blue-600 dark:text-slate-300 hover:text-blue-700 hover:bg-blue-100 dark:hover:text-white dark:hover:bg-slate-700">
                                     <Edit className="h-4 w-4" />
                                 </Button>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300 hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-100 dark:hover:text-red-300 dark:hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></Button>
                                     </AlertDialogTrigger>
                                     <AlertDialogContent>
                                     <AlertDialogHeader>
