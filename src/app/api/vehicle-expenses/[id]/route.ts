@@ -11,7 +11,7 @@ const vehicleExpenseUpdateSchema = z.object({
   type: z.enum(['fuel', 'maintenance', 'documents', 'insurance', 'other']).optional(),
   date: z.string().optional(),
   odometer: z.number().int().min(0).optional(),
-  fuelType: z.enum(['gasoline', 'ethanol', 'diesel']).optional(),
+  fuelType: z.enum(['gasoline', 'ethanol', 'diesel', 'alcohol', 'common_gasoline', 'additive_gasoline', 'premium_gasoline']).optional(),
   quantity: z.number().positive().optional(),
   pricePerLiter: z.number().positive().optional(),
 });
