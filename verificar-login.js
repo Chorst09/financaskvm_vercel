@@ -25,7 +25,10 @@ async function verificar() {
   console.log('  Nome:', user.name);
   console.log('  Role:', user.role);
   
+<<<<<<< HEAD
   // Testar senha
+=======
+>>>>>>> 7c779cc (fix: corrigir sistema de backup e adicionar backup PostgreSQL)
   const senhaCorreta = await bcrypt.compare('Chorst@2025', user.password);
   console.log('  Senha válida:', senhaCorreta ? '✅ SIM' : '❌ NÃO');
 }

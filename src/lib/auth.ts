@@ -51,13 +51,13 @@ const providers = [
           return null;
         }
 
-        // Bloquear usuários pendentes ou suspensos
+        // Bloquear usuários pendentes ou suspensos com códigos específicos
         if (user.status === 'pending') {
-          throw new Error('Sua conta está aguardando aprovação do administrador');
+          throw new Error('ACCOUNT_PENDING');
         }
 
         if (user.status === 'suspended') {
-          throw new Error('Sua conta foi suspensa. Entre em contato com o administrador');
+          throw new Error('ACCOUNT_SUSPENDED');
         }
 
         const passwordMatch = await bcrypt.compare(
@@ -111,7 +111,7 @@ if (googleClientId && googleClientSecret &&
 export const authOptions: NextAuthOptions = {
   // Não usar PrismaAdapter com JWT strategy
   providers,
-  debug: false, // Desabilitar debug para evitar logs excessivos
+  debug: process.env.NODE_ENV === 'development' || process.env.DEBUG_AUTH === 'true', // Habilitar debug em dev ou quando DEBUG_AUTH=true
   pages: {
     signIn: '/auth/signin',
     error: '/auth/error',
@@ -127,10 +127,10 @@ export const authOptions: NextAuthOptions = {
         httpOnly: true,
         sameSite: 'lax',
         path: '/',
-        // HTTP para o KVM (sem TLS). Se/Quando migrar para HTTPS, ajustar para true.
+        // Configuração segura: secure=true apenas se HTTPS, false para HTTP
+        // Para o KVM (HTTP), sempre usar secure=false
         secure: false,
-        // Nao fixe "domain": isso quebra login quando o usuario acessa por IP (72.60.195.200:3000),
-        // pois o cookie nao e enviado para hosts diferentes do dominio configurado.
+        // Não fixar domain para permitir acesso por IP
       }
     }
   },

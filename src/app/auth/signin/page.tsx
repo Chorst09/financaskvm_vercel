@@ -66,9 +66,9 @@ export default function SignIn() {
         
         if (result.error === 'CredentialsSignin') {
           setError('Email ou senha inválidos');
-        } else if (result.error.includes('aguardando aprovação')) {
+        } else if (result.error === 'ACCOUNT_PENDING') {
           setError('Sua conta está aguardando aprovação do administrador');
-        } else if (result.error.includes('suspensa')) {
+        } else if (result.error === 'ACCOUNT_SUSPENDED') {
           setError('Sua conta foi suspensa. Entre em contato com o administrador');
         } else {
           setError(result.error || 'Erro ao fazer login');
@@ -77,22 +77,14 @@ export default function SignIn() {
       }
 
       if (result?.ok) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Pequeno delay para garantir que a sessão seja estabelecida
+        await new Promise(resolve => setTimeout(resolve, 500));
         
-        try {
-          const accessResponse = await fetch('/api/user/check-access');
-          const accessData = await accessResponse.json();
-          
-          if (accessResponse.status === 403 && accessData.redirect) {
-            window.location.href = accessData.redirect;
-            return;
-          }
-        } catch (err) {
-          console.error('Erro ao verificar acesso:', err);
-        }
+        console.log('✅ Login bem-sucedido, redirecionando para dashboard');
         
-        console.log('✅ Mostrando modal de boas-vindas');
-        setShowWelcomeModal(true);
+        // Redirecionar diretamente para o dashboard
+        // O ProtectedRoute irá verificar a sessão automaticamente
+        window.location.href = '/dashboard';
       }
     } catch (err) {
       console.error('Erro crítico durante login:', err);

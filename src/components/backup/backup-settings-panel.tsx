@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Database, HardDrive, Cloud, AlertTriangle, Info } from "lucide-react";
 import { DatabaseBackupButton } from "./database-backup-button";
+import { PostgresBackupButton } from "./postgres-backup-button";
 import { GoogleDriveManualBackup } from "./google-drive-manual-backup";
 import { Separator } from "@/components/ui/separator";
 
@@ -48,6 +49,10 @@ export function BackupSettingsPanel() {
             </CardHeader>
             <CardContent>
               <DatabaseBackupButton />
+              
+              <Separator className="my-6" />
+              
+              <PostgresBackupButton />
               
               <Separator className="my-6" />
               

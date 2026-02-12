@@ -43,7 +43,11 @@ async function restaurarBackup() {
           id: backupData.metadata.userId,
           email: backupData.metadata.userEmail,
           name: 'Admin',
+<<<<<<< HEAD
           password: '$2a$10$placeholder',
+=======
+          password: '$2a$10$placeholder', // Senha temporária
+>>>>>>> 7c779cc (fix: corrigir sistema de backup e adicionar backup PostgreSQL)
           role: 'admin'
         }
       });
