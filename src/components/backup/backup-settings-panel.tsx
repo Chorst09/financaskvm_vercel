@@ -4,9 +4,10 @@ import * as React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Database, HardDrive, Cloud, AlertTriangle, Info } from "lucide-react";
+import { Database, HardDrive, Cloud, AlertTriangle, Info, Upload } from "lucide-react";
 import { DatabaseBackupButton } from "./database-backup-button";
 import { PostgresBackupButton } from "./postgres-backup-button";
+import { DatabaseRestoreButton } from "./database-restore-button";
 import { Separator } from "@/components/ui/separator";
 
 export function BackupSettingsPanel() {
@@ -40,10 +41,9 @@ export function BackupSettingsPanel() {
         <TabsContent value="database" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Backup do Banco de Dados</CardTitle>
+              <CardTitle>Exportar Backup</CardTitle>
               <CardDescription>
-                Exporta todos os seus dados diretamente do banco de dados PostgreSQL.
-                Este é o método mais confiável e completo.
+                Baixe uma cópia de segurança dos seus dados do banco de dados PostgreSQL.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -75,6 +75,21 @@ export function BackupSettingsPanel() {
                   </AlertDescription>
                 </Alert>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="w-5 h-5" />
+                Restaurar Backup
+              </CardTitle>
+              <CardDescription>
+                Importe dados de um arquivo de backup JSON para o banco de dados.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DatabaseRestoreButton />
             </CardContent>
           </Card>
         </TabsContent>
