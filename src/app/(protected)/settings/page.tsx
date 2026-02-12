@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useDataBackup } from "@/hooks/useDataBackup";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, LogIn, LogOut, Loader, Download, Upload, Save, Tags } from "lucide-react";
+import { AlertCircle, LogIn, LogOut, Loader, Download, Upload, Save, Tags, Database } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -338,6 +338,41 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent>
           <SyncButton />
+        </CardContent>
+      </Card>
+
+      <Card className="border-primary/50">
+        <CardHeader>
+          <CardTitle className="font-headline flex items-center gap-2">
+            <Database className="h-5 w-5" />
+            Backup do Banco de Dados
+          </CardTitle>
+          <CardDescription>
+            Sistema completo de backup com exportação JSON e PostgreSQL.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Novo Sistema de Backup</AlertTitle>
+            <AlertDescription>
+              Acesse a página dedicada de backup para exportar seus dados diretamente do banco de dados PostgreSQL.
+              Inclui backup completo em JSON e backup técnico em formato .dump.
+            </AlertDescription>
+          </Alert>
+          
+          <Link href="/backup">
+            <Button className="w-full" size="lg">
+              <Database className="mr-2 h-4 w-4" />
+              Acessar Página de Backup
+            </Button>
+          </Link>
+          
+          <div className="text-sm text-muted-foreground space-y-1">
+            <p>✓ Backup completo do banco de dados</p>
+            <p>✓ Backup PostgreSQL (.dump) para admins</p>
+            <p>✓ Preserva IDs e relacionamentos</p>
+          </div>
         </CardContent>
       </Card>
 
