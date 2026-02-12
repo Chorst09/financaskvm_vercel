@@ -266,12 +266,12 @@ export function VehicleFuelDashboard({
                 className="bg-white border-blue-300 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 dark:bg-white/5 dark:border-slate-600 dark:text-white dark:placeholder:text-slate-400 dark:focus:bg-white/10"
               />
             </div>
-            <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:bg-white/5 rounded-xl border border-green-300 dark:border-slate-600">
-              <p className="text-sm font-medium flex items-center gap-2 mb-2 text-slate-800 dark:text-slate-300">
-                <Coins size={16} className="text-green-600 dark:text-green-400"/>
+            <div className="p-4 bg-slate-800/50 dark:bg-white/5 rounded-xl border border-slate-700 dark:border-slate-600">
+              <p className="text-sm font-medium flex items-center gap-2 mb-2 text-slate-200 dark:text-slate-300">
+                <Coins size={16} className="text-green-400 dark:text-green-400"/>
                 Custo Estimado da Viagem
               </p>
-              <p className="text-3xl font-bold font-headline text-slate-900 dark:text-white">R$ {tripCost.toFixed(2)}</p>
+              <p className="text-3xl font-bold font-headline text-white dark:text-white">R$ {tripCost.toFixed(2)}</p>
             </div>
           </CardContent>
         </Card>
