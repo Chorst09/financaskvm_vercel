@@ -59,7 +59,7 @@ model User {
   image                      String?
   password                   String?
   role                       String                      @default("user")
-  status                     String                      @default("pending")
+  status                     String                      @default("active")
   googleDriveConnected       Boolean                     @default(false)
   licenseStatus              String                      @default("trial")
   licenseExpiry              DateTime?

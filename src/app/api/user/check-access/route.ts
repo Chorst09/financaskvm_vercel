@@ -1,20 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    const userId = authHeader?.replace('Bearer ', '');
+    // Obter sessão do NextAuth
+    const session = await getServerSession(authOptions);
 
-    if (!userId) {
+    if (!session?.user?.email) {
       return NextResponse.json(
         { error: 'Não autorizado', redirect: '/auth/signin' },
         { status: 401 }
       );
     }
 
+    const userEmail = session.user.email;
+
     const user = await prisma.user.findUnique({
-      where: { id: userId },
+      where: { email: userEmail },
       select: {
         id: true,
         status: true,

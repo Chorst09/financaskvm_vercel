@@ -92,11 +92,20 @@ export async function POST(request: NextRequest) {
     if (data.categories && Array.isArray(data.categories)) {
       for (const category of data.categories) {
         try {
-          await tx.category.create({
-            data: {
+          await tx.category.upsert({
+            where: { id: category.id },
+            update: {
+              name: category.name,
+              type: category.type,
+              color: category.color,
+              icon: category.icon,
+              userId,
+              familyId: category.familyId,
+              updatedAt: new Date(category.updatedAt || new Date())
+            },
+            create: {
               ...category,
               userId,
-              id: undefined, // Gerar novo ID
               createdAt: new Date(category.createdAt || new Date()),
               updatedAt: new Date(category.updatedAt || new Date())
             }
