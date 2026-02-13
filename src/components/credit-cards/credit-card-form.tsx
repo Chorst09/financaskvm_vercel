@@ -187,7 +187,7 @@ export function CreditCardForm({
               style={{ backgroundImage: `url(${photoUrl})` }}
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-red-500 via-red-600 to-red-700">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-blue-600 to-blue-400">
               {/* Card Background Pattern */}
               <div className="absolute inset-0 opacity-10">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-white rounded-full -translate-y-32 translate-x-32"></div>

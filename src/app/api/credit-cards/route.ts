@@ -9,7 +9,7 @@ const creditCardSchema = z.object({
   cardNumber: z.string().min(1, 'Bandeira é obrigatória'),
   limit: z.number().nonnegative('Limite deve ser positivo').optional(),
   dueDay: z.number().min(1).max(31),
-  closingDay: z.number().min(1).max(31),
+  closingDay: z.number().min(1).max(31).optional(), // Opcional - usa dueDay se não fornecido
   logoKey: z.string().optional(),
   photoUrl: z.string().optional(),
 });
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       cardNumber: validatedData.cardNumber,
       limit: validatedData.limit || 0,
       dueDay: validatedData.dueDay,
-      closingDay: validatedData.closingDay,
+      closingDay: validatedData.closingDay || validatedData.dueDay, // Usa dueDay se closingDay não fornecido
       logoKey: validatedData.logoKey || null,
       photoUrl: validatedData.photoUrl || null,
     };
