@@ -13,18 +13,19 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return (
     <ProtectedRoute>
       <ClientProviders>
-        <div className="flex min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-slate-950 dark:via-blue-950 dark:to-purple-950 w-full overflow-hidden">
+        <div className="relative flex min-h-screen w-full overflow-hidden bg-[radial-gradient(circle_at_top_right,#e0f2fe_0%,#f8fafc_45%,#f1f5f9_100%)] dark:bg-[radial-gradient(circle_at_top_right,#0f172a_0%,#020617_45%,#020617_100%)]">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -top-20 left-[20%] h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl dark:bg-cyan-500/15 animate-float" />
+            <div className="absolute top-[38%] -right-24 h-80 w-80 rounded-full bg-blue-500/15 blur-3xl dark:bg-blue-600/15 animate-float" style={{ animationDelay: '1.2s' }} />
+            <div className="absolute -bottom-16 left-[35%] h-72 w-72 rounded-full bg-indigo-400/15 blur-3xl dark:bg-indigo-500/15 animate-float" style={{ animationDelay: '2.4s' }} />
+          </div>
+
           <Sidebar />
-          <main className="flex-1 min-w-0 overflow-auto smooth-scroll custom-scrollbar">
-            <div className="w-full h-full relative">
-              {/* Decorative background elements */}
-              <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-blue-400/10 to-purple-400/10 rounded-full blur-3xl animate-float"></div>
-                <div className="absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-tr from-pink-400/10 to-orange-400/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
-              </div>
-              <div className="relative z-10">
-                {children}
-              </div>
+
+          <main className="relative z-10 flex-1 min-w-0 overflow-auto smooth-scroll custom-scrollbar">
+            <div className="relative h-full w-full">
+              <div className="pointer-events-none absolute inset-x-4 top-3 h-14 rounded-full bg-gradient-to-r from-cyan-400/20 via-blue-500/15 to-indigo-500/20 blur-2xl dark:from-cyan-500/10 dark:via-blue-500/10 dark:to-indigo-500/10" />
+              <div className="relative z-10">{children}</div>
             </div>
           </main>
         </div>

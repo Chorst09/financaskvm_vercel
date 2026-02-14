@@ -7,7 +7,7 @@ import { useBankAccounts } from '@/hooks/useBankAccounts';
 import { useLimitAlerts } from '@/hooks/useLimitAlerts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Wallet, Edit, Trash2 } from 'lucide-react';
+import { Plus, Wallet, Edit, Trash2, Sparkles } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -28,7 +28,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { BankLogo } from '@/components/layout/BankLogo';
-import { getBankColors, detectBankLogoKey } from '@/lib/bank-colors';
 import { cn } from '@/lib/utils';
 import { BankAccountForm } from '@/components/bank-accounts/bank-account-form';
 import type { BankAccount, BankAccountFormData } from '@/lib/types';
@@ -50,7 +49,13 @@ export default function BankAccounts() {
   }, [status, router]);
 
   if (status === 'loading' || loading) {
-    return <div className="flex items-center justify-center min-h-screen">Carregando...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="rounded-2xl border border-border/60 bg-card/70 px-6 py-4 text-sm text-muted-foreground shadow-xl backdrop-blur-md">
+          Carregando contas bancárias...
+        </div>
+      </div>
+    );
   }
 
   if (!session) {
@@ -60,7 +65,7 @@ export default function BankAccounts() {
   if (error) {
     return (
       <div className="w-full p-8">
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">
           Erro ao carregar contas: {error}
         </div>
       </div>
@@ -161,21 +166,6 @@ export default function BankAccounts() {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return 'Data inválida';
-    }
-  };
-
   const totalBalance = safeAccounts.reduce((sum, acc) => sum + (acc?.balance || 0), 0);
   
   // Calcular estatísticas dos limites
@@ -187,27 +177,33 @@ export default function BankAccounts() {
   }, 0);
 
   return (
-    <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Contas Bancárias</h1>
-          <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-1 sm:mt-2">Gerencie suas contas</p>
-        </div>
-        <Button onClick={handleOpenFormForAdd} className="gap-2 w-full sm:w-auto">
-          <Plus className="w-4 h-4" />
-          <span>Nova Conta</span>
-        </Button>
-      </div>
+    <div className="w-full space-y-5 p-3 sm:space-y-6 sm:p-4 md:p-6 lg:p-8">
+      <Card className="relative overflow-hidden border-cyan-200/70 bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 text-white shadow-2xl dark:border-cyan-500/20 dark:from-cyan-700 dark:via-blue-700 dark:to-indigo-900">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.3),transparent_40%)]" />
+        <CardHeader className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 animate-pulse" />
+              <CardTitle className="text-2xl font-bold text-white sm:text-3xl">Contas Bancárias</CardTitle>
+            </div>
+            <CardDescription className="text-cyan-50/90">Gerencie suas contas e acompanhe uso de limites.</CardDescription>
+          </div>
+          <Button onClick={handleOpenFormForAdd} className="w-full gap-2 border border-white/40 bg-white/15 text-white shadow-lg backdrop-blur hover:bg-white/25 sm:w-auto">
+            <Plus className="h-4 w-4" />
+            <span>Nova Conta</span>
+          </Button>
+        </CardHeader>
+      </Card>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">
           {error}
         </div>
       )}
 
       {/* Alertas de limite */}
       {(criticalAccounts || []).length > 0 && (
-        <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg">
+        <div className="rounded-xl border border-red-400/35 bg-red-50/80 px-4 py-3 text-red-700 backdrop-blur dark:bg-red-900/20 dark:text-red-300">
           <div className="flex items-center gap-2 mb-2">
             <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
             <h3 className="font-semibold">🚨 ATENÇÃO: Limites Críticos!</h3>
@@ -231,7 +227,7 @@ export default function BankAccounts() {
       )}
 
       {(accountsUsingLimit || []).length > 0 && (criticalAccounts || []).length === 0 && (
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-700 dark:text-yellow-400 px-4 py-3 rounded-lg">
+        <div className="rounded-xl border border-yellow-400/35 bg-yellow-50/80 px-4 py-3 text-yellow-700 backdrop-blur dark:bg-yellow-900/20 dark:text-yellow-300">
           <div className="flex items-center gap-2 mb-2">
             <div className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>
             <h3 className="font-semibold">⚠️ Contas Usando Limite</h3>
@@ -244,7 +240,7 @@ export default function BankAccounts() {
       )}
 
       <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-border/70 bg-background/95 backdrop-blur-2xl sm:max-w-[600px]">
           <DialogHeader>
             <DialogTitle>{editingAccount ? 'Editar Conta Bancária' : 'Nova Conta Bancária'}</DialogTitle>
             <DialogDescription>
@@ -266,7 +262,6 @@ export default function BankAccounts() {
       <div className="space-y-6">
         <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {safeAccounts.map((account) => {
-            const forecastedAmount = 0; // Você pode calcular isso se tiver previsões para contas
             const isNegative = (account?.balance || 0) < 0;
             const limitUsed = isNegative ? Math.abs(account?.balance || 0) : 0;
             const availableLimit = (account?.accountLimit || 0) ? (account.accountLimit - limitUsed) : 0;
@@ -334,7 +329,7 @@ export default function BankAccounts() {
               </div>
 
               {/* Account Details */}
-              <div className="bg-card border rounded-xl p-4 space-y-3">
+              <div className="rounded-xl border border-border/70 bg-background/70 p-4 backdrop-blur-sm space-y-3">
                 <h3 className="font-semibold text-lg">{account?.bankName || 'Conta'}</h3>
                 <p className="text-sm text-muted-foreground">{accountTypeLabel}</p>
                 
@@ -463,9 +458,9 @@ export default function BankAccounts() {
         </div>
 
         {safeAccounts.length === 0 && !showForm && (
-          <Card>
+          <Card className="border-dashed border-border/70 bg-background/60">
             <CardContent className="pt-6">
-              <div className="text-center py-8 text-gray-500">
+              <div className="py-8 text-center text-muted-foreground">
                 Nenhuma conta cadastrada ainda
               </div>
             </CardContent>

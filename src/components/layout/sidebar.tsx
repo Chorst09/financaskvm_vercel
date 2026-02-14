@@ -1,268 +1,352 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import {
-  LayoutDashboard,
-  CreditCard,
-  Wallet,
-  TrendingUp,
-  LineChart,
-  Target,
-  Settings,
-  LogOut,
-  Menu,
-  Sun,
-  Moon,
-  Users,
-  Key,
+  BarChart3,
   BookOpen,
   Calculator,
+  Car,
+  ClipboardCheck,
+  CreditCard,
   GitCompare,
+  Hammer,
+  Home,
+  Key,
+  Landmark,
+  LayoutDashboard,
+  LineChart,
+  LogOut,
+  Menu,
+  Moon,
+  Plane,
+  Settings,
+  Sparkles,
+  Sun,
+  Target,
+  TrendingUp,
+  UserRound,
+  Users,
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-const menuItems = [
-  { id: 'home', label: 'Página Principal', href: '/home', icon: LayoutDashboard },
-  { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { id: 'transactions', label: 'Transações', href: '/transactions', icon: CreditCard },
-  { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: LineChart },
-  { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: TrendingUp },
-  { id: 'previsto-vs-realizado', label: 'Previsto vs Realizado', href: '/previsto-vs-realizado', icon: GitCompare },
-  { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
-  { id: 'financial-goals', label: 'Metas Financeiras', href: '/financial-goals', icon: Target },
-  { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
-  { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Settings },
-  { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Target },
-  { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
-  { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Wallet },
-  { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
-  { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Wallet },
-  { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: Users },
+type MenuItem = {
+  id: string;
+  label: string;
+  href: string;
+  icon: typeof Home;
+};
+
+type MenuSection = {
+  title: string;
+  items: MenuItem[];
+};
+
+const mainSections: MenuSection[] = [
+  {
+    title: 'Visão Geral',
+    items: [
+      { id: 'home', label: 'Página Principal', href: '/home', icon: Home },
+      { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { id: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3 },
+      { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: ClipboardCheck },
+      { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: LineChart },
+      { id: 'previsto-vs-realizado', label: 'Previsto vs Realizado', href: '/previsto-vs-realizado', icon: GitCompare },
+    ],
+  },
+  {
+    title: 'Financeiro',
+    items: [
+      { id: 'transactions', label: 'Transações', href: '/transactions', icon: CreditCard },
+      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
+      { id: 'financial-goals', label: 'Metas Financeiras', href: '/financial-goals', icon: Target },
+      { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
+      { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
+      { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Landmark },
+      { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
+    ],
+  },
+  {
+    title: 'Projetos',
+    items: [
+      { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
+      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane },
+      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car },
+    ],
+  },
+];
+
+const accountItems: MenuItem[] = [
+  { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: UserRound },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
   { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
 ];
 
-const adminMenuItems = [
+const adminItems: MenuItem[] = [
   { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
   { id: 'admin-licenses', label: 'Gerenciar Licenças', href: '/admin/licenses', icon: Key },
   { id: 'admin-plans', label: 'Gestão de Planos', href: '/admin/plans', icon: CreditCard },
-  { id: 'admin-payments', label: 'Gerenciar Pagamentos', href: '/admin/payments', icon: Wallet },
+  { id: 'admin-payments', label: 'Gerenciar Pagamentos', href: '/admin/payments', icon: Landmark },
   { id: 'admin-diagnostics', label: 'Diagnóstico OAuth', href: '/admin/diagnostics', icon: Settings },
 ];
+
+const DESKTOP_COLLAPSED_WIDTH = 'w-[4.75rem]';
+const DESKTOP_EXPANDED_WIDTH = 'w-[20.5rem]';
+
+function isRouteActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export default function Sidebar() {
   const { data: session } = useSession();
   const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
-  const [isOpen, setIsOpen] = useState(false); // Fechado por padrão no mobile
+  const { resolvedTheme, setTheme } = useTheme();
+
+  const [isOpen, setIsOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
-  const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string } | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string }>({});
 
-  // Log da sessão para debug
+  const isAdmin = (session?.user as any)?.role === 'admin' || (session?.user as any)?.role === 'ADMIN';
+
   useEffect(() => {
-    if (session?.user) {
-      console.log('[SIDEBAR] Session loaded:', {
-        email: session.user.email,
-        role: (session.user as any).role,
-        id: (session.user as any).id,
-        status: (session.user as any).status,
-      });
-    }
-  }, [session]);
+    setMounted(true);
+  }, []);
 
-  // Detectar se é mobile
   useEffect(() => {
     const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-      if (window.innerWidth >= 768) {
-        setIsOpen(true); // Aberto por padrão no desktop
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+
+      const storedState = window.localStorage.getItem('sidebar-expanded');
+      if (mobile) {
+        setIsOpen(false);
+      } else if (storedState === null) {
+        setIsOpen(true);
       } else {
-        setIsOpen(false); // Fechado por padrão no mobile
+        setIsOpen(storedState === 'true');
       }
     };
-    
+
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Carregar branding do localStorage
+  useEffect(() => {
+    if (!isMobile) {
+      window.localStorage.setItem('sidebar-expanded', String(isOpen));
+    }
+  }, [isOpen, isMobile]);
+
   useEffect(() => {
     const loadBranding = () => {
-      if (typeof window !== 'undefined') {
-        try {
-          const saved = localStorage.getItem('branding-settings');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            setBranding(parsed);
-            console.log('✅ Sidebar: Branding carregado:', parsed);
-          } else {
-            setBranding({});
-            console.log('ℹ️ Sidebar: Nenhum branding salvo');
-          }
-        } catch (error) {
-          console.error('❌ Sidebar: Erro ao carregar branding:', error);
-          setBranding({});
-        }
+      try {
+        const saved = localStorage.getItem('branding-settings');
+        setBranding(saved ? JSON.parse(saved) : {});
+      } catch {
+        setBranding({});
       }
     };
 
     loadBranding();
-
-    // Escutar evento de atualização
-    const handleBrandingUpdate = () => {
-      console.log('🔄 Sidebar: Evento branding-updated recebido');
-      loadBranding();
-    };
-    
-    window.addEventListener('branding-updated', handleBrandingUpdate);
-    return () => window.removeEventListener('branding-updated', handleBrandingUpdate);
+    window.addEventListener('branding-updated', loadBranding);
+    return () => window.removeEventListener('branding-updated', loadBranding);
   }, []);
+
+  const visibleLabel = isOpen || isMobile;
+
+  const allSections = useMemo(() => {
+    const sections = [...mainSections];
+    sections.push({ title: 'Conta', items: accountItems });
+    if (isAdmin) {
+      sections.push({ title: 'Administração', items: adminItems });
+    }
+    return sections;
+  }, [isAdmin]);
+
+  const closeMobileMenu = () => {
+    if (isMobile) {
+      setIsOpen(false);
+    }
+  };
+
+  const toggleTheme = () => {
+    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+  };
+
+  const menuItemClass = (active: boolean) =>
+    cn(
+      'group/menu relative flex items-center gap-3 overflow-hidden rounded-2xl border px-3 py-2.5 text-sm font-medium transition-all duration-300',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
+      visibleLabel ? 'justify-start' : 'justify-center',
+      active
+        ? 'border-primary/35 bg-gradient-to-r from-primary/25 via-primary/10 to-accent/10 text-foreground shadow-[0_8px_30px_-16px_hsl(var(--primary)/0.8)]'
+        : 'border-transparent text-foreground/80 hover:border-primary/20 hover:bg-gradient-to-r hover:from-primary/10 hover:to-transparent hover:text-foreground'
+    );
 
   return (
     <>
-      {/* Overlay para mobile */}
       {isMobile && isOpen && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
-          onClick={() => setIsOpen(false)}
+        <button
+          aria-label="Fechar menu"
+          onClick={closeMobileMenu}
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm lg:hidden"
         />
       )}
-      
+
       <aside
-        className={`${
-          isMobile 
-            ? `fixed left-0 top-0 z-50 h-full w-80 transform transition-transform duration-300 ${
+        className={cn(
+          'z-50 flex h-screen flex-col border-r border-white/20 dark:border-slate-800/70',
+          'bg-[linear-gradient(180deg,rgba(255,255,255,0.95)_0%,rgba(241,245,249,0.88)_100%)]',
+          'dark:bg-[linear-gradient(180deg,rgba(2,6,23,0.95)_0%,rgba(15,23,42,0.9)_100%)]',
+          'backdrop-blur-xl shadow-2xl transition-all duration-300 ease-out',
+          isMobile
+            ? cn(
+                'fixed left-0 top-0 w-[20.5rem] max-w-[85vw] transform',
                 isOpen ? 'translate-x-0' : '-translate-x-full'
-              }`
-            : `${isOpen ? 'w-80' : 'w-16'} sticky top-0 h-screen`
-        } bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 transition-all duration-300 flex flex-col`}
+              )
+            : cn('sticky top-0', isOpen ? DESKTOP_EXPANDED_WIDTH : DESKTOP_COLLAPSED_WIDTH)
+        )}
       >
-        {/* Header */}
-        <div className="p-2 sm:p-3 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between gap-3">
-          {branding && branding.logoUrl ? (
-            <div className="flex-1 flex items-center justify-center py-2">
-              <img
-                src={branding.logoUrl}
-                alt="Logo"
-                className="h-20 sm:h-24 object-contain"
-                onError={(e) => console.error('❌ Erro ao carregar logo:', e)}
-                onLoad={() => console.log('✅ Logo carregado com sucesso')}
-              />
-            </div>
-          ) : (
-            <div className="flex-1 flex items-center justify-center py-2">
-              <div className={`flex items-center justify-center ${isOpen || isMobile ? 'gap-3' : ''}`}>
-                <img
-                  src="/logo.svg"
-                  alt="Finanças Zen"
-                  className={`${isOpen || isMobile ? 'h-16 sm:h-20 w-auto' : 'h-10 w-auto'} object-contain flex-shrink-0`}
-                />
-                {(isOpen || isMobile) && (
-                  <h1 className="text-xl sm:text-2xl font-bold text-blue-600 dark:text-blue-400 truncate">
-                    {branding?.companyName || 'Finanças Zen'}
-                  </h1>
-                )}
-              </div>
-            </div>
-          )}
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg flex-shrink-0"
-          >
-            <Menu className="w-4 h-4 sm:w-5 sm:h-5 text-gray-700 dark:text-gray-300" />
-          </button>
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -left-16 top-8 h-36 w-36 rounded-full bg-cyan-400/20 blur-3xl dark:bg-cyan-500/20" />
+          <div className="absolute -right-20 bottom-20 h-44 w-44 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/20" />
         </div>
 
-        {/* Menu Items */}
-        <nav className="flex-1 p-2 sm:p-3 space-y-0.5 sm:space-y-1 overflow-y-auto overflow-x-hidden">
-        {menuItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = pathname === item.href;
-
-          return (
-            <Link key={item.id} href={item.href} onClick={() => isMobile && setIsOpen(false)}>
-              <div
-                className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg transition-colors min-w-0 ${
-                  isActive
-                    ? 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                }`}
-              >
-                <Icon className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
-                {(isOpen || isMobile) && (
-                  <span className="text-xs sm:text-sm whitespace-nowrap truncate">{item.label}</span>
+        <div className="relative z-10 border-b border-white/20 px-3 py-4 dark:border-slate-800/70">
+          <div className={cn('flex items-center', visibleLabel ? 'gap-3' : 'justify-center')}>
+            <Link
+              href="/home"
+              onClick={closeMobileMenu}
+              className={cn(
+                'group/logo flex min-w-0 items-center rounded-2xl border border-white/30 bg-white/40 p-2 shadow-lg backdrop-blur',
+                'dark:border-slate-700/80 dark:bg-slate-900/60',
+                visibleLabel ? 'flex-1 gap-3' : 'justify-center'
+              )}
+            >
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-500 shadow-lg">
+                {branding.logoUrl ? (
+                  <img
+                    src={branding.logoUrl}
+                    alt="Logo"
+                    className="h-8 w-8 rounded-md object-contain"
+                    onError={(event) => {
+                      (event.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <img src="/logo.svg" alt="Finanças Zen" className="h-8 w-8 object-contain" />
                 )}
               </div>
+
+              {visibleLabel && (
+                <div className="min-w-0 animate-fade-in">
+                  <p className="truncate text-base font-semibold tracking-tight text-foreground">
+                    {branding.companyName || 'Finanças Zen'}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">controle financeiro inteligente</p>
+                </div>
+              )}
             </Link>
-          );
-        })}
 
-        {/* Admin Menu */}
-        {session?.user && ((session.user as any).role === 'admin' || (session.user as any).role === 'ADMIN') && (
-          <>
-            {isOpen && (
-              <div className="px-4 py-2 mt-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                Administração
-              </div>
-            )}
-            {adminMenuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-
-              return (
-                <Link key={item.id} href={item.href} onClick={() => isMobile && setIsOpen(false)}>
-                  <div
-                    className={`flex items-center gap-3 px-4 py-2 rounded-lg transition-colors min-w-0 ${
-                      isActive
-                        ? 'bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 flex-shrink-0" />
-                    {isOpen && <span className="text-sm whitespace-nowrap">{item.label}</span>}
-                  </div>
-                </Link>
-              );
-            })}
-          </>
-        )}
-      </nav>
-
-      {/* User Section */}
-      <div className="p-4 border-t border-gray-200 dark:border-gray-800 space-y-2">
-        {isOpen && session?.user && (
-          <div className="px-4 py-2">
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{session.user.name}</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{session.user.email}</p>
+            <button
+              aria-label="Alternar menu lateral"
+              onClick={() => setIsOpen((prev) => !prev)}
+              className="rounded-xl border border-white/30 bg-white/50 p-2 text-foreground transition-all duration-300 hover:scale-105 hover:bg-white/70 dark:border-slate-700/80 dark:bg-slate-900/60 dark:hover:bg-slate-900"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
           </div>
-        )}
-        <Button
-          variant="outline"
-          className="w-full justify-start gap-2"
-          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          {isOpen && <span className="whitespace-nowrap">{theme === 'dark' ? 'Modo Claro' : 'Modo Escuro'}</span>}
-        </Button>
-        <Button
-          variant="outline"
-          className="w-full justify-start gap-2"
-          onClick={() => {
-            // NÃO limpar dados locais - preservar veículos e previsões
-            console.log('⚠️ Limpeza de dados DESABILITADA no logout');
-            
-            signOut({ callbackUrl: '/auth/signin' });
-          }}
-        >
-          <LogOut className="w-4 h-4" />
-          {isOpen && <span className="whitespace-nowrap">Sair</span>}
-        </Button>
-      </div>
+        </div>
+
+        <nav className="relative z-10 flex-1 space-y-4 overflow-y-auto px-2 py-3 custom-scrollbar">
+          {allSections.map((section) => (
+            <div key={section.title} className="space-y-1.5">
+              {visibleLabel && (
+                <div className="px-2 pt-1 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
+                  {section.title}
+                </div>
+              )}
+
+              {section.items.map((item, index) => {
+                const Icon = item.icon;
+                const active = isRouteActive(pathname, item.href);
+
+                return (
+                  <Link key={item.id} href={item.href} onClick={closeMobileMenu} title={visibleLabel ? undefined : item.label}>
+                    <span
+                      className={menuItemClass(active)}
+                      style={{ transitionDelay: `${Math.min(index, 6) * 30}ms` }}
+                    >
+                      <span
+                        className={cn(
+                          'absolute left-0 top-2 h-[65%] w-1 rounded-r-full transition-all duration-300',
+                          active ? 'bg-gradient-to-b from-cyan-400 to-indigo-500 opacity-100' : 'opacity-0 group-hover/menu:opacity-70'
+                        )}
+                      />
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-all duration-300',
+                          active ? 'text-primary' : 'text-foreground/70 group-hover/menu:text-foreground'
+                        )}
+                      />
+                      {visibleLabel && <span className="truncate">{item.label}</span>}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="relative z-10 border-t border-white/20 p-3 dark:border-slate-800/70">
+          {visibleLabel && session?.user && (
+            <div className="mb-3 rounded-2xl border border-white/35 bg-white/45 p-3 backdrop-blur dark:border-slate-700/70 dark:bg-slate-900/60">
+              <p className="truncate text-sm font-semibold text-foreground">{session.user.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{session.user.email}</p>
+            </div>
+          )}
+
+          <div className={cn('grid gap-2', visibleLabel ? 'grid-cols-2' : 'grid-cols-1')}>
+            <Button
+              variant="outline"
+              className={cn(
+                'rounded-xl border-white/30 bg-white/45 text-foreground backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/70',
+                'dark:border-slate-700 dark:bg-slate-900/65 dark:hover:bg-slate-900',
+                !visibleLabel && 'col-span-1'
+              )}
+              onClick={toggleTheme}
+            >
+              {mounted && resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {visibleLabel && <span className="truncate">Tema</span>}
+            </Button>
+
+            <Button
+              variant="outline"
+              className={cn(
+                'rounded-xl border-white/30 bg-white/45 text-foreground backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/70',
+                'dark:border-slate-700 dark:bg-slate-900/65 dark:hover:bg-slate-900',
+                !visibleLabel && 'col-span-1'
+              )}
+              onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+            >
+              <LogOut className="h-4 w-4" />
+              {visibleLabel && <span className="truncate">Sair</span>}
+            </Button>
+          </div>
+
+          {visibleLabel && (
+            <div className="mt-3 flex items-center justify-center gap-2 text-[0.72rem] text-muted-foreground">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Carlos Horst</span>
+            </div>
+          )}
+        </div>
       </aside>
     </>
   );

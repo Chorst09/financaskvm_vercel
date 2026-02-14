@@ -40,121 +40,117 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* Softer Light Background */
-    --foreground: 222 47% 11%; /* Rich Dark Blue-Black */
+    --background: 210 45% 98%;
+    --foreground: 224 47% 11%;
 
-    --muted: 210 40% 96%; /* Subtle Muted Background */
-    --muted-foreground: 215 16% 47%; /* Balanced Muted Text */
+    --muted: 212 35% 95%;
+    --muted-foreground: 215 17% 45%;
 
-    --popover: 0 0% 100%; /* Pure White */
-    --popover-foreground: 222 47% 11%; /* Rich Dark */
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 47% 11%;
 
-    --card: 0 0% 100%; /* Pure White Cards */
-    --card-foreground: 222 47% 11%; /* Rich Dark */
+    --card: 0 0% 100%;
+    --card-foreground: 224 47% 11%;
 
-    --border: 214 32% 91%; /* Soft Border */
-    --input: 214 32% 91%; /* Soft Input Background */
+    --border: 214 30% 89%;
+    --input: 214 30% 89%;
 
-    --primary: 221 83% 53%; /* Vibrant Modern Blue */
-    --primary-foreground: 210 40% 98%; /* Light Text on Primary */
+    --primary: 199 89% 48%;
+    --primary-foreground: 210 40% 98%;
 
-    --secondary: 210 40% 96%; /* Subtle Secondary */
-    --secondary-foreground: 222 47% 11%; /* Dark Text */
+    --secondary: 210 35% 94%;
+    --secondary-foreground: 224 47% 11%;
 
-    --accent: 142 76% 36%; /* Modern Green */
-    --accent-foreground: 144 61% 98%; /* Light Green Text */
+    --accent: 172 72% 35%;
+    --accent-foreground: 180 100% 97%;
 
-    --destructive: 0 72% 51%; /* Modern Red */
-    --destructive-foreground: 0 0% 100%; /* White Text */
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
 
-    --ring: 221 83% 53%; /* Primary Ring */
-    --radius: 0.75rem; /* Slightly more rounded */
+    --ring: 199 89% 48%;
+    --radius: 0.9rem;
 
-    /* Chart Colors for Light Theme - Modern Palette */
-    --chart-1: 221 83% 53%;   /* Primary Blue */
-    --chart-2: 142 76% 36%;   /* Accent Green */
-    --chart-3: 199 89% 48%;   /* Cyan Blue */
-    --chart-4: 45 93% 47%;    /* Vibrant Gold */
-    --chart-5: 262 52% 47%;   /* Purple */
-    --chart-6: 340 82% 52%;   /* Pink/Magenta */
-    --chart-7: 24 95% 53%;    /* Orange */
-    --chart-8: 173 58% 39%;   /* Teal */
-    --chart-9: 280 61% 50%;   /* Violet */
-    --chart-10: 14 91% 51%;   /* Red-Orange */
+    --chart-1: 199 89% 48%;
+    --chart-2: 172 72% 35%;
+    --chart-3: 221 83% 53%;
+    --chart-4: 45 93% 47%;
+    --chart-5: 24 95% 53%;
+    --chart-6: 343 82% 53%;
+    --chart-7: 160 84% 39%;
+    --chart-8: 262 83% 58%;
+    --chart-9: 280 70% 56%;
+    --chart-10: 14 91% 54%;
 
-    --sidebar-background: 0 0% 100%; /* White Sidebar */
+    --sidebar-background: 210 33% 98%;
     --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 221 83% 53%; 
+    --sidebar-primary: 199 89% 48%;
     --sidebar-primary-foreground: 210 40% 98%;
-    --sidebar-accent: 210 40% 96%; 
+    --sidebar-accent: 210 35% 94%;
     --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 214 32% 91%;
+    --sidebar-border: 214 30% 88%;
     
-    /* Success and Warning Colors */
-    --success: 142 76% 36%;
+    --success: 156 72% 38%;
     --success-foreground: 144 61% 98%;
-    --warning: 45 93% 47%;
+    --warning: 42 96% 48%;
     --warning-foreground: 222 47% 11%;
     --info: 199 89% 48%;
     --info-foreground: 210 40% 98%;
   }
 
   .dark {
-    --background: 222 47% 11%; /* Rich Dark Background */
-    --foreground: 210 40% 98%; /* Soft Light Text */
+    --background: 222 46% 8%;
+    --foreground: 210 40% 96%;
 
-    --muted: 217 33% 17%; /* Subtle Dark Muted */
-    --muted-foreground: 215 20% 65%; /* Balanced Muted Text */
+    --muted: 217 34% 14%;
+    --muted-foreground: 214 18% 70%;
 
-    --popover: 224 71% 4%; /* Deep Dark Popover */
-    --popover-foreground: 210 40% 98%; /* Light Text */
+    --popover: 224 55% 8%;
+    --popover-foreground: 210 40% 96%;
 
-    --card: 224 71% 4%; /* Deep Dark Cards */
-    --card-foreground: 210 40% 98%; /* Light Text */
+    --card: 223 44% 10%;
+    --card-foreground: 210 40% 96%;
 
-    --border: 215 28% 17%; /* Subtle Border */
-    --input: 215 28% 17%; /* Dark Input */
+    --border: 217 24% 20%;
+    --input: 217 24% 20%;
 
-    --primary: 217 91% 60%; /* Bright Modern Blue */
-    --primary-foreground: 222 47% 11%; /* Dark Text on Primary */
+    --primary: 195 92% 60%;
+    --primary-foreground: 223 47% 11%;
 
-    --secondary: 217 33% 17%; /* Dark Secondary */
-    --secondary-foreground: 210 40% 98%; /* Light Text */
+    --secondary: 218 31% 17%;
+    --secondary-foreground: 210 40% 96%;
 
-    --accent: 142 76% 36%; /* Vibrant Green */
-    --accent-foreground: 144 61% 98%; /* Light Text */
+    --accent: 171 70% 45%;
+    --accent-foreground: 180 100% 97%;
 
-    --destructive: 0 63% 31%; /* Deep Red */
-    --destructive-foreground: 210 40% 98%; /* Light Text */
+    --destructive: 0 75% 56%;
+    --destructive-foreground: 210 40% 98%;
 
-    --ring: 217 91% 60%; /* Bright Ring */
-    
-    /* Chart Colors for Dark Theme - Vibrant Modern Palette */
-    --chart-1: 217 91% 60%;   /* Bright Blue */
-    --chart-2: 142 71% 45%;   /* Vibrant Green */
-    --chart-3: 199 89% 48%;   /* Cyan */
-    --chart-4: 45 93% 58%;    /* Gold */
-    --chart-5: 262 52% 60%;   /* Purple */
-    --chart-6: 340 82% 62%;   /* Pink */
-    --chart-7: 24 95% 63%;    /* Orange */
-    --chart-8: 173 58% 49%;   /* Teal */
-    --chart-9: 280 61% 60%;   /* Violet */
-    --chart-10: 14 91% 61%;   /* Red-Orange */
+    --ring: 195 92% 60%;
 
-    --sidebar-background: 224 71% 4%; /* Deep Dark Sidebar */
+    --chart-1: 195 92% 60%;
+    --chart-2: 171 70% 45%;
+    --chart-3: 221 90% 64%;
+    --chart-4: 45 95% 60%;
+    --chart-5: 24 95% 65%;
+    --chart-6: 332 86% 66%;
+    --chart-7: 263 84% 69%;
+    --chart-8: 147 71% 47%;
+    --chart-9: 204 98% 70%;
+    --chart-10: 8 87% 64%;
+
+    --sidebar-background: 223 52% 9%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 217 91% 60%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 217 33% 17%; 
+    --sidebar-primary: 195 92% 60%;
+    --sidebar-primary-foreground: 223 47% 11%;
+    --sidebar-accent: 217 30% 18%;
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 215 28% 17%;
+    --sidebar-border: 216 24% 22%;
     
-    /* Success and Warning Colors */
-    --success: 142 71% 45%;
+    --success: 152 73% 42%;
     --success-foreground: 144 61% 98%;
-    --warning: 45 93% 58%;
+    --warning: 43 96% 56%;
     --warning-foreground: 222 47% 11%;
-    --info: 199 89% 48%;
+    --info: 199 95% 62%;
     --info-foreground: 210 40% 98%;
   }
 }
@@ -166,6 +162,20 @@
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
+    background-image:
+      radial-gradient(circle at 10% -10%, hsl(var(--primary) / 0.12), transparent 35%),
+      radial-gradient(circle at 95% 5%, hsl(var(--accent) / 0.1), transparent 35%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(circle at 10% -10%, hsl(var(--primary) / 0.14), transparent 35%),
+      radial-gradient(circle at 90% 0%, hsl(var(--accent) / 0.12), transparent 30%),
+      radial-gradient(circle at 50% 100%, rgba(2, 6, 23, 0.7), transparent 40%);
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.3);
+    color: hsl(var(--foreground));
   }
 }
 
@@ -1091,5 +1101,4 @@ html {
     font-size: clamp(1.875rem, 1.6rem + 1.375vw, 2.5rem);
   }
 }
-
 

@@ -76,7 +76,7 @@ export default function Dashboard() {
     <PageTransition>
       <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-6">
         {/* Header com Gradiente Animado */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 p-8 text-white shadow-2xl animate-gradient-xy">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 p-8 text-white shadow-2xl animate-gradient-xy">
           <div className="absolute inset-0 bg-black/10"></div>
           <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="space-y-2">
@@ -110,7 +110,7 @@ export default function Dashboard() {
                 </Button>
               </div>
               
-              <ModernButton variant="default" size="lg" className="bg-white text-purple-600 hover:bg-white/90 shadow-xl">
+              <ModernButton variant="default" size="lg" className="bg-white text-blue-700 hover:bg-white/90 shadow-xl">
                 <Plus className="mr-2 h-5 w-5" />
                 Nova Transação
               </ModernButton>
@@ -189,7 +189,7 @@ export default function Dashboard() {
             </StaggerItem>
 
             <StaggerItem>
-              <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-500 to-violet-600 text-white shadow-xl">
+              <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-500 to-sky-600 text-white shadow-xl">
                 <ModernCardHeader className="pb-2">
                   <div className="flex items-center gap-3">
                     <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm animate-float" style={{ animationDelay: '1.5s' }}>
@@ -232,7 +232,7 @@ export default function Dashboard() {
         <ModernCard variant="glass" hover="lift" className="border-l-4 border-l-indigo-500 shadow-xl">
           <ModernCardHeader className="pb-4">
             <div className="flex items-center gap-3 mb-2">
-              <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white">
+              <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-600 text-white">
                 <Wallet className="h-6 w-6" />
               </div>
               <ModernCardTitle className="text-2xl">

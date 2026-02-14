@@ -35,9 +35,10 @@ export default function HomePage() {
   }, [slides.length]);
 
   return (
-    <div className="w-full p-8 space-y-8">
+    <div className="w-full space-y-8 p-4 sm:p-6 lg:p-8">
       {/* Hero Carousel */}
-      <div className="relative h-[400px] rounded-xl overflow-hidden shadow-2xl">
+      <div className="relative h-[340px] overflow-hidden rounded-3xl border border-border/60 shadow-2xl sm:h-[400px]">
+        <div className="pointer-events-none absolute inset-0 z-20 bg-[radial-gradient(circle_at_75%_20%,rgba(125,211,252,0.35),transparent_40%)]" />
         {slides.map((slide, index) => (
           <div
             key={index}
@@ -58,7 +59,7 @@ export default function HomePage() {
         ))}
         
         {/* Indicators */}
-        <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
+        <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 transform gap-2">
           {slides.map((_, index) => (
             <button
               key={index}
@@ -76,7 +77,9 @@ export default function HomePage() {
 
       {/* Acessos Rápidos */}
       <div>
-        <h2 className="text-2xl font-bold mb-6">Acessos Rápidos</h2>
+        <h2 className="mb-6 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 bg-clip-text text-2xl font-bold text-transparent">
+          Acessos Rápidos
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Dashboard */}
           <Link href="/dashboard">
