@@ -244,14 +244,6 @@ export default function Sidebar() {
                 )}
               </div>
 
-              {visibleLabel && (
-                <div className="min-w-0 animate-fade-in">
-                  <p className="truncate text-base font-semibold tracking-tight text-foreground">
-                    {branding.companyName || 'Finanças Zen'}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">controle financeiro inteligente</p>
-                </div>
-              )}
             </Link>
 
             <button

@@ -150,13 +150,6 @@ export function AppSidebar() {
                 className="w-8 h-8 object-contain flex-shrink-0"
               />
             )}
-            <h1 className={cn(
-              "font-headline text-xl font-semibold text-primary",
-              !open && "hidden",
-              isMobile && "block"
-              )}>
-                {branding?.companyName || 'Finanças Zen'}
-              </h1>
           </div>
         </Link>
       </SidebarHeader>
