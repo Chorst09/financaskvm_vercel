@@ -73,8 +73,7 @@ export async function GET(request: NextRequest) {
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '');
 
-    const STRICT_DATE_WINDOW_DAYS = 15;
-    const FLEX_DATE_WINDOW_DAYS = 45;
+    const DATE_WINDOW_DAYS = 60;
     const usedTransactionIds = new Set<string>();
 
     const getTokens = (value: string) =>
@@ -92,7 +91,28 @@ export async function GET(request: NextRequest) {
     const getDateDistance = (txDate: Date, dueDate: Date) =>
       Math.abs(differenceInDays(startOfDay(txDate), dueDate));
 
-    const consumeMatch = (item: (typeof dueDateCandidates)[number]) => {
+    // Deduplicar previsões idênticas para evitar múltiplos alertas do mesmo vencimento.
+    const grouped = new Map<string, (typeof dueDateCandidates)[number][]>();
+    for (const item of dueDateCandidates) {
+      if (!item.dueDate) continue;
+      const dueDateKey = startOfDay(item.dueDate).toISOString();
+      const key = [
+        item.type,
+        normalize(item.category),
+        normalize(item.description),
+        Math.abs(item.amount).toFixed(2),
+        dueDateKey,
+        item.bankAccountId || '',
+        item.creditCardId || '',
+      ].join('|');
+      const bucket = grouped.get(key) || [];
+      bucket.push(item);
+      grouped.set(key, bucket);
+    }
+
+    const uniqueDueDates = Array.from(grouped.values()).map(items => items[0]);
+
+    const consumeMatch = (item: (typeof uniqueDueDates)[number]) => {
       if (!item.dueDate) return false;
 
       const itemDescription = normalize(item.description);
@@ -102,36 +122,10 @@ export async function GET(request: NextRequest) {
 
       const availableTransactions = completedTransactions.filter(tx => !usedTransactionIds.has(tx.id));
 
-      const strictMatch = availableTransactions.find((tx) => {
-        const sameType = tx.type === item.type;
-        const sameDescription = normalize(tx.description) === itemDescription;
-        const sameCategory = normalize(tx.category?.name || '') === itemCategory;
-        const sameAmount = Math.abs(Math.abs(tx.amount) - itemAmount) < 0.01;
-        const compatiblePaymentDate = getDateDistance(tx.date, dueDate) <= STRICT_DATE_WINDOW_DAYS;
-
-        const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
-        const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
-
-        return (
-          sameType &&
-          sameDescription &&
-          sameCategory &&
-          sameAmount &&
-          compatiblePaymentDate &&
-          cardCompatible &&
-          accountCompatible
-        );
-      });
-
-      if (strictMatch) {
-        usedTransactionIds.add(strictMatch.id);
-        return true;
-      }
-
-      const flexibleCandidates = availableTransactions
+      const candidates = availableTransactions
         .filter((tx) => {
           const sameType = tx.type === item.type;
-          const compatiblePaymentDate = getDateDistance(tx.date, dueDate) <= FLEX_DATE_WINDOW_DAYS;
+          const compatiblePaymentDate = getDateDistance(tx.date, dueDate) <= DATE_WINDOW_DAYS;
           const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
           const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
           if (!sameType || !compatiblePaymentDate || !cardCompatible || !accountCompatible) return false;
@@ -139,26 +133,24 @@ export async function GET(request: NextRequest) {
           const txCategory = normalize(tx.category?.name || '');
           const sameCategory = txCategory === itemCategory;
           const overlap = hasTokenOverlap(item.description, tx.description);
-          if (!sameCategory && !overlap) return false;
-
-          const txAmount = Math.abs(tx.amount);
-          const amountDiff = Math.abs(txAmount - itemAmount);
-          const amountClose = amountDiff <= Math.max(30, itemAmount * 0.7);
-
-          return amountClose || (sameCategory && overlap);
+          return sameCategory || overlap;
         })
-        .sort((a, b) => getDateDistance(a.date, dueDate) - getDateDistance(b.date, dueDate));
+        .sort((a, b) => {
+          const dateDelta = getDateDistance(a.date, dueDate) - getDateDistance(b.date, dueDate);
+          if (dateDelta !== 0) return dateDelta;
+          const aAmountDiff = Math.abs(Math.abs(a.amount) - itemAmount);
+          const bAmountDiff = Math.abs(Math.abs(b.amount) - itemAmount);
+          return aAmountDiff - bAmountDiff;
+        });
 
-      const bestFlexible = flexibleCandidates[0];
-      if (bestFlexible) {
-        usedTransactionIds.add(bestFlexible.id);
-        return true;
-      }
+      const bestCandidate = candidates[0];
+      if (!bestCandidate) return false;
 
-      return false;
+      usedTransactionIds.add(bestCandidate.id);
+      return true;
     };
 
-    const openDueDates = dueDateCandidates.filter(item => !consumeMatch(item));
+    const openDueDates = uniqueDueDates.filter(item => !consumeMatch(item));
     const overdueDueDates = openDueDates
       .filter(item => item.dueDate && new Date(item.dueDate) < today)
       .sort((a, b) => new Date(b.dueDate!).getTime() - new Date(a.dueDate!).getTime())
