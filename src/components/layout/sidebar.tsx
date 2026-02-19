@@ -229,18 +229,18 @@ export default function Sidebar() {
                 visibleLabel ? 'flex-1 gap-3' : 'justify-center'
               )}
             >
-              <div className="flex h-20 w-20 items-center justify-center">
+              <div className="flex h-28 w-28 items-center justify-center mx-auto">
                 {branding.logoUrl ? (
                   <img
                     src={branding.logoUrl}
                     alt="Logo"
-                    className="h-20 w-20 object-contain"
+                    className="h-28 w-28 object-contain"
                     onError={(event) => {
                       (event.target as HTMLImageElement).style.display = 'none';
                     }}
                   />
                 ) : (
-                  <img src="/logo.svg" alt="Finanças Zen" className="h-20 w-20 object-contain" />
+                  <img src="/logo.svg" alt="Finanças Zen" className="h-28 w-28 object-contain" />
                 )}
               </div>
 

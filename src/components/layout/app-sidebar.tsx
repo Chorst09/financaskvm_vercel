@@ -132,12 +132,12 @@ export function AppSidebar() {
     <>
       <SidebarHeader className="p-4">
         <Link href="/" className="flex items-center gap-2" onClick={handleLinkClick}>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center w-full">
             {branding?.logoUrl ? (
               <img
                 src={branding.logoUrl}
                 alt="Logo da Empresa"
-                className="w-16 h-16 object-contain flex-shrink-0"
+                className="w-24 h-24 object-contain flex-shrink-0"
                 onError={(e) => {
                   console.error('❌ Erro ao carregar logo:', e);
                   (e.target as HTMLImageElement).style.display = 'none';
@@ -147,7 +147,7 @@ export function AppSidebar() {
               <img
                 src="/logo.svg"
                 alt="Finanças Zen"
-                className="w-16 h-16 object-contain flex-shrink-0"
+                className="w-24 h-24 object-contain flex-shrink-0"
               />
             )}
           </div>
