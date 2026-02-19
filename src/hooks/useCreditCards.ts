@@ -31,6 +31,20 @@ export function useCreditCards() {
     fetchCards();
   }, [fetchCards]);
 
+  useEffect(() => {
+    const handleTransactionsUpdated = () => {
+      fetchCards();
+    };
+
+    window.addEventListener('transactionsUpdated', handleTransactionsUpdated);
+    window.addEventListener('forecastsUpdated', handleTransactionsUpdated);
+
+    return () => {
+      window.removeEventListener('transactionsUpdated', handleTransactionsUpdated);
+      window.removeEventListener('forecastsUpdated', handleTransactionsUpdated);
+    };
+  }, [fetchCards]);
+
   const addCard = useCallback(
     async (cardData: {
       bankName: string;

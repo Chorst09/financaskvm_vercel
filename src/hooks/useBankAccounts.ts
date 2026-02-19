@@ -45,6 +45,20 @@ export function useBankAccounts() {
     fetchAccounts();
   }, [fetchAccounts]);
 
+  useEffect(() => {
+    const handleTransactionsUpdated = () => {
+      fetchAccounts();
+    };
+
+    window.addEventListener('transactionsUpdated', handleTransactionsUpdated);
+    window.addEventListener('forecastsUpdated', handleTransactionsUpdated);
+
+    return () => {
+      window.removeEventListener('transactionsUpdated', handleTransactionsUpdated);
+      window.removeEventListener('forecastsUpdated', handleTransactionsUpdated);
+    };
+  }, [fetchAccounts]);
+
   const addAccount = useCallback(
     async (
       name: string,
