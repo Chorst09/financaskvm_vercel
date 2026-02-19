@@ -77,17 +77,19 @@ export function DueDateAlerts() {
     
     // Escutar evento customizado para mudanças locais
     window.addEventListener('forecastsUpdated', handleStorageChange);
+    window.addEventListener('transactionsUpdated', handleStorageChange);
     
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('forecastsUpdated', handleStorageChange);
+      window.removeEventListener('transactionsUpdated', handleStorageChange);
     };
   }, []);
 
   const fetchAlerts = async () => {
     try {
       setError(null);
-      const response = await fetch('/api/alerts/due-dates?days=7');
+      const response = await fetch('/api/alerts/due-dates?days=7', { cache: 'no-store' });
       if (response.ok) {
         const data = await response.json();
         setAlertsData(data);

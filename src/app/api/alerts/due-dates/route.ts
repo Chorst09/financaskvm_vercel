@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { startOfDay, endOfDay, addDays, isBefore, isToday, differenceInDays } from 'date-fns';
+import { startOfDay, endOfDay, addDays, isToday, differenceInDays, subDays } from 'date-fns';
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,12 +18,11 @@ export async function GET(request: NextRequest) {
     const today = startOfDay(new Date());
     const futureDate = endOfDay(addDays(today, daysAhead));
 
-    // Buscar previsões com vencimento próximo
-    const upcomingDueDates = await prisma.forecastItem.findMany({
+    // Buscar todas as previsões com vencimento até a janela desejada
+    const dueDateCandidates = await prisma.forecastItem.findMany({
       where: {
         userId: session.user.id,
         dueDate: {
-          gte: today,
           lte: futureDate,
         }
       },
@@ -31,26 +30,111 @@ export async function GET(request: NextRequest) {
         dueDate: 'asc'
       }
     }).catch(err => {
-      console.error('Erro ao buscar previsões próximas:', err);
+      console.error('Erro ao buscar previsões com vencimento:', err);
       return [];
     });
 
-    // Buscar previsões vencidas
-    const overdueDueDates = await prisma.forecastItem.findMany({
-      where: {
-        userId: session.user.id,
-        dueDate: {
-          lt: today,
-        }
-      },
-      orderBy: {
-        dueDate: 'desc'
-      },
-      take: 10 // Limitar a 10 mais recentes
-    }).catch(err => {
-      console.error('Erro ao buscar previsões vencidas:', err);
-      return [];
-    });
+    const minDueDate = dueDateCandidates.reduce<Date | null>((min, item) => {
+      if (!item.dueDate) return min;
+      if (!min || item.dueDate < min) return item.dueDate;
+      return min;
+    }, null);
+
+    const completedTransactions = minDueDate
+      ? await prisma.transaction.findMany({
+          where: {
+            userId: session.user.id,
+            status: { in: ['completed', 'paid'] },
+            date: {
+              gte: subDays(startOfDay(minDueDate), 90),
+              lte: endOfDay(addDays(futureDate, 90)),
+            },
+          },
+          select: {
+            description: true,
+            amount: true,
+            type: true,
+            date: true,
+            category: { select: { name: true } },
+            bankAccountId: true,
+            creditCardId: true,
+          },
+        }).catch(err => {
+          console.error('Erro ao buscar transações concluídas para filtro de alertas:', err);
+          return [];
+        })
+      : [];
+
+    const normalize = (value: string) =>
+      value
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+    const STRICT_DATE_WINDOW_DAYS = 15;
+    const FLEX_DATE_WINDOW_DAYS = 45;
+
+    const isSettled = (item: (typeof dueDateCandidates)[number]) => {
+      if (!item.dueDate) return false;
+
+      const itemDescription = normalize(item.description);
+      const itemCategory = normalize(item.category);
+      const itemAmount = Math.abs(item.amount);
+      const dueDate = startOfDay(item.dueDate);
+
+      const strictMatches = completedTransactions.filter((tx) => {
+        const sameType = tx.type === item.type;
+        const sameDescription = normalize(tx.description) === itemDescription;
+        const sameCategory = normalize(tx.category?.name || '') === itemCategory;
+        const sameAmount = Math.abs(Math.abs(tx.amount) - itemAmount) < 0.01;
+        const compatiblePaymentDate = Math.abs(differenceInDays(startOfDay(tx.date), dueDate)) <= STRICT_DATE_WINDOW_DAYS;
+
+        const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
+        const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
+
+        return (
+          sameType &&
+          sameDescription &&
+          sameCategory &&
+          sameAmount &&
+          compatiblePaymentDate &&
+          cardCompatible &&
+          accountCompatible
+        );
+      });
+
+      if (strictMatches.length > 0) return true;
+
+      // Fallback flexível: permite variação de categoria, mas mantém descrição e valor exatos
+      // com janela de data menor para reduzir falso positivo.
+      return completedTransactions.some((tx) => {
+        const sameType = tx.type === item.type;
+        const sameDescription = normalize(tx.description) === itemDescription;
+        const sameAmount = Math.abs(Math.abs(tx.amount) - itemAmount) < 0.01;
+        const compatiblePaymentDate = Math.abs(differenceInDays(startOfDay(tx.date), dueDate)) <= FLEX_DATE_WINDOW_DAYS;
+        const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
+        const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
+
+        return (
+          sameType &&
+          sameDescription &&
+          sameAmount &&
+          compatiblePaymentDate &&
+          cardCompatible &&
+          accountCompatible
+        );
+      });
+    };
+
+    const openDueDates = dueDateCandidates.filter(item => !isSettled(item));
+    const overdueDueDates = openDueDates
+      .filter(item => item.dueDate && new Date(item.dueDate) < today)
+      .sort((a, b) => new Date(b.dueDate!).getTime() - new Date(a.dueDate!).getTime())
+      .slice(0, 10);
+    const upcomingDueDates = openDueDates
+      .filter(item => item.dueDate && new Date(item.dueDate) >= today)
+      .sort((a, b) => new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime());
 
     // Categorizar alertas
     const alerts = {

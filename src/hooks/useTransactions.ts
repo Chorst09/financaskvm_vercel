@@ -67,6 +67,7 @@ export function useTransactions(
 
       if (result.data) {
         setTransactions((prev) => [result.data!, ...prev]);
+        window.dispatchEvent(new CustomEvent('transactionsUpdated'));
       }
 
       return true;
@@ -102,6 +103,7 @@ export function useTransactions(
             transaction.id === id ? result.data! : transaction
           )
         );
+        window.dispatchEvent(new CustomEvent('transactionsUpdated'));
       }
 
       return true;
@@ -119,6 +121,7 @@ export function useTransactions(
       }
 
       setTransactions((prev) => prev.filter((transaction) => transaction.id !== id));
+      window.dispatchEvent(new CustomEvent('transactionsUpdated'));
       return true;
     },
     []
@@ -145,6 +148,7 @@ export function useTransactions(
       if (result.data) {
         // Adicionar as transações criadas com sucesso à lista
         setTransactions((prev) => [...result.data!.transactions, ...prev]);
+        window.dispatchEvent(new CustomEvent('transactionsUpdated'));
         
         return {
           success: true,
