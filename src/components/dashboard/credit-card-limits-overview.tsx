@@ -56,18 +56,21 @@ export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCa
 
         // Forecasted usage for current month
         const forecastedUsage = forecastItems
-          .filter(item => 
-            item.creditCardId === card.id && 
-            item.type === 'expense' &&
-            item.date === monthKey
-          )
+          .filter(item => {
+            if (item.creditCardId !== card.id || item.type !== 'expense') {
+              return false;
+            }
+            const refDate = item.dueDate ? new Date(item.dueDate) : new Date(item.date);
+            return isWithinInterval(refDate, { start: monthStart, end: monthEnd });
+          })
           .reduce((sum, item) => sum + Math.abs(item.amount), 0);
 
         // Total projected usage (current + remaining forecasted)
         const totalProjectedUsage = currentUsage + forecastedUsage;
         
         // Usage percentage
-        const usagePercentage = card.creditLimit ? (totalProjectedUsage / card.creditLimit) * 100 : 0;
+        const limitValue = card.creditLimit ?? (card as any).limit ?? 0;
+        const usagePercentage = limitValue > 0 ? (totalProjectedUsage / limitValue) * 100 : 0;
 
         // Status based on usage percentage
         let status: 'safe' | 'warning' | 'danger' = 'safe';
