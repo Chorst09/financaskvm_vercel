@@ -229,18 +229,18 @@ export default function Sidebar() {
                 visibleLabel ? 'flex-1 gap-3' : 'justify-center'
               )}
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-500 shadow-lg">
+              <div className="flex h-14 w-14 items-center justify-center">
                 {branding.logoUrl ? (
                   <img
                     src={branding.logoUrl}
                     alt="Logo"
-                    className="h-8 w-8 rounded-md object-contain"
+                    className="h-12 w-12 object-contain"
                     onError={(event) => {
                       (event.target as HTMLImageElement).style.display = 'none';
                     }}
                   />
                 ) : (
-                  <img src="/logo.svg" alt="Finanças Zen" className="h-8 w-8 object-contain" />
+                  <img src="/logo.svg" alt="Finanças Zen" className="h-12 w-12 object-contain" />
                 )}
               </div>
 
