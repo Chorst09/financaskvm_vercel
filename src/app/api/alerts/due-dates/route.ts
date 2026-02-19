@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
             },
           },
           select: {
+            id: true,
             description: true,
             amount: true,
             type: true,
@@ -74,8 +75,24 @@ export async function GET(request: NextRequest) {
 
     const STRICT_DATE_WINDOW_DAYS = 15;
     const FLEX_DATE_WINDOW_DAYS = 45;
+    const usedTransactionIds = new Set<string>();
 
-    const isSettled = (item: (typeof dueDateCandidates)[number]) => {
+    const getTokens = (value: string) =>
+      normalize(value)
+        .split(/[^a-z0-9]+/g)
+        .filter(token => token.length >= 3)
+        .filter(token => !['com', 'para', 'conta', 'de', 'da', 'do', 'das', 'dos'].includes(token));
+
+    const hasTokenOverlap = (a: string, b: string) => {
+      const aTokens = new Set(getTokens(a));
+      const bTokens = getTokens(b);
+      return bTokens.some(token => aTokens.has(token));
+    };
+
+    const getDateDistance = (txDate: Date, dueDate: Date) =>
+      Math.abs(differenceInDays(startOfDay(txDate), dueDate));
+
+    const consumeMatch = (item: (typeof dueDateCandidates)[number]) => {
       if (!item.dueDate) return false;
 
       const itemDescription = normalize(item.description);
@@ -83,12 +100,14 @@ export async function GET(request: NextRequest) {
       const itemAmount = Math.abs(item.amount);
       const dueDate = startOfDay(item.dueDate);
 
-      const strictMatches = completedTransactions.filter((tx) => {
+      const availableTransactions = completedTransactions.filter(tx => !usedTransactionIds.has(tx.id));
+
+      const strictMatch = availableTransactions.find((tx) => {
         const sameType = tx.type === item.type;
         const sameDescription = normalize(tx.description) === itemDescription;
         const sameCategory = normalize(tx.category?.name || '') === itemCategory;
         const sameAmount = Math.abs(Math.abs(tx.amount) - itemAmount) < 0.01;
-        const compatiblePaymentDate = Math.abs(differenceInDays(startOfDay(tx.date), dueDate)) <= STRICT_DATE_WINDOW_DAYS;
+        const compatiblePaymentDate = getDateDistance(tx.date, dueDate) <= STRICT_DATE_WINDOW_DAYS;
 
         const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
         const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
@@ -104,30 +123,42 @@ export async function GET(request: NextRequest) {
         );
       });
 
-      if (strictMatches.length > 0) return true;
+      if (strictMatch) {
+        usedTransactionIds.add(strictMatch.id);
+        return true;
+      }
 
-      // Fallback flexível: permite variação de categoria, mas mantém descrição e valor exatos
-      // com janela de data menor para reduzir falso positivo.
-      return completedTransactions.some((tx) => {
-        const sameType = tx.type === item.type;
-        const sameDescription = normalize(tx.description) === itemDescription;
-        const sameAmount = Math.abs(Math.abs(tx.amount) - itemAmount) < 0.01;
-        const compatiblePaymentDate = Math.abs(differenceInDays(startOfDay(tx.date), dueDate)) <= FLEX_DATE_WINDOW_DAYS;
-        const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
-        const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
+      const flexibleCandidates = availableTransactions
+        .filter((tx) => {
+          const sameType = tx.type === item.type;
+          const compatiblePaymentDate = getDateDistance(tx.date, dueDate) <= FLEX_DATE_WINDOW_DAYS;
+          const cardCompatible = !item.creditCardId || item.creditCardId === tx.creditCardId;
+          const accountCompatible = !item.bankAccountId || item.bankAccountId === tx.bankAccountId;
+          if (!sameType || !compatiblePaymentDate || !cardCompatible || !accountCompatible) return false;
 
-        return (
-          sameType &&
-          sameDescription &&
-          sameAmount &&
-          compatiblePaymentDate &&
-          cardCompatible &&
-          accountCompatible
-        );
-      });
+          const txCategory = normalize(tx.category?.name || '');
+          const sameCategory = txCategory === itemCategory;
+          const overlap = hasTokenOverlap(item.description, tx.description);
+          if (!sameCategory && !overlap) return false;
+
+          const txAmount = Math.abs(tx.amount);
+          const amountDiff = Math.abs(txAmount - itemAmount);
+          const amountClose = amountDiff <= Math.max(30, itemAmount * 0.7);
+
+          return amountClose || (sameCategory && overlap);
+        })
+        .sort((a, b) => getDateDistance(a.date, dueDate) - getDateDistance(b.date, dueDate));
+
+      const bestFlexible = flexibleCandidates[0];
+      if (bestFlexible) {
+        usedTransactionIds.add(bestFlexible.id);
+        return true;
+      }
+
+      return false;
     };
 
-    const openDueDates = dueDateCandidates.filter(item => !isSettled(item));
+    const openDueDates = dueDateCandidates.filter(item => !consumeMatch(item));
     const overdueDueDates = openDueDates
       .filter(item => item.dueDate && new Date(item.dueDate) < today)
       .sort((a, b) => new Date(b.dueDate!).getTime() - new Date(a.dueDate!).getTime())
