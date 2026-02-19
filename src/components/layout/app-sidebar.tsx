@@ -137,7 +137,7 @@ export function AppSidebar() {
               <img
                 src={branding.logoUrl}
                 alt="Logo da Empresa"
-                className="w-12 h-12 object-contain flex-shrink-0"
+                className="w-16 h-16 object-contain flex-shrink-0"
                 onError={(e) => {
                   console.error('❌ Erro ao carregar logo:', e);
                   (e.target as HTMLImageElement).style.display = 'none';
@@ -147,7 +147,7 @@ export function AppSidebar() {
               <img
                 src="/logo.svg"
                 alt="Finanças Zen"
-                className="w-12 h-12 object-contain flex-shrink-0"
+                className="w-16 h-16 object-contain flex-shrink-0"
               />
             )}
           </div>
