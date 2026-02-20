@@ -9,14 +9,16 @@ const registerSchema = z.object({
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
   isTrial: z.boolean().optional(),
+  planId: z.string().optional().nullable(),
 });
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
-    const planId = body.planId;
+    const planId = validatedData.planId || null;
     const isTrial = validatedData.isTrial || false;
+    const isPaidPlanSignup = !!planId && planId !== 'trial';
 
     // Verificar se usuário já existe
     const existingUser = await prisma.user.findUnique({
@@ -30,47 +32,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let selectedPlan: { id: string; displayName: string; durationDays: number; price: number } | null = null;
+    if (isPaidPlanSignup) {
+      selectedPlan = await prisma.licensePlan.findUnique({
+        where: { id: planId! },
+        select: { id: true, displayName: true, durationDays: true, price: true },
+      });
+
+      if (!selectedPlan) {
+        return NextResponse.json(
+          { error: 'Plano selecionado não encontrado' },
+          { status: 400 }
+        );
+      }
+    }
+
     // Hash da senha
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
 
-    // Configurar trial de 7 dias
-    const trialEndsAt = new Date();
-    trialEndsAt.setDate(trialEndsAt.getDate() + 7);
-
-    // Criar usuário com status ativo (trial de 7 dias)
+    // Novo cadastro inicia pendente; acesso é liberado por aprovação admin ou pagamento aprovado.
     const user = await prisma.user.create({
       data: {
         name: validatedData.name,
         email: validatedData.email,
         password: hashedPassword,
-        status: 'active', // Usuário ativo para trial
-        licenseStatus: 'trial',
-        trialEndsAt,
+        status: 'pending',
+        licenseStatus: isPaidPlanSignup ? 'inactive' : 'trial',
+        trialEndsAt: null,
       },
     });
 
-    // Se um plano pago foi selecionado (não trial), criar uma licença pendente
-    if (planId && planId !== 'trial') {
-      const plan = await prisma.licensePlan.findUnique({
-        where: { id: planId },
+    // Se um plano pago foi selecionado, criar licença pendente para ser ativada no webhook de pagamento.
+    if (selectedPlan) {
+      await prisma.license.create({
+        data: {
+          userId: user.id,
+          planId: selectedPlan.id,
+          licenseKey: `PENDING-${user.id.slice(0, 8)}-${selectedPlan.id.slice(0, 6)}`,
+          status: 'pending',
+          startDate: new Date(),
+          expiryDate: new Date(Date.now() + selectedPlan.durationDays * 24 * 60 * 60 * 1000),
+          paymentStatus: 'pending',
+          paymentAmount: selectedPlan.price,
+          notes: `Aguardando pagamento do plano ${selectedPlan.displayName}`,
+        },
       });
-
-      if (plan) {
-        // Criar licença pendente (será ativada após aprovação e pagamento)
-        await prisma.license.create({
-          data: {
-            userId: user.id,
-            planId: plan.id,
-            licenseKey: `PENDING-${user.id.slice(0, 8)}`,
-            status: 'pending',
-            startDate: new Date(),
-            expiryDate: new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000),
-            paymentStatus: 'pending',
-            paymentAmount: plan.price,
-            notes: `Aguardando aprovação do administrador e pagamento - Plano: ${plan.displayName}`,
-          },
-        });
-      }
     }
 
     // Enviar email de boas-vindas ao usuário
@@ -78,7 +84,10 @@ export async function POST(request: NextRequest) {
       await sendEmail({
         to: user.email,
         subject: '🎉 Bem-vindo ao Finanças Zen!',
-        html: getWelcomeEmailTemplate(user.name || 'Usuário'),
+        html: getWelcomeEmailTemplate(user.name || 'Usuário', {
+          signupMode: isPaidPlanSignup ? 'paid' : 'trial',
+          planName: selectedPlan?.displayName || null,
+        }),
       });
     } catch (emailError) {
       console.error('Erro ao enviar email de boas-vindas:', emailError);
@@ -94,7 +103,11 @@ export async function POST(request: NextRequest) {
         html: getAdminNewUserNotificationTemplate(
           user.name || 'Usuário',
           user.email,
-          user.id
+          user.id,
+          {
+            signupMode: isPaidPlanSignup ? 'paid' : 'trial',
+            planName: selectedPlan?.displayName || null,
+          }
         ),
       });
     } catch (emailError) {
@@ -109,11 +122,15 @@ export async function POST(request: NextRequest) {
           id: user.id,
           email: user.email,
           name: user.name,
-          imageUrl: user.imageUrl,
+          imageUrl: user.image,
         },
-        message: isTrial 
-          ? 'Conta criada com sucesso! Seu teste gratuito de 7 dias já está ativo.'
-          : 'Conta criada com sucesso! Você já pode começar a usar o sistema.',
+        requiresApproval: !isPaidPlanSignup,
+        requiresPayment: isPaidPlanSignup,
+        message: isPaidPlanSignup
+          ? 'Conta criada com sucesso! Finalize o pagamento para liberar seu acesso automaticamente.'
+          : isTrial
+            ? 'Conta criada com sucesso! Sua conta está aguardando aprovação do administrador para iniciar o trial.'
+            : 'Conta criada com sucesso! Sua conta está aguardando aprovação do administrador.',
       },
       { status: 201 }
     );

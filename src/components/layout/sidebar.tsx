@@ -96,6 +96,11 @@ const adminItems: MenuItem[] = [
 
 const DESKTOP_COLLAPSED_WIDTH = 'w-[4.75rem]';
 const DESKTOP_EXPANDED_WIDTH = 'w-[20.5rem]';
+const LOGO_BACKGROUND_SLIDES = [
+  'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=400&fit=crop',
+  'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&h=400&fit=crop',
+] as const;
 
 function isRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -109,6 +114,7 @@ export default function Sidebar() {
   const [isOpen, setIsOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [currentLogoSlide, setCurrentLogoSlide] = useState(0);
   const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string }>({});
 
   const isAdmin = (session?.user as any)?.role === 'admin' || (session?.user as any)?.role === 'ADMIN';
@@ -142,6 +148,14 @@ export default function Sidebar() {
       window.localStorage.setItem('sidebar-expanded', String(isOpen));
     }
   }, [isOpen, isMobile]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCurrentLogoSlide((prev) => (prev + 1) % LOGO_BACKGROUND_SLIDES.length);
+    }, 5000);
+
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const loadBranding = () => {
@@ -224,26 +238,43 @@ export default function Sidebar() {
               href="/home"
               onClick={closeMobileMenu}
               className={cn(
-                'group/logo flex min-w-0 items-center rounded-2xl border border-white/30 bg-white/40 p-2 shadow-lg backdrop-blur',
+                'group/logo relative flex min-w-0 items-center overflow-hidden rounded-2xl border border-white/30 bg-white/40 p-2 shadow-lg backdrop-blur',
                 'dark:border-slate-700/80 dark:bg-slate-900/60',
-                visibleLabel ? 'flex-1 gap-3' : 'justify-center'
+                visibleLabel ? 'min-h-[11rem] flex-1 justify-center' : 'h-12 w-12 justify-center'
               )}
             >
-              <div className="flex h-28 w-28 items-center justify-center mx-auto">
+              <div className="pointer-events-none absolute inset-0">
+                {LOGO_BACKGROUND_SLIDES.map((slide, index) => (
+                  <div
+                    key={`${slide}-${index}`}
+                    className={cn(
+                      'absolute inset-0 transition-opacity duration-1000',
+                      index === currentLogoSlide ? 'opacity-100' : 'opacity-0'
+                    )}
+                    style={{
+                      backgroundImage: `linear-gradient(rgba(2, 6, 23, 0.55), rgba(2, 6, 23, 0.55)), url(${slide})`,
+                      backgroundPosition: 'center',
+                      backgroundSize: 'cover',
+                    }}
+                  />
+                ))}
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_20%,rgba(125,211,252,0.35),transparent_45%)]" />
+              </div>
+
+              <div className={cn('relative z-10 mx-auto flex items-center justify-center', visibleLabel ? 'h-[9.6rem] w-[9.6rem]' : 'h-8 w-8')}>
                 {branding.logoUrl ? (
                   <img
                     src={branding.logoUrl}
                     alt="Logo"
-                    className="h-28 w-28 object-contain"
+                    className={cn('h-full w-full object-contain', visibleLabel && 'scale-[1.2]')}
                     onError={(event) => {
-                      (event.target as HTMLImageElement).style.display = 'none';
+                      (event.target as HTMLImageElement).src = '/logo.svg';
                     }}
                   />
                 ) : (
-                  <img src="/logo.svg" alt="Finanças Zen" className="h-28 w-28 object-contain" />
+                  <img src="/logo.svg" alt="Finanças Zen" className={cn('h-full w-full object-contain', visibleLabel && 'scale-[1.2]')} />
                 )}
               </div>
-
             </Link>
 
             <button

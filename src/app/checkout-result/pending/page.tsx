@@ -6,10 +6,13 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Clock, Mail, RefreshCw, ArrowLeft, AlertCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 export default function PaymentPendingPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [paymentInfo, setPaymentInfo] = useState<any>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
     // Capturar informações do pagamento da URL
@@ -24,6 +27,63 @@ export default function PaymentPendingPage() {
       externalReference,
     });
   }, []);
+
+  useEffect(() => {
+    if (!paymentInfo?.paymentId) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      checkPaymentStatus(false);
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [paymentInfo?.paymentId]);
+
+  const checkPaymentStatus = async (showToast: boolean) => {
+    if (!paymentInfo?.paymentId) {
+      return;
+    }
+
+    setCheckingStatus(true);
+    try {
+      const response = await fetch(`/api/payments/status/${paymentInfo.paymentId}`, {
+        cache: 'no-store',
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Não foi possível consultar o pagamento');
+      }
+
+      if (data.isApproved) {
+        router.replace(`/checkout-result/success?payment_id=${encodeURIComponent(paymentInfo.paymentId)}&status=approved`);
+        return;
+      }
+
+      if (data.isRejected) {
+        router.replace(`/checkout-result/failure?payment_id=${encodeURIComponent(paymentInfo.paymentId)}&status=${encodeURIComponent(data.status || 'rejected')}`);
+        return;
+      }
+
+      if (showToast) {
+        toast({
+          title: 'Pagamento ainda pendente',
+          description: 'Assim que for aprovado, sua licença será ativada automaticamente.',
+        });
+      }
+    } catch (error) {
+      if (showToast) {
+        toast({
+          title: "Erro",
+          description: error instanceof Error ? error.message : "Não foi possível verificar o pagamento",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-yellow-50 via-orange-50 to-amber-50 flex items-center justify-center p-4">
@@ -131,10 +191,11 @@ export default function PaymentPendingPage() {
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
               <Button 
-                onClick={() => window.location.reload()}
+                onClick={() => checkPaymentStatus(true)}
+                disabled={checkingStatus}
                 className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
               >
-                <RefreshCw className="w-4 h-4 mr-2" />
+                <RefreshCw className={`w-4 h-4 mr-2 ${checkingStatus ? 'animate-spin' : ''}`} />
                 Verificar Status
               </Button>
               

@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { createPixPayment } from '@/lib/mercadopago';
 import { prisma } from '@/lib/prisma';
 
@@ -11,11 +13,32 @@ export async function POST(request: NextRequest) {
     
     const { planId, userEmail } = body;
 
-    if (!planId || !userEmail) {
-      console.error('[API-PIX] Parâmetros obrigatórios ausentes:', { planId, userEmail });
+    if (!planId) {
+      console.error('[API-PIX] Parâmetro planId ausente');
       return NextResponse.json(
-        { error: 'planId e userEmail são obrigatórios' },
+        { error: 'planId é obrigatório' },
         { status: 400 }
+      );
+    }
+
+    const session = await getServerSession(authOptions);
+    const sessionEmail = session?.user?.email?.trim().toLowerCase() || '';
+    const bodyEmail = typeof userEmail === 'string' ? userEmail.trim().toLowerCase() : '';
+    const resolvedEmail = bodyEmail || sessionEmail;
+
+    if (!resolvedEmail) {
+      console.error('[API-PIX] Email não informado e sessão não autenticada');
+      return NextResponse.json(
+        { error: 'userEmail é obrigatório para checkout público' },
+        { status: 400 }
+      );
+    }
+
+    if (bodyEmail && sessionEmail && bodyEmail !== sessionEmail) {
+      console.error('[API-PIX] Email do body difere da sessão autenticada', { bodyEmail, sessionEmail });
+      return NextResponse.json(
+        { error: 'Email informado não corresponde ao usuário autenticado' },
+        { status: 403 }
       );
     }
 
@@ -36,26 +59,28 @@ export async function POST(request: NextRequest) {
 
     console.log('[API-PIX] Plano encontrado:', { id: plan.id, name: plan.displayName, price: plan.price });
 
-    // Verificar se o usuário existe, se não existir, criar um temporário
-    let user = await prisma.user.findUnique({
-      where: { email: userEmail },
+    // Verificar se o usuário existe
+    const user = await prisma.user.findUnique({
+      where: { email: resolvedEmail },
     });
 
     if (!user) {
-      console.log('[API-PIX] Usuário não encontrado, criando temporário');
-      // Criar usuário temporário para o pagamento
-      user = await prisma.user.create({
-        data: {
-          email: userEmail,
-          name: userEmail.split('@')[0], // Nome temporário baseado no email
-          status: 'pending',
-          licenseStatus: 'inactive',
-        },
-      });
-      console.log('[API-PIX] Usuário temporário criado:', user.id);
-    } else {
-      console.log('[API-PIX] Usuário existente encontrado:', user.id);
+      console.error('[API-PIX] Usuário não encontrado para geração de PIX');
+      return NextResponse.json(
+        { error: 'Usuário não encontrado. Faça o cadastro antes de pagar.' },
+        { status: 404 }
+      );
     }
+
+    if (user.status === 'rejected' || user.status === 'suspended') {
+      console.error('[API-PIX] Usuário com status bloqueado tentou gerar PIX:', { userId: user.id, status: user.status });
+      return NextResponse.json(
+        { error: 'Conta bloqueada. Entre em contato com o suporte.' },
+        { status: 403 }
+      );
+    }
+
+    console.log('[API-PIX] Usuário existente encontrado:', user.id);
 
     // Gerar ID único para o pedido
     const orderId = `pix_${Date.now()}_${user.id}`;
@@ -83,8 +108,9 @@ export async function POST(request: NextRequest) {
         planId: plan.id,
         userId: user.id,
         userEmail: user.email,
-        userName: user.name,
+        userName: user.name || user.email,
         orderId,
+        source: 'public-signup-checkout',
       }
     );
 

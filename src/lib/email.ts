@@ -36,7 +36,26 @@ export async function sendEmail({ to, subject, html }: EmailOptions) {
   }
 }
 
-export function getWelcomeEmailTemplate(name: string) {
+interface WelcomeEmailOptions {
+  signupMode?: 'trial' | 'paid';
+  planName?: string | null;
+}
+
+interface ApprovalEmailOptions {
+  approvalMode?: 'trial' | 'paid';
+  planName?: string | null;
+}
+
+interface AdminSignupEmailOptions {
+  signupMode?: 'trial' | 'paid';
+  planName?: string | null;
+}
+
+export function getWelcomeEmailTemplate(name: string, options: WelcomeEmailOptions = {}) {
+  const signupMode = options.signupMode || 'trial';
+  const isPaidSignup = signupMode === 'paid';
+  const planLabel = options.planName || 'plano selecionado';
+
   return `
     <!DOCTYPE html>
     <html>
@@ -59,7 +78,11 @@ export function getWelcomeEmailTemplate(name: string) {
             <p>Olá <strong>${name}</strong>,</p>
             <p>Sua conta foi criada com sucesso! Estamos felizes em tê-lo conosco.</p>
             <p>Sua conta está aguardando aprovação do administrador. Você receberá um email quando sua conta for aprovada.</p>
-            <p>Você terá <strong>7 dias de trial gratuito</strong> para explorar todas as funcionalidades do sistema.</p>
+            ${
+              isPaidSignup
+                ? `<p>Identificamos a contratação de um <strong>plano pago (${planLabel})</strong>. Após a aprovação do cadastro e confirmação do pagamento, o acesso é liberado automaticamente.</p>`
+                : `<p>Após a aprovação, seu <strong>trial de 7 dias</strong> será iniciado automaticamente.</p>`
+            }
             <p>Se tiver alguma dúvida, não hesite em entrar em contato conosco.</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -72,7 +95,11 @@ export function getWelcomeEmailTemplate(name: string) {
   `;
 }
 
-export function getApprovalEmailTemplate(name: string) {
+export function getApprovalEmailTemplate(name: string, options: ApprovalEmailOptions = {}) {
+  const approvalMode = options.approvalMode || 'trial';
+  const planLabel = options.planName || 'plano contratado';
+  const isPaidSignup = approvalMode === 'paid';
+
   return `
     <!DOCTYPE html>
     <html>
@@ -94,8 +121,13 @@ export function getApprovalEmailTemplate(name: string) {
           <div class="content">
             <p>Olá <strong>${name}</strong>,</p>
             <p>Ótimas notícias! Sua conta foi aprovada pelo administrador.</p>
-            <p>Agora você pode acessar o sistema e começar a gerenciar suas finanças.</p>
-            <p>Você tem <strong>7 dias de trial gratuito</strong> para explorar todas as funcionalidades.</p>
+            ${
+              isPaidSignup
+                ? `<p>Seu cadastro foi validado para o <strong>${planLabel}</strong>. Se o pagamento já foi aprovado, o acesso será liberado automaticamente em instantes.</p>
+                   <p>Caso ainda não tenha pago, finalize o pagamento para ativar sua licença.</p>`
+                : `<p>Agora você pode acessar o sistema e começar a gerenciar suas finanças.</p>
+                   <p>Seu <strong>trial de 7 dias</strong> está disponível para explorar todas as funcionalidades.</p>`
+            }
             <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app'}/home" class="button">Acessar o Sistema</a>
             <p>Aproveite!</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
@@ -244,7 +276,16 @@ export function getNewLicenseEmailTemplate(name: string, licenseKey: string, exp
   `;
 }
 
-export function getAdminNewUserNotificationTemplate(userName: string, userEmail: string, userId: string) {
+export function getAdminNewUserNotificationTemplate(
+  userName: string,
+  userEmail: string,
+  userId: string,
+  options: AdminSignupEmailOptions = {}
+) {
+  const signupMode = options.signupMode || 'trial';
+  const planLabel = options.planName || 'Trial 7 dias';
+  const modalityLabel = signupMode === 'paid' ? `Plano Pago (${planLabel})` : 'Trial (7 dias)';
+
   // Usar a URL de produção ou fallback para localhost
   const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financas-neon.vercel.app';
   const approveUrl = `${baseUrl}/admin/users`;
@@ -291,6 +332,10 @@ export function getAdminNewUserNotificationTemplate(userName: string, userEmail:
                 <span class="info-label">ID:</span>
                 <span class="info-value">${userId}</span>
               </div>
+              <div class="info-row">
+                <span class="info-label">Modalidade:</span>
+                <span class="info-value">${modalityLabel}</span>
+              </div>
               <div class="info-row" style="border-bottom: none;">
                 <span class="info-label">Data de Cadastro:</span>
                 <span class="info-value">${new Date().toLocaleString('pt-BR')}</span>
@@ -304,7 +349,7 @@ export function getAdminNewUserNotificationTemplate(userName: string, userEmail:
             </div>
 
             <p style="margin-top: 30px; padding: 15px; background: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 4px;">
-              <strong>⚠️ Importante:</strong> O usuário está com status "Pendente" e não poderá acessar o sistema até que você aprove o cadastro.
+              <strong>⚠️ Importante:</strong> O usuário está com status "Pendente" e não poderá acessar o sistema até aprovação. Para plano pago, o acesso final depende também da confirmação do pagamento.
             </p>
 
             <p>Atenciosamente,<br>Sistema Finanças Zen</p>

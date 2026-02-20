@@ -11,7 +11,7 @@ const createUserSchema = z.object({
   password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres'),
   role: z.enum(['user', 'admin', 'director']).default('user'),
   status: z.enum(['active', 'pending', 'suspended', 'rejected']).default('active'),
-  licenseStatus: z.enum(['trial', 'active', 'expired', 'suspended']).default('trial'),
+  licenseStatus: z.enum(['trial', 'active', 'expired', 'suspended', 'inactive']).default('trial'),
 });
 
 export async function GET(request: NextRequest) {

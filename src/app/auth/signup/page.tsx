@@ -82,7 +82,7 @@ export default function SignUp() {
       
       const allPlans = [trialPlan, ...data];
       setPlans(allPlans);
-      setSelectedPlan('trial'); // Seleciona TRIAL por padrão
+      setSelectedPlan((prev) => prev || 'trial'); // Mantém seleção prévia (ex.: callback com planId)
     } catch (error) {
       console.error('Erro ao carregar planos:', error);
     } finally {
@@ -107,8 +107,9 @@ export default function SignUp() {
     // Verificar se é trial ou se tem plano selecionado
     const urlParams = new URLSearchParams(window.location.search);
     const isTrial = urlParams.get('trial') === 'true';
+    const selectedPlanId = isTrial ? 'trial' : selectedPlan;
     
-    if (!isTrial && !selectedPlan) {
+    if (!selectedPlanId) {
       setError('Por favor, selecione um plano');
       return;
     }
@@ -124,7 +125,7 @@ export default function SignUp() {
           name,
           email,
           password,
-          planId: isTrial ? null : selectedPlan,
+          planId: selectedPlanId,
           isTrial: isTrial,
         }),
       });
@@ -134,51 +135,14 @@ export default function SignUp() {
       if (!response.ok) {
         setError(result.error || 'Erro ao criar conta');
       } else {
-        // Após cadastro bem-sucedido, fazer login automático
-        try {
-          console.log('Conta criada com sucesso, iniciando login automático...');
-          const { signIn } = await import('next-auth/react');
-          
-          const signInResult = await signIn('credentials', {
-            email,
-            password,
-            redirect: false,
-          });
-
-          console.log('Resultado do login automático:', signInResult);
-
-          if (signInResult?.ok && !signInResult?.error) {
-            console.log('Login automático bem-sucedido, redirecionando...');
-            
-            // Aguardar um pouco para a sessão ser estabelecida
-            setTimeout(() => {
-              if (callbackUrl && callbackUrl.includes('planId=')) {
-                // Se veio de um plano específico, vai para checkout
-                const planIdMatch = callbackUrl.match(/planId=([^&]+)/);
-                if (planIdMatch) {
-                  const planId = planIdMatch[1];
-                  router.push(`/checkout?planId=${planId}&email=${encodeURIComponent(email)}`);
-                } else {
-                  router.push('/dashboard');
-                }
-              } else {
-                // Cadastro normal, vai para dashboard
-                router.push('/dashboard');
-              }
-            }, 1000); // Aguardar 1 segundo para sessão ser estabelecida
-          } else {
-            console.error('Erro no login automático:', signInResult?.error);
-            // Se login automático falhar, mostrar mensagem de sucesso e pedir para fazer login
-            setError('');
-            alert(`Conta criada com sucesso! ${result.message}\n\nFaça login para continuar.`);
-            router.push('/auth/signin');
-          }
-        } catch (loginError) {
-          console.error('Erro no login automático:', loginError);
-          // Se login automático falhar, mostrar mensagem de sucesso e pedir para fazer login
-          alert(`Conta criada com sucesso! ${result.message}\n\nFaça login para continuar.`);
-          router.push('/auth/signin');
+        const paidPlanId = selectedPlanId !== 'trial' ? selectedPlanId : null;
+        if (paidPlanId) {
+          router.push(`/checkout?planId=${paidPlanId}&email=${encodeURIComponent(email)}`);
+          return;
         }
+
+        const message = encodeURIComponent(result.message || 'Conta criada com sucesso.');
+        router.push(`/auth/signin?message=${message}`);
       }
     } catch (err) {
       setError('Erro ao criar conta');
@@ -493,7 +457,7 @@ export default function SignUp() {
                       </RadioGroup>
                     )}
                     <p className="text-xs text-slate-500 dark:text-gray-400">
-                      * Sua conta será ativada imediatamente com 7 dias de trial gratuito
+                      * Sua conta ficará pendente de aprovação. Em plano pago, o acesso é liberado automaticamente após pagamento aprovado.
                     </p>
                   </div>
 

@@ -34,6 +34,7 @@ export function MercadoPagoCheckout({ plan, onSuccess, autoStart = false }: Merc
   }, [autoStart]);
 
   const handlePayment = async (method: 'preference' | 'pix') => {
+    setPaymentMethod(method);
     setIsLoading(true);
     
     try {

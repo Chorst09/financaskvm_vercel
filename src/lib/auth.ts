@@ -78,6 +78,9 @@ const providers = [
         console.log('[CREDENTIALS] Login successful, returning user:', userObject);
         return userObject;
       } catch (error) {
+        if (error instanceof Error && (error.message === 'ACCOUNT_PENDING' || error.message === 'ACCOUNT_SUSPENDED')) {
+          throw error;
+        }
         console.error('[AUTH] Error in credentials provider:', error);
         return null;
       }

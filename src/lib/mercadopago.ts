@@ -1,4 +1,5 @@
 import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
+import crypto from 'crypto';
 
 // Verificar se as variáveis estão definidas (não quebrar o build se não estiverem)
 const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
@@ -17,7 +18,6 @@ if (accessToken) {
     accessToken: accessToken,
     options: {
       timeout: 5000,
-      idempotencyKey: 'abc'
     }
   });
   
@@ -118,6 +118,8 @@ export async function createPaymentPreference(
       external_reference: metadata?.orderId || `order_${Date.now()}`,
       metadata: {
         ...metadata,
+        expectedAmount: amount,
+        expectedCurrency: 'BRL',
         created_at: new Date().toISOString(),
       },
     };
@@ -138,6 +140,10 @@ export async function createPaymentPreference(
 
 // Função para buscar informações de um pagamento
 export async function getPaymentInfo(paymentId: string) {
+  if (!payment) {
+    throw new Error('Mercado Pago não configurado - payment client não disponível');
+  }
+
   try {
     const result = await payment.get({ id: paymentId });
     return result;
@@ -163,6 +169,10 @@ export async function createDirectPayment(
   },
   metadata?: Record<string, any>
 ) {
+  if (!payment) {
+    throw new Error('Mercado Pago não configurado - payment client não disponível');
+  }
+
   try {
     const paymentData = {
       transaction_amount: amount,
@@ -247,9 +257,44 @@ export function verifyMercadoPagoWebhook(
   secret: string
 ): boolean {
   try {
-    // Implementar verificação de assinatura do MP
-    // Por enquanto, retorna true (implementar validação real em produção)
-    return true;
+    if (!xSignature || !xRequestId || !dataId || !secret) {
+      return false;
+    }
+
+    // Exemplo de header: "ts=1711111111,v1=abcdef123456..."
+    const parsedHeader = xSignature
+      .split(',')
+      .map((part) => part.trim())
+      .reduce<Record<string, string>>((acc, part) => {
+        const [key, value] = part.split('=');
+        if (key && value) {
+          acc[key] = value;
+        }
+        return acc;
+      }, {});
+
+    const ts = parsedHeader.ts;
+    const receivedSignature = parsedHeader.v1;
+
+    if (!ts || !receivedSignature) {
+      return false;
+    }
+
+    // Formato oficial do manifest para webhooks do Mercado Pago
+    const manifest = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
+    const expectedSignature = crypto
+      .createHmac('sha256', secret)
+      .update(manifest)
+      .digest('hex');
+
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
+    const receivedBuffer = Buffer.from(receivedSignature, 'utf8');
+
+    if (expectedBuffer.length !== receivedBuffer.length) {
+      return false;
+    }
+
+    return crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
   } catch (error) {
     console.error('Erro ao verificar webhook do Mercado Pago:', error);
     return false;

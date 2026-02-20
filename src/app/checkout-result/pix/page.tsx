@@ -14,6 +14,8 @@ export default function PixPaymentPage() {
   const [qrCode, setQrCode] = useState('');
   const [paymentId, setPaymentId] = useState('');
   const [copied, setCopied] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'approved' | 'rejected' | 'unknown'>('pending');
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
     // Capturar QR Code e ID do pagamento da URL
@@ -28,6 +30,71 @@ export default function PixPaymentPage() {
       setPaymentId(id);
     }
   }, []);
+
+  useEffect(() => {
+    if (!paymentId) {
+      return;
+    }
+
+    checkPaymentStatus(false);
+    const interval = setInterval(() => {
+      checkPaymentStatus(false);
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [paymentId]);
+
+  const checkPaymentStatus = async (showToast: boolean) => {
+    if (!paymentId) {
+      return;
+    }
+
+    setCheckingStatus(true);
+
+    try {
+      const response = await fetch(`/api/payments/status/${paymentId}`, {
+        cache: 'no-store',
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Não foi possível consultar o pagamento');
+      }
+
+      if (data.isApproved) {
+        setPaymentStatus('approved');
+        router.replace(`/checkout-result/success?payment_id=${encodeURIComponent(paymentId)}&status=approved`);
+        return;
+      }
+
+      if (data.isRejected) {
+        setPaymentStatus('rejected');
+        router.replace(`/checkout-result/failure?payment_id=${encodeURIComponent(paymentId)}&status=${encodeURIComponent(data.status || 'rejected')}`);
+        return;
+      }
+
+      setPaymentStatus(data.isPending ? 'pending' : 'unknown');
+
+      if (showToast) {
+        toast({
+          title: data.isPending ? 'Pagamento ainda pendente' : 'Status atualizado',
+          description: data.isPending
+            ? 'Assim que for aprovado, sua licença será ativada automaticamente.'
+            : `Status atual: ${data.status || 'desconhecido'}`,
+        });
+      }
+    } catch (error) {
+      if (showToast) {
+        toast({
+          title: "Erro",
+          description: error instanceof Error ? error.message : "Não foi possível verificar o pagamento",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   const copyToClipboard = async () => {
     try {
@@ -111,7 +178,10 @@ export default function PixPaymentPage() {
                     onError={(e) => {
                       // Fallback para o placeholder se a imagem não carregar
                       e.currentTarget.style.display = 'none';
-                      e.currentTarget.nextElementSibling.style.display = 'block';
+                      const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                      if (fallback) {
+                        fallback.style.display = 'block';
+                      }
                     }}
                   />
                   <div className="text-center hidden">
@@ -196,6 +266,9 @@ export default function PixPaymentPage() {
                     Após o pagamento, sua licença será ativada automaticamente. 
                     Você receberá um email de confirmação.
                   </div>
+                  <div className="mt-2 text-xs font-medium text-blue-900">
+                    Status atual: {paymentStatus === 'pending' ? 'Pendente' : paymentStatus === 'approved' ? 'Aprovado' : paymentStatus === 'rejected' ? 'Rejeitado' : 'Em análise'}
+                  </div>
                 </div>
               </div>
             </div>
@@ -203,11 +276,12 @@ export default function PixPaymentPage() {
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
               <Button 
-                onClick={() => window.location.reload()}
+                onClick={() => checkPaymentStatus(true)}
+                disabled={checkingStatus}
                 className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
               >
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Verificar Pagamento
+                <RefreshCw className={`w-4 h-4 mr-2 ${checkingStatus ? 'animate-spin' : ''}`} />
+                Verificar Status
               </Button>
               
               <Link href="/checkout" className="flex-1">

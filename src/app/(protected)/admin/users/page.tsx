@@ -510,6 +510,7 @@ export default function AdminUsersPage() {
                     <SelectItem value="active">Ativa</SelectItem>
                     <SelectItem value="expired">Expirada</SelectItem>
                     <SelectItem value="suspended">Suspensa</SelectItem>
+                    <SelectItem value="inactive">Inativa</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

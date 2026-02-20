@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { getApprovalEmailTemplate, sendEmail } from '@/lib/email';
 
 const updateUserSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').optional(),
@@ -11,7 +12,7 @@ const updateUserSchema = z.object({
   password: z.string().min(6, 'Senha deve ter pelo menos 6 caracteres').optional(),
   role: z.enum(['user', 'admin', 'director']).optional(),
   status: z.enum(['active', 'pending', 'suspended', 'rejected']).optional(),
-  licenseStatus: z.enum(['trial', 'active', 'expired', 'suspended']).optional(),
+  licenseStatus: z.enum(['trial', 'active', 'expired', 'suspended', 'inactive']).optional(),
 });
 
 // Função auxiliar para verificar autenticação
@@ -104,7 +105,7 @@ export async function PATCH(
     // Verificar se o usuário existe
     const existingUser = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, licenseStatus: true, trialEndsAt: true }
+      select: { id: true, name: true, email: true, status: true, licenseStatus: true, trialEndsAt: true }
     });
 
     if (!existingUser) {
@@ -143,6 +144,34 @@ export async function PATCH(
         trialEndsAt: true,
       },
     });
+
+    const becameActive = existingUser.status !== 'active' && data.status === 'active';
+    if (becameActive) {
+      try {
+        let planName: string | null = null;
+        const approvalMode = existingUser.licenseStatus === 'trial' ? 'trial' : 'paid';
+
+        if (approvalMode === 'paid') {
+          const latestLicense = await prisma.license.findFirst({
+            where: { userId: existingUser.id },
+            include: { plan: { select: { displayName: true } } },
+            orderBy: { createdAt: 'desc' },
+          });
+          planName = latestLicense?.plan?.displayName || null;
+        }
+
+        await sendEmail({
+          to: existingUser.email,
+          subject: '✅ Sua conta foi aprovada',
+          html: getApprovalEmailTemplate(existingUser.name || 'Usuário', {
+            approvalMode,
+            planName,
+          }),
+        });
+      } catch (emailError) {
+        console.error('❌ Erro ao enviar email de aprovação:', emailError);
+      }
+    }
 
     console.log('✅ Usuário atualizado com sucesso');
     return NextResponse.json(user);

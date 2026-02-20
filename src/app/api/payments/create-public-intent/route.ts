@@ -10,9 +10,10 @@ export async function POST(request: NextRequest) {
     console.log('[API-PAYMENT] Body recebido:', body);
     
     const { planId, userEmail } = body;
+    const normalizedEmail = typeof userEmail === 'string' ? userEmail.trim().toLowerCase() : '';
 
-    if (!planId || !userEmail) {
-      console.error('[API-PAYMENT] Parâmetros obrigatórios ausentes:', { planId, userEmail });
+    if (!planId || !normalizedEmail) {
+      console.error('[API-PAYMENT] Parâmetros obrigatórios ausentes:', { planId, userEmail: normalizedEmail });
       return NextResponse.json(
         { error: 'planId e userEmail são obrigatórios' },
         { status: 400 }
@@ -36,26 +37,28 @@ export async function POST(request: NextRequest) {
 
     console.log('[API-PAYMENT] Plano encontrado:', { id: plan.id, name: plan.displayName, price: plan.price });
 
-    // Verificar se o usuário existe, se não existir, criar um temporário
-    let user = await prisma.user.findUnique({
-      where: { email: userEmail },
+    // Checkout público exige conta previamente cadastrada
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
     });
 
     if (!user) {
-      console.log('[API-PAYMENT] Usuário não encontrado, criando temporário');
-      // Criar usuário temporário para o pagamento
-      user = await prisma.user.create({
-        data: {
-          email: userEmail,
-          name: userEmail.split('@')[0], // Nome temporário baseado no email
-          status: 'pending',
-          licenseStatus: 'inactive',
-        },
-      });
-      console.log('[API-PAYMENT] Usuário temporário criado:', user.id);
-    } else {
-      console.log('[API-PAYMENT] Usuário existente encontrado:', user.id);
+      console.error('[API-PAYMENT] Usuário não encontrado para checkout público');
+      return NextResponse.json(
+        { error: 'Usuário não encontrado. Faça o cadastro antes de pagar.' },
+        { status: 404 }
+      );
     }
+
+    if (user.status === 'rejected' || user.status === 'suspended') {
+      console.error('[API-PAYMENT] Usuário com status bloqueado tentou pagar:', { userId: user.id, status: user.status });
+      return NextResponse.json(
+        { error: 'Conta bloqueada. Entre em contato com o suporte.' },
+        { status: 403 }
+      );
+    }
+
+    console.log('[API-PAYMENT] Usuário existente encontrado:', user.id);
 
     // Gerar ID único para o pedido
     const orderId = `order_${Date.now()}_${user.id}`;
@@ -85,8 +88,9 @@ export async function POST(request: NextRequest) {
         planId: plan.id,
         userId: user.id,
         userEmail: user.email,
-        userName: user.name,
+        userName: user.name || user.email,
         orderId,
+        source: 'public-signup-checkout',
       }
     );
 
