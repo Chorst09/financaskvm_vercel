@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { toUtcNoonDate } from '@/lib/transaction-helpers';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,11 +29,39 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { data, clearExisting = false } = body;
+    const clearExisting = Boolean(body?.clearExisting);
 
-    if (!data) {
+    const firstPayload =
+      body?.data && typeof body.data === 'object' && !Array.isArray(body.data)
+        ? body.data
+        : body?.backupData && typeof body.backupData === 'object' && !Array.isArray(body.backupData)
+          ? body.backupData
+          : body;
+
+    const data =
+      firstPayload?.data && typeof firstPayload.data === 'object' && !Array.isArray(firstPayload.data)
+        ? firstPayload.data
+        : firstPayload;
+
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return NextResponse.json({ error: 'Dados de backup não fornecidos' }, { status: 400 });
     }
+
+    const categoriesToImport = Array.isArray((data as any).categories)
+      ? (data as any).categories
+      : Array.isArray((data as any).customCategories)
+        ? (data as any).customCategories
+        : [];
+    const forecastsToImport = Array.isArray((data as any).forecasts)
+      ? (data as any).forecasts
+      : Array.isArray((data as any).forecastItems)
+        ? (data as any).forecastItems
+        : [];
+    const travelsToImport = Array.isArray((data as any).travels)
+      ? (data as any).travels
+      : Array.isArray((data as any).travelEvents)
+        ? (data as any).travelEvents
+        : [];
 
     console.log('💾 [BACKUP] Importando dados para:', userEmail);
 
@@ -89,27 +118,68 @@ export async function POST(request: NextRequest) {
     // Importar dados em ordem (entidades independentes primeiro)
     
     // 1. Categorias
-    if (data.categories && Array.isArray(data.categories)) {
-      for (const category of data.categories) {
+    if (categoriesToImport.length > 0) {
+      for (const category of categoriesToImport) {
         try {
-          await tx.category.upsert({
-            where: { id: category.id },
-            update: {
-              name: category.name,
-              type: category.type,
-              color: category.color,
-              icon: category.icon,
-              userId,
-              familyId: category.familyId,
-              updatedAt: new Date(category.updatedAt || new Date())
-            },
-            create: {
-              ...category,
-              userId,
-              createdAt: new Date(category.createdAt || new Date()),
-              updatedAt: new Date(category.updatedAt || new Date())
+          const categoryId =
+            typeof category.id === 'string' && category.id.trim().length > 0
+              ? category.id
+              : null;
+
+          if (categoryId) {
+            await tx.category.upsert({
+              where: { id: categoryId },
+              update: {
+                name: category.name,
+                type: category.type,
+                color: category.color,
+                icon: category.icon,
+                userId,
+                familyId: category.familyId,
+                updatedAt: new Date(category.updatedAt || new Date())
+              },
+              create: {
+                ...category,
+                userId,
+                createdAt: new Date(category.createdAt || new Date()),
+                updatedAt: new Date(category.updatedAt || new Date())
+              }
+            });
+          } else {
+            const existingCategory = await tx.category.findFirst({
+              where: {
+                userId,
+                name: category.name,
+                familyId: category.familyId ?? null,
+              },
+              select: { id: true },
+            });
+
+            if (existingCategory) {
+              await tx.category.update({
+                where: { id: existingCategory.id },
+                data: {
+                  type: category.type,
+                  color: category.color,
+                  icon: category.icon,
+                  updatedAt: new Date(category.updatedAt || new Date())
+                }
+              });
+            } else {
+              await tx.category.create({
+                data: {
+                  userId,
+                  name: category.name,
+                  type: category.type,
+                  color: category.color,
+                  icon: category.icon,
+                  familyId: category.familyId,
+                  createdAt: new Date(category.createdAt || new Date()),
+                  updatedAt: new Date(category.updatedAt || new Date())
+                }
+              });
             }
-          });
+          }
           stats.categories++;
         } catch (error) {
           const msg = `Categoria: ${error instanceof Error ? error.message : 'Erro desconhecido'}`;
@@ -123,13 +193,24 @@ export async function POST(request: NextRequest) {
     if (data.bankAccounts && Array.isArray(data.bankAccounts)) {
       for (const account of data.bankAccounts) {
         try {
+          const { bankName, ...accountRest } = account as any;
+          let accountType = accountRest.accountType || 'corrente';
+          if (accountType === 'checking') accountType = 'corrente';
+          if (accountType === 'savings') accountType = 'poupança';
+          if (accountType === 'investment') accountType = 'investimento';
+
           await tx.bankAccount.create({
             data: {
-              ...account,
+              ...accountRest,
+              name: accountRest.name || bankName,
+              accountType,
+              balance: Number(accountRest.balance ?? 0),
+              accountLimit: accountRest.accountLimit !== undefined && accountRest.accountLimit !== null
+                ? Number(accountRest.accountLimit)
+                : undefined,
               userId,
-              id: undefined,
-              createdAt: new Date(account.createdAt || new Date()),
-              updatedAt: new Date(account.updatedAt || new Date())
+              createdAt: new Date(accountRest.createdAt || new Date()),
+              updatedAt: new Date(accountRest.updatedAt || new Date())
             }
           });
           stats.bankAccounts++;
@@ -145,13 +226,22 @@ export async function POST(request: NextRequest) {
     if (data.creditCards && Array.isArray(data.creditCards)) {
       for (const card of data.creditCards) {
         try {
+          const { bankName, cardFlag, creditLimit, dueDateDay, ...cardRest } = card as any;
+          const dueDay = Number(cardRest.dueDay ?? dueDateDay ?? 10);
+          const closingDay = Number(cardRest.closingDay ?? Math.max(1, dueDay - 5));
+
           await tx.creditCard.create({
             data: {
-              ...card,
+              ...cardRest,
+              name: cardRest.name || bankName,
+              cardNumber: cardRest.cardNumber || cardFlag,
+              limit: Number(cardRest.limit ?? creditLimit ?? 0),
+              dueDay,
+              closingDay,
+              currentBalance: Number(cardRest.currentBalance ?? 0),
               userId,
-              id: undefined,
-              createdAt: new Date(card.createdAt || new Date()),
-              updatedAt: new Date(card.updatedAt || new Date())
+              createdAt: new Date(cardRest.createdAt || new Date()),
+              updatedAt: new Date(cardRest.updatedAt || new Date())
             }
           });
           stats.creditCards++;
@@ -171,7 +261,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...vehicle,
               userId,
-              id: undefined,
               createdAt: new Date(vehicle.createdAt || new Date()),
               updatedAt: new Date(vehicle.updatedAt || new Date())
             }
@@ -193,7 +282,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...investment,
               userId,
-              id: undefined,
               purchaseDate: new Date(investment.purchaseDate),
               createdAt: new Date(investment.createdAt || new Date()),
               updatedAt: new Date(investment.updatedAt || new Date())
@@ -216,7 +304,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...goal,
               userId,
-              id: undefined,
               deadline: new Date(goal.deadline),
               createdAt: new Date(goal.createdAt || new Date()),
               updatedAt: new Date(goal.updatedAt || new Date())
@@ -239,7 +326,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...supplier,
               userId,
-              id: undefined,
               createdAt: new Date(supplier.createdAt || new Date()),
               updatedAt: new Date(supplier.updatedAt || new Date())
             }
@@ -261,7 +347,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...material,
               userId,
-              id: undefined,
               createdAt: new Date(material.createdAt || new Date()),
               updatedAt: new Date(material.updatedAt || new Date())
             }
@@ -283,7 +368,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...renovation,
               userId,
-              id: undefined,
               startDate: renovation.startDate ? new Date(renovation.startDate) : null,
               endDate: renovation.endDate ? new Date(renovation.endDate) : null,
               createdAt: new Date(renovation.createdAt || new Date()),
@@ -300,14 +384,13 @@ export async function POST(request: NextRequest) {
     }
 
     // 10. Viagens
-    if (data.travels && Array.isArray(data.travels)) {
-      for (const travel of data.travels) {
+    if (travelsToImport.length > 0) {
+      for (const travel of travelsToImport) {
         try {
           await tx.travel.create({
             data: {
               ...travel,
               userId,
-              id: undefined,
               startDate: new Date(travel.startDate),
               endDate: new Date(travel.endDate),
               createdAt: new Date(travel.createdAt || new Date()),
@@ -331,7 +414,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...route,
               userId,
-              id: undefined,
               createdAt: new Date(route.createdAt || new Date()),
               updatedAt: new Date(route.updatedAt || new Date())
             }
@@ -353,8 +435,8 @@ export async function POST(request: NextRequest) {
             data: {
               ...transaction,
               userId,
-              id: undefined,
-              date: new Date(transaction.date),
+              date: toUtcNoonDate(transaction.date),
+              status: transaction.status === 'paid' ? 'completed' : transaction.status || 'completed',
               createdAt: new Date(transaction.createdAt || new Date()),
               updatedAt: new Date(transaction.updatedAt || new Date())
             }
@@ -369,14 +451,13 @@ export async function POST(request: NextRequest) {
     }
 
     // 13. Previsões
-    if (data.forecasts && Array.isArray(data.forecasts)) {
-      for (const forecast of data.forecasts) {
+    if (forecastsToImport.length > 0) {
+      for (const forecast of forecastsToImport) {
         try {
           await tx.forecastItem.create({
             data: {
               ...forecast,
               userId,
-              id: undefined,
               date: new Date(forecast.date),
               dueDate: forecast.dueDate ? new Date(forecast.dueDate) : null,
               createdAt: new Date(forecast.createdAt || new Date()),
@@ -400,7 +481,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...expense,
               userId,
-              id: undefined,
               date: new Date(expense.date),
               createdAt: new Date(expense.createdAt || new Date()),
               updatedAt: new Date(expense.updatedAt || new Date())
@@ -423,7 +503,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...maintenance,
               userId,
-              id: undefined,
               date: new Date(maintenance.date),
               createdAt: new Date(maintenance.createdAt || new Date()),
               updatedAt: new Date(maintenance.updatedAt || new Date())
@@ -446,7 +525,6 @@ export async function POST(request: NextRequest) {
             data: {
               ...expense,
               userId,
-              id: undefined,
               date: new Date(expense.date),
               createdAt: new Date(expense.createdAt || new Date()),
               updatedAt: new Date(expense.updatedAt || new Date())

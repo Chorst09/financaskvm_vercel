@@ -9,6 +9,83 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
+const BACKUP_ARRAY_KEYS = [
+  "transactions",
+  "bankAccounts",
+  "creditCards",
+  "forecasts",
+  "forecastItems",
+  "vehicles",
+  "vehicleExpenses",
+  "scheduledMaintenances",
+  "financialGoals",
+  "goalContributions",
+  "categories",
+  "customCategories",
+  "investments",
+  "renovations",
+  "renovationExpenses",
+  "suppliers",
+  "materials",
+  "simulatedRoutes",
+  "travels",
+  "travelEvents",
+] as const;
+
+const LEGACY_KEY_MAP: Record<string, string[]> = {
+  transactions: ["transactions", "financasZenTransactions", "financasEmMaosTransactions"],
+  bankAccounts: ["bankAccounts", "financasZenBankAccounts", "financasEmMaosBankAccounts"],
+  creditCards: ["creditCards", "financasZenCreditCards", "financasEmMaosCreditCards"],
+  forecastItems: ["forecastItems", "forecasts", "financasZenForecastItems", "financasEmMaosForecastItems"],
+  vehicles: ["vehicles", "financasZenVehicles", "financasEmMaosVehicles"],
+  vehicleExpenses: ["vehicleExpenses", "financasZenVehicleExpenses", "financasEmMaosVehicleExpenses"],
+  scheduledMaintenances: ["scheduledMaintenances", "financasZenScheduledMaintenances", "financasEmMaosScheduledMaintenances"],
+  financialGoals: ["financialGoals", "financasZenFinancialGoals", "financasEmMaosFinancialGoals"],
+  goalContributions: ["goalContributions", "financasZenGoalContributions", "financasEmMaosGoalContributions"],
+  categories: ["categories", "customCategories", "financasZenCategories", "financasEmMaosCategories"],
+  investments: ["investments", "financasZenInvestments", "financasEmMaosInvestments"],
+  renovations: ["renovations", "financasZenRenovations", "financasEmMaosRenovations"],
+  renovationExpenses: ["renovationExpenses", "financasZenRenovationExpenses", "financasEmMaosRenovationExpenses"],
+  suppliers: ["suppliers", "financasZenSuppliers", "financasEmMaosSuppliers"],
+  materials: ["materials", "financasZenMaterials", "financasEmMaosMaterials"],
+  simulatedRoutes: ["simulatedRoutes", "financasZenSimulatedRoutes", "financasEmMaosSimulatedRoutes"],
+  travels: ["travels", "travelEvents", "financasZenTravels", "financasEmMaosTravels"],
+};
+
+function extractBackupData(rawBackup: unknown): Record<string, unknown> | null {
+  if (!rawBackup || typeof rawBackup !== "object" || Array.isArray(rawBackup)) {
+    return null;
+  }
+
+  const raw = rawBackup as Record<string, unknown>;
+  const firstPayload =
+    raw.data && typeof raw.data === "object" && !Array.isArray(raw.data)
+      ? (raw.data as Record<string, unknown>)
+      : raw.backupData && typeof raw.backupData === "object" && !Array.isArray(raw.backupData)
+        ? ((raw.backupData as Record<string, unknown>).data &&
+          typeof (raw.backupData as Record<string, unknown>).data === "object" &&
+          !Array.isArray((raw.backupData as Record<string, unknown>).data)
+          ? ((raw.backupData as Record<string, unknown>).data as Record<string, unknown>)
+          : (raw.backupData as Record<string, unknown>))
+        : raw;
+
+  const normalized: Record<string, unknown> = { ...firstPayload };
+
+  for (const [targetKey, sourceKeys] of Object.entries(LEGACY_KEY_MAP)) {
+    const found = sourceKeys.find((key) => Array.isArray(firstPayload[key]));
+    if (found) {
+      normalized[targetKey] = firstPayload[found];
+    }
+  }
+
+  const hasKnownData = BACKUP_ARRAY_KEYS.some((key) => key in normalized);
+  if (!hasKnownData) {
+    return null;
+  }
+
+  return normalized;
+}
+
 export function DatabaseRestoreButton() {
   const { toast } = useToast();
   const { data: session } = useSession();
@@ -37,10 +114,11 @@ export function DatabaseRestoreButton() {
       // Ler arquivo
       const text = await file.text();
       const backupData = JSON.parse(text);
+      const normalizedData = extractBackupData(backupData);
 
       // Validar estrutura básica
-      if (!backupData.data) {
-        throw new Error('Arquivo de backup inválido');
+      if (!normalizedData) {
+        throw new Error('Arquivo de backup inválido ou formato não reconhecido');
       }
 
       toast({
@@ -55,7 +133,7 @@ export function DatabaseRestoreButton() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          data: backupData.data,
+          data: normalizedData,
           clearExisting
         })
       });
