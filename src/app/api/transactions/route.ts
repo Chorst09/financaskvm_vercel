@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { parseDateRangeBoundary, toUtcNoonDate } from '@/lib/transaction-helpers';
 import { z } from 'zod';
 
 const transactionSchema = z.object({
@@ -13,7 +14,7 @@ const transactionSchema = z.object({
   categoryName: z.string().optional(),
   bankAccountId: z.string().optional(),
   creditCardId: z.string().optional(),
-  status: z.enum(['pending', 'completed', 'cancelled']).default('completed'),
+  status: z.enum(['pending', 'completed', 'cancelled', 'paid']).default('completed'),
 });
 
 export async function GET(request: NextRequest) {
@@ -32,9 +33,19 @@ export async function GET(request: NextRequest) {
     const where: any = { userId: session.user.id };
 
     if (startDate && endDate) {
+      const parsedStartDate = parseDateRangeBoundary(startDate, 'start');
+      const parsedEndDate = parseDateRangeBoundary(endDate, 'end');
+
+      if (!parsedStartDate || !parsedEndDate) {
+        return NextResponse.json(
+          { error: 'Período inválido. Use datas válidas.' },
+          { status: 400 }
+        );
+      }
+
       where.date = {
-        gte: new Date(startDate),
-        lte: new Date(endDate),
+        gte: parsedStartDate,
+        lte: parsedEndDate,
       };
     }
 
@@ -94,6 +105,8 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const validatedData = transactionSchema.parse(body);
+
+    const normalizedStatus = validatedData.status === 'paid' ? 'completed' : validatedData.status;
 
     // USAR TRANSAÇÃO PARA GARANTIR ATOMICIDADE
     const transaction = await prisma.$transaction(async (tx) => {
@@ -172,8 +185,8 @@ export async function POST(request: NextRequest) {
           description: validatedData.description,
           amount: validatedData.type === 'income' ? validatedData.amount : -validatedData.amount,
           type: validatedData.type,
-          date: new Date(validatedData.date),
-          status: validatedData.status,
+          date: toUtcNoonDate(validatedData.date),
+          status: normalizedStatus,
           categoryId: finalCategoryId,
           bankAccountId: validatedData.bankAccountId,
           creditCardId: validatedData.creditCardId,
@@ -186,7 +199,7 @@ export async function POST(request: NextRequest) {
       });
 
       // Atualizar saldo da conta bancária se a transação estiver associada a uma
-      if (validatedData.bankAccountId && validatedData.status === 'completed') {
+      if (validatedData.bankAccountId && normalizedStatus === 'completed') {
         const amountChange = validatedData.type === 'income' ? validatedData.amount : -validatedData.amount;
         
         await tx.bankAccount.update({

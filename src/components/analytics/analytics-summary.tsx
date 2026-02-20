@@ -29,6 +29,7 @@ import { useForecasts } from '@/hooks/useForecasts';
 import { useTransactions } from '@/hooks/useTransactions';
 import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface AnalyticsSummaryProps {
     className?: string;
@@ -48,15 +49,13 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {
-        const isCompletedLike = (status: any) => status === 'completed' || status === 'paid';
-
         // Calcular receitas e despesas do mês
         const monthlyIncome = transactions
-            .filter(t => t.type === 'income' && isCompletedLike(t.status))
+            .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + t.amount, 0);
 
         const monthlyExpenses = transactions
-            .filter(t => t.type === 'expense' && isCompletedLike(t.status))
+            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
         const monthlySavings = monthlyIncome - monthlyExpenses;
@@ -142,7 +141,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
             });
             
             const value = monthTransactions
-                .filter(t => t.type === 'expense' && (t.status === 'completed' || t.status === 'paid'))
+                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
             
             data.push({ month: monthName, value: value || 0 });
@@ -155,7 +154,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
         const categoryTotals: Record<string, number> = {};
         
         transactions
-            .filter(t => t.type === 'expense' && (t.status === 'completed' || t.status === 'paid') && t.category?.name)
+            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
             .forEach(t => {
                 const categoryName = t.category!.name;
                 categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);

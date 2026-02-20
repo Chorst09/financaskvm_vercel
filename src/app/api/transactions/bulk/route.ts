@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateBankAccountBalance } from '@/lib/balance-calculator';
+import { toUtcNoonDate } from '@/lib/transaction-helpers';
 import { z } from 'zod';
 
 const bulkTransactionSchema = z.object({
@@ -14,7 +15,7 @@ const bulkTransactionSchema = z.object({
     categoryId: z.string().optional(),
     bankAccountId: z.string().optional(),
     creditCardId: z.string().optional(),
-    status: z.enum(['pending', 'completed', 'cancelled']).default('completed'),
+    status: z.enum(['pending', 'completed', 'cancelled', 'paid']).default('completed'),
   })),
 });
 
@@ -88,11 +89,15 @@ export async function POST(request: NextRequest) {
         }
 
         // Criar a transação
+        const normalizedStatus =
+          transactionData.status === 'paid' ? 'completed' : transactionData.status;
+
         const transaction = await prisma.transaction.create({
           data: {
             userId: session.user.id,
             ...transactionData,
-            date: new Date(transactionData.date),
+            status: normalizedStatus,
+            date: toUtcNoonDate(transactionData.date),
           },
           include: {
             category: true,

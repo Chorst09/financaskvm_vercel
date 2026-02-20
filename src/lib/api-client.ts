@@ -3,6 +3,12 @@
  * Todas as requisições incluem autenticação automática via NextAuth
  */
 
+import {
+  normalizeDateParamForQuery,
+  normalizeTransactionDateForUi,
+  normalizeTransactionStatusForUi,
+} from '@/lib/transaction-helpers';
+
 interface ApiResponse<T> {
   data?: T;
   error?: string;
@@ -109,15 +115,29 @@ export async function getTransactions(
   endDate?: string,
   categoryId?: string
 ) {
+  const normalizedStartDate = normalizeDateParamForQuery(startDate);
+  const normalizedEndDate = normalizeDateParamForQuery(endDate);
   const params = new URLSearchParams();
-  if (startDate) params.append('startDate', startDate);
-  if (endDate) params.append('endDate', endDate);
+  if (normalizedStartDate) params.append('startDate', normalizedStartDate);
+  if (normalizedEndDate) params.append('endDate', normalizedEndDate);
   if (categoryId) params.append('categoryId', categoryId);
 
-  return apiCall<Transaction[]>(
+  const response = await apiCall<Transaction[]>(
     `/api/transactions?${params.toString()}`,
     { method: 'GET' }
   );
+
+  if (!response.data) {
+    return response;
+  }
+
+  return {
+    data: response.data.map((transaction) => ({
+      ...transaction,
+      date: normalizeTransactionDateForUi(transaction.date),
+      status: normalizeTransactionStatusForUi(transaction.status),
+    })),
+  };
 }
 
 export async function createTransaction(

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { updateBankAccountBalance } from '@/lib/balance-calculator';
+import { toUtcNoonDate } from '@/lib/transaction-helpers';
 import { z } from 'zod';
 
 const transactionUpdateSchema = z.object({
@@ -14,7 +15,7 @@ const transactionUpdateSchema = z.object({
   categoryName: z.string().optional(),
   bankAccountId: z.string().optional(),
   creditCardId: z.string().optional(),
-  status: z.enum(['pending', 'completed', 'cancelled']).optional(),
+  status: z.enum(['pending', 'completed', 'cancelled', 'paid']).optional(),
 });
 
 export async function GET(
@@ -167,18 +168,21 @@ export async function PATCH(
     }
 
     // Preparar dados para atualização
+    const normalizedStatus =
+      validatedData.status === 'paid' ? 'completed' : validatedData.status;
+
     const updateData: any = {
       description: validatedData.description,
       amount: validatedData.amount,
       type: validatedData.type,
-      status: validatedData.status,
+      status: normalizedStatus,
       categoryId: finalCategoryId,
       bankAccountId: validatedData.bankAccountId,
       creditCardId: validatedData.creditCardId,
     };
     
     if (validatedData.date) {
-      updateData.date = new Date(validatedData.date);
+      updateData.date = toUtcNoonDate(validatedData.date);
     }
 
     // Remover campos undefined

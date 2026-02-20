@@ -24,6 +24,7 @@ import {
 import { useTransactions } from '@/hooks/useTransactions';
 import { useForecasts } from '@/hooks/useForecasts';
 import { startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 export default function AnalyticsPage() {
     const [isLoading, setIsLoading] = React.useState(false);
@@ -42,11 +43,11 @@ export default function AnalyticsPage() {
     const dashboardStats = React.useMemo(() => {
         // Calcular receitas e despesas do mês atual
         const monthlyIncome = transactions
-            .filter(t => t.type === 'income' && t.status === 'completed')
+            .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + t.amount, 0);
 
         const monthlyExpenses = transactions
-            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
         const monthlySavings = monthlyIncome - monthlyExpenses;
@@ -339,10 +340,10 @@ export default function AnalyticsPage() {
                         {/* Insight de Meta de Economia */}
                         {(() => {
                             const monthlyIncome = transactions
-                                .filter(t => t.type === 'income' && t.status === 'completed')
+                                .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
                                 .reduce((sum, t) => sum + t.amount, 0);
                             const monthlyExpenses = transactions
-                                .filter(t => t.type === 'expense' && t.status === 'completed')
+                                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
                                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
                             const monthlySavings = monthlyIncome - monthlyExpenses;
                             const savingsRate = monthlyIncome > 0 ? (monthlySavings / monthlyIncome) * 100 : 0;
@@ -387,7 +388,7 @@ export default function AnalyticsPage() {
                         {(() => {
                             const categoryTotals: Record<string, number> = {};
                             transactions
-                                .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+                                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
                                 .forEach(t => {
                                     const categoryName = t.category!.name;
                                     categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);
@@ -441,7 +442,7 @@ export default function AnalyticsPage() {
 
                             const forecastedExpenses = monthForecasts.reduce((sum, f) => sum + Math.abs(f.amount), 0);
                             const actualExpenses = transactions
-                                .filter(t => t.type === 'expense' && t.status === 'completed')
+                                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
                                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
                             if (forecastedExpenses > 0 && actualExpenses > 0) {

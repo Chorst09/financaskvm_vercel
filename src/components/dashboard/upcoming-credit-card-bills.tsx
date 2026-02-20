@@ -11,6 +11,7 @@ import { BankLogo } from '@/components/layout/BankLogo';
 import { format, startOfMonth, addMonths, parseISO, isWithinInterval, endOfMonth, setDate, isBefore, isAfter } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { CreditCard } from '@/lib/types';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface UpcomingCreditCardBillsProps {
   currentMonth?: Date;
@@ -60,7 +61,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
               return false;
             }
             // Only include pending transactions in the bill calculation
-            if (transaction.status === 'paid') {
+            if (isCompletedLikeStatus(transaction.status)) {
               return false;
             }
             try {

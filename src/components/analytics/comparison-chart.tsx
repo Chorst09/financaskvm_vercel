@@ -23,6 +23,7 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { useForecasts } from '@/hooks/useForecasts';
 import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface ComparisonData {
     month: string;
@@ -70,7 +71,7 @@ export function ComparisonChart({
                 try {
                     const transactionDate = parseISO(t.date);
                     return t.type === 'expense' && 
-                           t.status === 'completed' && 
+                           isCompletedLikeStatus(t.status) && 
                            isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
                 } catch {
                     return false;

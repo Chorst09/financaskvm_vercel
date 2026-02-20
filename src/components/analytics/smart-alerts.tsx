@@ -20,6 +20,7 @@ import {
 import { useTransactions } from '@/hooks/useTransactions';
 import { useForecasts } from '@/hooks/useForecasts';
 import { startOfMonth, endOfMonth, subMonths, parseISO, isWithinInterval } from 'date-fns';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface SmartAlert {
     id: string;
@@ -69,7 +70,7 @@ export function SmartAlerts({ className, maxAlerts = 5 }: SmartAlertsProps) {
             // Calcular gastos por categoria do mês atual
             const currentCategoryTotals: Record<string, number> = {};
             currentTransactions
-                .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
                 .forEach(t => {
                     const categoryName = t.category!.name;
                     currentCategoryTotals[categoryName] = (currentCategoryTotals[categoryName] || 0) + Math.abs(t.amount);
@@ -78,7 +79,7 @@ export function SmartAlerts({ className, maxAlerts = 5 }: SmartAlertsProps) {
             // Calcular gastos por categoria do mês anterior
             const lastCategoryTotals: Record<string, number> = {};
             lastTransactions
-                .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
                 .forEach(t => {
                     const categoryName = t.category!.name;
                     lastCategoryTotals[categoryName] = (lastCategoryTotals[categoryName] || 0) + Math.abs(t.amount);
@@ -117,11 +118,11 @@ export function SmartAlerts({ className, maxAlerts = 5 }: SmartAlertsProps) {
 
             // Calcular totais mensais
             const currentTotal = currentTransactions
-                .filter(t => t.type === 'expense' && t.status === 'completed')
+                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
             const currentIncome = currentTransactions
-                .filter(t => t.type === 'income' && t.status === 'completed')
+                .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
                 .reduce((sum, t) => sum + t.amount, 0);
 
             const savings = currentIncome - currentTotal;

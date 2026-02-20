@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Scale, Wallet, Plu
 import { format, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useTransactions } from '@/hooks/useTransactions';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 // Importar componentes modernos
 import { PageTransition, StaggerContainer, StaggerItem } from '@/components/ui/page-transition';
@@ -58,11 +59,11 @@ export default function Dashboard() {
 
   // Calcular totais do mês
   const monthlyIncome = transactions
-    .filter(t => t.type === 'income' && t.status === 'completed')
+    .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
     .reduce((sum, t) => sum + t.amount, 0);
 
   const monthlyExpenses = transactions
-    .filter(t => t.type === 'expense' && t.status === 'completed')
+    .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
     .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
   const monthlyBalance = monthlyIncome - monthlyExpenses;

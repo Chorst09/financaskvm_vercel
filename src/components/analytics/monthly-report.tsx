@@ -33,6 +33,7 @@ import {
 import { format, addMonths, subMonths, startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useTransactions } from '@/hooks/useTransactions';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface CategoryData {
     name: string;
@@ -77,11 +78,11 @@ export function MonthlyReport({
 
         // Calcular receitas e despesas
         const income = transactions
-            .filter(t => t.type === 'income' && t.status === 'completed')
+            .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + t.amount, 0);
 
         const expenses = transactions
-            .filter(t => t.type === 'expense' && t.status === 'completed')
+            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
         const savings = income - expenses;
@@ -89,7 +90,7 @@ export function MonthlyReport({
         // Agrupar por categoria
         const categoryTotals: Record<string, number> = {};
         transactions
-            .filter(t => t.type === 'expense' && t.status === 'completed' && t.category?.name)
+            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
             .forEach(t => {
                 const categoryName = t.category!.name;
                 categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);

@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 export default function Transactions() {
   const { data: session, status } = useSession();
@@ -560,11 +561,11 @@ export default function Transactions() {
                       </td>
                       <td className="px-4 py-4">
                         <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-                          transaction.status === 'completed'
+                          isCompletedLikeStatus(transaction.status)
                             ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
                             : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
                         }`}>
-                          {transaction.status === 'completed' ? 'Pago' : 'Pendente'}
+                          {isCompletedLikeStatus(transaction.status) ? 'Pago' : 'Pendente'}
                         </span>
                       </td>
                       <td className="px-4 py-4 text-right">
