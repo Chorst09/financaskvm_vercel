@@ -400,5 +400,3 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
-
-export { authOptions };
