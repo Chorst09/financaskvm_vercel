@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from 'react';
-import { Car, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Car, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,10 @@ type VehicleImage = {
 interface VehicleModelImageCarouselProps {
   vehicle: Vehicle;
 }
+
+const MAX_UPLOAD_IMAGES = 8;
+const MAX_FILE_SIZE_BYTES = 1 * 1024 * 1024;
+const STORAGE_PREFIX = 'vehicle-model-uploaded-images';
 
 const FALLBACK_IMAGES: VehicleImage[] = [
   {
@@ -43,65 +47,133 @@ const FALLBACK_IMAGES: VehicleImage[] = [
   },
 ];
 
+const getStorageKey = (vehicleId: string) => `${STORAGE_PREFIX}:${vehicleId}`;
+
+const readFileAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
+    reader.readAsDataURL(file);
+  });
+
 export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarouselProps) {
-  const [images, setImages] = React.useState<VehicleImage[]>([]);
-  const [isLoading, setIsLoading] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [uploadedImages, setUploadedImages] = React.useState<VehicleImage[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [brokenUrls, setBrokenUrls] = React.useState<string[]>([]);
-  const [searchUrl, setSearchUrl] = React.useState<string | null>(null);
-  const [apiSource, setApiSource] = React.useState<string>('Shutterstock');
 
-  const fetchImages = React.useCallback(async () => {
-    if (!vehicle.brand || !vehicle.model) {
-      setImages([]);
-      setSearchUrl(null);
+  React.useEffect(() => {
+    setBrokenUrls([]);
+    setActiveIndex(0);
+    setLoadError(null);
+
+    try {
+      const rawData = localStorage.getItem(getStorageKey(vehicle.id));
+      if (!rawData) {
+        setUploadedImages([]);
+        return;
+      }
+
+      const parsed = JSON.parse(rawData);
+      if (!Array.isArray(parsed)) {
+        setUploadedImages([]);
+        return;
+      }
+
+      const validImages = parsed
+        .filter((item) => item && typeof item.url === 'string')
+        .slice(0, MAX_UPLOAD_IMAGES)
+        .map((item, index) => ({
+          url: String(item.url),
+          title: item.title || `Foto ${index + 1}`,
+          license: item.license || 'Foto enviada por você',
+          source: 'Upload do usuário',
+        }));
+
+      setUploadedImages(validImages);
+    } catch (error) {
+      console.error('[VehicleModelImageCarousel] erro ao carregar fotos salvas', error);
+      setUploadedImages([]);
+    }
+  }, [vehicle.id]);
+
+  const persistUploadedImages = React.useCallback(
+    (imagesToSave: VehicleImage[]) => {
+      setUploadedImages(imagesToSave);
+      localStorage.setItem(getStorageKey(vehicle.id), JSON.stringify(imagesToSave));
+    },
+    [vehicle.id]
+  );
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFilesSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+
+    setLoadError(null);
+    const imageFiles = files.filter((file) => file.type.startsWith('image/'));
+    if (imageFiles.length === 0) {
+      setLoadError('Selecione arquivos de imagem (PNG, JPG ou WebP).');
       return;
     }
 
-    setIsLoading(true);
-    setLoadError(null);
-    setBrokenUrls([]);
-    setActiveIndex(0);
+    const oversized = imageFiles.find((file) => file.size > MAX_FILE_SIZE_BYTES);
+    if (oversized) {
+      setLoadError('Cada foto deve ter no máximo 1MB.');
+      return;
+    }
 
     try {
-      const query = new URLSearchParams({
-        brand: vehicle.brand,
-        model: vehicle.model,
-      });
-      const response = await fetch(`/api/vehicle-images/search?${query.toString()}`, {
-        method: 'GET',
-        cache: 'no-store',
-      });
+      const baseIndex = uploadedImages.length;
+      const dataUrls = await Promise.all(imageFiles.map((file) => readFileAsDataUrl(file)));
 
-      if (!response.ok) {
-        throw new Error('Falha ao buscar imagens.');
-      }
+      const newImages: VehicleImage[] = dataUrls.map((url, index) => ({
+        url,
+        title: `${vehicle.brand} ${vehicle.model} - Foto ${baseIndex + index + 1}`,
+        license: 'Foto enviada por você',
+        source: 'Upload do usuário',
+      }));
 
-      const data = await response.json();
-      setImages(Array.isArray(data.images) ? data.images : []);
-      setSearchUrl(typeof data.searchUrl === 'string' ? data.searchUrl : null);
-      setApiSource(typeof data.source === 'string' ? data.source : 'Shutterstock');
+      const merged = [...uploadedImages, ...newImages].slice(0, MAX_UPLOAD_IMAGES);
+      persistUploadedImages(merged);
+      setActiveIndex(0);
     } catch (error) {
-      console.error('[VehicleModelImageCarousel] erro ao buscar imagens', error);
-      setLoadError('Não foi possível carregar imagens do modelo agora.');
-      setImages([]);
-      setSearchUrl(null);
-      setApiSource('Shutterstock');
+      console.error('[VehicleModelImageCarousel] erro ao processar upload', error);
+      setLoadError('Não foi possível processar as fotos selecionadas.');
     } finally {
-      setIsLoading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  }, [vehicle.brand, vehicle.model]);
+  };
 
-  React.useEffect(() => {
-    fetchImages();
-  }, [fetchImages]);
+  const handleClearUploadedImages = () => {
+    setUploadedImages([]);
+    localStorage.removeItem(getStorageKey(vehicle.id));
+    setActiveIndex(0);
+    setLoadError(null);
+  };
 
   const allImages = React.useMemo(() => {
-    const sourceImages = images.length > 0 ? images : FALLBACK_IMAGES;
+    const vehiclePrimaryImage: VehicleImage[] = vehicle.photoUrl
+      ? [
+          {
+            url: vehicle.photoUrl,
+            title: `${vehicle.brand} ${vehicle.model} - Foto principal`,
+            license: 'Foto do cadastro do veículo',
+            source: 'Cadastro do veículo',
+          },
+        ]
+      : [];
+
+    const sourceImages =
+      uploadedImages.length > 0 ? uploadedImages : [...vehiclePrimaryImage, ...FALLBACK_IMAGES];
     const validUrls = new Set(brokenUrls);
     return sourceImages.filter((img) => !validUrls.has(img.url));
-  }, [images, brokenUrls]);
+  }, [uploadedImages, vehicle.photoUrl, vehicle.brand, vehicle.model, brokenUrls]);
 
   React.useEffect(() => {
     if (activeIndex >= allImages.length) {
@@ -119,9 +191,6 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
 
   const currentImage = allImages[activeIndex];
   const currentLabel = `${vehicle.brand} ${vehicle.model}`.trim();
-  const resolvedSearchUrl =
-    searchUrl ||
-    `https://www.shutterstock.com/pt/search/${encodeURIComponent(currentLabel)}`;
 
   const handleImageError = (url: string) => {
     setBrokenUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
@@ -140,17 +209,38 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
               Imagens em transição para {currentLabel}
             </CardDescription>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={fetchImages}
-            disabled={isLoading}
-            className="bg-white/10 text-white hover:bg-white/20"
-          >
-            <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
-            <span className="ml-1.5 hidden sm:inline">Atualizar</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              className="sr-only"
+              onChange={handleFilesSelected}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={handleUploadClick}
+              className="bg-white/10 text-white hover:bg-white/20"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span className="ml-1.5 hidden sm:inline">Fazer Upload de Fotos</span>
+            </Button>
+            {uploadedImages.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={handleClearUploadedImages}
+                className="bg-red-500/20 text-red-100 hover:bg-red-500/35"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span className="ml-1.5 hidden sm:inline">Limpar</span>
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
 
@@ -181,7 +271,7 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3">
             <p className="text-sm font-medium text-white">{currentImage?.title || currentLabel}</p>
             <p className="text-xs text-slate-300">
-              Fonte: {currentImage?.source || (images.length > 0 ? apiSource : 'Unsplash (fallback)')}
+              Fonte: {currentImage?.source || 'Unsplash (fallback)'}
             </p>
           </div>
         </div>
@@ -193,20 +283,9 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
           </div>
           {loadError && <span className="text-amber-300">{loadError}</span>}
         </div>
-
-        <div className="mt-3">
-          <Button
-            asChild
-            type="button"
-            variant="outline"
-            className="w-full border-cyan-300/40 bg-cyan-900/20 text-cyan-100 hover:bg-cyan-900/35"
-          >
-            <a href={resolvedSearchUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-2 h-4 w-4" />
-              Ver mais imagens no Shutterstock
-            </a>
-          </Button>
-        </div>
+        <p className="mt-3 text-xs text-slate-400">
+          Você pode enviar até {MAX_UPLOAD_IMAGES} fotos (máx. 1MB por foto). As fotos ficam salvas neste navegador.
+        </p>
       </CardContent>
     </Card>
   );
