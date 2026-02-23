@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useCallback } from 'react';
-import { PlusCircle, Car, Edit, Trash2, Fuel, Calculator } from 'lucide-react';
+import { PlusCircle, Car, Edit, Trash2, Fuel, Calculator, BookOpen } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -45,6 +45,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddToCalendarCard } from '@/components/vehicles/add-to-calendar-card'; // Import the new component
 import { NextMaintenanceCard } from '@/components/vehicles/next-maintenance-card'; // Import the new component
 import { NextRevisionCard } from '@/components/vehicles/next-revision-card'; // Import the next revision card
+import { VehicleModelImageCarousel } from '@/components/vehicles/vehicle-model-image-carousel';
+import { VehicleManualsHub } from '@/components/vehicles/vehicle-manuals-hub';
 import { BankLogo } from '@/components/layout/BankLogo';
 
 export default function VehiclesPage() {
@@ -328,15 +330,20 @@ export default function VehiclesPage() {
               </CardContent>
             </Card>
             
-            {/* Next Maintenance Card */}
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-6 mb-6">
-                 <NextMaintenanceCard nextMaintenance={nextMaintenance} />
-                 <NextRevisionCard vehicle={selectedVehicle} expenses={expensesForSelectedVehicle} />
-                 <AddToCalendarCard nextMaintenance={nextMaintenance} />
+            {/* Alertas + imagens em transição por modelo */}
+            <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 mb-6">
+              <div className="xl:col-span-4 space-y-4 sm:space-y-6">
+                <NextMaintenanceCard nextMaintenance={nextMaintenance} />
+                <NextRevisionCard vehicle={selectedVehicle} expenses={expensesForSelectedVehicle} />
+                <AddToCalendarCard nextMaintenance={nextMaintenance} />
+              </div>
+              <div className="xl:col-span-8">
+                <VehicleModelImageCarousel vehicle={selectedVehicle} />
+              </div>
             </div>
 
             <Tabs defaultValue="dashboard" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-slate-700 dark:to-slate-800 p-1 rounded-xl shadow-inner border border-blue-200 dark:border-slate-700">
+                <TabsList className="grid w-full grid-cols-4 bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-slate-700 dark:to-slate-800 p-1 rounded-xl shadow-inner border border-blue-200 dark:border-slate-700">
                     <TabsTrigger value="dashboard" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
                       <Fuel className="h-4 w-4 mr-2" />
                       Abastecimentos
@@ -348,6 +355,10 @@ export default function VehiclesPage() {
                     <TabsTrigger value="maintenanceSchedule" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
                       <PlusCircle className="h-4 w-4 mr-2" />
                       Agendar Manutenções
+                    </TabsTrigger>
+                    <TabsTrigger value="manuals" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
+                      <BookOpen className="h-4 w-4 mr-2" />
+                      Manual do Veículo
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard">
@@ -396,6 +407,12 @@ export default function VehiclesPage() {
                         onUpdateMaintenance={updateMaintenance}
                         onDeleteMaintenance={deleteMaintenance}
                         onDeleteAllMaintenances={deleteAllMaintenancesForVehicle}
+                    />
+                </TabsContent>
+                <TabsContent value="manuals">
+                    <VehicleManualsHub
+                        key={`${selectedVehicle.id}-manuals`}
+                        vehicle={selectedVehicle}
                     />
                 </TabsContent>
             </Tabs>
