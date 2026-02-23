@@ -73,6 +73,12 @@ const nextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'image.shutterstock.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 };

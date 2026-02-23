@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from 'react';
-import { Car, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Car, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ type VehicleImage = {
   author?: string;
   license?: string;
   usageTerms?: string;
+  source?: string;
 };
 
 interface VehicleModelImageCarouselProps {
@@ -26,16 +27,19 @@ const FALLBACK_IMAGES: VehicleImage[] = [
     url: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1600&h=900&fit=crop&q=80',
     title: 'Carro esportivo',
     license: 'Unsplash',
+    source: 'Unsplash',
   },
   {
     url: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&h=900&fit=crop&q=80',
     title: 'Carro em estrada',
     license: 'Unsplash',
+    source: 'Unsplash',
   },
   {
     url: 'https://images.unsplash.com/photo-1550355291-bbee04a92027?w=1600&h=900&fit=crop&q=80',
     title: 'Detalhe automotivo',
     license: 'Unsplash',
+    source: 'Unsplash',
   },
 ];
 
@@ -45,10 +49,13 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [brokenUrls, setBrokenUrls] = React.useState<string[]>([]);
+  const [searchUrl, setSearchUrl] = React.useState<string | null>(null);
+  const [apiSource, setApiSource] = React.useState<string>('Shutterstock');
 
   const fetchImages = React.useCallback(async () => {
     if (!vehicle.brand || !vehicle.model) {
       setImages([]);
+      setSearchUrl(null);
       return;
     }
 
@@ -73,10 +80,14 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
 
       const data = await response.json();
       setImages(Array.isArray(data.images) ? data.images : []);
+      setSearchUrl(typeof data.searchUrl === 'string' ? data.searchUrl : null);
+      setApiSource(typeof data.source === 'string' ? data.source : 'Shutterstock');
     } catch (error) {
       console.error('[VehicleModelImageCarousel] erro ao buscar imagens', error);
       setLoadError('Não foi possível carregar imagens do modelo agora.');
       setImages([]);
+      setSearchUrl(null);
+      setApiSource('Shutterstock');
     } finally {
       setIsLoading(false);
     }
@@ -108,6 +119,9 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
 
   const currentImage = allImages[activeIndex];
   const currentLabel = `${vehicle.brand} ${vehicle.model}`.trim();
+  const resolvedSearchUrl =
+    searchUrl ||
+    `https://www.shutterstock.com/pt/search/${encodeURIComponent(currentLabel)}`;
 
   const handleImageError = (url: string) => {
     setBrokenUrls((prev) => (prev.includes(url) ? prev : [...prev, url]));
@@ -167,7 +181,7 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3">
             <p className="text-sm font-medium text-white">{currentImage?.title || currentLabel}</p>
             <p className="text-xs text-slate-300">
-              Fonte: {images.length > 0 ? 'Wikimedia Commons' : 'Unsplash (fallback)'}
+              Fonte: {currentImage?.source || (images.length > 0 ? apiSource : 'Unsplash (fallback)')}
             </p>
           </div>
         </div>
@@ -178,6 +192,20 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
             {currentImage?.license || 'Licença conforme fonte da imagem'}
           </div>
           {loadError && <span className="text-amber-300">{loadError}</span>}
+        </div>
+
+        <div className="mt-3">
+          <Button
+            asChild
+            type="button"
+            variant="outline"
+            className="w-full border-cyan-300/40 bg-cyan-900/20 text-cyan-100 hover:bg-cyan-900/35"
+          >
+            <a href={resolvedSearchUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-2 h-4 w-4" />
+              Ver mais imagens no Shutterstock
+            </a>
+          </Button>
         </div>
       </CardContent>
     </Card>
