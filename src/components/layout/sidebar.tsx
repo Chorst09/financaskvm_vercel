@@ -54,28 +54,33 @@ const mainSections: MenuSection[] = [
       { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { id: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: ClipboardCheck },
-      { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: LineChart },
       { id: 'previsto-vs-realizado', label: 'Previsto vs Realizado', href: '/previsto-vs-realizado', icon: GitCompare },
     ],
   },
   {
     title: 'Financeiro',
     items: [
+      { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: LineChart },
       { id: 'transactions', label: 'Transações', href: '/transactions', icon: CreditCard },
-      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
-      { id: 'financial-goals', label: 'Metas Financeiras', href: '/financial-goals', icon: Target },
-      { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
       { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
       { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Landmark },
       { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
+      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car },
+    ],
+  },
+  {
+    title: 'Planejamento',
+    items: [
+      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
+      { id: 'financial-goals', label: 'Metas Financeiras', href: '/financial-goals', icon: Target },
+      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane },
     ],
   },
   {
     title: 'Projetos',
     items: [
+      { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
       { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
-      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane },
-      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car },
     ],
   },
 ];
