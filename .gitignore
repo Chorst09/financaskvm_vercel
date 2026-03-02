@@ -14,12 +14,14 @@ out/
 build/
 dist/
 
-# Environment variables
+# Environment variables - NEVER commit credentials
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+.env.production.local.backup
+.env.local.test
 
 # Vercel
 .vercel
@@ -58,6 +60,48 @@ coverage/
 
 # nyc test coverage
 .nyc_output
+
+# Backup and temporary files
+Backup/
+debug-backup-*.json
+backup-complete.json
+exemplo-backup.json
+.modified
+
+# Deployment scripts (not part of core app) - EXCEPT setup scripts
+SCRIPTS/
+APLICAR_*.sh
+COMANDO_*.sh
+AUTO_*.sh
+DEPLOY_*.sh
+INSTALL_*.sh
+SETUP_*.sh
+FIX_*.sh
+CHECK_*.sh
+RESTORE_*.sh
+TEST_*.sh
+
+# Documentation (keep only README.md and migration guides)
+ACESSO_*.md
+ALTERACOES_*.md
+ANALISE_*.md
+APLICAR_*.md
+AUTO_*.md
+BACKUP_*.md
+COMANDOS_*.md
+DEPLOY_*.md
+SOLUCAO_*.md
+GUIA_*.md
+TESTE_*.md
+TROUBLESHOOT_*.md
+
+# SSH/Secrets
+*-public-key.pub
+*_PARA_COPIAR.txt
+
+# Test files
+test-*.html
+exemplo-*.html
 
 # Dependency directories
 jspm_packages/

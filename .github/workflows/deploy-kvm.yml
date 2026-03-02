@@ -16,7 +16,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20' # Use a versão do seu projeto
+          node-version: '20'
           cache: 'npm'
 
       - name: Get npm cache directory
@@ -35,17 +35,18 @@ jobs:
       - name: Deploy to KVM Server
         uses: appleboy/ssh-action@v1.0.3
         with:
-          # Compat: repos antigos usam DEPLOY_*; alguns usam KVM_*
-          host: ${{ secrets.KVM_HOST || secrets.DEPLOY_HOST }}
-          username: ${{ secrets.KVM_USER || secrets.DEPLOY_USER }}
-          key: ${{ secrets.KVM_SSH_KEY || secrets.DEPLOY_SSH_KEY }}
+          host: ${{ secrets.KVM_HOST }}
+          username: ${{ secrets.KVM_USER }}
+          key: ${{ secrets.KVM_SSH_KEY }}
           script: |
             set -e
-            cd /root/financaskvm
+            
+            APP_DIR="/root/financaskvm"
             
             echo "📋 Step 1: Pulling latest code..."
+            cd $APP_DIR
             git pull origin main
-
+            
             echo "📋 Step 1.1: Verifying environment variables file..."
             if [ ! -f .env.production ]; then
               echo "🚨 CRITICAL: .env.production file not found on server!"
@@ -59,14 +60,12 @@ jobs:
             set +a
             echo "✅ Environment variables loaded."
             
-            echo "📋 Step 2: Installing dependencies with npm ci..."
+            echo "📋 Step 2: Installing dependencies..."
             npm ci --legacy-peer-deps
             
             echo "📋 Step 3: Running database migrations..."
-            # Em alguns ambientes (KVM) o banco pode ter sido criado via `db push`/SQL sem baseline de migrations.
-            # Se `migrate deploy` falhar (ex.: P3005), fazemos fallback para `db push`.
             npx prisma migrate deploy || (echo "⚠️ 'migrate deploy' failed. Falling back to 'db push'..." && npx prisma db push)
-
+            
             echo "📋 Step 4: Generating Prisma client..."
             npx prisma generate
             
@@ -74,22 +73,21 @@ jobs:
             npm run build
             
             echo "📋 Step 6: Restarting application with PM2..."
-            pm2 restart financaskvm
-            sleep 5 # Give it a moment to restart
+            pm2 restart financaskvm || pm2 start ecosystem.config.js
+            sleep 5
             
             echo "📋 Step 7: Checking PM2 status..."
             pm2 status financaskvm
-
+            
             echo "📋 Step 8: Performing health check..."
-            # Assumes you have a health check endpoint at /api/health that returns 200 OK
-            echo "Waiting for application to be healthy..."
             for i in {1..5}; do
-              if curl --fail --silent --output /dev/null http://localhost:3000/api/health; then
+              if curl --fail --silent --output /dev/null http://localhost:3000; then
                 echo "✅ Health check passed!"
                 break
               fi
               if [ $i -eq 5 ]; then
                 echo "🚨 Health check failed after multiple attempts!"
+                pm2 logs financaskvm --lines 20
                 exit 1
               fi
               echo "Health check attempt $i failed. Retrying in 3 seconds..."
@@ -98,4 +96,3 @@ jobs:
             
             echo ""
             echo "✅ Deploy completed successfully!"
-            echo "🌐 URL: http://financaskvm.72.60.195.200.sslip.io:3000"
