@@ -23,8 +23,10 @@ export async function queryD1(
   params?: any[]
 ): Promise<D1QueryResult> {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID;
-  const apiToken = process.env.CLOUDFLARE_D1_API_TOKEN;
+  const databaseId =
+    process.env.CLOUDFLARE_D1_DATABASE_ID || process.env.CLOUDFLARE_DATABASE_ID;
+  const apiToken =
+    process.env.CLOUDFLARE_D1_API_TOKEN || process.env.CLOUDFLARE_D1_TOKEN;
 
   if (!accountId || !databaseId || !apiToken) {
     console.error('D1 credentials missing:', {
