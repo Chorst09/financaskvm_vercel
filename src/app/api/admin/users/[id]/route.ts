@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
-import bcrypt from 'bcryptjs';
+import { authOptions } from '@/lib/auth-d1';
+import { findUserByEmail, hashPassword } from '@/lib/d1-auth-adapter';
+import { executeD1, queryD1One } from '@/lib/d1-client';
 import { z } from 'zod';
-import { getApprovalEmailTemplate, sendEmail } from '@/lib/email';
 
 const updateUserSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').optional(),
@@ -15,176 +14,78 @@ const updateUserSchema = z.object({
   licenseStatus: z.enum(['trial', 'active', 'expired', 'suspended', 'inactive']).optional(),
 });
 
-// Função auxiliar para verificar autenticação
-async function checkAuth() {
-  try {
-    const session = await getServerSession(authOptions);
-    
-    console.log('📋 Verificação de autenticação:', {
-      hasSession: !!session,
-      hasUser: !!session?.user,
-      userEmail: session?.user?.email,
-      userRole: session?.user ? (session.user as any).role : 'N/A',
-      userId: session?.user ? (session.user as any).id : 'N/A',
-    });
-    
-    if (!session?.user) {
-      return { error: 'Não autenticado', status: 401 };
-    }
+async function requireAdmin() {
+  const session = await getServerSession(authOptions);
+  const email = session?.user?.email;
 
-    if ((session.user as any).role !== 'admin') {
-      return { 
-        error: 'Acesso negado - apenas admins', 
-        status: 403,
-        userRole: (session.user as any).role 
-      };
-    }
-
-    return { 
-      success: true, 
-      user: session.user,
-      userId: (session.user as any).id 
-    };
-  } catch (error) {
-    console.error('❌ Erro na verificação de autenticação:', error);
-    return { 
-      error: 'Erro na autenticação', 
-      status: 500,
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    };
+  if (!email) {
+    return { ok: false as const, response: NextResponse.json({ error: 'Não autenticado' }, { status: 401 }) };
   }
+
+  const user = await findUserByEmail(email);
+  if (!user || user.role !== 'admin') {
+    return { ok: false as const, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) };
+  }
+
+  return { ok: true as const, user };
 }
 
+function withLicenseDefaults(user: any) {
+  return {
+    ...user,
+    licenseStatus: 'active',
+    licenseExpiry: null,
+    trialEndsAt: null,
+  };
+}
+
+async function getUserById(id: string) {
+  return queryD1One(
+    `SELECT id, name, email, role, status, createdAt, updatedAt
+     FROM users
+     WHERE id = ?`,
+    [id]
+  );
+}
 
 export async function PATCH(
   request: NextRequest,
   context: { params: { id: string } }
 ) {
   try {
-    console.log('🔍 PATCH /api/admin/users/[id] - Iniciando...');
-    
-    // Aguardar params se necessário (Next.js 13+ pode ser async)
-    const params = await Promise.resolve(context.params);
-    
-    // Verificar se o params existe
-    if (!params?.id) {
-      console.log('❌ ID do usuário não fornecido');
+    const auth = await requireAdmin();
+    if (!auth.ok) return auth.response;
+
+    const userId = context.params?.id;
+    if (!userId) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
 
-    const authResult = await checkAuth();
-    
-    if (!authResult.success) {
-      console.log('❌ Falha na autenticação:', authResult.error);
-      return NextResponse.json({ 
-        error: authResult.error,
-        details: authResult.details 
-      }, { status: authResult.status });
+    if (userId === auth.user.id) {
+      return NextResponse.json({ error: 'Não é possível alterar seu próprio status' }, { status: 400 });
     }
 
-    let data;
-    try {
-      data = await request.json();
-      console.log('📝 Dados recebidos:', data);
-    } catch (parseError) {
-      console.log('❌ Erro ao fazer parse do JSON:', parseError);
-      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
-    }
-
-    const userId = params.id;
-
-    // Não permitir alterar o próprio status
-    if (userId === authResult.userId) {
-      console.log('❌ Tentativa de alterar própria conta');
-      return NextResponse.json(
-        { error: 'Não é possível alterar seu próprio status' },
-        { status: 400 }
-      );
-    }
-
-    // Verificar se o usuário existe
-    const existingUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, name: true, email: true, status: true, licenseStatus: true, trialEndsAt: true }
-    });
-
-    if (!existingUser) {
-      console.log('❌ Usuário não encontrado:', userId);
-      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
-    }
-
-    const updateData: any = {};
-    
-    // Apenas permitir alteração de status
-    if (data.status !== undefined) {
-      updateData.status = data.status;
-      
-      // Se aprovando usuário, definir trial
-      if (data.status === 'active' && existingUser.licenseStatus === 'trial' && !existingUser.trialEndsAt) {
-        const trialEndsAt = new Date();
-        trialEndsAt.setDate(trialEndsAt.getDate() + 7); // 7 dias de trial
-        updateData.trialEndsAt = trialEndsAt;
-        console.log('✅ Definindo trial para usuário aprovado');
-      }
-    } else {
+    const body = await request.json();
+    const status = body?.status as string | undefined;
+    if (!status) {
       return NextResponse.json({ error: 'Nenhum status fornecido para atualização' }, { status: 400 });
     }
 
-    console.log('🔄 Atualizando usuário com dados:', updateData);
-
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: updateData,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        status: true,
-        licenseStatus: true,
-        trialEndsAt: true,
-      },
-    });
-
-    const becameActive = existingUser.status !== 'active' && data.status === 'active';
-    if (becameActive) {
-      try {
-        let planName: string | null = null;
-        const approvalMode = existingUser.licenseStatus === 'trial' ? 'trial' : 'paid';
-
-        if (approvalMode === 'paid') {
-          const latestLicense = await prisma.license.findFirst({
-            where: { userId: existingUser.id },
-            include: { plan: { select: { displayName: true } } },
-            orderBy: { createdAt: 'desc' },
-          });
-          planName = latestLicense?.plan?.displayName || null;
-        }
-
-        await sendEmail({
-          to: existingUser.email,
-          subject: '✅ Sua conta foi aprovada',
-          html: getApprovalEmailTemplate(existingUser.name || 'Usuário', {
-            approvalMode,
-            planName,
-          }),
-        });
-      } catch (emailError) {
-        console.error('❌ Erro ao enviar email de aprovação:', emailError);
-      }
+    const existing = await getUserById(userId);
+    if (!existing) {
+      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
 
-    console.log('✅ Usuário atualizado com sucesso');
-    return NextResponse.json(user);
+    await executeD1(
+      'UPDATE users SET status = ?, updatedAt = ? WHERE id = ?',
+      [status, new Date().toISOString(), userId]
+    );
+
+    const updated = await getUserById(userId);
+    return NextResponse.json(withLicenseDefaults(updated));
   } catch (error) {
-    console.error('❌ Erro detalhado ao atualizar usuário:', {
-      message: error instanceof Error ? error.message : 'Erro desconhecido',
-      stack: error instanceof Error ? error.stack : undefined,
-      error
-    });
-    return NextResponse.json({ 
-      error: 'Erro interno do servidor',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro ao atualizar status do usuário (D1):', error);
+    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
@@ -193,119 +94,75 @@ export async function PUT(
   context: { params: { id: string } }
 ) {
   try {
-    console.log('🔍 PUT /api/admin/users/[id] - Iniciando...');
-    
-    const params = await Promise.resolve(context.params);
-    
-    if (!params?.id) {
-      console.log('❌ ID do usuário não fornecido');
+    const auth = await requireAdmin();
+    if (!auth.ok) return auth.response;
+
+    const userId = context.params?.id;
+    if (!userId) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
 
-    const authResult = await checkAuth();
-    
-    if (!authResult.success) {
-      console.log('❌ Falha na autenticação:', authResult.error);
-      return NextResponse.json({ 
-        error: authResult.error,
-        details: authResult.details 
-      }, { status: authResult.status });
-    }
+    const body = await request.json();
+    const validated = updateUserSchema.parse(body);
 
-    let data;
-    try {
-      data = await request.json();
-      console.log('📝 Dados recebidos para edição:', data);
-    } catch (parseError) {
-      console.log('❌ Erro ao fazer parse do JSON:', parseError);
-      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
-    }
-
-    const userId = params.id;
-    const validatedData = updateUserSchema.parse(data);
-
-    // Verificar se o usuário existe
-    const existingUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, name: true, role: true }
-    });
-
-    if (!existingUser) {
-      console.log('❌ Usuário não encontrado:', userId);
+    const existing = await getUserById(userId);
+    if (!existing) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
 
-    // Verificar se o email já existe (se estiver sendo alterado)
-    if (validatedData.email && validatedData.email !== existingUser.email) {
-      const emailExists = await prisma.user.findUnique({
-        where: { email: validatedData.email },
-      });
-
-      if (emailExists) {
-        return NextResponse.json(
-          { error: 'Já existe um usuário com este email' },
-          { status: 400 }
-        );
+    if (validated.email && validated.email !== existing.email) {
+      const emailTaken = await findUserByEmail(validated.email);
+      if (emailTaken) {
+        return NextResponse.json({ error: 'Já existe um usuário com este email' }, { status: 400 });
       }
     }
 
-    // Preparar dados para atualização
-    const updateData: any = {};
-    
-    if (validatedData.name) updateData.name = validatedData.name;
-    if (validatedData.email) updateData.email = validatedData.email;
-    if (validatedData.role) updateData.role = validatedData.role;
-    if (validatedData.status) updateData.status = validatedData.status;
-    if (validatedData.licenseStatus) updateData.licenseStatus = validatedData.licenseStatus;
+    const fields: string[] = [];
+    const values: any[] = [];
 
-    // Hash da nova senha se fornecida
-    if (validatedData.password) {
-      updateData.password = await bcrypt.hash(validatedData.password, 12);
+    if (validated.name !== undefined) {
+      fields.push('name = ?');
+      values.push(validated.name);
+    }
+    if (validated.email !== undefined) {
+      fields.push('email = ?');
+      values.push(validated.email);
+    }
+    if (validated.role !== undefined) {
+      fields.push('role = ?');
+      values.push(validated.role);
+    }
+    if (validated.status !== undefined) {
+      fields.push('status = ?');
+      values.push(validated.status);
+    }
+    if (validated.password) {
+      fields.push('password = ?');
+      values.push(await hashPassword(validated.password));
     }
 
-    // Se mudando para trial, definir data de expiração
-    if (validatedData.licenseStatus === 'trial') {
-      const trialEndsAt = new Date();
-      trialEndsAt.setDate(trialEndsAt.getDate() + 7);
-      updateData.trialEndsAt = trialEndsAt;
+    if (fields.length === 0) {
+      return NextResponse.json({ error: 'Nenhum campo para atualizar' }, { status: 400 });
     }
 
-    console.log('🔄 Atualizando usuário com dados:', { ...updateData, password: updateData.password ? '[HIDDEN]' : undefined });
+    fields.push('updatedAt = ?');
+    values.push(new Date().toISOString());
+    values.push(userId);
 
-    const user = await prisma.user.update({
-      where: { id: userId },
-      data: updateData,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true,
-        licenseStatus: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    await executeD1(
+      `UPDATE users SET ${fields.join(', ')} WHERE id = ?`,
+      values
+    );
 
-    console.log('✅ Usuário atualizado com sucesso');
-    return NextResponse.json(user);
+    const updated = await getUserById(userId);
+    return NextResponse.json(withLicenseDefaults(updated));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: error.errors },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
 
-    console.error('❌ Erro detalhado ao atualizar usuário:', {
-      message: error instanceof Error ? error.message : 'Erro desconhecido',
-      stack: error instanceof Error ? error.stack : undefined,
-      error
-    });
-    return NextResponse.json({ 
-      error: 'Erro interno do servidor',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro ao editar usuário (D1):', error);
+    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
@@ -314,67 +171,26 @@ export async function DELETE(
   context: { params: { id: string } }
 ) {
   try {
-    console.log('🔍 DELETE /api/admin/users/[id] - Iniciando...');
-    
-    // Aguardar params se necessário (Next.js 13+ pode ser async)
-    const params = await Promise.resolve(context.params);
-    
-    // Verificar se o params existe
-    if (!params?.id) {
-      console.log('❌ ID do usuário não fornecido');
+    const auth = await requireAdmin();
+    if (!auth.ok) return auth.response;
+
+    const userId = context.params?.id;
+    if (!userId) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
 
-    const authResult = await checkAuth();
-    
-    if (!authResult.success) {
-      console.log('❌ Falha na autenticação:', authResult.error);
-      return NextResponse.json({ 
-        error: authResult.error,
-        details: authResult.details 
-      }, { status: authResult.status });
+    if (userId === auth.user.id) {
+      return NextResponse.json({ error: 'Não é possível excluir seu próprio usuário' }, { status: 400 });
     }
 
-    const userId = params.id;
-
-    // Não permitir deletar o próprio usuário
-    if (userId === authResult.userId) {
-      console.log('❌ Tentativa de deletar própria conta');
-      return NextResponse.json(
-        { error: 'Não é possível deletar sua própria conta' },
-        { status: 400 }
-      );
-    }
-
-    // Verificar se o usuário existe
-    const existingUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, email: true, name: true }
-    });
-
-    if (!existingUser) {
-      console.log('❌ Usuário não encontrado:', userId);
+    const result = await executeD1('DELETE FROM users WHERE id = ?', [userId]);
+    if (!result.success || !result.changes) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
     }
 
-    console.log('🗑️ Deletando usuário:', existingUser.email);
-
-    // Deletar o usuário (cascade vai deletar dados relacionados)
-    await prisma.user.delete({
-      where: { id: userId },
-    });
-
-    console.log('✅ Usuário deletado com sucesso');
-    return NextResponse.json({ success: true, message: 'Usuário deletado com sucesso' });
+    return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('❌ Erro detalhado ao deletar usuário:', {
-      message: error instanceof Error ? error.message : 'Erro desconhecido',
-      stack: error instanceof Error ? error.stack : undefined,
-      error
-    });
-    return NextResponse.json({ 
-      error: 'Erro interno do servidor',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro ao excluir usuário (D1):', error);
+    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
