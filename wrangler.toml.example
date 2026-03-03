@@ -1,0 +1,32 @@
+# Cloudflare Workers Configuration for D1
+# 
+# Este arquivo configura a integração com Cloudflare D1
+# Copie para wrangler.toml e preencha com seus valores reais
+
+name = "financas-zen"
+type = "service"
+account_id = "YOUR_ACCOUNT_ID_HERE"
+database_id = "YOUR_DATABASE_ID_HERE"
+
+# Environments
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.development]
+vars = { ENVIRONMENT = "development" }
+
+# D1 Database Binding
+# Permite acessar o banco via context.env.DB em Workers
+[[d1_databases]]
+binding = "DB"
+database_name = "financas-zen"
+database_id = "YOUR_DATABASE_ID_HERE"
+
+# Configurações opcionais
+[build]
+command = "npm run build"
+cwd = "./"
+
+[build.upload]
+format = "modules"
+main = "./dist/index.js"

@@ -1,0 +1,18 @@
+# Cloudflare Workers Configuration for D1
+name = "financas-zen"
+type = "service"
+account_id = "9359b3ca25a0035c211a8cbf3f76b851"
+database_id = "1505c883-afa9-4c29-a00f-f9760e80b6ce"
+
+# Environments
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.development]
+vars = { ENVIRONMENT = "development" }
+
+# D1 Database Binding
+[[d1_databases]]
+binding = "DB"
+database_name = "financas-zen"
+database_id = "1505c883-afa9-4c29-a00f-f9760e80b6ce"

@@ -1,0 +1,178 @@
+/**
+ * Cliente Cloudflare D1
+ * Fornece interface para executar queries no banco de dados distribuído
+ */
+
+interface D1QueryResult {
+  success: boolean;
+  results?: any[];
+  error?: string;
+}
+
+interface D1ExecuteResult {
+  success: boolean;
+  changes?: number;
+  error?: string;
+}
+
+/**
+ * Executar query genérica no D1
+ */
+export async function queryD1(
+  sql: string,
+  params?: any[]
+): Promise<D1QueryResult> {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID;
+  const apiToken = process.env.CLOUDFLARE_D1_API_TOKEN;
+
+  if (!accountId || !databaseId || !apiToken) {
+    console.error('D1 credentials missing:', {
+      accountId: !!accountId,
+      databaseId: !!databaseId,
+      apiToken: !!apiToken,
+    });
+    return {
+      success: false,
+      error: 'D1 credentials not configured. Check environment variables.',
+    };
+  }
+
+  try {
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          sql,
+          params: params || [],
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errorMsg = data.errors?.[0]?.message || 'Query failed';
+      console.error('D1 Query Error:', {
+        status: response.status,
+        error: errorMsg,
+        sql: sql.substring(0, 100),
+      });
+      return {
+        success: false,
+        error: errorMsg,
+      };
+    }
+
+    return {
+      success: true,
+      results: data.result?.[0]?.results || [],
+    };
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+    console.error('D1 Connection Error:', errorMsg);
+    return {
+      success: false,
+      error: errorMsg,
+    };
+  }
+}
+
+/**
+ * Executar query e retornar primeira linha
+ */
+export async function queryD1One(
+  sql: string,
+  params?: any[]
+): Promise<any | null> {
+  const result = await queryD1(sql, params);
+  if (!result.success) {
+    throw new Error(result.error);
+  }
+  return result.results?.[0] || null;
+}
+
+/**
+ * Executar query e retornar todas as linhas
+ */
+export async function queryD1All(
+  sql: string,
+  params?: any[]
+): Promise<any[]> {
+  const result = await queryD1(sql, params);
+  if (!result.success) {
+    throw new Error(result.error);
+  }
+  return result.results || [];
+}
+
+/**
+ * Executar query de escrita (INSERT, UPDATE, DELETE)
+ */
+export async function executeD1(
+  sql: string,
+  params?: any[]
+): Promise<D1ExecuteResult> {
+  const result = await queryD1(sql, params);
+  return {
+    success: result.success,
+    changes: result.results?.[0]?.meta?.changes,
+    error: result.error,
+  };
+}
+
+/**
+ * Verificar conexão com D1
+ */
+export async function testD1Connection(): Promise<boolean> {
+  try {
+    const result = await queryD1('SELECT 1 as test;');
+    return result.success;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Listar todas as tabelas
+ */
+export async function listD1Tables(): Promise<string[]> {
+  try {
+    const result = await queryD1All(
+      "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
+    );
+    return result.map((row) => row.name);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Obter informações de uma tabela
+ */
+export async function getD1TableInfo(tableName: string): Promise<any[]> {
+  try {
+    return await queryD1All(`PRAGMA table_info(${tableName});`);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Contar registros em uma tabela
+ */
+export async function countD1Records(tableName: string): Promise<number> {
+  try {
+    const result = await queryD1One(
+      `SELECT COUNT(*) as count FROM ${tableName};`
+    );
+    return result?.count || 0;
+  } catch {
+    return 0;
+  }
+}

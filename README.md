@@ -2,6 +2,9 @@
 
 Aplicação web moderna para gestão de finanças pessoais e empresariais, construída com Next.js, React e PostgreSQL.
 
+> Deploy atual recomendado: **Vercel + PostgreSQL (Prisma)**.  
+> Migração para **Cloudflare D1**: veja [docs/VERCEL_D1_PREPARACAO.md](./docs/VERCEL_D1_PREPARACAO.md).
+
 ## 🎯 Características
 
 - 📊 Dashboard com gráficos e análises financeiras
@@ -29,8 +32,9 @@ Aplicação web moderna para gestão de finanças pessoais e empresariais, const
 - **NextAuth.js** - Autenticação
 
 ### Banco de Dados
-- **PostgreSQL** - Banco de dados relacional
-- **Neon** - PostgreSQL serverless (desenvolvimento)
+- **PostgreSQL** - Banco de dados relacional (runtime atual)
+- **Neon** - PostgreSQL serverless (opção recomendada para Vercel)
+- **Cloudflare D1** - planejado para fase de migração
 
 ### Serviços Externos
 - **Google OAuth** - Autenticação social
@@ -73,6 +77,7 @@ Acesse http://localhost:3003
 ### Produção
 
 Veja [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md) para instruções completas de deploy.
+Para Vercel com plano de migração para D1, veja [docs/VERCEL_D1_PREPARACAO.md](./docs/VERCEL_D1_PREPARACAO.md).
 
 ```bash
 # Build

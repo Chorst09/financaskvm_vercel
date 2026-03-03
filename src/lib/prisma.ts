@@ -2,6 +2,12 @@ import { PrismaClient } from '@prisma/client';
 
 // Durante o build, usar uma URL dummy se DATABASE_URL não estiver definida
 const getDatabaseUrl = () => {
+  if (process.env.CLOUDFLARE_D1_DATABASE_ID || process.env.DATABASE_PROVIDER === 'd1') {
+    throw new Error(
+      'Cloudflare D1 detectado, mas o runtime atual usa Prisma + PostgreSQL. Siga docs/VERCEL_D1_PREPARACAO.md para migracao.'
+    );
+  }
+
   // Se DATABASE_URL existe, usar ela
   if (process.env.DATABASE_URL) {
     return process.env.DATABASE_URL;
