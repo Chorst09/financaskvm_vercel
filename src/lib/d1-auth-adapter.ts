@@ -22,9 +22,10 @@ export interface D1User {
  */
 export async function findUserByEmail(email: string): Promise<D1User | null> {
   try {
+    const normalizedEmail = email.trim().toLowerCase();
     const result = await queryD1One(
-      'SELECT * FROM users WHERE email = ?',
-      [email]
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?)',
+      [normalizedEmail]
     );
     return result || null;
   } catch (error) {
@@ -85,8 +86,10 @@ export async function createUser(
   password: string
 ): Promise<D1User | null> {
   try {
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Verificar se usuário já existe
-    const existing = await findUserByEmail(email);
+    const existing = await findUserByEmail(normalizedEmail);
     if (existing) {
       throw new Error('User already exists');
     }
@@ -101,12 +104,12 @@ export async function createUser(
     await executeD1(
       `INSERT INTO users (id, email, name, password, role, status, createdAt, updatedAt)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, email, name, hashedPassword, 'user', 'active', now, now]
+      [id, normalizedEmail, name, hashedPassword, 'user', 'active', now, now]
     );
 
     return {
       id,
-      email,
+      email: normalizedEmail,
       name,
       password: hashedPassword,
       role: 'user',

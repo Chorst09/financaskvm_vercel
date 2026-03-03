@@ -1,22 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
-import { findUserByEmail } from '@/lib/d1-auth-adapter';
+import { findUserByEmail, findUserById } from '@/lib/d1-auth-adapter';
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
-    if (!session?.user?.email) {
+    if (!session?.user?.email && !session?.user?.id) {
       return NextResponse.json(
         { error: 'Não autorizado', redirect: '/auth/signin' },
         { status: 401 }
       );
     }
 
-    const userEmail = session.user.email;
-
-    const user = await findUserByEmail(userEmail);
+    const user =
+      (session.user.id ? await findUserById(session.user.id) : null) ||
+      (session.user.email ? await findUserByEmail(session.user.email) : null);
 
     if (!user) {
       return NextResponse.json(

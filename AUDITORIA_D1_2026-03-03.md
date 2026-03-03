@@ -11,6 +11,8 @@ Escopo: `src/app/api`, `src/lib`, `prisma/schema.prisma`, estado real do banco C
   - autenticação (`/api/auth/[...nextauth]` via `auth-d1`)
   - checagem de acesso (`/api/user/check-access`)
   - administração de usuários (`/api/admin/users` e `/api/admin/users/[id]`)
+  - categorias (`/api/categories` e `/api/categories/[id]`)
+  - contas bancárias (`/api/bank-accounts` e `/api/bank-accounts/[id]`)
 - Demais módulos principais ainda gravam/lêem via Prisma.
 
 ## Métricas Objetivas do Código
@@ -18,40 +20,62 @@ Escopo: `src/app/api`, `src/lib`, `prisma/schema.prisma`, estado real do banco C
 Fonte: `tools/audit-d1-coverage.sh`
 
 - Total de rotas API: **114**
-- Rotas importando Prisma: **94**
-- Rotas importando auth antigo (`@/lib/auth`): **86**
-- Rotas importando auth D1 (`@/lib/auth-d1`): **4**
-- Arquivos com operações de escrita via Prisma: **74**
-- Arquivos com queries D1: **7**
+- Rotas importando Prisma: **90**
+- Rotas importando auth antigo (`@/lib/auth`): **82**
+- Rotas importando auth D1 (`@/lib/auth-d1`): **8**
+- Arquivos com operações de escrita via Prisma: **69**
+- Arquivos com queries D1: **11**
 
 Rotas em auth-d1 hoje:
 - `src/app/api/auth/[...nextauth]/route.ts`
 - `src/app/api/user/check-access/route.ts`
 - `src/app/api/admin/users/route.ts`
 - `src/app/api/admin/users/[id]/route.ts`
+- `src/app/api/categories/route.ts`
+- `src/app/api/categories/[id]/route.ts`
+- `src/app/api/bank-accounts/route.ts`
+- `src/app/api/bank-accounts/[id]/route.ts`
 
 ## Estado Real do Banco D1 (Cloudflare)
 
 Tabelas encontradas:
 - `_cf_KV`
 - `accounts`
+- `app_settings`
 - `bank_accounts`
+- `cash_flow_projections`
 - `categories`
+- `credit_cards`
 - `families`
+- `family_financial_plannings`
+- `family_invitations`
 - `family_members`
+- `financial_goal_contributions`
 - `financial_goals`
+- `financial_plan_budgets`
+- `financial_plans`
 - `forecast_items`
+- `investments`
 - `license_plans`
 - `licenses`
+- `materials`
+- `renovation_expenses`
+- `renovations`
+- `scheduled_maintenances`
 - `sessions`
+- `shared_accesses`
+- `simulated_routes`
+- `suppliers`
 - `transactions`
+- `travels`
 - `users`
 - `vehicle_expenses`
 - `vehicles`
+- `verificationtokens`
 
 Contagem atual de registros (principais):
-- `users`: **1**
-- Demais tabelas de negócio: **0**
+- `users`: **1+** (com usuário admin confirmado)
+- Demais tabelas de negócio: dependem da operação por usuário e fluxo em produção
 
 ## Modelos Prisma Referenciados no Código (API + LIB)
 
@@ -101,6 +125,12 @@ Contagem atual de registros (principais):
 
 - Migração de `/api/admin/users` para D1 (auth + CRUD)
 - Migração de `/api/admin/users/[id]` para D1 (auth + CRUD)
+- Migração de `/api/categories` para D1 (auth + CRUD)
+- Migração de `/api/categories/[id]` para D1 (auth + CRUD)
+- Migração de `/api/bank-accounts` para D1 (auth + CRUD)
+- Migração de `/api/bank-accounts/[id]` para D1 (auth + CRUD)
+- Correção de robustez de sessão/admin por email/id em endpoints críticos
+- Ajuste do cliente D1 para retorno correto de `meta.changes` em operações de escrita
 
 Commit aplicado:
 - `01c9b77` - `fix(admin): migrate admin users CRUD to D1 auth and storage`
@@ -113,10 +143,12 @@ Deploy produção:
 ### Fase 1 (bloqueadores de autenticação/autorização)
 - Padronizar TODAS as rotas para `auth-d1`.
 - Remover dependência de `@/lib/auth` nas APIs.
+- Status: **em andamento** (82 rotas ainda em auth legado).
 
 ### Fase 2 (entidades críticas de uso diário)
-- Migrar APIs de: `transactions`, `bank-accounts`, `credit-cards`, `categories`, `vehicles`, `vehicle-expenses`, `forecast-items`.
+- Migrar APIs de: `transactions`, `credit-cards`, `vehicles`, `vehicle-expenses`, `forecast-items`.
 - Criar testes de smoke para CRUD em D1.
+- Status: `bank-accounts` e `categories` já migradas.
 
 ### Fase 3 (admin/licenciamento)
 - Migrar: `admin/licenses`, `admin/plans`, `admin/payments`, `admin/stats`, `force-update-plans`, `license-plans`.

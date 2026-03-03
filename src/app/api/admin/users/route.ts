@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
-import { findUserByEmail, hashPassword } from '@/lib/d1-auth-adapter';
+import { findUserByEmail, findUserById, hashPassword } from '@/lib/d1-auth-adapter';
 import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
 import { z } from 'zod';
 
@@ -16,13 +16,17 @@ const createUserSchema = z.object({
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
-  const email = session?.user?.email;
+  const email = session?.user?.email || null;
+  const userId = session?.user?.id || null;
 
-  if (!email) {
+  if (!email && !userId) {
     return { ok: false as const, response: NextResponse.json({ error: 'Não autenticado' }, { status: 401 }) };
   }
 
-  const user = await findUserByEmail(email);
+  const user =
+    (userId ? await findUserById(userId) : null) ||
+    (email ? await findUserByEmail(email) : null);
+
   if (!user || user.role !== 'admin') {
     return { ok: false as const, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) };
   }
@@ -107,8 +111,9 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const validatedData = createUserSchema.parse(body);
+    const normalizedEmail = validatedData.email.trim().toLowerCase();
 
-    const existingUser = await findUserByEmail(validatedData.email);
+    const existingUser = await findUserByEmail(normalizedEmail);
     if (existingUser) {
       return NextResponse.json({ error: 'Já existe um usuário com este email' }, { status: 400 });
     }
@@ -123,7 +128,7 @@ export async function POST(request: NextRequest) {
       [
         id,
         validatedData.name,
-        validatedData.email,
+        normalizedEmail,
         hashedPassword,
         validatedData.role,
         validatedData.status,
@@ -136,7 +141,7 @@ export async function POST(request: NextRequest) {
       withLicenseDefaults({
         id,
         name: validatedData.name,
-        email: validatedData.email,
+        email: normalizedEmail,
         role: validatedData.role,
         status: validatedData.status,
         createdAt: now,

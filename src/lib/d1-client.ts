@@ -6,6 +6,11 @@
 interface D1QueryResult {
   success: boolean;
   results?: any[];
+  meta?: {
+    changes?: number;
+    last_row_id?: number;
+    changed_db?: boolean;
+  };
   error?: string;
 }
 
@@ -58,8 +63,11 @@ export async function queryD1(
 
     const data = await response.json();
 
-    if (!response.ok) {
-      const errorMsg = data.errors?.[0]?.message || 'Query failed';
+    if (!response.ok || data?.success === false || (Array.isArray(data?.errors) && data.errors.length > 0)) {
+      const errorMsg =
+        data?.errors?.[0]?.message ||
+        data?.result?.[0]?.errors?.[0]?.message ||
+        'Query failed';
       console.error('D1 Query Error:', {
         status: response.status,
         error: errorMsg,
@@ -71,9 +79,12 @@ export async function queryD1(
       };
     }
 
+    const firstResult = data?.result?.[0];
+
     return {
       success: true,
-      results: data.result?.[0]?.results || [],
+      results: firstResult?.results || [],
+      meta: firstResult?.meta,
     };
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Unknown error';
@@ -123,7 +134,7 @@ export async function executeD1(
   const result = await queryD1(sql, params);
   return {
     success: result.success,
-    changes: result.results?.[0]?.meta?.changes,
+    changes: result.meta?.changes || 0,
     error: result.error,
   };
 }

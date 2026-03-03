@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
-import { findUserByEmail, hashPassword } from '@/lib/d1-auth-adapter';
+import { findUserByEmail, findUserById, hashPassword } from '@/lib/d1-auth-adapter';
 import { executeD1, queryD1One } from '@/lib/d1-client';
 import { z } from 'zod';
 
@@ -16,13 +16,17 @@ const updateUserSchema = z.object({
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
-  const email = session?.user?.email;
+  const email = session?.user?.email || null;
+  const userId = session?.user?.id || null;
 
-  if (!email) {
+  if (!email && !userId) {
     return { ok: false as const, response: NextResponse.json({ error: 'Não autenticado' }, { status: 401 }) };
   }
 
-  const user = await findUserByEmail(email);
+  const user =
+    (userId ? await findUserById(userId) : null) ||
+    (email ? await findUserByEmail(email) : null);
+
   if (!user || user.role !== 'admin') {
     return { ok: false as const, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }) };
   }
@@ -50,13 +54,13 @@ async function getUserById(id: string) {
 
 export async function PATCH(
   request: NextRequest,
-  context: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await requireAdmin();
     if (!auth.ok) return auth.response;
 
-    const userId = context.params?.id;
+    const { id: userId } = await params;
     if (!userId) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
@@ -91,13 +95,13 @@ export async function PATCH(
 
 export async function PUT(
   request: NextRequest,
-  context: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await requireAdmin();
     if (!auth.ok) return auth.response;
 
-    const userId = context.params?.id;
+    const { id: userId } = await params;
     if (!userId) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
@@ -111,7 +115,7 @@ export async function PUT(
     }
 
     if (validated.email && validated.email !== existing.email) {
-      const emailTaken = await findUserByEmail(validated.email);
+      const emailTaken = await findUserByEmail(validated.email.trim().toLowerCase());
       if (emailTaken) {
         return NextResponse.json({ error: 'Já existe um usuário com este email' }, { status: 400 });
       }
@@ -126,7 +130,7 @@ export async function PUT(
     }
     if (validated.email !== undefined) {
       fields.push('email = ?');
-      values.push(validated.email);
+      values.push(validated.email.trim().toLowerCase());
     }
     if (validated.role !== undefined) {
       fields.push('role = ?');
@@ -168,13 +172,13 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  context: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = await requireAdmin();
     if (!auth.ok) return auth.response;
 
-    const userId = context.params?.id;
+    const { id: userId } = await params;
     if (!userId) {
       return NextResponse.json({ error: 'ID do usuário é obrigatório' }, { status: 400 });
     }
