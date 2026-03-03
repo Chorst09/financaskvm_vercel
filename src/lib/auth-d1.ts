@@ -86,6 +86,8 @@ const providers = [
           id: user.id,
           email: user.email,
           name: user.name,
+          role: user.role,
+          status: user.status,
         };
       } catch (error) {
         if (
@@ -132,6 +134,19 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
+        token.role = (user as any).role;
+        token.status = (user as any).status;
+      }
+
+      // Garantir role/status mesmo em requests subsequentes
+      if ((!token.role || !token.status) && token.email) {
+        const dbUser = await findUserByEmail(token.email as string);
+        if (dbUser) {
+          token.role = dbUser.role;
+          token.status = dbUser.status;
+          token.id = token.id || dbUser.id;
+          token.name = token.name || dbUser.name;
+        }
       }
 
       if (account?.provider === 'google') {
@@ -146,6 +161,15 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.id as string;
         session.user.email = token.email as string;
         session.user.name = token.name as string;
+        (session.user as any).role = (token.role as string) || 'user';
+        (session.user as any).status = (token.status as string) || 'active';
+        // Compatibilidade com rotas antigas que ainda leem esses campos
+        (session.user as any).licenseStatus = 'active';
+        (session.user as any).googleDriveConnected = false;
+        (session.user as any).token = generateBackendToken(
+          token.id as string,
+          token.email as string
+        );
       }
 
       return session;
