@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
          cc.userId,
          cc.name,
          cc.cardNumber,
-         cc.limit,
+         cc."limit" as "limit",
          cc.currentBalance,
          cc.dueDay,
          cc.closingDay,
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
 
     const inserted = await executeD1(
       `INSERT INTO credit_cards (
-         id, userId, name, cardNumber, limit, currentBalance,
+         id, userId, name, cardNumber, "limit", currentBalance,
          dueDay, closingDay, logoKey, photoUrl, createdAt, updatedAt
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [

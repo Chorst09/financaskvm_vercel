@@ -30,7 +30,7 @@ function transformCard(row: any, transactionsCount = 0) {
 
 async function findCard(cardId: string, userId: string) {
   return queryD1One(
-    `SELECT id, userId, name, cardNumber, limit, currentBalance, dueDay, closingDay,
+    `SELECT id, userId, name, cardNumber, "limit" as "limit", currentBalance, dueDay, closingDay,
             logoKey, photoUrl, createdAt, updatedAt, familyId
      FROM credit_cards
      WHERE id = ? AND userId = ?
@@ -147,7 +147,7 @@ export async function PATCH(
       if (Number.isNaN(limit) || limit < 0) {
         return NextResponse.json({ error: 'Limite deve ser um número positivo' }, { status: 400 });
       }
-      sets.push('limit = ?');
+      sets.push('"limit" = ?');
       values.push(limit);
     }
 
