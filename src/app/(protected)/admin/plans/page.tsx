@@ -19,6 +19,20 @@ interface Plan {
   isActive: boolean;
 }
 
+function normalizePlan(raw: any): Plan {
+  return {
+    id: String(raw?.id || ''),
+    name: String(raw?.name || ''),
+    displayName: String(raw?.displayName || ''),
+    durationDays: Number(raw?.durationDays || 0),
+    price: Number(raw?.price || 0),
+    features: Array.isArray(raw?.features)
+      ? raw.features.filter((item: any) => typeof item === 'string')
+      : [],
+    isActive: Boolean(raw?.isActive),
+  };
+}
+
 export default function AdminPlansPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +49,7 @@ export default function AdminPlansPage() {
     try {
       const response = await fetch('/api/license-plans');
       const data = await response.json();
-      setPlans(data || []);
+      setPlans(Array.isArray(data) ? data.map(normalizePlan) : []);
     } catch (error) {
       console.error('Erro ao carregar planos:', error);
       toast({

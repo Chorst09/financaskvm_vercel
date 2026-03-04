@@ -4,6 +4,16 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
 import { queryD1All } from '@/lib/d1-client';
 
+function isMissingColumnError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such column');
+}
+
+function isMissingTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such table');
+}
+
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -36,28 +46,37 @@ export async function GET(request: NextRequest) {
          ORDER BY datetime(l.createdAt) DESC`
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      if (!message.toLowerCase().includes('no such column')) {
+      if (isMissingTableError(error)) {
+        licenses = [];
+      } else if (!isMissingColumnError(error)) {
         throw error;
+      } else {
+        try {
+          licenses = await queryD1All(
+            `SELECT
+               l.id,
+               l.userId,
+               l.licenseKey,
+               l.status,
+               l.expiryDate,
+               l.createdAt,
+               u.name as user_name,
+               u.email as user_email,
+               p.displayName as plan_displayName,
+               p.price as plan_price
+             FROM licenses l
+             LEFT JOIN users u ON u.id = l.userId
+             LEFT JOIN license_plans p ON p.id = l.planId
+             ORDER BY datetime(l.createdAt) DESC`
+          );
+        } catch (fallbackError) {
+          if (isMissingTableError(fallbackError)) {
+            licenses = [];
+          } else {
+            throw fallbackError;
+          }
+        }
       }
-
-      licenses = await queryD1All(
-        `SELECT
-           l.id,
-           l.userId,
-           l.licenseKey,
-           l.status,
-           l.expiryDate,
-           l.createdAt,
-           u.name as user_name,
-           u.email as user_email,
-           p.displayName as plan_displayName,
-           p.price as plan_price
-         FROM licenses l
-         LEFT JOIN users u ON u.id = l.userId
-         LEFT JOIN license_plans p ON p.id = l.planId
-         ORDER BY datetime(l.createdAt) DESC`
-      );
     }
 
     const payments = licenses.map((license: any) => ({

@@ -71,12 +71,15 @@ export default function PaymentsManagementPage() {
       }
 
       const data = await response.json();
-      setPayments(data.payments || []);
-      setStats(data.stats || {
-        totalRevenue: 0,
-        totalPayments: 0,
-        pendingPayments: 0,
-        activeSubscriptions: 0,
+      const safePayments = Array.isArray(data?.payments) ? data.payments : [];
+      const safeStats = data?.stats && typeof data.stats === 'object' ? data.stats : {};
+
+      setPayments(safePayments);
+      setStats({
+        totalRevenue: Number((safeStats as any).totalRevenue || 0),
+        totalPayments: Number((safeStats as any).totalPayments || 0),
+        pendingPayments: Number((safeStats as any).pendingPayments || 0),
+        activeSubscriptions: Number((safeStats as any).activeSubscriptions || 0),
       });
     } catch (error) {
       console.error('Erro ao carregar pagamentos:', error);

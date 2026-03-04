@@ -2,6 +2,16 @@ import { NextResponse } from 'next/server';
 
 import { executeD1, queryD1All } from '@/lib/d1-client';
 
+function isMissingColumnError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such column');
+}
+
+function isMissingTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such table');
+}
+
 function parseFeatures(raw: any) {
   if (Array.isArray(raw)) return raw;
   if (typeof raw !== 'string') return [];
@@ -35,17 +45,26 @@ export async function GET() {
          ORDER BY durationDays ASC`
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      if (!message.toLowerCase().includes('no such column')) {
+      if (isMissingTableError(error)) {
+        plans = [];
+      } else if (!isMissingColumnError(error)) {
         throw error;
+      } else {
+        try {
+          plans = await queryD1All(
+            `SELECT id, name, displayName, durationDays, price, '[]' as features, isActive, createdAt, updatedAt
+             FROM license_plans
+             WHERE isActive = 1
+             ORDER BY durationDays ASC`
+          );
+        } catch (fallbackError) {
+          if (isMissingTableError(fallbackError)) {
+            plans = [];
+          } else {
+            throw fallbackError;
+          }
+        }
       }
-
-      plans = await queryD1All(
-        `SELECT id, name, displayName, durationDays, price, '[]' as features, isActive, createdAt, updatedAt
-         FROM license_plans
-         WHERE isActive = 1
-         ORDER BY durationDays ASC`
-      );
     }
 
     const response = NextResponse.json(plans.map(normalizePlan));
@@ -99,6 +118,13 @@ export async function POST(request: Request) {
           now,
           now,
         ]
+      );
+    }
+
+    if (!created.success && created.error?.toLowerCase().includes('no such table')) {
+      return NextResponse.json(
+        { error: 'Schema de planos não inicializado no D1' },
+        { status: 503 }
       );
     }
 

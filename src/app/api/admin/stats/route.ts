@@ -4,6 +4,16 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
 import { queryD1All } from '@/lib/d1-client';
 
+function isMissingColumnError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such column');
+}
+
+function isMissingTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such table');
+}
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -24,16 +34,26 @@ export async function GET() {
              FROM licenses`
           );
         } catch (error) {
-          const message = error instanceof Error ? error.message : '';
-          if (!message.toLowerCase().includes('no such column')) {
+          if (isMissingTableError(error)) {
+            return [];
+          }
+
+          if (!isMissingColumnError(error)) {
             throw error;
           }
 
-          return queryD1All(
-            `SELECT id, status, 0 as paymentAmount, expiryDate, createdAt,
-                    CASE WHEN status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus
-             FROM licenses`
-          );
+          try {
+            return await queryD1All(
+              `SELECT id, status, 0 as paymentAmount, expiryDate, createdAt,
+                      CASE WHEN status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus
+               FROM licenses`
+            );
+          } catch (fallbackError) {
+            if (isMissingTableError(fallbackError)) {
+              return [];
+            }
+            throw fallbackError;
+          }
         }
       })(),
     ]);

@@ -12,8 +12,13 @@ function generateLicenseKey(): string {
 }
 
 function isMissingColumnError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : '';
-  return message.toLowerCase().includes('no such column');
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such column');
+}
+
+function isMissingTableError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return message.includes('no such table');
 }
 
 async function fetchLicensesRows(whereSql: string, params: any[], suffixSql = '') {
@@ -48,39 +53,50 @@ async function fetchLicensesRows(whereSql: string, params: any[], suffixSql = ''
       params
     );
   } catch (error) {
+    if (isMissingTableError(error)) {
+      return [];
+    }
+
     if (!isMissingColumnError(error)) {
       throw error;
     }
 
-    return queryD1All(
-      `SELECT
-         l.id,
-         l.userId,
-         l.planId,
-         l.licenseKey,
-         l.status,
-         l.createdAt as startDate,
-         l.expiryDate,
-         0 as autoRenew,
-         CASE WHEN l.status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus,
-         COALESCE(p.price, 0) as paymentAmount,
-         l.createdAt as paymentDate,
-         NULL as notes,
-         l.createdAt,
-         l.updatedAt,
-         u.id as user_id,
-         u.name as user_name,
-         u.email as user_email,
-         p.id as plan_id,
-         p.displayName as plan_displayName,
-         p.durationDays as plan_durationDays
-       FROM licenses l
-       LEFT JOIN users u ON u.id = l.userId
-       LEFT JOIN license_plans p ON p.id = l.planId
-       ${whereSql}
-       ${suffixSql}`,
-      params
-    );
+    try {
+      return await queryD1All(
+        `SELECT
+           l.id,
+           l.userId,
+           l.planId,
+           l.licenseKey,
+           l.status,
+           l.createdAt as startDate,
+           l.expiryDate,
+           0 as autoRenew,
+           CASE WHEN l.status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus,
+           COALESCE(p.price, 0) as paymentAmount,
+           l.createdAt as paymentDate,
+           NULL as notes,
+           l.createdAt,
+           l.updatedAt,
+           u.id as user_id,
+           u.name as user_name,
+           u.email as user_email,
+           p.id as plan_id,
+           p.displayName as plan_displayName,
+           p.durationDays as plan_durationDays
+         FROM licenses l
+         LEFT JOIN users u ON u.id = l.userId
+         LEFT JOIN license_plans p ON p.id = l.planId
+         ${whereSql}
+         ${suffixSql}`,
+        params
+      );
+    } catch (fallbackError) {
+      if (isMissingTableError(fallbackError)) {
+        return [];
+      }
+      throw fallbackError;
+    }
   }
 }
 
@@ -113,14 +129,21 @@ export async function GET(request: NextRequest) {
 
     const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
 
-    const totalRow = await queryD1One(
-      `SELECT COUNT(*) as count
-       FROM licenses l
-       ${whereSql}`,
-      params
-    );
-
-    const total = Number(totalRow?.count || 0);
+    let total = 0;
+    try {
+      const totalRow = await queryD1One(
+        `SELECT COUNT(*) as count
+         FROM licenses l
+         ${whereSql}`,
+        params
+      );
+      total = Number(totalRow?.count || 0);
+    } catch (error) {
+      if (!isMissingTableError(error)) {
+        throw error;
+      }
+      total = 0;
+    }
 
     const licenses = await fetchLicensesRows(
       whereSql,
@@ -183,13 +206,24 @@ export async function POST(request: NextRequest) {
     const data = await request.json();
     const { userId, planId, paymentAmount, notes } = data;
 
-    const plan = await queryD1One(
-      `SELECT id, displayName, durationDays, price
-       FROM license_plans
-       WHERE id = ?
-       LIMIT 1`,
-      [planId]
-    );
+    let plan: any = null;
+    try {
+      plan = await queryD1One(
+        `SELECT id, displayName, durationDays, price
+         FROM license_plans
+         WHERE id = ?
+         LIMIT 1`,
+        [planId]
+      );
+    } catch (error) {
+      if (isMissingTableError(error)) {
+        return NextResponse.json(
+          { error: 'Schema de licenças não inicializado no D1' },
+          { status: 503 }
+        );
+      }
+      throw error;
+    }
 
     if (!plan) {
       return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });

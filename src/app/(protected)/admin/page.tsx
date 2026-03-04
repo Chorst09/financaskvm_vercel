@@ -104,8 +104,8 @@ export default function AdminDashboardPage() {
         const usersData = await usersRes.json();
         const licensesData = await licensesRes.json();
 
-        const users = usersData.users || [];
-        const licenses = licensesData.licenses || [];
+        const users = Array.isArray(usersData?.users) ? usersData.users : [];
+        const licenses = Array.isArray(licensesData?.licenses) ? licensesData.licenses : [];
 
         // Calcular estatísticas
         const now = new Date();
