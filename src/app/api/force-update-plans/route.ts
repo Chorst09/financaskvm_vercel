@@ -1,163 +1,161 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All } from '@/lib/d1-client';
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('🔄 FORCE UPDATE: Iniciando atualização forçada dos planos...');
-    
-    // Verificar autenticação de admin
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user || (session.user as any).role !== 'admin') {
       return NextResponse.json({ error: 'Acesso negado - apenas admins' }, { status: 403 });
     }
 
-    // Primeiro, vamos ver o que existe
-    const currentPlans = await prisma.licensePlan.findMany({
-      orderBy: { durationDays: 'asc' }
-    });
-    
-    console.log('📋 Planos atuais:', currentPlans.map(p => `${p.displayName}: R$ ${p.price}`));
-
-    // Atualizar cada plano individualmente com valores específicos
-    const updates = [];
-
-    // 30 Dias - Mensal
-    const plan30 = await prisma.licensePlan.updateMany({
-      where: { 
-        OR: [
-          { name: '30_days' },
-          { durationDays: 30 }
-        ]
+    const updates = [
+      {
+        aliases: ['30_days'],
+        durationAliases: [30],
+        payload: {
+          name: '30_days',
+          displayName: '30 Dias',
+          durationDays: 30,
+          price: 29.9,
+          features: [
+            'Acesso completo por 30 dias',
+            'Backup automático no Google Drive',
+            'Suporte por email',
+            'Todas as funcionalidades',
+          ],
+        },
       },
-      data: {
-        name: '30_days',
-        displayName: '30 Dias',
-        durationDays: 30,
-        price: 29.90,
-        features: [
-          'Acesso completo por 30 dias',
-          'Backup automático no Google Drive',
-          'Suporte por email',
-          'Todas as funcionalidades'
-        ],
-        isActive: true
-      }
-    });
-    updates.push({ plan: '30 Dias', updated: plan30.count });
-
-    // 90 Dias - Trimestral
-    const plan90 = await prisma.licensePlan.updateMany({
-      where: { 
-        OR: [
-          { name: '90_days' },
-          { name: '12_months' },
-          { durationDays: 90 },
-          { durationDays: 365 }
-        ]
+      {
+        aliases: ['90_days', '12_months'],
+        durationAliases: [90, 365],
+        payload: {
+          name: '90_days',
+          displayName: '90 Dias',
+          durationDays: 90,
+          price: 82.5,
+          features: [
+            'Acesso completo por 90 dias',
+            'Backup automático no Google Drive',
+            'Suporte prioritário',
+            'Todas as funcionalidades',
+            'Economia: R$ 2,40/mês',
+          ],
+        },
       },
-      data: {
-        name: '90_days',
-        displayName: '90 Dias',
-        durationDays: 90,
-        price: 82.50,
-        features: [
-          'Acesso completo por 90 dias',
-          'Backup automático no Google Drive',
-          'Suporte prioritário',
-          'Todas as funcionalidades',
-          'Economia: R$ 2,40/mês'
-        ],
-        isActive: true
-      }
-    });
-    updates.push({ plan: '90 Dias', updated: plan90.count });
-
-    // 180 Dias - Semestral
-    const plan180 = await prisma.licensePlan.updateMany({
-      where: { 
-        OR: [
-          { name: '180_days' },
-          { name: '24_months' },
-          { durationDays: 180 },
-          { durationDays: 730 }
-        ]
+      {
+        aliases: ['180_days', '24_months'],
+        durationAliases: [180, 730],
+        payload: {
+          name: '180_days',
+          displayName: '180 Dias',
+          durationDays: 180,
+          price: 152.4,
+          features: [
+            'Acesso completo por 180 dias',
+            'Backup automático no Google Drive',
+            'Suporte prioritário',
+            'Todas as funcionalidades',
+            'Economia: R$ 4,50/mês',
+          ],
+        },
       },
-      data: {
-        name: '180_days',
-        displayName: '180 Dias',
-        durationDays: 180,
-        price: 152.40,
-        features: [
-          'Acesso completo por 180 dias',
-          'Backup automático no Google Drive',
-          'Suporte prioritário',
-          'Todas as funcionalidades',
-          'Economia: R$ 4,50/mês'
-        ],
-        isActive: true
-      }
-    });
-    updates.push({ plan: '180 Dias', updated: plan180.count });
-
-    // 365 Dias - Anual
-    const plan365 = await prisma.licensePlan.updateMany({
-      where: { 
-        OR: [
-          { name: '365_days' },
-          { name: '36_months' },
-          { durationDays: 365 },
-          { durationDays: 1095 }
-        ]
+      {
+        aliases: ['365_days', '36_months'],
+        durationAliases: [365, 1095],
+        payload: {
+          name: '365_days',
+          displayName: '365 Dias',
+          durationDays: 365,
+          price: 286.8,
+          features: [
+            'Acesso completo por 365 dias',
+            'Backup automático no Google Drive',
+            'Suporte VIP',
+            'Todas as funcionalidades',
+            'Economia: R$ 6,00/mês',
+            '🏆 Melhor Preço',
+          ],
+        },
       },
-      data: {
-        name: '365_days',
-        displayName: '365 Dias',
-        durationDays: 365,
-        price: 286.80,
-        features: [
-          'Acesso completo por 365 dias',
-          'Backup automático no Google Drive',
-          'Suporte VIP',
-          'Todas as funcionalidades',
-          'Economia: R$ 6,00/mês',
-          '🏆 Melhor Preço'
-        ],
-        isActive: true
-      }
-    });
-    updates.push({ plan: '365 Dias', updated: plan365.count });
+    ];
 
-    // Verificar os valores finais
-    const finalPlans = await prisma.licensePlan.findMany({
-      where: { isActive: true },
-      orderBy: { durationDays: 'asc' }
-    });
-    
-    console.log('✨ FORCE UPDATE: Planos atualizados!');
-    console.log('📋 Valores finais:', finalPlans.map(p => `${p.displayName}: R$ ${p.price.toFixed(2)}`));
-    
-    return NextResponse.json({ 
+    const summary: Array<{ plan: string; updated: number }> = [];
+
+    for (const group of updates) {
+      const placeholdersName = group.aliases.map(() => '?').join(', ');
+      const placeholdersDuration = group.durationAliases.map(() => '?').join(', ');
+
+      const allCandidates = await queryD1All(
+        `SELECT id FROM license_plans
+         WHERE name IN (${placeholdersName})
+            OR durationDays IN (${placeholdersDuration})`,
+        [...group.aliases, ...group.durationAliases]
+      );
+
+      let updatedCount = 0;
+      const now = new Date().toISOString();
+
+      for (const candidate of allCandidates) {
+        const updated = await executeD1(
+          `UPDATE license_plans
+           SET name = ?, displayName = ?, durationDays = ?, price = ?, features = ?, isActive = 1, updatedAt = ?
+           WHERE id = ?`,
+          [
+            group.payload.name,
+            group.payload.displayName,
+            group.payload.durationDays,
+            group.payload.price,
+            JSON.stringify(group.payload.features),
+            now,
+            candidate.id,
+          ]
+        );
+
+        if (!updated.success) {
+          throw new Error(updated.error || `Falha ao atualizar ${group.payload.name}`);
+        }
+
+        updatedCount += 1;
+      }
+
+      summary.push({ plan: group.payload.displayName, updated: updatedCount });
+    }
+
+    const finalPlansRaw = await queryD1All(
+      `SELECT id, name, displayName, durationDays, price, features, isActive
+       FROM license_plans
+       WHERE isActive = 1
+       ORDER BY durationDays ASC`
+    );
+
+    const finalPlans = finalPlansRaw.map((p: any) => ({
+      id: p.id,
+      name: p.name,
+      displayName: p.displayName,
+      durationDays: Number(p.durationDays || 0),
+      price: Number(p.price || 0),
+      features: typeof p.features === 'string' ? JSON.parse(p.features) : p.features || [],
+      isActive: Boolean(p.isActive),
+    }));
+
+    return NextResponse.json({
       success: true,
       message: 'Planos atualizados com força bruta!',
-      updates,
-      finalPlans: finalPlans.map(p => ({
-        id: p.id,
-        name: p.name,
-        displayName: p.displayName,
-        durationDays: p.durationDays,
-        price: p.price,
-        isActive: p.isActive
-      }))
+      updates: summary,
+      finalPlans,
     });
-    
   } catch (error) {
-    console.error('❌ FORCE UPDATE: Erro:', error);
-    return NextResponse.json({ 
-      error: 'Erro interno do servidor',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro no force-update de planos (D1):', error);
+    return NextResponse.json(
+      {
+        error: 'Erro interno do servidor',
+        details: error instanceof Error ? error.message : 'Erro desconhecido',
+      },
+      { status: 500 }
+    );
   }
 }

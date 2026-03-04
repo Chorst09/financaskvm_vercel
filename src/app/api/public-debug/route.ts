@@ -1,24 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 
-export async function GET(request: NextRequest) {
+import { queryD1One } from '@/lib/d1-client';
+
+export async function GET(_request: NextRequest) {
   try {
-    console.log('🔍 Public debug test...');
-    
-    // Test database connection
-    const userCount = await prisma.user.count();
-    
-    // Test specific user
-    const testUser = await prisma.user.findUnique({
-      where: { email: 'chorstconsult@gmail.com' },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        status: true
-      }
-    });
-    
+    console.log('Public debug test (D1)...');
+
+    const [userCountRow, testUser] = await Promise.all([
+      queryD1One('SELECT COUNT(*) as count FROM users'),
+      queryD1One(
+        `SELECT id, email, role, status
+         FROM users
+         WHERE LOWER(email) = LOWER(?)
+         LIMIT 1`,
+        ['chorstconsult@gmail.com']
+      ),
+    ]);
+
+    const userCount = Number(userCountRow?.count || 0);
+
     return NextResponse.json({
       success: true,
       environment: process.env.NODE_ENV,
@@ -26,23 +26,25 @@ export async function GET(request: NextRequest) {
         connected: true,
         userCount,
         testUserExists: !!testUser,
-        testUser: testUser
+        testUser,
       },
       env: {
         nextauth_url: process.env.NEXTAUTH_URL || 'not set',
         nextauth_secret: process.env.NEXTAUTH_SECRET ? 'set' : 'not set',
-        database_url: process.env.DATABASE_URL ? 'set' : 'not set'
+        database_url: process.env.DATABASE_URL ? 'set' : 'not set',
       },
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
-
   } catch (error) {
-    console.error('❌ Public debug error:', error);
-    return NextResponse.json({
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      environment: process.env.NODE_ENV,
-      timestamp: new Date().toISOString()
-    }, { status: 500 });
+    console.error('Public debug error (D1):', error);
+    return NextResponse.json(
+      {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        environment: process.env.NODE_ENV,
+        timestamp: new Date().toISOString(),
+      },
+      { status: 500 }
+    );
   }
 }

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { queryD1All, queryD1One, executeD1 } from '@/lib/d1-client';
 import { parseDateRangeBoundary, toUtcNoonDate } from '@/lib/transaction-helpers';
+import { ensureSessionUserExists, getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const transactionSchema = z.object({
@@ -17,11 +16,197 @@ const transactionSchema = z.object({
   status: z.enum(['pending', 'completed', 'cancelled', 'paid']).default('completed'),
 });
 
+function mapTransactionRow(row: any) {
+  return {
+    id: row.id,
+    userId: row.userId,
+    description: row.description,
+    amount: Number(row.amount || 0),
+    type: row.type,
+    date: row.date,
+    status: row.status,
+    categoryId: row.categoryId,
+    bankAccountId: row.bankAccountId,
+    creditCardId: row.creditCardId,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    familyId: row.familyId ?? null,
+    category: row.category_id
+      ? {
+          id: row.category_id,
+          userId: row.category_userId,
+          name: row.category_name,
+          type: row.category_type,
+          color: row.category_color,
+          icon: row.category_icon,
+          createdAt: row.category_createdAt,
+          updatedAt: row.category_updatedAt,
+          familyId: row.category_familyId ?? null,
+        }
+      : null,
+    bankAccount: row.bank_id
+      ? {
+          id: row.bank_id,
+          name: row.bank_name,
+          accountNumber: row.bank_accountNumber,
+        }
+      : null,
+    creditCard: row.card_id
+      ? {
+          id: row.card_id,
+          name: row.card_name,
+          cardNumber: row.card_cardNumber,
+        }
+      : null,
+  };
+}
+
+async function fetchTransactions(userId: string, whereSql = '', params: any[] = []) {
+  const rows = await queryD1All(
+    `SELECT
+       t.id,
+       t.userId,
+       t.description,
+       t.amount,
+       t.type,
+       t.date,
+       t.status,
+       t.categoryId,
+       t.bankAccountId,
+       t.creditCardId,
+       t.createdAt,
+       t.updatedAt,
+       t.familyId,
+       c.id as category_id,
+       c.userId as category_userId,
+       c.name as category_name,
+       c.type as category_type,
+       c.color as category_color,
+       c.icon as category_icon,
+       c.createdAt as category_createdAt,
+       c.updatedAt as category_updatedAt,
+       c.familyId as category_familyId,
+       ba.id as bank_id,
+       ba.name as bank_name,
+       ba.accountNumber as bank_accountNumber,
+       cc.id as card_id,
+       cc.name as card_name,
+       cc.cardNumber as card_cardNumber
+     FROM transactions t
+     LEFT JOIN categories c ON c.id = t.categoryId
+     LEFT JOIN bank_accounts ba ON ba.id = t.bankAccountId
+     LEFT JOIN credit_cards cc ON cc.id = t.creditCardId
+     WHERE t.userId = ? ${whereSql}
+     ORDER BY datetime(t.date) DESC`,
+    [userId, ...params]
+  );
+
+  return rows.map(mapTransactionRow);
+}
+
+async function fetchTransactionById(userId: string, id: string) {
+  const rows = await fetchTransactions(userId, 'AND t.id = ?', [id]);
+  return rows[0] || null;
+}
+
+async function ensureCategory(categoryId: string, userId: string) {
+  const category = await queryD1One(
+    `SELECT id FROM categories WHERE id = ? AND userId = ?`,
+    [categoryId, userId]
+  );
+
+  if (!category) {
+    throw new Error('Categoria não encontrada');
+  }
+}
+
+async function ensureBankAccount(bankAccountId: string, userId: string) {
+  const account = await queryD1One(
+    `SELECT id FROM bank_accounts WHERE id = ? AND userId = ?`,
+    [bankAccountId, userId]
+  );
+
+  if (!account) {
+    throw new Error('Conta bancária não encontrada');
+  }
+}
+
+async function ensureCreditCard(creditCardId: string, userId: string) {
+  const card = await queryD1One(
+    `SELECT id FROM credit_cards WHERE id = ? AND userId = ?`,
+    [creditCardId, userId]
+  );
+
+  if (!card) {
+    throw new Error('Cartão de crédito não encontrado');
+  }
+}
+
+async function resolveCategoryId(
+  userId: string,
+  type: 'income' | 'expense',
+  categoryId?: string,
+  categoryName?: string
+): Promise<string | undefined> {
+  if (categoryId) {
+    await ensureCategory(categoryId, userId);
+    return categoryId;
+  }
+
+  if (!categoryName) {
+    return undefined;
+  }
+
+  const existing = await queryD1One(
+    `SELECT id FROM categories WHERE userId = ? AND name = ? LIMIT 1`,
+    [userId, categoryName]
+  );
+
+  if (existing?.id) {
+    return existing.id;
+  }
+
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+
+  const inserted = await executeD1(
+    `INSERT INTO categories (id, userId, name, type, color, icon, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, userId, categoryName, type, '#3b82f6', 'HelpCircle', now, now]
+  );
+
+  if (!inserted.success) {
+    throw new Error(inserted.error || 'Erro ao criar categoria');
+  }
+
+  return id;
+}
+
+async function incrementBankAccountBalance(
+  bankAccountId: string,
+  userId: string,
+  delta: number
+) {
+  if (!bankAccountId || !delta) return;
+
+  const now = new Date().toISOString();
+  const updated = await executeD1(
+    `UPDATE bank_accounts
+     SET balance = COALESCE(balance, 0) + ?, updatedAt = ?
+     WHERE id = ? AND userId = ?`,
+    [delta, now, bankAccountId, userId]
+  );
+
+  if (!updated.success) {
+    throw new Error(updated.error || 'Erro ao atualizar saldo da conta');
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
@@ -30,7 +215,8 @@ export async function GET(request: NextRequest) {
     const endDate = searchParams.get('endDate');
     const categoryId = searchParams.get('categoryId');
 
-    const where: any = { userId: session.user.id };
+    const filters: string[] = [];
+    const params: any[] = [];
 
     if (startDate && endDate) {
       const parsedStartDate = parseDateRangeBoundary(startDate, 'start');
@@ -43,44 +229,22 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      where.date = {
-        gte: parsedStartDate,
-        lte: parsedEndDate,
-      };
+      filters.push('AND datetime(t.date) >= datetime(?) AND datetime(t.date) <= datetime(?)');
+      params.push(parsedStartDate.toISOString(), parsedEndDate.toISOString());
     }
 
     if (categoryId) {
-      where.categoryId = categoryId;
+      filters.push('AND t.categoryId = ?');
+      params.push(categoryId);
     }
 
-    const transactions = await prisma.transaction.findMany({
-      where,
-      include: {
-        category: true,
-        bankAccount: {
-          select: {
-            id: true,
-            name: true,
-            accountNumber: true,
-          }
-        },
-        creditCard: {
-          select: {
-            id: true,
-            name: true,
-            cardNumber: true,
-          }
-        },
-      },
-      orderBy: { date: 'desc' },
-    });
+    const transactions = await fetchTransactions(user.id, filters.join(' '), params);
 
     return NextResponse.json(transactions);
   } catch (error: any) {
-    console.error('Erro ao buscar transações:', error);
-    console.error('Stack:', error.stack);
+    console.error('Erro ao buscar transações (D1):', error);
     return NextResponse.json(
-      { error: 'Erro ao buscar transações', details: error.message },
+      { error: 'Erro ao buscar transações', details: error?.message || 'Erro interno' },
       { status: 500 }
     );
   }
@@ -88,134 +252,74 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    // Validar que o usuário ainda existe
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id }
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 401 });
-    }
+    await ensureSessionUserExists(user);
 
     const body = await request.json();
     const validatedData = transactionSchema.parse(body);
 
     const normalizedStatus = validatedData.status === 'paid' ? 'completed' : validatedData.status;
 
-    // USAR TRANSAÇÃO PARA GARANTIR ATOMICIDADE
-    const transaction = await prisma.$transaction(async (tx) => {
-      // Se categoryName foi fornecido mas categoryId não, criar/encontrar a categoria
-      let finalCategoryId = validatedData.categoryId;
-      
-      if (!finalCategoryId && validatedData.categoryName) {
-        // Tentar encontrar categoria existente com este nome
-        let category = await tx.category.findFirst({
-          where: {
-            userId: session.user.id,
-            name: validatedData.categoryName,
-          },
-        });
+    const finalCategoryId = await resolveCategoryId(
+      user.id,
+      validatedData.type,
+      validatedData.categoryId,
+      validatedData.categoryName
+    );
 
-        // Se não encontrou, criar uma nova categoria
-        if (!category) {
-          category = await tx.category.create({
-            data: {
-              userId: session.user.id,
-              name: validatedData.categoryName,
-              type: validatedData.type,
-              color: '#3b82f6',
-              icon: 'HelpCircle',
-            },
-          });
-        }
-        
-        finalCategoryId = category.id;
-      }
+    if (validatedData.bankAccountId) {
+      await ensureBankAccount(validatedData.bankAccountId, user.id);
+    }
 
-      // Validar que categoria, conta e cartão pertencem ao usuário
-      if (finalCategoryId) {
-        const category = await tx.category.findFirst({
-          where: {
-            id: finalCategoryId,
-            userId: session.user.id,
-          },
-        });
+    if (validatedData.creditCardId) {
+      await ensureCreditCard(validatedData.creditCardId, user.id);
+    }
 
-        if (!category) {
-          throw new Error('Categoria não encontrada');
-        }
-      }
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const signedAmount = validatedData.type === 'income'
+      ? Math.abs(validatedData.amount)
+      : -Math.abs(validatedData.amount);
 
-      if (validatedData.bankAccountId) {
-        const account = await tx.bankAccount.findFirst({
-          where: {
-            id: validatedData.bankAccountId,
-            userId: session.user.id,
-          },
-        });
+    const inserted = await executeD1(
+      `INSERT INTO transactions (
+         id, userId, description, amount, type, date, status,
+         categoryId, bankAccountId, creditCardId, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.description,
+        signedAmount,
+        validatedData.type,
+        toUtcNoonDate(validatedData.date).toISOString(),
+        normalizedStatus,
+        finalCategoryId || null,
+        validatedData.bankAccountId || null,
+        validatedData.creditCardId || null,
+        now,
+        now,
+      ]
+    );
 
-        if (!account) {
-          throw new Error('Conta bancária não encontrada');
-        }
-      }
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar transação');
+    }
 
-      if (validatedData.creditCardId) {
-        const card = await tx.creditCard.findFirst({
-          where: {
-            id: validatedData.creditCardId,
-            userId: session.user.id,
-          },
-        });
+    if (validatedData.bankAccountId && normalizedStatus === 'completed') {
+      await incrementBankAccountBalance(
+        validatedData.bankAccountId,
+        user.id,
+        signedAmount
+      );
+    }
 
-        if (!card) {
-          throw new Error('Cartão de crédito não encontrado');
-        }
-      }
-
-      // Criar transação
-      const newTransaction = await tx.transaction.create({
-        data: {
-          userId: session.user.id,
-          description: validatedData.description,
-          amount: validatedData.type === 'income' ? validatedData.amount : -validatedData.amount,
-          type: validatedData.type,
-          date: toUtcNoonDate(validatedData.date),
-          status: normalizedStatus,
-          categoryId: finalCategoryId,
-          bankAccountId: validatedData.bankAccountId,
-          creditCardId: validatedData.creditCardId,
-        },
-        include: {
-          category: true,
-          bankAccount: true,
-          creditCard: true,
-        },
-      });
-
-      // Atualizar saldo da conta bancária se a transação estiver associada a uma
-      if (validatedData.bankAccountId && normalizedStatus === 'completed') {
-        const amountChange = validatedData.type === 'income' ? validatedData.amount : -validatedData.amount;
-        
-        await tx.bankAccount.update({
-          where: { id: validatedData.bankAccountId },
-          data: {
-            balance: {
-              increment: amountChange
-            }
-          }
-        });
-
-        console.log(`✅ Saldo da conta ${validatedData.bankAccountId} atualizado: ${amountChange > 0 ? '+' : ''}${amountChange}`);
-      }
-
-      return newTransaction;
-    });
+    const transaction = await fetchTransactionById(user.id, id);
 
     return NextResponse.json(transaction, { status: 201 });
   } catch (error) {
@@ -227,8 +331,8 @@ export async function POST(request: NextRequest) {
     }
 
     const errorMessage = error instanceof Error ? error.message : 'Erro desconhecido';
-    
-    console.error('Erro ao criar transação:', errorMessage);
+    console.error('Erro ao criar transação (D1):', errorMessage);
+
     return NextResponse.json(
       { error: 'Erro ao criar transação', details: errorMessage },
       { status: 500 }

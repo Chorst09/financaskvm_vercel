@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1All } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const supplierSchema = z.object({
@@ -16,20 +15,24 @@ const supplierSchema = z.object({
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const suppliers = await prisma.supplier.findMany({
-      where: { userId: session.user.id },
-      orderBy: { createdAt: 'desc' },
-    });
+    const suppliers = await queryD1All(
+      `SELECT id, userId, name, contact, phone, email, address, category, notes,
+              createdAt, updatedAt, familyId
+       FROM suppliers
+       WHERE userId = ?
+       ORDER BY datetime(createdAt) DESC`,
+      [user.id]
+    );
 
     return NextResponse.json(suppliers);
   } catch (error) {
-    console.error('Erro ao buscar fornecedores:', error);
+    console.error('Erro ao buscar fornecedores (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }
@@ -39,23 +42,51 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const body = await request.json();
     const validatedData = supplierSchema.parse(body);
 
-    const supplier = await prisma.supplier.create({
-      data: {
-        ...validatedData,
-        userId: session.user.id,
-      },
-    });
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
 
-    return NextResponse.json(supplier, { status: 201 });
+    const inserted = await executeD1(
+      `INSERT INTO suppliers (
+         id, userId, name, contact, phone, email, address, category, notes, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.name,
+        validatedData.contact || null,
+        validatedData.phone || null,
+        validatedData.email || null,
+        validatedData.address || null,
+        validatedData.category || null,
+        validatedData.notes || null,
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar fornecedor');
+    }
+
+    return NextResponse.json(
+      {
+        id,
+        userId: user.id,
+        ...validatedData,
+        createdAt: now,
+        updatedAt: now,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -64,7 +95,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Erro ao criar fornecedor:', error);
+    console.error('Erro ao criar fornecedor (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }

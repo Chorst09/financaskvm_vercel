@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const updateTravelEventSchema = z.object({
@@ -9,31 +8,37 @@ const updateTravelEventSchema = z.object({
   destination: z.string().min(1, 'Destino é obrigatório').optional(),
   budget: z.number().positive('Orçamento deve ser positivo').optional(),
   spent: z.number().min(0, 'Gasto não pode ser negativo').optional(),
-  startDate: z.string().transform((str) => new Date(str)).optional(),
-  endDate: z.string().transform((str) => new Date(str)).optional(),
+  startDate: z.string().transform((str) => new Date(str).toISOString()).optional(),
+  endDate: z.string().transform((str) => new Date(str).toISOString()).optional(),
 });
+
+async function findTravel(id: string, userId: string) {
+  return queryD1One(
+    `SELECT id, userId, name, destination, budget, spent, startDate, endDate,
+            createdAt, updatedAt, familyId
+     FROM travels
+     WHERE id = ? AND userId = ?
+     LIMIT 1`,
+    [id, userId]
+  );
+}
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
     const body = await request.json();
     const validatedData = updateTravelEventSchema.parse(body);
 
-    // Verificar se o evento de viagem existe e pertence ao usuário
-    const existingTravel = await prisma.travel.findFirst({
-      where: {
-        id: params.id,
-        userId: session.user.id,
-      },
-    });
+    const existingTravel = await findTravel(id, user.id);
 
     if (!existingTravel) {
       return NextResponse.json(
@@ -42,12 +47,36 @@ export async function PUT(
       );
     }
 
-    const updatedTravel = await prisma.travel.update({
-      where: { id: params.id },
-      data: validatedData,
-    });
+    const sets: string[] = [];
+    const values: any[] = [];
 
-    return NextResponse.json(updatedTravel);
+    for (const key of ['name', 'destination', 'budget', 'spent', 'startDate', 'endDate'] as const) {
+      if (validatedData[key] !== undefined) {
+        sets.push(`${key} = ?`);
+        values.push(validatedData[key]);
+      }
+    }
+
+    if (sets.length === 0) {
+      return NextResponse.json(existingTravel);
+    }
+
+    sets.push('updatedAt = ?');
+    values.push(new Date().toISOString());
+
+    const updated = await executeD1(
+      `UPDATE travels
+       SET ${sets.join(', ')}
+       WHERE id = ? AND userId = ?`,
+      [...values, id, user.id]
+    );
+
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar viagem');
+    }
+
+    const travel = await findTravel(id, user.id);
+    return NextResponse.json(travel);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -56,7 +85,7 @@ export async function PUT(
       );
     }
 
-    console.error('Erro ao atualizar evento de viagem:', error);
+    console.error('Erro ao atualizar evento de viagem (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }
@@ -66,22 +95,18 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    // Verificar se o evento de viagem existe e pertence ao usuário
-    const existingTravel = await prisma.travel.findFirst({
-      where: {
-        id: params.id,
-        userId: session.user.id,
-      },
-    });
+    const { id } = await params;
+
+    const existingTravel = await findTravel(id, user.id);
 
     if (!existingTravel) {
       return NextResponse.json(
@@ -90,13 +115,18 @@ export async function DELETE(
       );
     }
 
-    await prisma.travel.delete({
-      where: { id: params.id },
-    });
+    const deleted = await executeD1(
+      `DELETE FROM travels WHERE id = ? AND userId = ?`,
+      [id, user.id]
+    );
+
+    if (!deleted.success) {
+      throw new Error(deleted.error || 'Erro ao deletar viagem');
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao deletar evento de viagem:', error);
+    console.error('Erro ao deletar evento de viagem (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }

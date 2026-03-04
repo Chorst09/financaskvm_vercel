@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const forecastItemSchema = z.object({
@@ -20,92 +19,128 @@ const forecastItemSchema = z.object({
   totalInstallments: z.number().optional(),
 });
 
-// PUT - Atualizar previsão
+async function findItem(id: string, userId: string) {
+  return queryD1One(
+    `SELECT id, userId, description, amount, type, category, date, dueDate,
+            creditCardId, explicitBankName, bankAccountId, isFixed,
+            installmentId, currentInstallment, totalInstallments,
+            createdAt, updatedAt, familyId
+     FROM forecast_items
+     WHERE id = ? AND userId = ?
+     LIMIT 1`,
+    [id, userId]
+  );
+}
+
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
     const body = await request.json();
     const validatedData = forecastItemSchema.parse(body);
 
-    // Verificar se a previsão pertence ao usuário
-    const existingItem = await prisma.forecastItem.findFirst({
-      where: { id: params.id, userId: session.user.id },
-    });
+    const existingItem = await findItem(id, user.id);
 
     if (!existingItem) {
       return NextResponse.json({ error: 'Previsão não encontrada' }, { status: 404 });
     }
 
-    const updatedItem = await prisma.forecastItem.update({
-      where: { id: params.id },
-      data: {
-        ...validatedData,
-        date: new Date(validatedData.date),
-        dueDate: validatedData.dueDate ? new Date(validatedData.dueDate) : null,
-      },
-    });
+    const updated = await executeD1(
+      `UPDATE forecast_items
+       SET description = ?, amount = ?, type = ?, category = ?, date = ?, dueDate = ?,
+           creditCardId = ?, explicitBankName = ?, bankAccountId = ?, isFixed = ?,
+           installmentId = ?, currentInstallment = ?, totalInstallments = ?, updatedAt = ?
+       WHERE id = ? AND userId = ?`,
+      [
+        validatedData.description,
+        validatedData.amount,
+        validatedData.type,
+        validatedData.category,
+        new Date(validatedData.date).toISOString(),
+        validatedData.dueDate ? new Date(validatedData.dueDate).toISOString() : null,
+        validatedData.creditCardId || null,
+        validatedData.explicitBankName || null,
+        validatedData.bankAccountId || null,
+        validatedData.isFixed ? 1 : 0,
+        validatedData.installmentId || null,
+        validatedData.currentInstallment ?? null,
+        validatedData.totalInstallments ?? null,
+        new Date().toISOString(),
+        id,
+        user.id,
+      ]
+    );
 
-    return NextResponse.json(updatedItem);
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar previsão');
+    }
+
+    const item = await findItem(id, user.id);
+    return NextResponse.json(item);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-    console.error('Erro ao atualizar previsão:', error);
+
+    console.error('Erro ao atualizar previsão (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
-// DELETE - Excluir previsão
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const { id } = await params;
     const { searchParams } = new URL(request.url);
     const deleteAllRelated = searchParams.get('deleteAllRelated') === 'true';
 
-    // Verificar se a previsão pertence ao usuário
-    const existingItem = await prisma.forecastItem.findFirst({
-      where: { id: params.id, userId: session.user.id },
-    });
+    const existingItem = await findItem(id, user.id);
 
     if (!existingItem) {
       return NextResponse.json({ error: 'Previsão não encontrada' }, { status: 404 });
     }
 
     if (deleteAllRelated && existingItem.installmentId) {
-      // Excluir esta e todas as parcelas futuras
-      await prisma.forecastItem.deleteMany({
-        where: {
-          userId: session.user.id,
-          installmentId: existingItem.installmentId,
-          currentInstallment: {
-            gte: existingItem.currentInstallment || 1,
-          },
-        },
-      });
+      const deleted = await executeD1(
+        `DELETE FROM forecast_items
+         WHERE userId = ?
+           AND installmentId = ?
+           AND COALESCE(currentInstallment, 1) >= ?`,
+        [user.id, existingItem.installmentId, existingItem.currentInstallment || 1]
+      );
+
+      if (!deleted.success) {
+        throw new Error(deleted.error || 'Erro ao excluir previsões relacionadas');
+      }
     } else {
-      // Excluir apenas esta previsão
-      await prisma.forecastItem.delete({
-        where: { id: params.id },
-      });
+      const deleted = await executeD1(
+        `DELETE FROM forecast_items
+         WHERE id = ? AND userId = ?`,
+        [id, user.id]
+      );
+
+      if (!deleted.success) {
+        throw new Error(deleted.error || 'Erro ao excluir previsão');
+      }
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao excluir previsão:', error);
+    console.error('Erro ao excluir previsão (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

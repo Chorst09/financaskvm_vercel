@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+
+import { authOptions } from '@/lib/auth-d1';
 import { createPaymentPreference } from '@/lib/mercadopago';
-import { prisma } from '@/lib/prisma';
+import { queryD1One } from '@/lib/d1-client';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,16 +14,19 @@ export async function POST(request: NextRequest) {
     }
 
     const { planId } = await request.json();
-
     if (!planId) {
       return NextResponse.json({ error: 'planId é obrigatório' }, { status: 400 });
     }
 
-    const plan = await prisma.licensePlan.findUnique({
-      where: { id: planId },
-    });
+    const plan = await queryD1One(
+      `SELECT id, name, displayName, price, isActive
+       FROM license_plans
+       WHERE id = ?
+       LIMIT 1`,
+      [planId]
+    );
 
-    if (!plan || !plan.isActive) {
+    if (!plan || !Boolean(plan.isActive)) {
       return NextResponse.json({ error: 'Plano não encontrado ou inativo' }, { status: 404 });
     }
 
@@ -35,7 +39,7 @@ export async function POST(request: NextRequest) {
 
     const preference = await createPaymentPreference(
       `${plan.displayName} - Finanças Zen`,
-      plan.price,
+      Number(plan.price || 0),
       1,
       {
         userId,
@@ -55,7 +59,7 @@ export async function POST(request: NextRequest) {
       orderId,
     });
   } catch (error) {
-    console.error('Erro ao criar checkout de renovação:', error);
+    console.error('Erro ao criar checkout de renovação (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

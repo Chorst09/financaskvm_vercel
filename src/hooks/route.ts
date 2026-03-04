@@ -1,43 +1,51 @@
 import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All } from '@/lib/d1-client';
 import { generateCashFlowProjection } from '@/lib/planning-helpers';
 
-export async function POST(request: Request) {
+export async function POST(_request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
   }
+
   const userId = session.user.id;
 
   try {
-    // 1. Calcular saldo atual
-    const accounts = await prisma.bankAccount.findMany({
-      where: { userId },
-    });
-    const currentBalance = accounts.reduce((sum, acc) => sum + acc.balance, 0);
+    const accounts = await queryD1All(
+      `SELECT balance FROM bank_accounts WHERE userId = ?`,
+      [userId]
+    );
 
-    // 2. Gerar nova projeção
+    const currentBalance = accounts.reduce(
+      (sum: number, acc: any) => sum + Number(acc.balance || 0),
+      0
+    );
+
     const projectionPoints = await generateCashFlowProjection(userId, currentBalance, 12);
 
-    // 3. Limpar projeções antigas e salvar as novas (transacionalmente)
-    await prisma.$transaction([
-      prisma.cashFlowProjection.deleteMany({
-        where: { userId },
-      }),
-      prisma.cashFlowProjection.createMany({
-        data: projectionPoints.map(p => ({
+    await executeD1(`DELETE FROM cash_flow_projections WHERE userId = ?`, [userId]);
+
+    for (const point of projectionPoints) {
+      await executeD1(
+        `INSERT INTO cash_flow_projections (id, userId, date, projectedBalance, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+          crypto.randomUUID(),
           userId,
-          date: new Date(p.date),
-          projectedBalance: p.projectedBalance,
-        })),
-      }),
-    ]);
+          new Date(point.date).toISOString(),
+          point.projectedBalance,
+          new Date().toISOString(),
+          new Date().toISOString(),
+        ]
+      );
+    }
 
     return NextResponse.json(projectionPoints);
   } catch (error) {
-    console.error('Erro ao gerar projeção de fluxo de caixa:', error);
+    console.error('Erro ao gerar projeção de fluxo de caixa (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

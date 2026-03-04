@@ -1,56 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { queryD1All } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session || !session.user) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    const userId = (session.user as any).id;
-    
-    if (!userId) {
-      return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
-    }
+    const forecasts = await queryD1All(
+      `SELECT id, userId, description, amount, type, category, date, dueDate,
+              creditCardId, explicitBankName, bankAccountId, isFixed,
+              installmentId, currentInstallment, totalInstallments,
+              createdAt, updatedAt, familyId
+       FROM forecast_items
+       WHERE userId = ?
+       ORDER BY datetime(date) DESC`,
+      [user.id]
+    );
 
-    console.log('📊 [FORECAST API] Buscando previsões para:', session.user.email);
-
-    // Buscar previsões do banco
-    const forecasts = await prisma.forecastItem.findMany({
-      where: { userId },
-      orderBy: { date: 'desc' }
-    });
-
-    console.log(`✅ [FORECAST API] ${forecasts.length} previsões encontradas`);
-
-    // Transformar para o formato esperado pelo frontend
-    const formattedForecasts = forecasts.map(f => ({
+    const formattedForecasts = forecasts.map((f: any) => ({
       id: f.id,
       description: f.description,
-      amount: f.amount,
+      amount: Number(f.amount || 0),
       type: f.type,
       category: f.category,
-      date: f.date.toISOString(),
+      date: f.date,
       creditCardId: f.creditCardId || undefined,
       explicitBankName: f.explicitBankName || undefined,
       bankAccountId: f.bankAccountId || undefined,
-      isFixed: f.isFixed || false,
+      isFixed: Boolean(f.isFixed),
       installmentId: f.installmentId || undefined,
       currentInstallment: f.currentInstallment || undefined,
-      totalInstallments: f.totalInstallments || undefined
+      totalInstallments: f.totalInstallments || undefined,
     }));
 
     return NextResponse.json(formattedForecasts);
-
   } catch (error) {
-    console.error('❌ [FORECAST API] Erro:', error);
-    return NextResponse.json({
-      error: 'Erro ao buscar previsões',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro ao buscar previsões (D1):', error);
+    return NextResponse.json(
+      {
+        error: 'Erro ao buscar previsões',
+        details: error instanceof Error ? error.message : 'Erro desconhecido',
+      },
+      { status: 500 }
+    );
   }
 }

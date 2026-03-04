@@ -1,77 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 
-export async function GET(request: NextRequest) {
+import { authOptions } from '@/lib/auth-d1';
+import { queryD1One } from '@/lib/d1-client';
+
+export async function GET(_request: NextRequest) {
   try {
-    console.log('🔍 [TEST-SESSION] Iniciando teste de sessão...');
-    
     const session = await getServerSession(authOptions);
-    console.log('👤 [TEST-SESSION] Sessão obtida:', {
-      hasSession: !!session,
-      hasUser: !!session?.user,
-      hasUserId: !!session?.user?.id,
-      userId: session?.user?.id,
-      userEmail: session?.user?.email,
-      userRole: (session?.user as any)?.role
-    });
 
     if (!session?.user?.id) {
-      console.log('❌ [TEST-SESSION] Não autorizado - sessão inválida');
-      return NextResponse.json({ 
-        error: 'Não autorizado',
-        sessionExists: !!session,
-        userExists: !!session?.user,
-        userIdExists: !!session?.user?.id
-      }, { status: 401 });
+      return NextResponse.json(
+        {
+          error: 'Não autorizado',
+          sessionExists: !!session,
+          userExists: !!session?.user,
+          userIdExists: !!session?.user?.id,
+        },
+        { status: 401 }
+      );
     }
 
-    console.log('🔍 [TEST-SESSION] Verificando se usuário existe no banco...');
-    const userExists = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { 
-        id: true, 
-        email: true, 
-        name: true, 
-        role: true, 
-        status: true 
-      }
-    });
-    
-    console.log('👤 [TEST-SESSION] Usuário no banco:', userExists);
+    const userExists = await queryD1One(
+      `SELECT id, email, name, role, status
+       FROM users
+       WHERE id = ?
+       LIMIT 1`,
+      [session.user.id]
+    );
 
     if (!userExists) {
-      console.log('❌ [TEST-SESSION] Usuário não encontrado no banco');
-      return NextResponse.json({ 
-        error: 'Usuário não encontrado',
-        sessionUserId: session.user.id
-      }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: 'Usuário não encontrado',
+          sessionUserId: session.user.id,
+        },
+        { status: 400 }
+      );
     }
 
-    // Testar uma consulta simples de dados
-    console.log('🔍 [TEST-SESSION] Testando consulta de dados...');
-    const [
-      bankAccountsCount,
-      creditCardsCount,
-      vehiclesCount,
-      transactionsCount,
-      forecastsCount
-    ] = await Promise.all([
-      prisma.bankAccount.count({ where: { userId: session.user.id } }),
-      prisma.creditCard.count({ where: { userId: session.user.id } }),
-      prisma.vehicle.count({ where: { userId: session.user.id } }),
-      prisma.transaction.count({ where: { userId: session.user.id } }),
-      prisma.forecastItem.count({ where: { userId: session.user.id } })
-    ]);
-
-    console.log('📊 [TEST-SESSION] Contadores de dados:', {
-      bankAccounts: bankAccountsCount,
-      creditCards: creditCardsCount,
-      vehicles: vehiclesCount,
-      transactions: transactionsCount,
-      forecasts: forecastsCount
-    });
+    const [bankAccountsRow, creditCardsRow, vehiclesRow, transactionsRow, forecastsRow] =
+      await Promise.all([
+        queryD1One('SELECT COUNT(*) as count FROM bank_accounts WHERE userId = ?', [session.user.id]),
+        queryD1One('SELECT COUNT(*) as count FROM credit_cards WHERE userId = ?', [session.user.id]),
+        queryD1One('SELECT COUNT(*) as count FROM vehicles WHERE userId = ?', [session.user.id]),
+        queryD1One('SELECT COUNT(*) as count FROM transactions WHERE userId = ?', [session.user.id]),
+        queryD1One('SELECT COUNT(*) as count FROM forecast_items WHERE userId = ?', [session.user.id]),
+      ]);
 
     return NextResponse.json({
       success: true,
@@ -79,25 +53,24 @@ export async function GET(request: NextRequest) {
         userId: session.user.id,
         email: session.user.email,
         name: session.user.name,
-        role: (session.user as any)?.role
+        role: (session.user as any)?.role,
       },
       user: userExists,
       dataCounts: {
-        bankAccounts: bankAccountsCount,
-        creditCards: creditCardsCount,
-        vehicles: vehiclesCount,
-        transactions: transactionsCount,
-        forecasts: forecastsCount
-      }
+        bankAccounts: Number(bankAccountsRow?.count || 0),
+        creditCards: Number(creditCardsRow?.count || 0),
+        vehicles: Number(vehiclesRow?.count || 0),
+        transactions: Number(transactionsRow?.count || 0),
+        forecasts: Number(forecastsRow?.count || 0),
+      },
     });
-
   } catch (error: any) {
-    console.error('❌ [TEST-SESSION] Erro:', error);
+    console.error('Erro test-session (D1):', error);
     return NextResponse.json(
-      { 
-        error: 'Erro interno', 
-        details: error.message,
-        stack: error.stack 
+      {
+        error: 'Erro interno',
+        details: error?.message,
+        stack: error?.stack,
       },
       { status: 500 }
     );

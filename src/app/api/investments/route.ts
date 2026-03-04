@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
 
 const investmentSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
@@ -15,30 +16,46 @@ const investmentSchema = z.object({
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const investments = await prisma.investment.findMany({
-      where: { userId: session.user.id },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    return NextResponse.json(investments);
-  } catch (error) {
-    console.error('Erro ao buscar investimentos:', error);
-    return NextResponse.json(
-      { error: 'Erro interno do servidor' },
-      { status: 500 }
+    const investments = await queryD1All(
+      `SELECT
+         id,
+         userId,
+         name,
+         type,
+         initialAmount,
+         currentAmount,
+         purchaseDate,
+         createdAt,
+         updatedAt,
+         familyId
+       FROM investments
+       WHERE userId = ?
+       ORDER BY datetime(createdAt) DESC`,
+      [session.user.id]
     );
+
+    return NextResponse.json(
+      investments.map((row: any) => ({
+        ...row,
+        initialAmount: Number(row.initialAmount || 0),
+        currentAmount: Number(row.currentAmount || 0),
+      }))
+    );
+  } catch (error) {
+    console.error('Erro ao buscar investimentos (D1):', error);
+    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
@@ -46,26 +63,61 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = investmentSchema.parse(body);
 
-    const investment = await prisma.investment.create({
-      data: {
-        ...validatedData,
-        userId: session.user.id,
-      },
-    });
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const inserted = await executeD1(
+      `INSERT INTO investments (
+         id, userId, name, type, initialAmount, currentAmount, purchaseDate, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        session.user.id,
+        validatedData.name,
+        validatedData.type,
+        validatedData.initialAmount,
+        validatedData.currentAmount,
+        validatedData.purchaseDate.toISOString(),
+        now,
+        now,
+      ]
+    );
 
-    return NextResponse.json(investment, { status: 201 });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: error.errors },
-        { status: 400 }
-      );
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar investimento');
     }
 
-    console.error('Erro ao criar investimento:', error);
-    return NextResponse.json(
-      { error: 'Erro interno do servidor' },
-      { status: 500 }
+    const investment = await queryD1One(
+      `SELECT
+         id,
+         userId,
+         name,
+         type,
+         initialAmount,
+         currentAmount,
+         purchaseDate,
+         createdAt,
+         updatedAt,
+         familyId
+       FROM investments
+       WHERE id = ?
+       LIMIT 1`,
+      [id]
     );
+
+    return NextResponse.json(
+      {
+        ...investment,
+        initialAmount: Number(investment?.initialAmount || 0),
+        currentAmount: Number(investment?.currentAmount || 0),
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
+    }
+
+    console.error('Erro ao criar investimento (D1):', error);
+    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

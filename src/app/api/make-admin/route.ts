@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 
-export async function POST(request: NextRequest) {
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+
+export async function POST(_request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
@@ -11,49 +12,43 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    // Atualizar o usuário para admin
-    const updatedUser = await prisma.user.update({
-      where: { id: session.user.id },
-      data: { 
-        role: 'admin',
-        status: 'active' // Também ativar o usuário
-      },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        status: true
-      }
-    });
+    const now = new Date().toISOString();
+    const updated = await executeD1(
+      `UPDATE users
+       SET role = ?, status = ?, updatedAt = ?
+       WHERE id = ?`,
+      ['admin', 'active', now, session.user.id]
+    );
 
-    console.log('✅ Usuário promovido para admin:', updatedUser);
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao promover usuário');
+    }
 
-    // Buscar dados atualizados do banco para retornar
-    const freshUser = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        status: true,
-        licenseStatus: true,
-        googleDriveConnected: true
-      }
-    });
+    const freshUser = await queryD1One(
+      `SELECT
+         id,
+         email,
+         name,
+         role,
+         status,
+         licenseStatus,
+         googleDriveConnected
+       FROM users
+       WHERE id = ?
+       LIMIT 1`,
+      [session.user.id]
+    );
 
-    // Retornar dados frescos para o frontend atualizar
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       message: 'Usuário promovido para administrador',
       user: {
         ...freshUser,
-        needsRefresh: true // Flag para indicar que a sessão precisa ser atualizada
-      }
+        needsRefresh: true,
+      },
     });
   } catch (error) {
-    console.error('❌ Erro ao promover usuário:', error);
+    console.error('Erro ao promover usuário (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao promover usuário para admin' },
       { status: 500 }

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { sendEmail, getAdminNewUserNotificationTemplate, getWelcomeEmailTemplate } from '@/lib/email';
+
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getAdminNewUserNotificationTemplate, getWelcomeEmailTemplate, sendEmail } from '@/lib/email';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
@@ -20,109 +21,131 @@ export async function POST(request: NextRequest) {
     const isTrial = validatedData.isTrial || false;
     const isPaidPlanSignup = !!planId && planId !== 'trial';
 
-    // Verificar se usuário já existe
-    const existingUser = await prisma.user.findUnique({
-      where: { email: validatedData.email },
-    });
+    const normalizedEmail = validatedData.email.trim().toLowerCase();
+
+    const existingUser = await queryD1One(
+      `SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`,
+      [normalizedEmail]
+    );
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: 'Email já cadastrado' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Email já cadastrado' }, { status: 400 });
     }
 
     let selectedPlan: { id: string; displayName: string; durationDays: number; price: number } | null = null;
     if (isPaidPlanSignup) {
-      selectedPlan = await prisma.licensePlan.findUnique({
-        where: { id: planId! },
-        select: { id: true, displayName: true, durationDays: true, price: true },
-      });
+      const plan = await queryD1One(
+        `SELECT id, displayName, durationDays, price, isActive
+         FROM license_plans
+         WHERE id = ?
+         LIMIT 1`,
+        [planId]
+      );
 
-      if (!selectedPlan) {
-        return NextResponse.json(
-          { error: 'Plano selecionado não encontrado' },
-          { status: 400 }
-        );
+      if (!plan || !Boolean(plan.isActive)) {
+        return NextResponse.json({ error: 'Plano selecionado não encontrado' }, { status: 400 });
+      }
+
+      selectedPlan = {
+        id: plan.id,
+        displayName: plan.displayName,
+        durationDays: Number(plan.durationDays || 0),
+        price: Number(plan.price || 0),
+      };
+    }
+
+    const hashedPassword = await bcrypt.hash(validatedData.password, 10);
+    const userId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const createdUser = await executeD1(
+      `INSERT INTO users (
+         id, name, email, password, status, licenseStatus, trialEndsAt, role, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        userId,
+        validatedData.name,
+        normalizedEmail,
+        hashedPassword,
+        'pending',
+        isPaidPlanSignup ? 'inactive' : 'trial',
+        null,
+        'user',
+        now,
+        now,
+      ]
+    );
+
+    if (!createdUser.success) {
+      throw new Error(createdUser.error || 'Erro ao criar usuário');
+    }
+
+    if (selectedPlan) {
+      const startDate = now;
+      const expiryDate = new Date(Date.now() + selectedPlan.durationDays * 24 * 60 * 60 * 1000).toISOString();
+      const licenseId = crypto.randomUUID();
+
+      const licenseResult = await executeD1(
+        `INSERT INTO licenses (
+           id, userId, planId, licenseKey, status, startDate, expiryDate,
+           autoRenew, paymentStatus, paymentAmount, notes, createdAt, updatedAt
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          licenseId,
+          userId,
+          selectedPlan.id,
+          `PENDING-${userId.slice(0, 8)}-${selectedPlan.id.slice(0, 6)}`,
+          'pending',
+          startDate,
+          expiryDate,
+          0,
+          'pending',
+          selectedPlan.price,
+          `Aguardando pagamento do plano ${selectedPlan.displayName}`,
+          now,
+          now,
+        ]
+      );
+
+      if (!licenseResult.success) {
+        throw new Error(licenseResult.error || 'Erro ao criar licença pendente');
       }
     }
 
-    // Hash da senha
-    const hashedPassword = await bcrypt.hash(validatedData.password, 10);
-
-    // Novo cadastro inicia pendente; acesso é liberado por aprovação admin ou pagamento aprovado.
-    const user = await prisma.user.create({
-      data: {
-        name: validatedData.name,
-        email: validatedData.email,
-        password: hashedPassword,
-        status: 'pending',
-        licenseStatus: isPaidPlanSignup ? 'inactive' : 'trial',
-        trialEndsAt: null,
-      },
-    });
-
-    // Se um plano pago foi selecionado, criar licença pendente para ser ativada no webhook de pagamento.
-    if (selectedPlan) {
-      await prisma.license.create({
-        data: {
-          userId: user.id,
-          planId: selectedPlan.id,
-          licenseKey: `PENDING-${user.id.slice(0, 8)}-${selectedPlan.id.slice(0, 6)}`,
-          status: 'pending',
-          startDate: new Date(),
-          expiryDate: new Date(Date.now() + selectedPlan.durationDays * 24 * 60 * 60 * 1000),
-          paymentStatus: 'pending',
-          paymentAmount: selectedPlan.price,
-          notes: `Aguardando pagamento do plano ${selectedPlan.displayName}`,
-        },
-      });
-    }
-
-    // Enviar email de boas-vindas ao usuário
     try {
       await sendEmail({
-        to: user.email,
+        to: normalizedEmail,
         subject: '🎉 Bem-vindo ao Finanças Zen!',
-        html: getWelcomeEmailTemplate(user.name || 'Usuário', {
+        html: getWelcomeEmailTemplate(validatedData.name || 'Usuário', {
           signupMode: isPaidPlanSignup ? 'paid' : 'trial',
           planName: selectedPlan?.displayName || null,
         }),
       });
     } catch (emailError) {
       console.error('Erro ao enviar email de boas-vindas:', emailError);
-      // Não falhar o registro se o email não for enviado
     }
 
-    // Enviar email de notificação ao administrador
     try {
       const adminEmail = process.env.ADMIN_EMAIL || 'chorstconsult@gmail.com';
       await sendEmail({
         to: adminEmail,
         subject: '🔔 Novo Usuário Cadastrado - Aprovação Necessária',
-        html: getAdminNewUserNotificationTemplate(
-          user.name || 'Usuário',
-          user.email,
-          user.id,
-          {
-            signupMode: isPaidPlanSignup ? 'paid' : 'trial',
-            planName: selectedPlan?.displayName || null,
-          }
-        ),
+        html: getAdminNewUserNotificationTemplate(validatedData.name || 'Usuário', normalizedEmail, userId, {
+          signupMode: isPaidPlanSignup ? 'paid' : 'trial',
+          planName: selectedPlan?.displayName || null,
+        }),
       });
     } catch (emailError) {
       console.error('Erro ao enviar email ao administrador:', emailError);
-      // Não falhar o registro se o email não for enviado
     }
 
-    // Retornar dados do usuário (sem a senha)
     return NextResponse.json(
       {
         user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          imageUrl: user.image,
+          id: userId,
+          email: normalizedEmail,
+          name: validatedData.name,
+          imageUrl: null,
         },
         requiresApproval: !isPaidPlanSignup,
         requiresPayment: isPaidPlanSignup,
@@ -136,16 +159,10 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: error.errors },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
 
-    console.error('Erro ao criar usuário:', error);
-    return NextResponse.json(
-      { error: 'Erro ao criar usuário' },
-      { status: 500 }
-    );
+    console.error('Erro ao criar usuário (D1):', error);
+    return NextResponse.json({ error: 'Erro ao criar usuário' }, { status: 500 });
   }
 }

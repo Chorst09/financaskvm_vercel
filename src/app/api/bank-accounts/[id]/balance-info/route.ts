@@ -1,31 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
 import { calculateBankAccountBalance, calculateProjectedBalance } from '@/lib/balance-calculator';
+import { getSessionUser } from '@/lib/api-session';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
     const { searchParams } = new URL(request.url);
-    const projectionDays = parseInt(searchParams.get('projectionDays') || '30');
+    const projectionDays = parseInt(searchParams.get('projectionDays') || '30', 10);
 
-    // Calcular saldo atual
-    const currentBalance = await calculateBankAccountBalance(id, session.user.id);
+    const currentBalance = await calculateBankAccountBalance(id, user.id);
 
-    // Calcular saldo projetado
     const projectionDate = new Date();
     projectionDate.setDate(projectionDate.getDate() + projectionDays);
-    
-    const projectedInfo = await calculateProjectedBalance(id, session.user.id, projectionDate);
+
+    const projectedInfo = await calculateProjectedBalance(id, user.id, projectionDate);
 
     return NextResponse.json({
       accountId: id,
@@ -37,7 +34,7 @@ export async function GET(
       balanceChange: projectedInfo.projectedBalance - currentBalance,
     });
   } catch (error) {
-    console.error('Erro ao buscar informações de saldo:', error);
+    console.error('Erro ao buscar informações de saldo (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao buscar informações de saldo' },
       { status: 500 }

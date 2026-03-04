@@ -1,21 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Não autenticado' },
-        { status: 401 }
-      );
+    if (!user?.id) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
     const body = await request.json();
-    const { token } = body;
+    const token = typeof body?.token === 'string' ? body.token.trim() : '';
 
     if (!token) {
       return NextResponse.json(
@@ -24,19 +20,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Buscar convite
-    const invite = await prisma.sharedAccess.findUnique({
-      where: { inviteToken: token },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        }
-      }
-    });
+    const invite = await queryD1One(
+      `SELECT
+         sa.id,
+         sa.ownerId,
+         sa.granteeId,
+         sa.role,
+         sa.status,
+         sa.inviteEmail,
+         sa.inviteToken,
+         sa.expiresAt,
+         sa.acceptedAt,
+         o.id as owner_id,
+         o.name as owner_name,
+         o.email as owner_email
+       FROM shared_accesses sa
+       LEFT JOIN users o ON o.id = sa.ownerId
+       WHERE sa.inviteToken = ?
+       LIMIT 1`,
+      [token]
+    );
 
     if (!invite) {
       return NextResponse.json(
@@ -45,7 +48,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se já foi aceito
     if (invite.status === 'active') {
       return NextResponse.json(
         { error: 'Este convite já foi aceito' },
@@ -53,7 +55,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se foi revogado
     if (invite.status === 'revoked') {
       return NextResponse.json(
         { error: 'Este convite foi revogado' },
@@ -61,12 +62,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se expirou
-    if (invite.expiresAt && new Date() > invite.expiresAt) {
-      await prisma.sharedAccess.update({
-        where: { id: invite.id },
-        data: { status: 'revoked' }
-      });
+    if (invite.expiresAt && new Date() > new Date(invite.expiresAt)) {
+      await executeD1(
+        `UPDATE shared_accesses
+         SET status = 'revoked', updatedAt = ?
+         WHERE id = ?`,
+        [new Date().toISOString(), invite.id]
+      );
 
       return NextResponse.json(
         { error: 'Este convite expirou' },
@@ -74,62 +76,60 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se o email do usuário logado corresponde ao convite
-    if (invite.inviteEmail && session.user.email?.toLowerCase() !== invite.inviteEmail.toLowerCase()) {
+    if (
+      invite.inviteEmail &&
+      (user.email || '').toLowerCase() !== String(invite.inviteEmail).toLowerCase()
+    ) {
       return NextResponse.json(
         { error: 'Este convite foi enviado para outro email' },
         { status: 403 }
       );
     }
 
-    // Aceitar convite
-    const updatedAccess = await prisma.sharedAccess.update({
-      where: { id: invite.id },
-      data: {
-        granteeId: session.user.id,
-        status: 'active',
-        acceptedAt: new Date()
-      },
-      include: {
-        owner: {
-          select: {
-            id: true,
-            name: true,
-            email: true
-          }
-        }
-      }
-    });
+    const acceptedAt = new Date().toISOString();
+    const updated = await executeD1(
+      `UPDATE shared_accesses
+       SET granteeId = ?, status = 'active', acceptedAt = ?, updatedAt = ?
+       WHERE id = ?`,
+      [user.id, acceptedAt, acceptedAt, invite.id]
+    );
 
-    // Enviar email de notificação para o proprietário
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao aceitar convite');
+    }
+
     try {
       const { sendSharedAccessAccepted } = await import('@/lib/email');
-      if (updatedAccess.owner.email) {
+      if (invite.owner_email) {
         await sendSharedAccessAccepted(
-          updatedAccess.owner.email,
-          updatedAccess.owner.name || 'Proprietário',
-          session.user.name || 'Um usuário',
-          session.user.email || '',
-          updatedAccess.role as 'viewer' | 'editor' | 'admin'
+          invite.owner_email,
+          invite.owner_name || 'Proprietário',
+          user.name || 'Um usuário',
+          user.email || '',
+          invite.role as 'viewer' | 'editor' | 'admin'
         );
       }
     } catch (emailError) {
       console.error('Erro ao enviar email de aceitação:', emailError);
-      // Não falha a operação se o email não for enviado
     }
 
     return NextResponse.json({
       success: true,
       access: {
-        id: updatedAccess.id,
-        owner: updatedAccess.owner,
-        role: updatedAccess.role,
-        acceptedAt: updatedAccess.acceptedAt
-      }
+        id: invite.id,
+        owner: invite.owner_id
+          ? {
+              id: invite.owner_id,
+              name: invite.owner_name,
+              email: invite.owner_email,
+            }
+          : null,
+        role: invite.role,
+        acceptedAt,
+      },
     });
-
   } catch (error) {
-    console.error('Erro ao aceitar convite:', error);
+    console.error('Erro ao aceitar convite (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao aceitar convite' },
       { status: 500 }

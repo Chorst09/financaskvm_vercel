@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { queryD1All, executeD1 } from '@/lib/d1-client';
+import { ensureSessionUserExists, getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const creditCardSchema = z.object({
@@ -9,51 +8,70 @@ const creditCardSchema = z.object({
   cardNumber: z.string().min(1, 'Bandeira é obrigatória'),
   limit: z.number().nonnegative('Limite deve ser positivo').optional(),
   dueDay: z.number().min(1).max(31),
-  closingDay: z.number().min(1).max(31).optional(), // Opcional - usa dueDay se não fornecido
+  closingDay: z.number().min(1).max(31).optional(),
   logoKey: z.string().optional(),
   photoUrl: z.string().optional(),
 });
 
+function transformCard(row: any) {
+  const limit = Number(row.limit || 0);
+  const dueDay = Number(row.dueDay || 1);
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    bankName: row.name,
+    cardNumber: row.cardNumber,
+    cardFlag: row.cardNumber,
+    limit,
+    creditLimit: limit,
+    currentBalance: Number(row.currentBalance || 0),
+    dueDay,
+    dueDateDay: dueDay,
+    closingDay: Number(row.closingDay || dueDay),
+    logoKey: row.logoKey ?? null,
+    photoUrl: row.photoUrl ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    familyId: row.familyId ?? null,
+    transactionsCount: Number(row.transactionsCount || 0),
+  };
+}
+
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const cards = await prisma.creditCard.findMany({
-      where: { userId: session.user.id },
-      include: {
-        transactions: {
-          select: { id: true },
-        },
-      },
-    });
+    const cards = await queryD1All(
+      `SELECT
+         cc.id,
+         cc.userId,
+         cc.name,
+         cc.cardNumber,
+         cc.limit,
+         cc.currentBalance,
+         cc.dueDay,
+         cc.closingDay,
+         cc.logoKey,
+         cc.photoUrl,
+         cc.createdAt,
+         cc.updatedAt,
+         cc.familyId,
+         (SELECT COUNT(*) FROM transactions t WHERE t.creditCardId = cc.id) as transactionsCount
+       FROM credit_cards cc
+       WHERE cc.userId = ?
+       ORDER BY datetime(cc.createdAt) DESC`,
+      [user.id]
+    );
 
-    // Transformar dados para corresponder ao formato esperado pela página
-    const transformedCards = cards.map(card => {
-      console.log(`🔍 Cartão original do banco:`, {
-        id: card.id,
-        name: card.name,
-        limit: card.limit,
-        tipo_limit: typeof card.limit
-      });
-      
-      return {
-        ...card,
-        bankName: card.name,
-        cardFlag: card.cardNumber,
-        creditLimit: card.limit ?? 0, // Garantir que não seja null/undefined
-        dueDateDay: card.dueDay,
-      };
-    });
-
-    console.log('📤 Retornando cartões transformados:', JSON.stringify(transformedCards, null, 2));
-
-    return NextResponse.json(transformedCards);
+    return NextResponse.json(cards.map(transformCard));
   } catch (error) {
-    console.error('Erro ao buscar cartões:', error);
+    console.error('Erro ao buscar cartões (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao buscar cartões' },
       { status: 500 }
@@ -63,58 +81,72 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('🔍 POST /api/credit-cards - Iniciando...');
-    console.log('🌍 Ambiente:', process.env.NODE_ENV);
-    console.log('🔗 Database URL definida:', !!process.env.DATABASE_URL);
-    
-    const session = await getServerSession(authOptions);
-    console.log('👤 Sessão encontrada:', !!session, 'User ID:', session?.user?.id);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
-      console.log('❌ Sessão inválida');
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const body = await request.json();
-    console.log('📥 Dados recebidos:', JSON.stringify(body, null, 2));
-    
-    const validatedData = creditCardSchema.parse(body);
-    console.log('✅ Dados validados:', JSON.stringify(validatedData, null, 2));
+    await ensureSessionUserExists(user);
 
-    // Não verificar duplicatas por bandeira - usuário pode ter múltiplos cartões da mesma bandeira
-    console.log('🔍 Prosseguindo sem verificação de duplicata por bandeira...');
-    
-    const cardData = {
-      userId: session.user.id,
+    const body = await request.json();
+    const validatedData = creditCardSchema.parse(body);
+
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const inserted = await executeD1(
+      `INSERT INTO credit_cards (
+         id, userId, name, cardNumber, limit, currentBalance,
+         dueDay, closingDay, logoKey, photoUrl, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.name,
+        validatedData.cardNumber,
+        validatedData.limit || 0,
+        0,
+        validatedData.dueDay,
+        validatedData.closingDay || validatedData.dueDay,
+        validatedData.logoKey || null,
+        validatedData.photoUrl || null,
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar cartão');
+    }
+
+    const row = {
+      id,
+      userId: user.id,
       name: validatedData.name,
       cardNumber: validatedData.cardNumber,
       limit: validatedData.limit || 0,
+      currentBalance: 0,
       dueDay: validatedData.dueDay,
-      closingDay: validatedData.closingDay || validatedData.dueDay, // Usa dueDay se closingDay não fornecido
+      closingDay: validatedData.closingDay || validatedData.dueDay,
       logoKey: validatedData.logoKey || null,
       photoUrl: validatedData.photoUrl || null,
+      createdAt: now,
+      updatedAt: now,
+      familyId: null,
+      transactionsCount: 0,
     };
-    
-    console.log('💾 Criando cartão com dados:', JSON.stringify(cardData, null, 2));
 
-    const card = await prisma.creditCard.create({
-      data: cardData,
-    });
-
-    console.log('✅ Cartão criado com sucesso:', card.id);
-    return NextResponse.json(card, { status: 201 });
+    return NextResponse.json(transformCard(row), { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      console.error('❌ Erro de validação:', error.errors);
       return NextResponse.json(
         { error: 'Dados inválidos', details: error.errors },
         { status: 400 }
       );
     }
 
-    console.error('❌ Erro ao criar cartão:', error);
-    console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
-    
+    console.error('Erro ao criar cartão (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao criar cartão', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }

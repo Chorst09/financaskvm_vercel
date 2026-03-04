@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1All } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const materialSchema = z.object({
@@ -15,20 +14,24 @@ const materialSchema = z.object({
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const materials = await prisma.material.findMany({
-      where: { userId: session.user.id },
-      orderBy: { createdAt: 'desc' },
-    });
+    const materials = await queryD1All(
+      `SELECT id, userId, name, category, unit, unitPrice, supplier, description,
+              createdAt, updatedAt, familyId
+       FROM materials
+       WHERE userId = ?
+       ORDER BY datetime(createdAt) DESC`,
+      [user.id]
+    );
 
     return NextResponse.json(materials);
   } catch (error) {
-    console.error('Erro ao buscar materiais:', error);
+    console.error('Erro ao buscar materiais (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }
@@ -38,23 +41,50 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const body = await request.json();
     const validatedData = materialSchema.parse(body);
 
-    const material = await prisma.material.create({
-      data: {
-        ...validatedData,
-        userId: session.user.id,
-      },
-    });
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
 
-    return NextResponse.json(material, { status: 201 });
+    const inserted = await executeD1(
+      `INSERT INTO materials (
+         id, userId, name, category, unit, unitPrice, supplier, description, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.name,
+        validatedData.category || null,
+        validatedData.unit || null,
+        validatedData.unitPrice ?? null,
+        validatedData.supplier || null,
+        validatedData.description || null,
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar material');
+    }
+
+    return NextResponse.json(
+      {
+        id,
+        userId: user.id,
+        ...validatedData,
+        createdAt: now,
+        updatedAt: now,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -63,7 +93,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Erro ao criar material:', error);
+    console.error('Erro ao criar material (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor' },
       { status: 500 }

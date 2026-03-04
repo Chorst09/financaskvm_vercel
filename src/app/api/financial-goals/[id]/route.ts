@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
 const financialGoalStatusSchema = z.enum(['active', 'paused', 'achieved', 'cancelled']);
 
@@ -17,45 +17,49 @@ const financialGoalUpdateSchema = z.object({
   status: financialGoalStatusSchema.optional(),
 });
 
-// GET - Buscar meta específica
+async function findGoal(id: string, userId: string) {
+  return queryD1One(
+    `SELECT id, userId, name, description, targetAmount, currentAmount, startDate, deadline,
+            category, priority, status, createdAt, updatedAt, familyId
+     FROM financial_goals
+     WHERE id = ? AND userId = ?
+     LIMIT 1`,
+    [id, userId]
+  );
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
 
-    const financialGoal = await prisma.financialGoal.findFirst({
-      where: {
-        id,
-        userId: session.user.id,
-      },
-    });
+    const goal = await findGoal(id, user.id);
 
-    if (!financialGoal) {
+    if (!goal) {
       return NextResponse.json({ error: 'Meta não encontrada' }, { status: 404 });
     }
 
-    return NextResponse.json(financialGoal);
+    return NextResponse.json(goal);
   } catch (error) {
-    console.error('Erro ao buscar meta:', error);
+    console.error('Erro ao buscar meta (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
-// PUT - Atualizar meta
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
@@ -64,73 +68,106 @@ export async function PUT(
     const body = await request.json();
     const validatedData = financialGoalUpdateSchema.parse(body);
 
-    // Verificar se a meta existe e pertence ao usuário
-    const existingGoal = await prisma.financialGoal.findFirst({
-      where: {
-        id,
-        userId: session.user.id,
-      },
-    });
+    const existingGoal = await findGoal(id, user.id);
 
     if (!existingGoal) {
       return NextResponse.json({ error: 'Meta não encontrada' }, { status: 404 });
     }
 
-    const updateData: any = { ...validatedData };
-    if (validatedData.startDate) {
-      updateData.startDate = new Date(validatedData.startDate);
-    }
-    if (validatedData.deadline) {
-      updateData.deadline = new Date(validatedData.deadline);
+    const nextStartDate = validatedData.startDate
+      ? new Date(validatedData.startDate)
+      : new Date(existingGoal.startDate);
+
+    const nextDeadline = validatedData.deadline
+      ? new Date(validatedData.deadline)
+      : new Date(existingGoal.deadline);
+
+    if (nextStartDate > nextDeadline) {
+      return NextResponse.json(
+        { error: 'A data limite deve ser igual ou posterior à data inicial' },
+        { status: 400 }
+      );
     }
 
-    const financialGoal = await prisma.financialGoal.update({
-      where: { id },
-      data: updateData,
-    });
+    const sets: string[] = [];
+    const values: any[] = [];
 
-    return NextResponse.json(financialGoal);
+    for (const key of ['name', 'description', 'targetAmount', 'category', 'priority', 'status'] as const) {
+      if (validatedData[key] !== undefined) {
+        sets.push(`${key} = ?`);
+        values.push(validatedData[key]);
+      }
+    }
+
+    if (validatedData.startDate !== undefined) {
+      sets.push('startDate = ?');
+      values.push(new Date(validatedData.startDate).toISOString());
+    }
+
+    if (validatedData.deadline !== undefined) {
+      sets.push('deadline = ?');
+      values.push(new Date(validatedData.deadline).toISOString());
+    }
+
+    if (sets.length === 0) {
+      return NextResponse.json(existingGoal);
+    }
+
+    sets.push('updatedAt = ?');
+    values.push(new Date().toISOString());
+
+    const updated = await executeD1(
+      `UPDATE financial_goals
+       SET ${sets.join(', ')}
+       WHERE id = ? AND userId = ?`,
+      [...values, id, user.id]
+    );
+
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar meta');
+    }
+
+    const goal = await findGoal(id, user.id);
+    return NextResponse.json(goal);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-    console.error('Erro ao atualizar meta:', error);
+    console.error('Erro ao atualizar meta (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
-// DELETE - Deletar meta
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
 
-    // Verificar se a meta existe e pertence ao usuário
-    const existingGoal = await prisma.financialGoal.findFirst({
-      where: {
-        id,
-        userId: session.user.id,
-      },
-    });
+    const existingGoal = await findGoal(id, user.id);
 
     if (!existingGoal) {
       return NextResponse.json({ error: 'Meta não encontrada' }, { status: 404 });
     }
 
-    await prisma.financialGoal.delete({
-      where: { id },
-    });
+    const deleted = await executeD1(
+      `DELETE FROM financial_goals WHERE id = ? AND userId = ?`,
+      [id, user.id]
+    );
+
+    if (!deleted.success) {
+      throw new Error(deleted.error || 'Erro ao deletar meta');
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao deletar meta:', error);
+    console.error('Erro ao deletar meta (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

@@ -1,15 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('🔄 Iniciando atualização dos planos...');
-    
-    // Verificar autenticação de admin
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user || (session.user as any).role !== 'admin') {
       return NextResponse.json({ error: 'Acesso negado - apenas admins' }, { status: 403 });
     }
@@ -19,7 +17,7 @@ export async function POST(request: NextRequest) {
         name: '30_days',
         displayName: '30 Dias',
         durationDays: 30,
-        price: 29.90,
+        price: 29.9,
         features: [
           'Acesso completo por 30 dias',
           'Backup automático no Google Drive',
@@ -31,7 +29,7 @@ export async function POST(request: NextRequest) {
         name: '90_days',
         displayName: '90 Dias',
         durationDays: 90,
-        price: 82.50,
+        price: 82.5,
         features: [
           'Acesso completo por 90 dias',
           'Backup automático no Google Drive',
@@ -44,7 +42,7 @@ export async function POST(request: NextRequest) {
         name: '180_days',
         displayName: '180 Dias',
         durationDays: 180,
-        price: 152.40,
+        price: 152.4,
         features: [
           'Acesso completo por 180 dias',
           'Backup automático no Google Drive',
@@ -57,7 +55,7 @@ export async function POST(request: NextRequest) {
         name: '365_days',
         displayName: '365 Dias',
         durationDays: 365,
-        price: 286.80,
+        price: 286.8,
         features: [
           'Acesso completo por 365 dias',
           'Backup automático no Google Drive',
@@ -69,58 +67,91 @@ export async function POST(request: NextRequest) {
       },
     ];
 
-    const results = [];
+    const results: any[] = [];
 
     for (const planData of correctPlans) {
-      const existingPlan = await prisma.licensePlan.findFirst({
-        where: { name: planData.name }
-      });
+      const existingPlan = await queryD1One(
+        `SELECT id FROM license_plans WHERE name = ? LIMIT 1`,
+        [planData.name]
+      );
 
-      if (existingPlan) {
-        const updated = await prisma.licensePlan.update({
-          where: { id: existingPlan.id },
-          data: {
-            displayName: planData.displayName,
-            durationDays: planData.durationDays,
-            price: planData.price,
-            features: planData.features,
-            isActive: true,
-          }
-        });
-        results.push({ action: 'updated', plan: updated });
-        console.log(`✅ Atualizado: ${planData.displayName} - R$ ${planData.price.toFixed(2)}`);
+      const now = new Date().toISOString();
+
+      if (existingPlan?.id) {
+        const updated = await executeD1(
+          `UPDATE license_plans
+           SET displayName = ?, durationDays = ?, price = ?, features = ?, isActive = ?, updatedAt = ?
+           WHERE id = ?`,
+          [
+            planData.displayName,
+            planData.durationDays,
+            planData.price,
+            JSON.stringify(planData.features),
+            1,
+            now,
+            existingPlan.id,
+          ]
+        );
+
+        if (!updated.success) {
+          throw new Error(updated.error || `Falha ao atualizar ${planData.name}`);
+        }
+
+        results.push({ action: 'updated', planName: planData.name });
       } else {
-        const created = await prisma.licensePlan.create({
-          data: {
-            ...planData,
-            isActive: true,
-          }
-        });
-        results.push({ action: 'created', plan: created });
-        console.log(`➕ Criado: ${planData.displayName} - R$ ${planData.price.toFixed(2)}`);
+        const id = crypto.randomUUID();
+        const created = await executeD1(
+          `INSERT INTO license_plans (
+             id, name, displayName, durationDays, price, features, isActive, createdAt, updatedAt
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            id,
+            planData.name,
+            planData.displayName,
+            planData.durationDays,
+            planData.price,
+            JSON.stringify(planData.features),
+            1,
+            now,
+            now,
+          ]
+        );
+
+        if (!created.success) {
+          throw new Error(created.error || `Falha ao criar ${planData.name}`);
+        }
+
+        results.push({ action: 'created', planName: planData.name });
       }
     }
-    
-    // Verificar os valores finais
-    const finalPlans = await prisma.licensePlan.findMany({
-      where: { isActive: true },
-      orderBy: { durationDays: 'asc' }
-    });
-    
-    console.log('✨ Planos atualizados com sucesso!');
-    
-    return NextResponse.json({ 
+
+    const finalPlansRaw = await queryD1All(
+      `SELECT id, name, displayName, durationDays, price, features, isActive
+       FROM license_plans
+       WHERE isActive = 1
+       ORDER BY durationDays ASC`
+    );
+
+    const finalPlans = finalPlansRaw.map((plan: any) => ({
+      ...plan,
+      features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features || [],
+      isActive: Boolean(plan.isActive),
+    }));
+
+    return NextResponse.json({
       success: true,
       message: 'Planos atualizados com sucesso',
       results,
-      finalPlans
+      finalPlans,
     });
-    
   } catch (error) {
-    console.error('❌ Erro ao atualizar planos:', error);
-    return NextResponse.json({ 
-      error: 'Erro interno do servidor',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro ao atualizar planos (D1):', error);
+    return NextResponse.json(
+      {
+        error: 'Erro interno do servidor',
+        details: error instanceof Error ? error.message : 'Erro desconhecido',
+      },
+      { status: 500 }
+    );
   }
 }

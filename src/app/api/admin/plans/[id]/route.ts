@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1One } from '@/lib/d1-client';
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -14,38 +15,49 @@ export async function PUT(
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    // Verificar se é admin
-    const user = await prisma.user.findUnique({
-      where: { id: (session.user as any).id },
-      select: { role: true },
-    });
-
-    if (user?.role !== 'admin') {
+    if ((session.user as any).role !== 'admin') {
       return NextResponse.json({ error: 'Sem permissão' }, { status: 403 });
     }
 
-    const planId = params.id;
+    const { id } = await params;
     const body = await request.json();
 
     const { displayName, price, durationDays, features } = body;
 
-    // Atualizar o plano
-    const updatedPlan = await prisma.licensePlan.update({
-      where: { id: planId },
-      data: {
+    const updated = await executeD1(
+      `UPDATE license_plans
+       SET displayName = ?, price = ?, durationDays = ?, features = ?, updatedAt = ?
+       WHERE id = ?`,
+      [
         displayName,
-        price: parseFloat(price),
-        durationDays: parseInt(durationDays),
-        features,
-      },
-    });
-
-    return NextResponse.json(updatedPlan);
-  } catch (error) {
-    console.error('Erro ao atualizar plano:', error);
-    return NextResponse.json(
-      { error: 'Erro ao atualizar plano' },
-      { status: 500 }
+        parseFloat(String(price)),
+        parseInt(String(durationDays), 10),
+        JSON.stringify(Array.isArray(features) ? features : []),
+        new Date().toISOString(),
+        id,
+      ]
     );
+
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar plano');
+    }
+
+    const updatedPlan = await queryD1One(
+      `SELECT id, name, displayName, durationDays, price, features, isActive, createdAt, updatedAt
+       FROM license_plans
+       WHERE id = ?`,
+      [id]
+    );
+
+    return NextResponse.json({
+      ...updatedPlan,
+      features:
+        typeof updatedPlan?.features === 'string'
+          ? JSON.parse(updatedPlan.features)
+          : updatedPlan?.features || [],
+    });
+  } catch (error) {
+    console.error('Erro ao atualizar plano (D1):', error);
+    return NextResponse.json({ error: 'Erro ao atualizar plano' }, { status: 500 });
   }
 }

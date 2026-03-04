@@ -1,26 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { queryD1All } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
-// GET - Listar todas as contribuições/retiradas de metas do usuário
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const contributions = await prisma.financialGoalContribution.findMany({
-      where: { userId: session.user.id },
-      orderBy: { date: 'desc' },
-    });
+    const contributions = await queryD1All(
+      `SELECT id, userId, goalId, date, type, amount, description, createdAt, updatedAt, familyId
+       FROM financial_goal_contributions
+       WHERE userId = ?
+       ORDER BY datetime(date) DESC`,
+      [user.id]
+    );
 
     return NextResponse.json(contributions);
   } catch (error) {
-    console.error('Erro ao buscar contribuições de metas:', error);
+    console.error('Erro ao buscar contribuições de metas (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
-

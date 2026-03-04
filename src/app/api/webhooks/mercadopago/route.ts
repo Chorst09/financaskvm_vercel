@@ -1,8 +1,8 @@
 import crypto from 'crypto';
-import { NextRequest, NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
 import { addDays } from 'date-fns';
-import { prisma } from '@/lib/prisma';
+import { NextRequest, NextResponse } from 'next/server';
+
+import { executeD1, queryD1One } from '@/lib/d1-client';
 import {
   getPaymentInfo,
   isPaymentApproved,
@@ -28,37 +28,34 @@ function getLicenseKeyFromPaymentId(paymentId: string) {
 }
 
 function getPaymentIdFromResource(resource?: string | null): string {
-  if (!resource) {
-    return '';
-  }
-
+  if (!resource) return '';
   const match = resource.match(/\/payments\/(\d+)/);
   return match?.[1] || '';
 }
 
 async function ensureWebhookEventsTable() {
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS public.payment_webhook_events (
-      id TEXT PRIMARY KEY,
-      payment_id TEXT NOT NULL UNIQUE,
-      notification_type TEXT,
-      notification_action TEXT,
-      event_status TEXT NOT NULL DEFAULT 'received',
-      process_count INTEGER NOT NULL DEFAULT 1,
-      first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      user_id TEXT,
-      plan_id TEXT,
-      payload JSONB,
-      payment_snapshot JSONB,
-      last_error TEXT
-    )
-  `);
+  await executeD1(
+    `CREATE TABLE IF NOT EXISTS payment_webhook_events (
+       id TEXT PRIMARY KEY,
+       payment_id TEXT NOT NULL UNIQUE,
+       notification_type TEXT,
+       notification_action TEXT,
+       event_status TEXT NOT NULL DEFAULT 'received',
+       process_count INTEGER NOT NULL DEFAULT 1,
+       first_seen_at TEXT NOT NULL,
+       last_seen_at TEXT NOT NULL,
+       user_id TEXT,
+       plan_id TEXT,
+       payload TEXT,
+       payment_snapshot TEXT,
+       last_error TEXT
+     )`
+  );
 
-  await prisma.$executeRawUnsafe(`
-    CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_user
-    ON public.payment_webhook_events(user_id)
-  `);
+  await executeD1(
+    `CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_user
+     ON payment_webhook_events(user_id)`
+  );
 }
 
 async function upsertWebhookEvent(input: {
@@ -71,43 +68,59 @@ async function upsertWebhookEvent(input: {
 }) {
   await ensureWebhookEventsTable();
 
+  const now = new Date().toISOString();
   const payloadJson = JSON.stringify(input.payload ?? {});
 
-  const rows = await prisma.$queryRaw<WebhookEventRow[]>`
-    INSERT INTO public.payment_webhook_events (
-      id,
-      payment_id,
-      notification_type,
-      notification_action,
-      event_status,
-      payload,
-      user_id,
-      plan_id
-    )
-    VALUES (
-      ${crypto.randomUUID()},
-      ${input.paymentId},
-      ${input.notificationType || null},
-      ${input.notificationAction || null},
-      'received',
-      CAST(${payloadJson} AS jsonb),
-      ${input.userId || null},
-      ${input.planId || null}
-    )
-    ON CONFLICT (payment_id) DO UPDATE
-    SET
-      process_count = public.payment_webhook_events.process_count + 1,
-      last_seen_at = NOW(),
-      notification_type = EXCLUDED.notification_type,
-      notification_action = EXCLUDED.notification_action,
-      payload = EXCLUDED.payload,
-      user_id = COALESCE(EXCLUDED.user_id, public.payment_webhook_events.user_id),
-      plan_id = COALESCE(EXCLUDED.plan_id, public.payment_webhook_events.plan_id),
-      last_error = NULL
-    RETURNING id, payment_id, event_status, process_count, user_id, plan_id
-  `;
+  const upsert = await executeD1(
+    `INSERT INTO payment_webhook_events (
+       id,
+       payment_id,
+       notification_type,
+       notification_action,
+       event_status,
+       process_count,
+       first_seen_at,
+       last_seen_at,
+       payload,
+       user_id,
+       plan_id,
+       last_error
+     ) VALUES (?, ?, ?, ?, 'received', 1, ?, ?, ?, ?, ?, NULL)
+     ON CONFLICT(payment_id) DO UPDATE SET
+       process_count = payment_webhook_events.process_count + 1,
+       last_seen_at = excluded.last_seen_at,
+       notification_type = excluded.notification_type,
+       notification_action = excluded.notification_action,
+       payload = excluded.payload,
+       user_id = COALESCE(excluded.user_id, payment_webhook_events.user_id),
+       plan_id = COALESCE(excluded.plan_id, payment_webhook_events.plan_id),
+       last_error = NULL`,
+    [
+      crypto.randomUUID(),
+      input.paymentId,
+      input.notificationType || null,
+      input.notificationAction || null,
+      now,
+      now,
+      payloadJson,
+      input.userId || null,
+      input.planId || null,
+    ]
+  );
 
-  return rows[0];
+  if (!upsert.success) {
+    throw new Error(upsert.error || 'Falha ao registrar evento webhook');
+  }
+
+  const row = await queryD1One(
+    `SELECT id, payment_id, event_status, process_count, user_id, plan_id
+     FROM payment_webhook_events
+     WHERE payment_id = ?
+     LIMIT 1`,
+    [input.paymentId]
+  );
+
+  return (row || null) as WebhookEventRow | null;
 }
 
 async function updateWebhookEventStatus(input: {
@@ -120,40 +133,39 @@ async function updateWebhookEventStatus(input: {
 }) {
   await ensureWebhookEventsTable();
 
-  const baseData = {
-    eventStatus: input.eventStatus,
-    userId: input.userId || null,
-    planId: input.planId || null,
-    lastError: input.lastError || null,
-    paymentId: input.paymentId,
-  };
+  const fields = ['event_status = ?', 'last_seen_at = ?'];
+  const values: any[] = [input.eventStatus, new Date().toISOString()];
 
-  if (input.snapshot !== undefined) {
-    const snapshotJson = JSON.stringify(input.snapshot ?? null);
-    await prisma.$executeRaw`
-      UPDATE public.payment_webhook_events
-      SET
-        event_status = ${baseData.eventStatus},
-        last_seen_at = NOW(),
-        user_id = COALESCE(${baseData.userId}, user_id),
-        plan_id = COALESCE(${baseData.planId}, plan_id),
-        payment_snapshot = CAST(${snapshotJson} AS jsonb),
-        last_error = ${baseData.lastError}
-      WHERE payment_id = ${baseData.paymentId}
-    `;
-    return;
+  if (input.userId !== undefined) {
+    fields.push('user_id = COALESCE(?, user_id)');
+    values.push(input.userId || null);
   }
 
-  await prisma.$executeRaw`
-    UPDATE public.payment_webhook_events
-    SET
-      event_status = ${baseData.eventStatus},
-      last_seen_at = NOW(),
-      user_id = COALESCE(${baseData.userId}, user_id),
-      plan_id = COALESCE(${baseData.planId}, plan_id),
-      last_error = ${baseData.lastError}
-    WHERE payment_id = ${baseData.paymentId}
-  `;
+  if (input.planId !== undefined) {
+    fields.push('plan_id = COALESCE(?, plan_id)');
+    values.push(input.planId || null);
+  }
+
+  if (input.snapshot !== undefined) {
+    fields.push('payment_snapshot = ?');
+    values.push(JSON.stringify(input.snapshot));
+  }
+
+  fields.push('last_error = ?');
+  values.push(input.lastError || null);
+
+  values.push(input.paymentId);
+
+  const updated = await executeD1(
+    `UPDATE payment_webhook_events
+     SET ${fields.join(', ')}
+     WHERE payment_id = ?`,
+    values
+  );
+
+  if (!updated.success) {
+    throw new Error(updated.error || 'Falha ao atualizar status de webhook');
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -169,7 +181,7 @@ export async function POST(request: NextRequest) {
     try {
       data = rawBody ? JSON.parse(rawBody) : {};
     } catch (parseError) {
-      console.warn('Payload não JSON no webhook Mercado Pago. Continuando com query params.', parseError);
+      console.warn('Payload não JSON no webhook Mercado Pago:', parseError);
     }
 
     const topicFromQuery = searchParams.get('topic') || searchParams.get('type') || '';
@@ -238,8 +250,6 @@ export async function POST(request: NextRequest) {
         });
         return NextResponse.json({ error: 'Assinatura inválida' }, { status: 401 });
       }
-    } else {
-      console.warn('MERCADOPAGO_WEBHOOK_SECRET não configurado. Assinatura não validada.');
     }
 
     const paymentInfo = await getPaymentInfo(notificationPaymentId);
@@ -254,7 +264,6 @@ export async function POST(request: NextRequest) {
 
     const paymentId = String(paymentInfo.id);
     trackedPaymentId = paymentId;
-    const paymentStatus = String(paymentInfo.status || '');
 
     if (paymentId !== notificationPaymentId) {
       await upsertWebhookEvent({
@@ -268,11 +277,14 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    const paymentStatus = String(paymentInfo.status || '');
     const paymentNote = `Pagamento MP: ${paymentId}`;
     const paymentLicenseKey = getLicenseKeyFromPaymentId(paymentId);
+
     const metadata = paymentInfo.metadata || {};
     const userId = String(metadata.userId || metadata.user_id || '').trim();
     const planId = String(metadata.planId || metadata.plan_id || '').trim();
+
     trackedUserId = userId;
     trackedPlanId = planId;
 
@@ -283,16 +295,12 @@ export async function POST(request: NextRequest) {
         snapshot: { paymentStatus: paymentInfo.status, metadata },
         lastError: 'Metadata incompleto',
       });
-      return NextResponse.json({
-        status: 'ignored',
-        reason: 'missing-metadata',
-        paymentId,
-      });
+      return NextResponse.json({ status: 'ignored', reason: 'missing-metadata', paymentId });
     }
 
     const [user, plan] = await Promise.all([
-      prisma.user.findUnique({ where: { id: userId } }),
-      prisma.licensePlan.findUnique({ where: { id: planId } }),
+      queryD1One(`SELECT id, email, name FROM users WHERE id = ? LIMIT 1`, [userId]),
+      queryD1One(`SELECT id, displayName, durationDays, price FROM license_plans WHERE id = ? LIMIT 1`, [planId]),
     ]);
 
     if (!user) {
@@ -319,12 +327,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: 'ignored', reason: 'plan-not-found', paymentId });
     }
 
-    const alreadyProcessed = await prisma.license.findFirst({
-      where: {
-        OR: [{ licenseKey: paymentLicenseKey }, { notes: paymentNote }],
-      },
-      select: { id: true },
-    });
+    const alreadyProcessed = await queryD1One(
+      `SELECT id FROM licenses
+       WHERE licenseKey = ? OR notes = ?
+       LIMIT 1`,
+      [paymentLicenseKey, paymentNote]
+    );
 
     if (alreadyProcessed) {
       await updateWebhookEventStatus({
@@ -358,12 +366,12 @@ export async function POST(request: NextRequest) {
         ? `Moeda inválida (${paymentCurrency || 'N/A'})`
         : `Valor divergente (${paidAmount} vs ${expectedAmount})`;
 
-      await prisma.license.updateMany({
-        where: { userId, planId, paymentStatus: 'pending' },
-        data: {
-          notes: `Pagamento MP ${paymentId} bloqueado para revisão: ${mismatchReason}`,
-        },
-      });
+      await executeD1(
+        `UPDATE licenses
+         SET notes = ?, updatedAt = ?
+         WHERE userId = ? AND planId = ? AND paymentStatus = 'pending'`,
+        [`Pagamento MP ${paymentId} bloqueado para revisão: ${mismatchReason}`, new Date().toISOString(), userId, planId]
+      );
 
       await updateWebhookEventStatus({
         paymentId,
@@ -391,91 +399,88 @@ export async function POST(request: NextRequest) {
 
     if (isPaymentApproved(paymentStatus)) {
       const startDate = new Date();
-      const expiryDate = addDays(startDate, plan.durationDays);
+      const expiryDate = addDays(startDate, Number(plan.durationDays || 0));
       const approvedAt = new Date(paymentInfo.date_approved || paymentInfo.date_created || startDate);
-      let license:
-        | {
-            id: string;
-            licenseKey: string;
-            expiryDate: Date;
-          }
-        | null = null;
 
-      try {
-        license = await prisma.$transaction(async (tx) => {
-          const pendingLicense = await tx.license.findFirst({
-            where: { userId, planId, paymentStatus: 'pending' },
-            orderBy: { createdAt: 'desc' },
-            select: { id: true },
-          });
+      const pendingLicense = await queryD1One(
+        `SELECT id
+         FROM licenses
+         WHERE userId = ? AND planId = ? AND paymentStatus = 'pending'
+         ORDER BY datetime(createdAt) DESC
+         LIMIT 1`,
+        [userId, planId]
+      );
 
-          const savedLicense = pendingLicense
-            ? await tx.license.update({
-                where: { id: pendingLicense.id },
-                data: {
-                  licenseKey: paymentLicenseKey,
-                  status: 'active',
-                  startDate,
-                  expiryDate,
-                  paymentStatus: 'paid',
-                  paymentAmount: paidAmount,
-                  paymentDate: approvedAt,
-                  notes: paymentNote,
-                },
-                select: { id: true, licenseKey: true, expiryDate: true },
-              })
-            : await tx.license.create({
-                data: {
-                  userId,
-                  planId,
-                  licenseKey: paymentLicenseKey,
-                  status: 'active',
-                  startDate,
-                  expiryDate,
-                  paymentStatus: 'paid',
-                  paymentAmount: paidAmount,
-                  paymentDate: approvedAt,
-                  notes: paymentNote,
-                },
-                select: { id: true, licenseKey: true, expiryDate: true },
-              });
+      let licenseId = pendingLicense?.id || crypto.randomUUID();
+      const now = new Date().toISOString();
 
-          await tx.user.update({
-            where: { id: userId },
-            data: {
-              status: 'active',
-              licenseStatus: 'active',
-              licenseExpiry: expiryDate,
-              trialEndsAt: null,
-            },
-          });
+      if (pendingLicense) {
+        const updated = await executeD1(
+          `UPDATE licenses
+           SET
+             licenseKey = ?,
+             status = 'active',
+             startDate = ?,
+             expiryDate = ?,
+             paymentStatus = 'paid',
+             paymentAmount = ?,
+             paymentDate = ?,
+             notes = ?,
+             updatedAt = ?
+           WHERE id = ?`,
+          [
+            paymentLicenseKey,
+            startDate.toISOString(),
+            expiryDate.toISOString(),
+            paidAmount,
+            approvedAt.toISOString(),
+            paymentNote,
+            now,
+            pendingLicense.id,
+          ]
+        );
 
-          return savedLicense;
-        });
-      } catch (dbError) {
-        if (dbError instanceof Prisma.PrismaClientKnownRequestError && dbError.code === 'P2002') {
-          const existingLicense = await prisma.license.findUnique({
-            where: { licenseKey: paymentLicenseKey },
-            select: { id: true, licenseKey: true, expiryDate: true },
-          });
-          if (existingLicense) {
-            license = existingLicense;
-          }
-        } else {
-          throw dbError;
+        if (!updated.success) {
+          throw new Error(updated.error || 'Erro ao atualizar licença pendente');
+        }
+      } else {
+        const created = await executeD1(
+          `INSERT INTO licenses (
+             id, userId, planId, licenseKey, status, startDate, expiryDate,
+             autoRenew, paymentStatus, paymentAmount, paymentDate, notes, createdAt, updatedAt
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            licenseId,
+            userId,
+            planId,
+            paymentLicenseKey,
+            'active',
+            startDate.toISOString(),
+            expiryDate.toISOString(),
+            0,
+            'paid',
+            paidAmount,
+            approvedAt.toISOString(),
+            paymentNote,
+            now,
+            now,
+          ]
+        );
+
+        if (!created.success) {
+          throw new Error(created.error || 'Erro ao criar licença');
         }
       }
 
-      if (!license) {
-        await updateWebhookEventStatus({
-          paymentId,
-          userId,
-          planId,
-          eventStatus: 'error',
-          snapshot: { paymentStatus: paymentInfo.status },
-          lastError: 'Falha ao criar/atualizar licença',
-        });
-        return NextResponse.json({ error: 'Erro ao processar licença' }, { status: 500 });
+      const userUpdated = await executeD1(
+        `UPDATE users
+         SET status = 'active', licenseStatus = 'active', licenseExpiry = ?, trialEndsAt = NULL, updatedAt = ?
+         WHERE id = ?`,
+        [expiryDate.toISOString(), now, userId]
+      );
+
+      if (!userUpdated.success) {
+        throw new Error(userUpdated.error || 'Erro ao atualizar usuário após pagamento');
       }
 
       await updateWebhookEventStatus({
@@ -485,9 +490,9 @@ export async function POST(request: NextRequest) {
         eventStatus: 'processed',
         snapshot: {
           paymentStatus: paymentInfo.status,
-          licenseId: license.id,
+          licenseId,
           paidAmount,
-          expiryDate: license.expiryDate,
+          expiryDate: expiryDate.toISOString(),
         },
       });
 
@@ -495,10 +500,10 @@ export async function POST(request: NextRequest) {
         await sendEmail({
           to: user.email,
           subject: '🎉 Sua licença foi ativada!',
-          html: getNewLicenseEmailTemplate(user.name || 'Usuário', license.licenseKey, license.expiryDate),
+          html: getNewLicenseEmailTemplate(user.name || 'Usuário', paymentLicenseKey, expiryDate),
         });
       } catch (emailError) {
-        console.error('Erro ao enviar email de confirmação ao usuário:', emailError);
+        console.error('Erro ao enviar email para usuário:', emailError);
       }
 
       try {
@@ -508,29 +513,28 @@ export async function POST(request: NextRequest) {
           plan.displayName,
           paidAmount,
           paymentId,
-          license.licenseKey,
-          license.expiryDate
+          paymentLicenseKey,
+          expiryDate
         );
       } catch (emailError) {
-        console.error('Erro ao enviar notificação de pagamento ao admin:', emailError);
+        console.error('Erro ao enviar notificação ao admin:', emailError);
       }
 
       return NextResponse.json({
         status: 'processed',
         paymentId,
         paymentStatus: paymentInfo.status,
-        licenseId: license.id,
+        licenseId,
       });
     }
 
     if (isPaymentRejected(paymentStatus)) {
-      await prisma.license.updateMany({
-        where: { userId, planId, paymentStatus: 'pending' },
-        data: {
-          paymentStatus: 'failed',
-          notes: `Pagamento MP ${paymentId} com status ${paymentInfo.status}`,
-        },
-      });
+      await executeD1(
+        `UPDATE licenses
+         SET paymentStatus = 'failed', notes = ?, updatedAt = ?
+         WHERE userId = ? AND planId = ? AND paymentStatus = 'pending'`,
+        [`Pagamento MP ${paymentId} com status ${paymentInfo.status}`, new Date().toISOString(), userId, planId]
+      );
 
       await updateWebhookEventStatus({
         paymentId,
@@ -540,12 +544,12 @@ export async function POST(request: NextRequest) {
         snapshot: { paymentStatus: paymentInfo.status },
       });
     } else if (isPaymentPending(paymentStatus)) {
-      await prisma.license.updateMany({
-        where: { userId, planId, paymentStatus: 'pending' },
-        data: {
-          notes: `Pagamento MP ${paymentId} em processamento (${paymentInfo.status})`,
-        },
-      });
+      await executeD1(
+        `UPDATE licenses
+         SET notes = ?, updatedAt = ?
+         WHERE userId = ? AND planId = ? AND paymentStatus = 'pending'`,
+        [`Pagamento MP ${paymentId} em processamento (${paymentInfo.status})`, new Date().toISOString(), userId, planId]
+      );
 
       await updateWebhookEventStatus({
         paymentId,
@@ -570,7 +574,7 @@ export async function POST(request: NextRequest) {
       paymentStatus: paymentInfo.status,
     });
   } catch (error) {
-    console.error('Erro no webhook do Mercado Pago:', error);
+    console.error('Erro no webhook do Mercado Pago (D1):', error);
     const errorMessage = error instanceof Error ? error.message : 'Erro interno do servidor';
 
     if (trackedPaymentId) {

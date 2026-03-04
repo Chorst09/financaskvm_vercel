@@ -1,4 +1,4 @@
-import { prisma } from './prisma';
+import { executeD1, queryD1All, queryD1One } from './d1-client';
 
 /**
  * Calcula o saldo atual de uma conta bancária baseado nas transações
@@ -9,55 +9,42 @@ export async function calculateBankAccountBalance(
   upToDate?: Date
 ): Promise<number> {
   try {
-    // Buscar a conta para obter o saldo inicial
-    const account = await prisma.bankAccount.findFirst({
-      where: {
-        id: bankAccountId,
-        userId: userId,
-      },
-    });
+    const account = await queryD1One(
+      `SELECT id, name, balance
+       FROM bank_accounts
+       WHERE id = ? AND userId = ?
+       LIMIT 1`,
+      [bankAccountId, userId]
+    );
 
     if (!account) {
       throw new Error('Conta bancária não encontrada');
     }
 
-    // Buscar todas as transações da conta até a data especificada
-    const whereClause: any = {
-      bankAccountId: bankAccountId,
-      userId: userId,
-      status: 'completed', // Apenas transações completadas
-    };
+    const where: string[] = ['bankAccountId = ?', 'userId = ?', "status = 'completed'"];
+    const params: any[] = [bankAccountId, userId];
 
     if (upToDate) {
-      whereClause.date = {
-        lte: upToDate,
-      };
+      where.push('datetime(date) <= datetime(?)');
+      params.push(upToDate.toISOString());
     }
 
-    const transactions = await prisma.transaction.findMany({
-      where: whereClause,
-      select: {
-        amount: true,
-        type: true,
-      },
-    });
+    const transactions = await queryD1All(
+      `SELECT amount, type
+       FROM transactions
+       WHERE ${where.join(' AND ')}`,
+      params
+    );
 
-    console.log(`💰 [Balance Calculator] Conta ${account.name}: saldo inicial R$ ${account.balance}, ${transactions.length} transações`);
-
-    // Calcular o saldo baseado no saldo inicial + transações
-    let calculatedBalance = account.balance; // Saldo inicial da conta (pode ser diferente de 0)
+    let calculatedBalance = Number(account.balance || 0);
 
     for (const transaction of transactions) {
-      // O amount já vem com o sinal correto: positivo para receitas, negativo para despesas
-      calculatedBalance += transaction.amount;
-      const sign = transaction.amount >= 0 ? '+' : '';
-      console.log(`  ${transaction.type === 'income' ? '➕' : '➖'} ${transaction.type}: ${sign}R$ ${transaction.amount} (novo saldo: R$ ${calculatedBalance})`);
+      calculatedBalance += Number(transaction.amount || 0);
     }
 
-    console.log(`✅ [Balance Calculator] Saldo final calculado: R$ ${calculatedBalance}`);
     return calculatedBalance;
   } catch (error) {
-    console.error('Erro ao calcular saldo da conta:', error);
+    console.error('Erro ao calcular saldo da conta (D1):', error);
     throw error;
   }
 }
@@ -72,14 +59,20 @@ export async function updateBankAccountBalance(
   try {
     const newBalance = await calculateBankAccountBalance(bankAccountId, userId);
 
-    await prisma.bankAccount.update({
-      where: { id: bankAccountId },
-      data: { balance: newBalance },
-    });
+    const updated = await executeD1(
+      `UPDATE bank_accounts
+       SET balance = ?, updatedAt = ?
+       WHERE id = ? AND userId = ?`,
+      [newBalance, new Date().toISOString(), bankAccountId, userId]
+    );
+
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar saldo da conta');
+    }
 
     return newBalance;
   } catch (error) {
-    console.error('Erro ao atualizar saldo da conta:', error);
+    console.error('Erro ao atualizar saldo da conta (D1):', error);
     throw error;
   }
 }
@@ -89,16 +82,18 @@ export async function updateBankAccountBalance(
  */
 export async function updateAllBankAccountBalances(userId: string): Promise<void> {
   try {
-    const accounts = await prisma.bankAccount.findMany({
-      where: { userId },
-      select: { id: true },
-    });
+    const accounts = await queryD1All(
+      `SELECT id
+       FROM bank_accounts
+       WHERE userId = ?`,
+      [userId]
+    );
 
     for (const account of accounts) {
       await updateBankAccountBalance(account.id, userId);
     }
   } catch (error) {
-    console.error('Erro ao atualizar saldos das contas:', error);
+    console.error('Erro ao atualizar saldos das contas (D1):', error);
     throw error;
   }
 }
@@ -117,40 +112,34 @@ export async function calculateProjectedBalance(
 }> {
   try {
     const currentBalance = await calculateBankAccountBalance(bankAccountId, userId, new Date());
-    
-    // Buscar transações pendentes e futuras
-    const pendingTransactions = await prisma.transaction.findMany({
-      where: {
-        bankAccountId: bankAccountId,
-        userId: userId,
-        OR: [
-          { status: 'pending' },
-          {
-            status: 'completed',
-            date: {
-              gt: new Date(),
-              lte: projectionDate,
-            },
-          },
-        ],
-      },
-      select: {
-        amount: true,
-        type: true,
-        status: true,
-      },
-    });
+
+    const pendingTransactions = await queryD1All(
+      `SELECT amount, type, status
+       FROM transactions
+       WHERE bankAccountId = ?
+         AND userId = ?
+         AND (
+           status = 'pending'
+           OR (
+             status = 'completed'
+             AND datetime(date) > datetime(?)
+             AND datetime(date) <= datetime(?)
+           )
+         )`,
+      [bankAccountId, userId, new Date().toISOString(), projectionDate.toISOString()]
+    );
 
     let projectedBalance = currentBalance;
     let pendingAmount = 0;
 
     for (const transaction of pendingTransactions) {
-      const amount = transaction.type === 'income' ? transaction.amount : -transaction.amount;
-      
+      const numericAmount = Number(transaction.amount || 0);
+      const amount = transaction.type === 'income' ? numericAmount : -numericAmount;
+
       if (transaction.status === 'pending') {
         pendingAmount += amount;
       }
-      
+
       projectedBalance += amount;
     }
 
@@ -160,7 +149,7 @@ export async function calculateProjectedBalance(
       pendingTransactions: pendingAmount,
     };
   } catch (error) {
-    console.error('Erro ao calcular saldo projetado:', error);
+    console.error('Erro ao calcular saldo projetado (D1):', error);
     throw error;
   }
 }

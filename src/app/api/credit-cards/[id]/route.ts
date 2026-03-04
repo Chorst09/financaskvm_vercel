@@ -1,61 +1,76 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
+import { queryD1One, executeD1 } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
-const creditCardUpdateSchema = z.object({
-  name: z.string().min(1, 'Nome é obrigatório').optional(),
-  cardNumber: z.string().min(1, 'Bandeira é obrigatória').optional(),
-  limit: z.number().nonnegative('Limite deve ser positivo').optional(),
-  dueDay: z.number().min(1).max(31).optional(),
-  closingDay: z.number().min(1).max(31).optional(),
-  logoKey: z.string().optional(),
-  photoUrl: z.string().optional(),
-});
+function transformCard(row: any, transactionsCount = 0) {
+  const limit = Number(row.limit || 0);
+  const dueDay = Number(row.dueDay || 1);
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    bankName: row.name,
+    cardNumber: row.cardNumber,
+    cardFlag: row.cardNumber,
+    limit,
+    creditLimit: limit,
+    currentBalance: Number(row.currentBalance || 0),
+    dueDay,
+    dueDateDay: dueDay,
+    closingDay: Number(row.closingDay || dueDay),
+    logoKey: row.logoKey ?? null,
+    photoUrl: row.photoUrl ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    familyId: row.familyId ?? null,
+    transactionsCount: Number(transactionsCount || 0),
+  };
+}
+
+async function findCard(cardId: string, userId: string) {
+  return queryD1One(
+    `SELECT id, userId, name, cardNumber, limit, currentBalance, dueDay, closingDay,
+            logoKey, photoUrl, createdAt, updatedAt, familyId
+     FROM credit_cards
+     WHERE id = ? AND userId = ?
+     LIMIT 1`,
+    [cardId, userId]
+  );
+}
+
+async function countTransactions(cardId: string, userId: string) {
+  const row = await queryD1One(
+    `SELECT COUNT(*) as count
+     FROM transactions
+     WHERE creditCardId = ? AND userId = ?`,
+    [cardId, userId]
+  );
+
+  return Number(row?.count || 0);
+}
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
 
-    // Validar se o ID foi fornecido e tem formato válido
-    if (!id || typeof id !== 'string') {
+    if (!id || typeof id !== 'string' || !id.trim()) {
       return NextResponse.json(
         { error: 'ID do cartão é obrigatório' },
         { status: 400 }
       );
     }
 
-    const trimmedId = id.trim();
-    
-    // Validar formato básico do CUID
-    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
-      return NextResponse.json(
-        { error: 'ID do cartão tem formato inválido' },
-        { status: 400 }
-      );
-    }
-
-    const card = await prisma.creditCard.findFirst({
-      where: {
-        id: trimmedId,
-        userId: session.user.id,
-      },
-      include: {
-        transactions: {
-          select: { id: true },
-        },
-      },
-    });
+    const card = await findCard(id.trim(), user.id);
 
     if (!card) {
       return NextResponse.json(
@@ -64,18 +79,11 @@ export async function GET(
       );
     }
 
-    // Transformar dados para corresponder ao formato esperado
-    const transformedCard = {
-      ...card,
-      bankName: card.name,
-      cardFlag: card.cardNumber,
-      creditLimit: card.limit,
-      dueDateDay: card.dueDay,
-    };
+    const transactionsCount = await countTransactions(card.id, user.id);
 
-    return NextResponse.json(transformedCard);
+    return NextResponse.json(transformCard(card, transactionsCount));
   } catch (error) {
-    console.error('Erro ao buscar cartão:', error);
+    console.error('Erro ao buscar cartão (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao buscar cartão' },
       { status: 500 }
@@ -88,208 +96,111 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
 
-    // Validar se o ID foi fornecido e tem formato válido
-    if (!id || typeof id !== 'string') {
+    if (!id || typeof id !== 'string' || !id.trim()) {
       return NextResponse.json(
         { error: 'ID do cartão é obrigatório' },
         { status: 400 }
       );
     }
 
-    const trimmedId = id.trim();
-    
-    // Validar formato básico do CUID (começa com 'c' e tem pelo menos 20 caracteres)
-    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
-      console.error('❌ ID do cartão com formato inválido:', trimmedId);
-      return NextResponse.json(
-        { error: 'ID do cartão tem formato inválido' },
-        { status: 400 }
-      );
-    }
+    const cardId = id.trim();
 
-    const body = await request.json();
-    console.log('📝 Atualizando cartão:', params.id, 'Dados recebidos:', body);
-    
-    // Verificar se o cartão pertence ao usuário ANTES da validação
-    const existingCard = await prisma.creditCard.findFirst({
-      where: {
-        id: trimmedId,
-        userId: session.user.id,
-      },
-    });
+    const existingCard = await findCard(cardId, user.id);
 
     if (!existingCard) {
-      console.log('❌ Cartão não encontrado:', params.id, 'para usuário:', session.user.id);
       return NextResponse.json(
         { error: 'Cartão não encontrado' },
         { status: 404 }
       );
     }
 
-    console.log('✅ Cartão encontrado:', existingCard);
+    const body = await request.json();
+    const sets: string[] = [];
+    const values: any[] = [];
 
-    // Validar apenas os campos que foram enviados
-    const updateData: any = {};
-    
     if (body.name !== undefined) {
       if (typeof body.name !== 'string' || body.name.trim().length === 0) {
-        return NextResponse.json(
-          { error: 'Nome é obrigatório' },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: 'Nome é obrigatório' }, { status: 400 });
       }
-      updateData.name = body.name.trim();
+      sets.push('name = ?');
+      values.push(body.name.trim());
     }
 
     if (body.cardNumber !== undefined) {
       if (typeof body.cardNumber !== 'string' || body.cardNumber.trim().length === 0) {
-        return NextResponse.json(
-          { error: 'Bandeira é obrigatória' },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: 'Bandeira é obrigatória' }, { status: 400 });
       }
-      
-      const newCardNumber = body.cardNumber.trim();
-      updateData.cardNumber = newCardNumber;
+      sets.push('cardNumber = ?');
+      values.push(body.cardNumber.trim());
     }
 
     if (body.limit !== undefined) {
       const limit = Number(body.limit);
-      if (isNaN(limit) || limit < 0) {
-        return NextResponse.json(
-          { error: 'Limite deve ser um número positivo' },
-          { status: 400 }
-        );
+      if (Number.isNaN(limit) || limit < 0) {
+        return NextResponse.json({ error: 'Limite deve ser um número positivo' }, { status: 400 });
       }
-      updateData.limit = limit;
+      sets.push('limit = ?');
+      values.push(limit);
     }
 
     if (body.dueDay !== undefined) {
       const dueDay = Number(body.dueDay);
-      if (isNaN(dueDay) || dueDay < 1 || dueDay > 31) {
-        return NextResponse.json(
-          { error: 'Dia do vencimento deve ser entre 1 e 31' },
-          { status: 400 }
-        );
+      if (Number.isNaN(dueDay) || dueDay < 1 || dueDay > 31) {
+        return NextResponse.json({ error: 'Dia do vencimento deve ser entre 1 e 31' }, { status: 400 });
       }
-      updateData.dueDay = dueDay;
+      sets.push('dueDay = ?');
+      values.push(dueDay);
     }
 
     if (body.closingDay !== undefined) {
       const closingDay = Number(body.closingDay);
-      if (isNaN(closingDay) || closingDay < 1 || closingDay > 31) {
-        return NextResponse.json(
-          { error: 'Dia do fechamento deve ser entre 1 e 31' },
-          { status: 400 }
-        );
+      if (Number.isNaN(closingDay) || closingDay < 1 || closingDay > 31) {
+        return NextResponse.json({ error: 'Dia do fechamento deve ser entre 1 e 31' }, { status: 400 });
       }
-      updateData.closingDay = closingDay;
+      sets.push('closingDay = ?');
+      values.push(closingDay);
     }
 
     if (body.logoKey !== undefined) {
-      updateData.logoKey = body.logoKey;
+      sets.push('logoKey = ?');
+      values.push(body.logoKey || null);
     }
 
     if (body.photoUrl !== undefined) {
-      updateData.photoUrl = body.photoUrl;
+      sets.push('photoUrl = ?');
+      values.push(body.photoUrl || null);
     }
 
-    console.log('💾 Dados para atualização:', updateData);
-    console.log('🔑 ID do cartão para update:', trimmedId, 'Tipo:', typeof trimmedId, 'Válido:', !!trimmedId);
-    console.log('👤 ID do usuário:', session.user.id);
+    if (sets.length > 0) {
+      sets.push('updatedAt = ?');
+      values.push(new Date().toISOString());
 
-    // Verificar se o ID é válido antes de tentar o update
-    if (!trimmedId || trimmedId.trim() === '') {
-      console.error('❌ ID do cartão inválido:', trimmedId);
-      return NextResponse.json(
-        { error: 'ID do cartão inválido' },
-        { status: 400 }
+      const updated = await executeD1(
+        `UPDATE credit_cards
+         SET ${sets.join(', ')}
+         WHERE id = ? AND userId = ?`,
+        [...values, cardId, user.id]
       );
-    }
 
-    let card;
-    try {
-      // Tentar update com ID simples primeiro
-      card = await prisma.creditCard.update({
-        where: { id: trimmedId },
-        data: updateData,
-      });
-    } catch (updateError) {
-      console.error('❌ Erro no update com ID simples:', updateError);
-      
-      // Se falhar, tentar com a chave composta userId + cardNumber
-      if (existingCard.cardNumber && updateData.cardNumber === undefined) {
-        console.log('🔄 Tentando update com chave composta...');
-        try {
-          card = await prisma.creditCard.update({
-            where: { 
-              userId_cardNumber: {
-                userId: session.user.id,
-                cardNumber: existingCard.cardNumber
-              }
-            },
-            data: updateData,
-          });
-        } catch (compoundError) {
-          console.error('❌ Erro no update com chave composta:', compoundError);
-          throw updateError; // Lançar o erro original
-        }
-      } else {
-        throw updateError; // Lançar o erro original
+      if (!updated.success) {
+        throw new Error(updated.error || 'Erro ao atualizar cartão');
       }
     }
 
-    console.log('✅ Cartão atualizado com sucesso:', card);
+    const card = await findCard(cardId, user.id);
+    const transactionsCount = await countTransactions(cardId, user.id);
 
-    // Transformar dados para corresponder ao formato esperado
-    const transformedCard = {
-      ...card,
-      bankName: card.name,
-      cardFlag: card.cardNumber,
-      creditLimit: card.limit,
-      dueDateDay: card.dueDay,
-    };
-
-    return NextResponse.json(transformedCard);
+    return NextResponse.json(transformCard(card, transactionsCount));
   } catch (error) {
-    console.error('❌ Erro ao atualizar cartão:', error);
-    console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
-    
-    // Verificar se é erro de constraint do Prisma
-    if (error instanceof Error) {
-      if (error.message.includes('Unique constraint') || error.message.includes('unique constraint')) {
-        return NextResponse.json(
-          { error: 'Já existe um cartão com esses dados' },
-          { status: 409 }
-        );
-      }
-      
-      if (error.message.includes('CreditCardWhereUniqueInput')) {
-        console.error('❌ Erro de identificação única do cartão:', error.message);
-        return NextResponse.json(
-          { error: 'Erro na identificação do cartão. Tente novamente.' },
-          { status: 400 }
-        );
-      }
-      
-      // Erros de conexão com banco de dados
-      if (error.message.includes('connection') || error.message.includes('timeout') || error.message.includes('ECONNRESET')) {
-        console.error('❌ Erro de conexão com banco de dados:', error.message);
-        return NextResponse.json(
-          { error: 'Erro temporário de conexão. Tente novamente em alguns segundos.' },
-          { status: 503 }
-        );
-      }
-    }
-
+    console.error('Erro ao atualizar cartão (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }
@@ -302,113 +213,63 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
-      console.log('❌ DELETE: Usuário não autenticado');
+    if (!user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const { id } = await params;
-    console.log('🗑️ DELETE: Recebido ID:', id, 'Tipo:', typeof id, 'Comprimento:', id?.length);
 
-    // Validar se o ID foi fornecido
-    if (!id || typeof id !== 'string') {
-      console.error('❌ DELETE: ID não fornecido ou tipo inválido');
+    if (!id || typeof id !== 'string' || !id.trim()) {
       return NextResponse.json(
         { error: 'ID do cartão é obrigatório' },
         { status: 400 }
       );
     }
 
-    const trimmedId = id.trim();
-    console.log('🗑️ DELETE: ID após trim:', trimmedId, 'Comprimento:', trimmedId.length, 'Primeiro char:', trimmedId[0]);
-    
-    // Validar formato básico do CUID
-    if (!trimmedId || trimmedId.length < 20 || !trimmedId.startsWith('c')) {
-      console.error('❌ DELETE: ID do cartão com formato inválido:', {
-        id: trimmedId,
-        length: trimmedId.length,
-        startsWithC: trimmedId.startsWith('c')
-      });
-      return NextResponse.json(
-        { error: 'ID do cartão tem formato inválido' },
-        { status: 400 }
-      );
-    }
+    const cardId = id.trim();
 
-    console.log('🗑️ DELETE: Tentando excluir cartão:', trimmedId, 'para usuário:', session.user.id);
-
-    // Verificar se o cartão pertence ao usuário
-    const existingCard = await prisma.creditCard.findFirst({
-      where: {
-        id: trimmedId,
-        userId: session.user.id,
-      },
-      include: {
-        transactions: {
-          select: { id: true },
-        },
-      },
-    });
+    const existingCard = await findCard(cardId, user.id);
 
     if (!existingCard) {
-      console.log('❌ DELETE: Cartão não encontrado:', trimmedId, 'para usuário:', session.user.id);
       return NextResponse.json(
         { error: 'Cartão não encontrado' },
         { status: 404 }
       );
     }
 
-    console.log('✅ DELETE: Cartão encontrado:', existingCard.name, 'Transações associadas:', existingCard.transactions.length);
+    const transactionsCount = await countTransactions(cardId, user.id);
 
-    // Verificar se há transações associadas
-    if (existingCard.transactions.length > 0) {
-      console.log('⚠️ DELETE: Cartão tem transações associadas, removendo referências...');
-      
-      // Remover referências do cartão nas transações (não excluir as transações)
-      await prisma.transaction.updateMany({
-        where: { creditCardId: trimmedId },
-        data: { creditCardId: null },
-      });
-      
-      console.log('✅ DELETE: Referências removidas das transações');
+    if (transactionsCount > 0) {
+      const detach = await executeD1(
+        `UPDATE transactions
+         SET creditCardId = NULL, updatedAt = ?
+         WHERE creditCardId = ? AND userId = ?`,
+        [new Date().toISOString(), cardId, user.id]
+      );
+
+      if (!detach.success) {
+        throw new Error(detach.error || 'Erro ao remover vínculo das transações');
+      }
     }
 
-    // Excluir o cartão usando apenas o ID
-    console.log('🗑️ DELETE: Executando delete com ID:', trimmedId);
-    const deleteResult = await prisma.creditCard.delete({
-      where: { id: trimmedId },
-    });
-    
-    console.log('✅ DELETE: Cartão excluído com sucesso:', deleteResult);
+    const deleted = await executeD1(
+      `DELETE FROM credit_cards WHERE id = ? AND userId = ?`,
+      [cardId, user.id]
+    );
 
-    return NextResponse.json({ 
-      success: true, 
+    if (!deleted.success) {
+      throw new Error(deleted.error || 'Erro ao excluir cartão');
+    }
+
+    return NextResponse.json({
+      success: true,
       message: 'Cartão excluído com sucesso',
-      transactionsUpdated: existingCard.transactions.length 
+      transactionsUpdated: transactionsCount,
     });
   } catch (error) {
-    console.error('❌ DELETE: Erro ao excluir cartão:', error);
-    console.error('DELETE: Stack trace:', error instanceof Error ? error.stack : 'N/A');
-    
-    // Verificar se é erro de constraint do Prisma
-    if (error instanceof Error && error.message.includes('Foreign key constraint')) {
-      return NextResponse.json(
-        { error: 'Não é possível excluir o cartão pois há dados relacionados' },
-        { status: 409 }
-      );
-    }
-    
-    // Erros de conexão com banco de dados
-    if (error instanceof Error && (error.message.includes('connection') || error.message.includes('timeout') || error.message.includes('ECONNRESET'))) {
-      console.error('❌ DELETE: Erro de conexão com banco de dados:', error.message);
-      return NextResponse.json(
-        { error: 'Erro temporário de conexão. Tente novamente em alguns segundos.' },
-        { status: 503 }
-      );
-    }
-
+    console.error('Erro ao excluir cartão (D1):', error);
     return NextResponse.json(
       { error: 'Erro interno do servidor', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }

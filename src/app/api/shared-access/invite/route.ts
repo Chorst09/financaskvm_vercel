@@ -1,24 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { randomBytes } from 'crypto';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Não autenticado' },
-        { status: 401 }
-      );
+    if (!user?.id) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
     const body = await request.json();
-    const { email, role } = body;
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const role = typeof body?.role === 'string' ? body.role : '';
 
-    // Validações
     if (!email || !role) {
       return NextResponse.json(
         { error: 'Email e nível de permissão são obrigatórios' },
@@ -33,22 +29,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Não pode convidar a si mesmo
-    if (email.toLowerCase() === session.user.email?.toLowerCase()) {
+    if (email === (user.email || '').toLowerCase()) {
       return NextResponse.json(
         { error: 'Você não pode convidar a si mesmo' },
         { status: 400 }
       );
     }
 
-    // Verificar se já existe convite pendente ou acesso ativo
-    const existingAccess = await prisma.sharedAccess.findFirst({
-      where: {
-        ownerId: session.user.id,
-        inviteEmail: email.toLowerCase(),
-        status: { in: ['pending', 'active'] }
-      }
-    });
+    const existingAccess = await queryD1One(
+      `SELECT id
+       FROM shared_accesses
+       WHERE ownerId = ?
+         AND LOWER(inviteEmail) = LOWER(?)
+         AND status IN ('pending', 'active')
+       LIMIT 1`,
+      [user.id, email]
+    );
 
     if (existingAccess) {
       return NextResponse.json(
@@ -57,13 +53,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar limite de compartilhamentos (máximo 5)
-    const activeAccessesCount = await prisma.sharedAccess.count({
-      where: {
-        ownerId: session.user.id,
-        status: 'active'
-      }
-    });
+    const activeAccessesCountRow = await queryD1One(
+      `SELECT COUNT(*) as count
+       FROM shared_accesses
+       WHERE ownerId = ? AND status = 'active'`,
+      [user.id]
+    );
+
+    const activeAccessesCount = Number(activeAccessesCountRow?.count || 0);
 
     if (activeAccessesCount >= 5) {
       return NextResponse.json(
@@ -72,48 +69,59 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Gerar token único
     const inviteToken = randomBytes(32).toString('hex');
-
-    // Criar convite (expira em 7 dias)
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
 
-    const sharedAccess = await prisma.sharedAccess.create({
-      data: {
-        ownerId: session.user.id,
-        inviteEmail: email.toLowerCase(),
-        inviteToken,
-        role,
-        status: 'pending',
-        expiresAt
-      }
-    });
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
 
-    // Enviar email com link de convite
+    const inserted = await executeD1(
+      `INSERT INTO shared_accesses (
+         id, ownerId, granteeId, role, status, inviteEmail, inviteToken,
+         expiresAt, acceptedAt, revokedAt, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        null,
+        role,
+        'pending',
+        email,
+        inviteToken,
+        expiresAt.toISOString(),
+        null,
+        null,
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar convite');
+    }
+
     try {
       const { sendSharedAccessInvite } = await import('@/lib/email');
       await sendSharedAccessInvite(
         email,
-        session.user.name || 'Um usuário',
-        session.user.email || '',
+        user.name || 'Um usuário',
+        user.email || '',
         role,
         inviteToken
       );
     } catch (emailError) {
       console.error('Erro ao enviar email de convite:', emailError);
-      // Não falha a operação se o email não for enviado
     }
 
     return NextResponse.json({
       success: true,
-      inviteId: sharedAccess.id,
-      inviteToken: sharedAccess.inviteToken,
-      expiresAt: sharedAccess.expiresAt
+      inviteId: id,
+      inviteToken,
+      expiresAt: expiresAt.toISOString(),
     });
-
   } catch (error) {
-    console.error('Erro ao criar convite:', error);
+    console.error('Erro ao criar convite (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao criar convite' },
       { status: 500 }

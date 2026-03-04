@@ -1,31 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+import { queryD1One } from '@/lib/d1-client';
 
 export async function GET(request: NextRequest) {
   try {
-    // Verificar se tem token de debug
     const token = request.nextUrl.searchParams.get('token');
     const isDebugAllowed = token === 'debug-financas-zen-2025';
-    
+
     if (!isDebugAllowed && process.env.NODE_ENV !== 'development') {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    // Testar conexão com banco
     let dbStatus = 'error';
     let userCount = 0;
-    
+
     try {
-      const result = await prisma.$queryRaw`SELECT 1 as connected`;
+      await queryD1One('SELECT 1 as connected');
       dbStatus = 'connected';
-      
-      const count = await prisma.user.count();
-      userCount = count;
+
+      const countRow = await queryD1One('SELECT COUNT(*) as count FROM users');
+      userCount = Number(countRow?.count || 0);
     } catch (err) {
       dbStatus = 'error: ' + (err instanceof Error ? err.message : 'unknown');
     }
@@ -52,7 +46,5 @@ export async function GET(request: NextRequest) {
       { error: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }

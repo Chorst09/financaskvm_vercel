@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
 import { generateFamilyFinancialPlanningReport } from '@/lib/family-financial-planning';
 
 const riskProfileSchema = z.enum(['CONSERVADOR', 'MODERADO', 'ARROJADO']);
@@ -38,6 +38,28 @@ function internalServerError(error: unknown) {
   );
 }
 
+function parseJsonSafe(value: any, fallback: any) {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return fallback;
+    }
+  }
+  return value;
+}
+
+function mapPlanningRow(row: any) {
+  return {
+    ...row,
+    monthlyNetIncome: Number(row.monthlyNetIncome || 0),
+    fixedExpenses: Number(row.fixedExpenses || 0),
+    objectives: parseJsonSafe(row.objectives, []),
+    report: parseJsonSafe(row.report, null),
+  };
+}
+
 export async function GET(_request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -45,21 +67,29 @@ export async function GET(_request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const client = (prisma as any).familyFinancialPlanning;
-    if (!client) {
-      return internalServerError(
-        'Prisma Client desatualizado. Rode `prisma generate` e reinicie o servidor.'
-      );
-    }
+    const items = await queryD1All(
+      `SELECT
+         id,
+         userId,
+         name,
+         monthlyNetIncome,
+         familyComposition,
+         fixedExpenses,
+         debts,
+         objectives,
+         riskProfile,
+         report,
+         createdAt,
+         updatedAt
+       FROM family_financial_plannings
+       WHERE userId = ?
+       ORDER BY datetime(updatedAt) DESC`,
+      [session.user.id]
+    );
 
-    const items = await client.findMany({
-      where: { userId: session.user.id },
-      orderBy: { updatedAt: 'desc' },
-    });
-
-    return NextResponse.json(items);
+    return NextResponse.json(items.map(mapPlanningRow));
   } catch (error) {
-    console.error('Erro ao buscar planejamentos familiares:', error);
+    console.error('Erro ao buscar planejamentos familiares (D1):', error);
     return internalServerError(error);
   }
 }
@@ -69,13 +99,6 @@ export async function POST(request: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
-
-    const client = (prisma as any).familyFinancialPlanning;
-    if (!client) {
-      return internalServerError(
-        'Prisma Client desatualizado. Rode `prisma generate` e reinicie o servidor.'
-      );
     }
 
     const body = await request.json();
@@ -94,29 +117,60 @@ export async function POST(request: NextRequest) {
       validated.name?.trim() ||
       `Planejamento Familiar - ${new Date().toISOString().slice(0, 10)}`;
 
-    const created = await client.create({
-      data: {
-        userId: session.user.id,
-        name,
-        monthlyNetIncome: validated.monthlyNetIncome,
-        familyComposition: validated.familyComposition,
-        fixedExpenses: validated.fixedExpenses,
-        debts: validated.debts,
-        objectives: validated.objectives,
-        riskProfile: validated.riskProfile,
-        report: report as any,
-      },
-    });
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
 
-    return NextResponse.json(created, { status: 201 });
+    const created = await executeD1(
+      `INSERT INTO family_financial_plannings (
+         id, userId, name, monthlyNetIncome, familyComposition, fixedExpenses,
+         debts, objectives, riskProfile, report, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        session.user.id,
+        name,
+        validated.monthlyNetIncome,
+        validated.familyComposition,
+        validated.fixedExpenses,
+        validated.debts,
+        JSON.stringify(validated.objectives),
+        validated.riskProfile,
+        JSON.stringify(report),
+        now,
+        now,
+      ]
+    );
+
+    if (!created.success) {
+      throw new Error(created.error || 'Erro ao criar planejamento');
+    }
+
+    const createdRow = await queryD1One(
+      `SELECT
+         id,
+         userId,
+         name,
+         monthlyNetIncome,
+         familyComposition,
+         fixedExpenses,
+         debts,
+         objectives,
+         riskProfile,
+         report,
+         createdAt,
+         updatedAt
+       FROM family_financial_plannings
+       WHERE id = ?
+       LIMIT 1`,
+      [id]
+    );
+
+    return NextResponse.json(mapPlanningRow(createdRow), { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: error.errors },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-    console.error('Erro ao criar planejamento familiar:', error);
+    console.error('Erro ao criar planejamento familiar (D1):', error);
     return internalServerError(error);
   }
 }

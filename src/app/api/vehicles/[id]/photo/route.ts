@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1One } from '@/lib/d1-client';
 
-// PATCH - Atualizar foto do veículo (sem verificação de sessão)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -9,53 +8,53 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    
-    console.log('📸 [VEHICLE PHOTO] Atualizando foto do veículo:', id);
-    console.log('📸 [VEHICLE PHOTO] PhotoUrl fornecido:', body.photoUrl ? 'Sim' : 'Não');
-    
-    // Verificar se o veículo existe
-    const existingVehicle = await prisma.vehicle.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        userId: true,
-      }
-    });
+
+    const existingVehicle = await queryD1One(
+      `SELECT id, name, userId
+       FROM vehicles
+       WHERE id = ?
+       LIMIT 1`,
+      [id]
+    );
 
     if (!existingVehicle) {
-      console.log('❌ [VEHICLE PHOTO] Veículo não encontrado');
-      return NextResponse.json({ 
-        error: 'Veículo não encontrado' 
-      }, { status: 404 });
+      return NextResponse.json(
+        { error: 'Veículo não encontrado' },
+        { status: 404 }
+      );
     }
 
-    console.log('✅ [VEHICLE PHOTO] Veículo encontrado:', existingVehicle.name);
+    const updated = await executeD1(
+      `UPDATE vehicles
+       SET photoUrl = ?, updatedAt = ?
+       WHERE id = ?`,
+      [body.photoUrl || null, new Date().toISOString(), id]
+    );
 
-    // Atualizar foto
-    const updatedVehicle = await prisma.vehicle.update({
-      where: { id },
-      data: { 
-        photoUrl: body.photoUrl 
-      },
-    });
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar foto');
+    }
 
-    console.log('✅ [VEHICLE PHOTO] Foto atualizada com sucesso');
-    console.log('📸 [VEHICLE PHOTO] Nova foto:', updatedVehicle.photoUrl ? 'Definida' : 'Removida');
+    const vehicle = await queryD1One(
+      `SELECT id, name, photoUrl
+       FROM vehicles
+       WHERE id = ?
+       LIMIT 1`,
+      [id]
+    );
 
     return NextResponse.json({
       success: true,
-      vehicle: {
-        id: updatedVehicle.id,
-        name: updatedVehicle.name,
-        photoUrl: updatedVehicle.photoUrl,
-      }
+      vehicle,
     });
   } catch (error) {
-    console.error('❌ [VEHICLE PHOTO] Erro:', error);
-    return NextResponse.json({ 
-      error: 'Erro ao atualizar foto',
-      details: error instanceof Error ? error.message : 'Erro desconhecido'
-    }, { status: 500 });
+    console.error('Erro ao atualizar foto do veículo (D1):', error);
+    return NextResponse.json(
+      {
+        error: 'Erro ao atualizar foto',
+        details: error instanceof Error ? error.message : 'Erro desconhecido',
+      },
+      { status: 500 }
+    );
   }
 }

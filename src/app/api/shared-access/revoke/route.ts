@@ -1,21 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const user = await getSessionUser();
 
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Não autenticado' },
-        { status: 401 }
-      );
+    if (!user?.id) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
     const body = await request.json();
-    const { accessId } = body;
+    const accessId = typeof body?.accessId === 'string' ? body.accessId.trim() : '';
 
     if (!accessId) {
       return NextResponse.json(
@@ -24,18 +20,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Buscar acesso
-    const access = await prisma.sharedAccess.findUnique({
-      where: { id: accessId },
-      include: {
-        grantee: {
-          select: {
-            email: true,
-            name: true
-          }
-        }
-      }
-    });
+    const access = await queryD1One(
+      `SELECT
+         sa.id,
+         sa.ownerId,
+         sa.granteeId,
+         sa.role,
+         sa.status,
+         g.email as grantee_email,
+         g.name as grantee_name
+       FROM shared_accesses sa
+       LEFT JOIN users g ON g.id = sa.granteeId
+       WHERE sa.id = ?
+       LIMIT 1`,
+      [accessId]
+    );
 
     if (!access) {
       return NextResponse.json(
@@ -44,45 +43,44 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verificar se é o proprietário
-    if (access.ownerId !== session.user.id) {
+    if (access.ownerId !== user.id) {
       return NextResponse.json(
         { error: 'Apenas o proprietário pode revogar acessos' },
         { status: 403 }
       );
     }
 
-    // Revogar acesso
-    await prisma.sharedAccess.update({
-      where: { id: accessId },
-      data: {
-        status: 'revoked',
-        revokedAt: new Date()
-      }
-    });
+    const revokedAt = new Date().toISOString();
+    const revoked = await executeD1(
+      `UPDATE shared_accesses
+       SET status = 'revoked', revokedAt = ?, updatedAt = ?
+       WHERE id = ?`,
+      [revokedAt, revokedAt, accessId]
+    );
 
-    // Enviar email de notificação para o usuário que perdeu o acesso
+    if (!revoked.success) {
+      throw new Error(revoked.error || 'Erro ao revogar acesso');
+    }
+
     try {
       const { sendSharedAccessRevoked } = await import('@/lib/email');
-      if (access.grantee?.email) {
+      if (access.grantee_email) {
         await sendSharedAccessRevoked(
-          access.grantee.email,
-          access.grantee.name || 'Usuário',
-          session.user.name || 'Proprietário'
+          access.grantee_email,
+          access.grantee_name || 'Usuário',
+          user.name || 'Proprietário'
         );
       }
     } catch (emailError) {
       console.error('Erro ao enviar email de revogação:', emailError);
-      // Não falha a operação se o email não for enviado
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Acesso revogado com sucesso'
+      message: 'Acesso revogado com sucesso',
     });
-
   } catch (error) {
-    console.error('Erro ao revogar acesso:', error);
+    console.error('Erro ao revogar acesso (D1):', error);
     return NextResponse.json(
       { error: 'Erro ao revogar acesso' },
       { status: 500 }

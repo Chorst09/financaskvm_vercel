@@ -1,78 +1,65 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+
+import { authOptions } from '@/lib/auth-d1';
+import { queryD1All } from '@/lib/d1-client';
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
     if (!session || (session.user as any).role !== 'admin') {
-      return NextResponse.json(
-        { error: 'Não autorizado' },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: 'Não autorizado' }, { status: 403 });
     }
 
-    // Buscar todas as licenças com informações de pagamento
-    const licenses = await prisma.license.findMany({
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        plan: {
-          select: {
-            displayName: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    const licenses = await queryD1All(
+      `SELECT
+         l.id,
+         l.userId,
+         l.licenseKey,
+         l.status,
+         l.paymentStatus,
+         l.paymentAmount,
+         l.paymentDate,
+         l.expiryDate,
+         l.createdAt,
+         u.name as user_name,
+         u.email as user_email,
+         p.displayName as plan_displayName
+       FROM licenses l
+       LEFT JOIN users u ON u.id = l.userId
+       LEFT JOIN license_plans p ON p.id = l.planId
+       ORDER BY datetime(l.createdAt) DESC`
+    );
 
-    // Transformar em formato de pagamentos
-    const payments = licenses.map(license => ({
+    const payments = licenses.map((license: any) => ({
       id: license.id,
       userId: license.userId,
-      userName: license.user.name || 'Sem nome',
-      userEmail: license.user.email,
-      planName: license.plan.displayName,
-      amount: license.paymentAmount,
+      userName: license.user_name || 'Sem nome',
+      userEmail: license.user_email,
+      planName: license.plan_displayName,
+      amount: Number(license.paymentAmount || 0),
       status: license.paymentStatus,
-      paymentDate: license.paymentDate?.toISOString() || license.createdAt.toISOString(),
-      expiryDate: license.expiryDate.toISOString(),
-      paymentMethod: 'Mercado Pago', // Pode ser expandido no futuro
+      paymentDate: license.paymentDate || license.createdAt,
+      expiryDate: license.expiryDate,
+      paymentMethod: 'Mercado Pago',
       transactionId: license.licenseKey,
     }));
 
-    // Calcular estatísticas
     const stats = {
       totalRevenue: licenses
-        .filter(l => l.paymentStatus === 'paid')
-        .reduce((sum, l) => sum + l.paymentAmount, 0),
+        .filter((l: any) => l.paymentStatus === 'paid')
+        .reduce((sum: number, l: any) => sum + Number(l.paymentAmount || 0), 0),
       totalPayments: licenses.length,
-      pendingPayments: licenses.filter(l => l.paymentStatus === 'pending').length,
-      activeSubscriptions: licenses.filter(l => 
-        l.status === 'active' && 
-        l.expiryDate > new Date()
+      pendingPayments: licenses.filter((l: any) => l.paymentStatus === 'pending').length,
+      activeSubscriptions: licenses.filter(
+        (l: any) => l.status === 'active' && new Date(l.expiryDate) > new Date()
       ).length,
     };
 
-    return NextResponse.json({
-      payments,
-      stats,
-    });
-
+    return NextResponse.json({ payments, stats });
   } catch (error) {
-    console.error('Erro ao buscar pagamentos:', error);
-    return NextResponse.json(
-      { error: 'Erro ao buscar pagamentos' },
-      { status: 500 }
-    );
+    console.error('Erro ao buscar pagamentos (D1):', error);
+    return NextResponse.json({ error: 'Erro ao buscar pagamentos' }, { status: 500 });
   }
 }

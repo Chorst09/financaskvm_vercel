@@ -1,118 +1,102 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 
-// GET - Listar usuários (apenas admin)
-export async function GET(request: NextRequest) {
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
+
+async function ensureAdminBySessionEmail(email?: string | null) {
+  if (!email) return null;
+  const currentUser = await queryD1One(
+    `SELECT id, role FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`,
+    [email]
+  );
+  if (!currentUser || currentUser.role !== 'admin') return null;
+  return currentUser;
+}
+
+export async function GET(_request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    // Verificar se é admin
-    const currentUser = await prisma.user.findUnique({
-      where: { email: session.user.email! },
-    });
-
-    if (currentUser?.role !== 'admin') {
+    const currentUser = await ensureAdminBySessionEmail(session.user.email);
+    if (!currentUser) {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        status: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const users = await queryD1All(
+      `SELECT id, email, name, role, status, createdAt, updatedAt
+       FROM users
+       ORDER BY datetime(createdAt) DESC`
+    );
 
     return NextResponse.json({ users });
   } catch (error) {
-    console.error('Erro ao listar usuários:', error);
-    return NextResponse.json(
-      { error: 'Erro ao listar usuários' },
-      { status: 500 }
-    );
+    console.error('Erro ao listar usuários (D1):', error);
+    return NextResponse.json({ error: 'Erro ao listar usuários' }, { status: 500 });
   }
 }
 
-// POST - Criar novo usuário (apenas admin)
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    // Verificar se é admin
-    const currentUser = await prisma.user.findUnique({
-      where: { email: session.user.email! },
-    });
-
-    if (currentUser?.role !== 'admin') {
+    const currentUser = await ensureAdminBySessionEmail(session.user.email);
+    if (!currentUser) {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
     const { email, name, password, role, status } = await request.json();
 
-    // Validar dados
     if (!email || !password) {
-      return NextResponse.json(
-        { error: 'Email e senha são obrigatórios' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Email e senha são obrigatórios' }, { status: 400 });
     }
 
-    // Verificar se usuário já existe
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const normalizedEmail = String(email).trim().toLowerCase();
+
+    const existingUser = await queryD1One(
+      `SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`,
+      [normalizedEmail]
+    );
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: 'Email já cadastrado' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Email já cadastrado' }, { status: 400 });
     }
 
-    // Hash da senha
     const hashedPassword = await bcrypt.hash(password, 10);
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
 
-    // Criar usuário
-    const user = await prisma.user.create({
-      data: {
-        email,
-        name,
-        password: hashedPassword,
-        role: role || 'user',
-        status: status || 'active',
-      },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        status: true,
-        createdAt: true,
-      },
-    });
+    const created = await executeD1(
+      `INSERT INTO users (
+         id, email, name, password, role, status, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, normalizedEmail, name || null, hashedPassword, role || 'user', status || 'active', now, now]
+    );
+
+    if (!created.success) {
+      throw new Error(created.error || 'Erro ao criar usuário');
+    }
+
+    const user = await queryD1One(
+      `SELECT id, email, name, role, status, createdAt
+       FROM users
+       WHERE id = ?
+       LIMIT 1`,
+      [id]
+    );
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
-    console.error('Erro ao criar usuário:', error);
-    return NextResponse.json(
-      { error: 'Erro ao criar usuário' },
-      { status: 500 }
-    );
+    console.error('Erro ao criar usuário (D1):', error);
+    return NextResponse.json({ error: 'Erro ao criar usuário' }, { status: 500 });
   }
 }

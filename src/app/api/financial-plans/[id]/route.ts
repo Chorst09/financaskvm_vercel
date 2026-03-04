@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1One } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
-const monthSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}$/, 'Formato inválido. Use YYYY-MM');
-
+const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, 'Formato inválido. Use YYYY-MM');
 const planStatusSchema = z.enum(['draft', 'active', 'archived']);
 
 const updatePlanSchema = z.object({
@@ -19,18 +15,30 @@ const updatePlanSchema = z.object({
   status: planStatusSchema.optional(),
 });
 
-export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+async function findPlan(id: string, userId: string) {
+  return queryD1One(
+    `SELECT id, userId, name, startMonth, endMonth, monthlySavingsTarget, status,
+            createdAt, updatedAt, familyId
+     FROM financial_plans
+     WHERE id = ? AND userId = ?
+     LIMIT 1`,
+    [id, userId]
+  );
+}
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
-    const plan = await prisma.financialPlan.findFirst({
-      where: { id, userId: session.user.id },
-    });
+    const plan = await findPlan(id, user.id);
 
     if (!plan) {
       return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
@@ -38,34 +46,33 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     return NextResponse.json(plan);
   } catch (error) {
-    console.error('Erro ao buscar plano financeiro:', error);
+    console.error('Erro ao buscar plano financeiro (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
     const body = await request.json();
     const validated = updatePlanSchema.parse(body);
 
-    const current = await prisma.financialPlan.findFirst({
-      where: { id, userId: session.user.id },
-      select: { startMonth: true, endMonth: true },
-    });
+    const current = await findPlan(id, user.id);
 
     if (!current) {
       return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
     }
 
     const nextStart = validated.startMonth ?? current.startMonth;
-    const nextEnd =
-      validated.endMonth === undefined ? current.endMonth : validated.endMonth ?? null;
+    const nextEnd = validated.endMonth === undefined ? current.endMonth : validated.endMonth ?? null;
 
     if (nextEnd && nextEnd < nextStart) {
       return NextResponse.json(
@@ -74,17 +81,40 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       );
     }
 
-    const plan = await prisma.financialPlan.update({
-      where: { id },
-      data: {
-        name: validated.name,
-        startMonth: validated.startMonth,
-        endMonth: validated.endMonth === undefined ? undefined : validated.endMonth,
-        monthlySavingsTarget: validated.monthlySavingsTarget,
-        status: validated.status,
-      },
-    });
+    const sets: string[] = [];
+    const values: any[] = [];
 
+    for (const key of ['name', 'startMonth', 'monthlySavingsTarget', 'status'] as const) {
+      if (validated[key] !== undefined) {
+        sets.push(`${key} = ?`);
+        values.push(validated[key]);
+      }
+    }
+
+    if (validated.endMonth !== undefined) {
+      sets.push('endMonth = ?');
+      values.push(validated.endMonth ?? null);
+    }
+
+    if (sets.length === 0) {
+      return NextResponse.json(current);
+    }
+
+    sets.push('updatedAt = ?');
+    values.push(new Date().toISOString());
+
+    const updated = await executeD1(
+      `UPDATE financial_plans
+       SET ${sets.join(', ')}
+       WHERE id = ? AND userId = ?`,
+      [...values, id, user.id]
+    );
+
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar plano');
+    }
+
+    const plan = await findPlan(id, user.id);
     return NextResponse.json(plan);
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -93,34 +123,41 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         { status: 400 }
       );
     }
-    console.error('Erro ao atualizar plano financeiro:', error);
+    console.error('Erro ao atualizar plano financeiro (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
 
-export async function DELETE(_request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await params;
 
-    const plan = await prisma.financialPlan.findFirst({
-      where: { id, userId: session.user.id },
-      select: { id: true },
-    });
+    const plan = await findPlan(id, user.id);
 
     if (!plan) {
       return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
     }
 
-    await prisma.financialPlan.delete({ where: { id } });
+    const deleted = await executeD1(
+      `DELETE FROM financial_plans WHERE id = ? AND userId = ?`,
+      [id, user.id]
+    );
+
+    if (!deleted.success) {
+      throw new Error(deleted.error || 'Erro ao deletar plano');
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao deletar plano financeiro:', error);
+    console.error('Erro ao deletar plano financeiro (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

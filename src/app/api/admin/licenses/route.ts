@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { randomBytes } from 'crypto';
+import { getServerSession } from 'next-auth';
 
-// Gerar chave de licença única
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
+
 function generateLicenseKey(): string {
-  const prefix = 'FZ'; // Finanças Zen
+  const prefix = 'FZ';
   const random = randomBytes(8).toString('hex').toUpperCase();
   return `${prefix}-${random.slice(0, 4)}-${random.slice(4, 8)}-${random.slice(8, 12)}`;
 }
@@ -14,37 +14,102 @@ function generateLicenseKey(): string {
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user || (session.user as any).role !== 'admin') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const limit = parseInt(searchParams.get('limit') || '10', 10);
     const status = searchParams.get('status');
     const userId = searchParams.get('userId');
 
-    const where: any = {};
-    if (status) where.status = status;
-    if (userId) where.userId = userId;
+    const where: string[] = [];
+    const params: any[] = [];
 
-    const [licenses, total] = await Promise.all([
-      prisma.license.findMany({
-        where,
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          plan: { select: { displayName: true, durationDays: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.license.count({ where }),
-    ]);
+    if (status) {
+      where.push('l.status = ?');
+      params.push(status);
+    }
+
+    if (userId) {
+      where.push('l.userId = ?');
+      params.push(userId);
+    }
+
+    const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+
+    const totalRow = await queryD1One(
+      `SELECT COUNT(*) as count
+       FROM licenses l
+       ${whereSql}`,
+      params
+    );
+
+    const total = Number(totalRow?.count || 0);
+
+    const licenses = await queryD1All(
+      `SELECT
+         l.id,
+         l.userId,
+         l.planId,
+         l.licenseKey,
+         l.status,
+         l.startDate,
+         l.expiryDate,
+         l.autoRenew,
+         l.paymentStatus,
+         l.paymentAmount,
+         l.paymentDate,
+         l.notes,
+         l.createdAt,
+         l.updatedAt,
+         u.id as user_id,
+         u.name as user_name,
+         u.email as user_email,
+         p.id as plan_id,
+         p.displayName as plan_displayName,
+         p.durationDays as plan_durationDays
+       FROM licenses l
+       LEFT JOIN users u ON u.id = l.userId
+       LEFT JOIN license_plans p ON p.id = l.planId
+       ${whereSql}
+       ORDER BY datetime(l.createdAt) DESC
+       LIMIT ? OFFSET ?`,
+      [...params, limit, (page - 1) * limit]
+    );
 
     return NextResponse.json({
-      licenses,
+      licenses: licenses.map((license: any) => ({
+        id: license.id,
+        userId: license.userId,
+        planId: license.planId,
+        licenseKey: license.licenseKey,
+        status: license.status,
+        startDate: license.startDate,
+        expiryDate: license.expiryDate,
+        autoRenew: Boolean(license.autoRenew),
+        paymentStatus: license.paymentStatus,
+        paymentAmount: Number(license.paymentAmount || 0),
+        paymentDate: license.paymentDate,
+        notes: license.notes,
+        createdAt: license.createdAt,
+        updatedAt: license.updatedAt,
+        user: license.user_id
+          ? {
+              id: license.user_id,
+              name: license.user_name,
+              email: license.user_email,
+            }
+          : null,
+        plan: license.plan_id
+          ? {
+              displayName: license.plan_displayName,
+              durationDays: license.plan_durationDays,
+            }
+          : null,
+      })),
       pagination: {
         page,
         limit,
@@ -53,7 +118,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Erro ao buscar licenças:', error);
+    console.error('Erro ao buscar licenças (D1):', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }
@@ -61,7 +126,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     if (!session?.user || (session.user as any).role !== 'admin') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
@@ -69,51 +134,100 @@ export async function POST(request: NextRequest) {
     const data = await request.json();
     const { userId, planId, paymentAmount, notes } = data;
 
-    // Buscar o plano
-    const plan = await prisma.licensePlan.findUnique({
-      where: { id: planId },
-    });
+    const plan = await queryD1One(
+      `SELECT id, displayName, durationDays, price
+       FROM license_plans
+       WHERE id = ?
+       LIMIT 1`,
+      [planId]
+    );
 
     if (!plan) {
       return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
     }
 
-    // Calcular data de expiração
     const startDate = new Date();
-    const expiryDate = new Date(startDate.getTime() + (plan.durationDays * 24 * 60 * 60 * 1000));
+    const expiryDate = new Date(startDate.getTime() + Number(plan.durationDays) * 24 * 60 * 60 * 1000);
 
-    // Criar licença
-    const license = await prisma.license.create({
-      data: {
+    const licenseId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const created = await executeD1(
+      `INSERT INTO licenses (
+         id, userId, planId, licenseKey, status, startDate, expiryDate, autoRenew,
+         paymentStatus, paymentAmount, paymentDate, notes, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        licenseId,
         userId,
         planId,
-        licenseKey: generateLicenseKey(),
-        startDate,
-        expiryDate,
-        paymentAmount: paymentAmount || plan.price,
-        paymentStatus: 'paid',
-        paymentDate: new Date(),
-        notes,
+        generateLicenseKey(),
+        'active',
+        startDate.toISOString(),
+        expiryDate.toISOString(),
+        0,
+        'paid',
+        paymentAmount || Number(plan.price),
+        now,
+        notes || null,
+        now,
+        now,
+      ]
+    );
+
+    if (!created.success) {
+      throw new Error(created.error || 'Erro ao criar licença');
+    }
+
+    const userUpdated = await executeD1(
+      `UPDATE users
+       SET licenseStatus = 'active', licenseExpiry = ?, status = 'active', updatedAt = ?
+       WHERE id = ?`,
+      [expiryDate.toISOString(), now, userId]
+    );
+
+    if (!userUpdated.success) {
+      throw new Error(userUpdated.error || 'Erro ao atualizar usuário');
+    }
+
+    const license = await queryD1One(
+      `SELECT
+         l.id,
+         l.userId,
+         l.planId,
+         l.licenseKey,
+         l.status,
+         l.startDate,
+         l.expiryDate,
+         l.autoRenew,
+         l.paymentStatus,
+         l.paymentAmount,
+         l.paymentDate,
+         l.notes,
+         l.createdAt,
+         l.updatedAt,
+         u.name as user_name,
+         u.email as user_email,
+         p.displayName as plan_displayName
+       FROM licenses l
+       LEFT JOIN users u ON u.id = l.userId
+       LEFT JOIN license_plans p ON p.id = l.planId
+       WHERE l.id = ?`,
+      [licenseId]
+    );
+
+    return NextResponse.json({
+      ...license,
+      user: {
+        name: license?.user_name,
+        email: license?.user_email,
       },
-      include: {
-        user: { select: { name: true, email: true } },
-        plan: { select: { displayName: true } },
+      plan: {
+        displayName: license?.plan_displayName,
       },
     });
-
-    // Atualizar status do usuário
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        licenseStatus: 'active',
-        licenseExpiry: expiryDate,
-        status: 'active', // Aprovar usuário automaticamente
-      },
-    });
-
-    return NextResponse.json(license);
   } catch (error) {
-    console.error('Erro ao criar licença:', error);
+    console.error('Erro ao criar licença (D1):', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }

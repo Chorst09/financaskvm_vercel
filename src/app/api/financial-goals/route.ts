@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1All } from '@/lib/d1-client';
+import { getSessionUser } from '@/lib/api-session';
 
 const financialGoalStatusSchema = z.enum(['active', 'paused', 'achieved', 'cancelled']);
 
@@ -31,22 +30,25 @@ const financialGoalCreateSchema = z
     }
   });
 
-// GET - Listar metas financeiras do usuário
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
-    const goals = await prisma.financialGoal.findMany({
-      where: { userId: session.user.id },
-      orderBy: { deadline: 'asc' },
-    });
+    const goals = await queryD1All(
+      `SELECT id, userId, name, description, targetAmount, currentAmount, startDate, deadline,
+              category, priority, status, createdAt, updatedAt, familyId
+       FROM financial_goals
+       WHERE userId = ?
+       ORDER BY datetime(deadline) ASC`,
+      [user.id]
+    );
 
     return NextResponse.json(goals);
   } catch (error) {
-    console.error('Erro ao buscar metas financeiras:', error);
+    console.error('Erro ao buscar metas financeiras (D1):', error);
     return NextResponse.json(
       {
         error: 'Erro interno do servidor',
@@ -62,33 +64,63 @@ export async function GET() {
   }
 }
 
-// POST - Criar nova meta financeira
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const user = await getSessionUser();
+    if (!user?.id) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
     const body = await request.json();
     const validatedData = financialGoalCreateSchema.parse(body);
 
-    const goal = await prisma.financialGoal.create({
-      data: {
-        userId: session.user.id,
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const inserted = await executeD1(
+      `INSERT INTO financial_goals (
+         id, userId, name, description, targetAmount, currentAmount,
+         startDate, deadline, category, priority, status, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.name,
+        validatedData.description || null,
+        validatedData.targetAmount,
+        validatedData.currentAmount ?? 0,
+        new Date(validatedData.startDate).toISOString(),
+        new Date(validatedData.deadline).toISOString(),
+        validatedData.category || null,
+        validatedData.priority ?? 3,
+        validatedData.status ?? 'active',
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar meta financeira');
+    }
+
+    return NextResponse.json(
+      {
+        id,
+        userId: user.id,
         name: validatedData.name,
-        description: validatedData.description,
+        description: validatedData.description || null,
         targetAmount: validatedData.targetAmount,
         currentAmount: validatedData.currentAmount ?? 0,
-        startDate: new Date(validatedData.startDate),
-        deadline: new Date(validatedData.deadline),
-        category: validatedData.category,
+        startDate: new Date(validatedData.startDate).toISOString(),
+        deadline: new Date(validatedData.deadline).toISOString(),
+        category: validatedData.category || null,
         priority: validatedData.priority ?? 3,
         status: validatedData.status ?? 'active',
+        createdAt: now,
+        updatedAt: now,
       },
-    });
-
-    return NextResponse.json(goal, { status: 201 });
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -96,7 +128,7 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    console.error('Erro ao criar meta financeira:', error);
+    console.error('Erro ao criar meta financeira (D1):', error);
     return NextResponse.json(
       {
         error: 'Erro interno do servidor',

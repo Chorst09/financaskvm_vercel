@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 
-import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { authOptions } from '@/lib/auth-d1';
+import { executeD1, queryD1One } from '@/lib/d1-client';
 import { generateFamilyFinancialPlanningReport } from '@/lib/family-financial-planning';
 
 const riskProfileSchema = z.enum(['CONSERVADOR', 'MODERADO', 'ARROJADO']);
@@ -38,6 +38,50 @@ function internalServerError(error: unknown) {
   );
 }
 
+function parseJsonSafe(value: any, fallback: any) {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return fallback;
+    }
+  }
+  return value;
+}
+
+function mapPlanningRow(row: any) {
+  return {
+    ...row,
+    monthlyNetIncome: Number(row.monthlyNetIncome || 0),
+    fixedExpenses: Number(row.fixedExpenses || 0),
+    objectives: parseJsonSafe(row.objectives, []),
+    report: parseJsonSafe(row.report, null),
+  };
+}
+
+async function getPlanning(id: string, userId: string) {
+  return queryD1One(
+    `SELECT
+       id,
+       userId,
+       name,
+       monthlyNetIncome,
+       familyComposition,
+       fixedExpenses,
+       debts,
+       objectives,
+       riskProfile,
+       report,
+       createdAt,
+       updatedAt
+     FROM family_financial_plannings
+     WHERE id = ? AND userId = ?
+     LIMIT 1`,
+    [id, userId]
+  );
+}
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -49,25 +93,15 @@ export async function GET(
     }
 
     const { id } = await params;
-
-    const client = (prisma as any).familyFinancialPlanning;
-    if (!client) {
-      return internalServerError(
-        'Prisma Client desatualizado. Rode `prisma generate` e reinicie o servidor.'
-      );
-    }
-
-    const item = await client.findFirst({
-      where: { id, userId: session.user.id },
-    });
+    const item = await getPlanning(id, session.user.id);
 
     if (!item) {
       return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
     }
 
-    return NextResponse.json(item);
+    return NextResponse.json(mapPlanningRow(item));
   } catch (error) {
-    console.error('Erro ao buscar planejamento familiar:', error);
+    console.error('Erro ao buscar planejamento familiar (D1):', error);
     return internalServerError(error);
   }
 }
@@ -84,16 +118,7 @@ export async function PUT(
 
     const { id } = await params;
 
-    const client = (prisma as any).familyFinancialPlanning;
-    if (!client) {
-      return internalServerError(
-        'Prisma Client desatualizado. Rode `prisma generate` e reinicie o servidor.'
-      );
-    }
-
-    const existing = await client.findFirst({
-      where: { id, userId: session.user.id },
-    });
+    const existing = await getPlanning(id, session.user.id);
     if (!existing) {
       return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
     }
@@ -110,29 +135,45 @@ export async function PUT(
       riskProfile: validated.riskProfile,
     });
 
-    const updated = await client.update({
-      where: { id },
-      data: {
-        name: validated.name?.trim() || existing.name,
-        monthlyNetIncome: validated.monthlyNetIncome,
-        familyComposition: validated.familyComposition,
-        fixedExpenses: validated.fixedExpenses,
-        debts: validated.debts,
-        objectives: validated.objectives,
-        riskProfile: validated.riskProfile,
-        report: report as any,
-      },
-    });
+    const updated = await executeD1(
+      `UPDATE family_financial_plannings
+       SET
+         name = ?,
+         monthlyNetIncome = ?,
+         familyComposition = ?,
+         fixedExpenses = ?,
+         debts = ?,
+         objectives = ?,
+         riskProfile = ?,
+         report = ?,
+         updatedAt = ?
+       WHERE id = ? AND userId = ?`,
+      [
+        validated.name?.trim() || existing.name,
+        validated.monthlyNetIncome,
+        validated.familyComposition,
+        validated.fixedExpenses,
+        validated.debts,
+        JSON.stringify(validated.objectives),
+        validated.riskProfile,
+        JSON.stringify(report),
+        new Date().toISOString(),
+        id,
+        session.user.id,
+      ]
+    );
 
-    return NextResponse.json(updated);
+    if (!updated.success) {
+      throw new Error(updated.error || 'Erro ao atualizar planejamento');
+    }
+
+    const row = await getPlanning(id, session.user.id);
+    return NextResponse.json(mapPlanningRow(row));
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Dados inválidos', details: error.errors },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-    console.error('Erro ao atualizar planejamento familiar:', error);
+    console.error('Erro ao atualizar planejamento familiar (D1):', error);
     return internalServerError(error);
   }
 }
@@ -148,27 +189,23 @@ export async function DELETE(
     }
 
     const { id } = await params;
-
-    const client = (prisma as any).familyFinancialPlanning;
-    if (!client) {
-      return internalServerError(
-        'Prisma Client desatualizado. Rode `prisma generate` e reinicie o servidor.'
-      );
-    }
-
-    const existing = await client.findFirst({
-      where: { id, userId: session.user.id },
-      select: { id: true },
-    });
+    const existing = await getPlanning(id, session.user.id);
     if (!existing) {
       return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
     }
 
-    await client.delete({ where: { id } });
+    const deleted = await executeD1(
+      `DELETE FROM family_financial_plannings WHERE id = ? AND userId = ?`,
+      [id, session.user.id]
+    );
+
+    if (!deleted.success) {
+      throw new Error(deleted.error || 'Erro ao excluir planejamento');
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao excluir planejamento familiar:', error);
+    console.error('Erro ao excluir planejamento familiar (D1):', error);
     return internalServerError(error);
   }
 }
