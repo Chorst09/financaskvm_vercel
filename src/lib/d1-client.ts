@@ -45,55 +45,89 @@ export async function queryD1(
     };
   }
 
-  try {
-    const response = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          sql,
-          params: params || [],
-        }),
+  const MAX_RETRIES = 2;
+  const TIMEOUT_MS = 20000;
+
+  const shouldRetry = (errorMsg: string) =>
+    /network connection lost|network|fetch failed|timeout|timed out|internal error/i.test(errorMsg);
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+    try {
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            sql,
+            params: params || [],
+          }),
+          signal: controller.signal,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || data?.success === false || (Array.isArray(data?.errors) && data.errors.length > 0)) {
+        const errorMsg =
+          data?.errors?.[0]?.message ||
+          data?.result?.[0]?.errors?.[0]?.message ||
+          'Query failed';
+
+        if (attempt < MAX_RETRIES && shouldRetry(errorMsg)) {
+          continue;
+        }
+
+        console.error('D1 Query Error:', {
+          status: response.status,
+          error: errorMsg,
+          sql: sql.substring(0, 100),
+        });
+        return {
+          success: false,
+          error: errorMsg,
+        };
       }
-    );
 
-    const data = await response.json();
+      const firstResult = data?.result?.[0];
 
-    if (!response.ok || data?.success === false || (Array.isArray(data?.errors) && data.errors.length > 0)) {
+      return {
+        success: true,
+        results: firstResult?.results || [],
+        meta: firstResult?.meta,
+      };
+    } catch (error) {
       const errorMsg =
-        data?.errors?.[0]?.message ||
-        data?.result?.[0]?.errors?.[0]?.message ||
-        'Query failed';
-      console.error('D1 Query Error:', {
-        status: response.status,
-        error: errorMsg,
-        sql: sql.substring(0, 100),
-      });
+        error instanceof Error
+          ? error.name === 'AbortError'
+            ? `Request timed out after ${TIMEOUT_MS}ms`
+            : error.message
+          : 'Unknown error';
+
+      if (attempt < MAX_RETRIES && shouldRetry(errorMsg)) {
+        continue;
+      }
+
+      console.error('D1 Connection Error:', errorMsg);
       return {
         success: false,
         error: errorMsg,
       };
+    } finally {
+      clearTimeout(timeout);
     }
-
-    const firstResult = data?.result?.[0];
-
-    return {
-      success: true,
-      results: firstResult?.results || [],
-      meta: firstResult?.meta,
-    };
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : 'Unknown error';
-    console.error('D1 Connection Error:', errorMsg);
-    return {
-      success: false,
-      error: errorMsg,
-    };
   }
+
+  return {
+    success: false,
+    error: 'Query failed after retries',
+  };
 }
 
 /**
