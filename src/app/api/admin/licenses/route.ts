@@ -11,6 +11,79 @@ function generateLicenseKey(): string {
   return `${prefix}-${random.slice(0, 4)}-${random.slice(4, 8)}-${random.slice(8, 12)}`;
 }
 
+function isMissingColumnError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return message.toLowerCase().includes('no such column');
+}
+
+async function fetchLicensesRows(whereSql: string, params: any[], suffixSql = '') {
+  try {
+    return await queryD1All(
+      `SELECT
+         l.id,
+         l.userId,
+         l.planId,
+         l.licenseKey,
+         l.status,
+         l.startDate,
+         l.expiryDate,
+         l.autoRenew,
+         l.paymentStatus,
+         l.paymentAmount,
+         l.paymentDate,
+         l.notes,
+         l.createdAt,
+         l.updatedAt,
+         u.id as user_id,
+         u.name as user_name,
+         u.email as user_email,
+         p.id as plan_id,
+         p.displayName as plan_displayName,
+         p.durationDays as plan_durationDays
+       FROM licenses l
+       LEFT JOIN users u ON u.id = l.userId
+       LEFT JOIN license_plans p ON p.id = l.planId
+       ${whereSql}
+       ${suffixSql}`,
+      params
+    );
+  } catch (error) {
+    if (!isMissingColumnError(error)) {
+      throw error;
+    }
+
+    return queryD1All(
+      `SELECT
+         l.id,
+         l.userId,
+         l.planId,
+         l.licenseKey,
+         l.status,
+         l.createdAt as startDate,
+         l.expiryDate,
+         0 as autoRenew,
+         CASE WHEN l.status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus,
+         COALESCE(p.price, 0) as paymentAmount,
+         l.createdAt as paymentDate,
+         NULL as notes,
+         l.createdAt,
+         l.updatedAt,
+         u.id as user_id,
+         u.name as user_name,
+         u.email as user_email,
+         p.id as plan_id,
+         p.displayName as plan_displayName,
+         p.durationDays as plan_durationDays
+       FROM licenses l
+       LEFT JOIN users u ON u.id = l.userId
+       LEFT JOIN license_plans p ON p.id = l.planId
+       ${whereSql}
+       ${suffixSql}`,
+      params
+    );
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -49,35 +122,11 @@ export async function GET(request: NextRequest) {
 
     const total = Number(totalRow?.count || 0);
 
-    const licenses = await queryD1All(
-      `SELECT
-         l.id,
-         l.userId,
-         l.planId,
-         l.licenseKey,
-         l.status,
-         l.startDate,
-         l.expiryDate,
-         l.autoRenew,
-         l.paymentStatus,
-         l.paymentAmount,
-         l.paymentDate,
-         l.notes,
-         l.createdAt,
-         l.updatedAt,
-         u.id as user_id,
-         u.name as user_name,
-         u.email as user_email,
-         p.id as plan_id,
-         p.displayName as plan_displayName,
-         p.durationDays as plan_durationDays
-       FROM licenses l
-       LEFT JOIN users u ON u.id = l.userId
-       LEFT JOIN license_plans p ON p.id = l.planId
-       ${whereSql}
-       ORDER BY datetime(l.createdAt) DESC
-       LIMIT ? OFFSET ?`,
-      [...params, limit, (page - 1) * limit]
+    const licenses = await fetchLicensesRows(
+      whereSql,
+      [...params, limit, (page - 1) * limit],
+      `ORDER BY datetime(l.createdAt) DESC
+       LIMIT ? OFFSET ?`
     );
 
     return NextResponse.json({
@@ -152,7 +201,7 @@ export async function POST(request: NextRequest) {
     const licenseId = crypto.randomUUID();
     const now = new Date().toISOString();
 
-    const created = await executeD1(
+    let created = await executeD1(
       `INSERT INTO licenses (
          id, userId, planId, licenseKey, status, startDate, expiryDate, autoRenew,
          paymentStatus, paymentAmount, paymentDate, notes, createdAt, updatedAt
@@ -175,6 +224,24 @@ export async function POST(request: NextRequest) {
       ]
     );
 
+    if (!created.success && created.error?.toLowerCase().includes('no such column')) {
+      created = await executeD1(
+        `INSERT INTO licenses (
+           id, userId, planId, licenseKey, status, expiryDate, createdAt, updatedAt
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          licenseId,
+          userId,
+          planId,
+          generateLicenseKey(),
+          'active',
+          expiryDate.toISOString(),
+          now,
+          now,
+        ]
+      );
+    }
+
     if (!created.success) {
       throw new Error(created.error || 'Erro ao criar licença');
     }
@@ -190,31 +257,8 @@ export async function POST(request: NextRequest) {
       throw new Error(userUpdated.error || 'Erro ao atualizar usuário');
     }
 
-    const license = await queryD1One(
-      `SELECT
-         l.id,
-         l.userId,
-         l.planId,
-         l.licenseKey,
-         l.status,
-         l.startDate,
-         l.expiryDate,
-         l.autoRenew,
-         l.paymentStatus,
-         l.paymentAmount,
-         l.paymentDate,
-         l.notes,
-         l.createdAt,
-         l.updatedAt,
-         u.name as user_name,
-         u.email as user_email,
-         p.displayName as plan_displayName
-       FROM licenses l
-       LEFT JOIN users u ON u.id = l.userId
-       LEFT JOIN license_plans p ON p.id = l.planId
-       WHERE l.id = ?`,
-      [licenseId]
-    );
+    const rows = await fetchLicensesRows(`WHERE l.id = ?`, [licenseId], `LIMIT 1`);
+    const license = rows[0] || null;
 
     return NextResponse.json({
       ...license,

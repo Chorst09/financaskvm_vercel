@@ -14,36 +14,72 @@ export async function GET() {
 
     const userId = (session.user as any).id;
 
-    const licenses = await queryD1All(
-      `SELECT
-         l.id,
-         l.userId,
-         l.planId,
-         l.licenseKey,
-         l.status,
-         l.startDate,
-         l.expiryDate,
-         l.autoRenew,
-         l.paymentStatus,
-         l.paymentAmount,
-         l.paymentDate,
-         l.notes,
-         l.createdAt,
-         l.updatedAt,
-         p.displayName as plan_displayName,
-         p.durationDays as plan_durationDays
-       FROM licenses l
-       LEFT JOIN license_plans p ON p.id = l.planId
-       WHERE l.userId = ?
-       ORDER BY datetime(l.createdAt) DESC`,
-      [userId]
-    );
+    let licenses: any[] = [];
+
+    try {
+      licenses = await queryD1All(
+        `SELECT
+           l.id,
+           l.userId,
+           l.planId,
+           l.licenseKey,
+           l.status,
+           l.startDate,
+           l.expiryDate,
+           l.autoRenew,
+           l.paymentStatus,
+           l.paymentAmount,
+           l.paymentDate,
+           l.notes,
+           l.createdAt,
+           l.updatedAt,
+           p.displayName as plan_displayName,
+           p.durationDays as plan_durationDays,
+           p.price as plan_price
+         FROM licenses l
+         LEFT JOIN license_plans p ON p.id = l.planId
+         WHERE l.userId = ?
+         ORDER BY datetime(l.createdAt) DESC`,
+        [userId]
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (!message.toLowerCase().includes('no such column')) {
+        throw error;
+      }
+
+      licenses = await queryD1All(
+        `SELECT
+           l.id,
+           l.userId,
+           l.planId,
+           l.licenseKey,
+           l.status,
+           l.createdAt as startDate,
+           l.expiryDate,
+           0 as autoRenew,
+           CASE WHEN l.status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus,
+           COALESCE(p.price, 0) as paymentAmount,
+           l.createdAt as paymentDate,
+           NULL as notes,
+           l.createdAt,
+           l.updatedAt,
+           p.displayName as plan_displayName,
+           p.durationDays as plan_durationDays,
+           p.price as plan_price
+         FROM licenses l
+         LEFT JOIN license_plans p ON p.id = l.planId
+         WHERE l.userId = ?
+         ORDER BY datetime(l.createdAt) DESC`,
+        [userId]
+      );
+    }
 
     return NextResponse.json(
       licenses.map((license: any) => ({
         ...license,
         autoRenew: Boolean(license.autoRenew),
-        paymentAmount: Number(license.paymentAmount || 0),
+        paymentAmount: Number(license.paymentAmount ?? license.plan_price ?? 0),
         plan: license.plan_displayName
           ? {
               displayName: license.plan_displayName,

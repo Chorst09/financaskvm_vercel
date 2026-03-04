@@ -12,16 +12,37 @@ export async function GET() {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
-    const [users, licenses] = await Promise.all([
+    const [users, licensesRaw] = await Promise.all([
       queryD1All(
         `SELECT id, status, licenseStatus, createdAt
          FROM users`
       ),
-      queryD1All(
-        `SELECT id, status, paymentStatus, paymentAmount, expiryDate, createdAt
-         FROM licenses`
-      ),
+      (async () => {
+        try {
+          return await queryD1All(
+            `SELECT id, status, paymentStatus, paymentAmount, expiryDate, createdAt
+             FROM licenses`
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : '';
+          if (!message.toLowerCase().includes('no such column')) {
+            throw error;
+          }
+
+          return queryD1All(
+            `SELECT id, status, 0 as paymentAmount, expiryDate, createdAt,
+                    CASE WHEN status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus
+             FROM licenses`
+          );
+        }
+      })(),
     ]);
+
+    const licenses = licensesRaw.map((l: any) => ({
+      ...l,
+      paymentAmount: Number(l.paymentAmount || 0),
+      paymentStatus: l.paymentStatus || (l.status === 'pending' ? 'pending' : 'paid'),
+    }));
 
     const now = new Date();
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -53,7 +74,7 @@ export async function GET() {
       revenue: {
         total: licenses
           .filter((l: any) => l.paymentStatus === 'paid')
-          .reduce((sum: number, l: any) => sum + Number(l.paymentAmount || 0), 0),
+          .reduce((sum: number, l: any) => sum + l.paymentAmount, 0),
         monthly: licenses
           .filter((l: any) => {
             const date = new Date(l.createdAt);
@@ -63,10 +84,10 @@ export async function GET() {
               date.getFullYear() === currentYear
             );
           })
-          .reduce((sum: number, l: any) => sum + Number(l.paymentAmount || 0), 0),
+          .reduce((sum: number, l: any) => sum + l.paymentAmount, 0),
         pending: licenses
           .filter((l: any) => l.paymentStatus === 'pending')
-          .reduce((sum: number, l: any) => sum + Number(l.paymentAmount || 0), 0),
+          .reduce((sum: number, l: any) => sum + l.paymentAmount, 0),
       },
       growth: {
         newUsersThisMonth: users.filter((u: any) => {

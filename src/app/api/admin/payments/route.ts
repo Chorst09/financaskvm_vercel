@@ -12,25 +12,53 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 403 });
     }
 
-    const licenses = await queryD1All(
-      `SELECT
-         l.id,
-         l.userId,
-         l.licenseKey,
-         l.status,
-         l.paymentStatus,
-         l.paymentAmount,
-         l.paymentDate,
-         l.expiryDate,
-         l.createdAt,
-         u.name as user_name,
-         u.email as user_email,
-         p.displayName as plan_displayName
-       FROM licenses l
-       LEFT JOIN users u ON u.id = l.userId
-       LEFT JOIN license_plans p ON p.id = l.planId
-       ORDER BY datetime(l.createdAt) DESC`
-    );
+    let licenses: any[] = [];
+
+    try {
+      licenses = await queryD1All(
+        `SELECT
+           l.id,
+           l.userId,
+           l.licenseKey,
+           l.status,
+           l.paymentStatus,
+           l.paymentAmount,
+           l.paymentDate,
+           l.expiryDate,
+           l.createdAt,
+           u.name as user_name,
+           u.email as user_email,
+           p.displayName as plan_displayName,
+           p.price as plan_price
+         FROM licenses l
+         LEFT JOIN users u ON u.id = l.userId
+         LEFT JOIN license_plans p ON p.id = l.planId
+         ORDER BY datetime(l.createdAt) DESC`
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (!message.toLowerCase().includes('no such column')) {
+        throw error;
+      }
+
+      licenses = await queryD1All(
+        `SELECT
+           l.id,
+           l.userId,
+           l.licenseKey,
+           l.status,
+           l.expiryDate,
+           l.createdAt,
+           u.name as user_name,
+           u.email as user_email,
+           p.displayName as plan_displayName,
+           p.price as plan_price
+         FROM licenses l
+         LEFT JOIN users u ON u.id = l.userId
+         LEFT JOIN license_plans p ON p.id = l.planId
+         ORDER BY datetime(l.createdAt) DESC`
+      );
+    }
 
     const payments = licenses.map((license: any) => ({
       id: license.id,
@@ -38,8 +66,8 @@ export async function GET(request: NextRequest) {
       userName: license.user_name || 'Sem nome',
       userEmail: license.user_email,
       planName: license.plan_displayName,
-      amount: Number(license.paymentAmount || 0),
-      status: license.paymentStatus,
+      amount: Number(license.paymentAmount ?? license.plan_price ?? 0),
+      status: license.paymentStatus || (license.status === 'pending' ? 'pending' : 'paid'),
       paymentDate: license.paymentDate || license.createdAt,
       expiryDate: license.expiryDate,
       paymentMethod: 'Mercado Pago',
@@ -47,13 +75,13 @@ export async function GET(request: NextRequest) {
     }));
 
     const stats = {
-      totalRevenue: licenses
-        .filter((l: any) => l.paymentStatus === 'paid')
-        .reduce((sum: number, l: any) => sum + Number(l.paymentAmount || 0), 0),
+      totalRevenue: payments
+        .filter((p: any) => p.status === 'paid')
+        .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0),
       totalPayments: licenses.length,
-      pendingPayments: licenses.filter((l: any) => l.paymentStatus === 'pending').length,
+      pendingPayments: payments.filter((p: any) => p.status === 'pending').length,
       activeSubscriptions: licenses.filter(
-        (l: any) => l.status === 'active' && new Date(l.expiryDate) > new Date()
+        (l: any) => l.status === 'active' && l.expiryDate && new Date(l.expiryDate) > new Date()
       ).length,
     };
 

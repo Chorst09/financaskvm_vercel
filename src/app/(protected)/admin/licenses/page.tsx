@@ -68,7 +68,7 @@ export default function AdminLicensesPage() {
     try {
       const response = await fetch('/api/admin/licenses');
       const data = await response.json();
-      setLicenses(data.licenses || []);
+      setLicenses(Array.isArray(data?.licenses) ? data.licenses : []);
     } catch (error) {
       console.error('Erro ao carregar licenças:', error);
     } finally {
@@ -80,7 +80,7 @@ export default function AdminLicensesPage() {
     try {
       const response = await fetch('/api/admin/users');
       const data = await response.json();
-      setUsers(data.users || []);
+      setUsers(Array.isArray(data?.users) ? data.users : []);
     } catch (error) {
       console.error('Erro ao carregar usuários:', error);
     }
@@ -90,7 +90,7 @@ export default function AdminLicensesPage() {
     try {
       const response = await fetch('/api/license-plans');
       const data = await response.json();
-      setPlans(data || []);
+      setPlans(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Erro ao carregar planos:', error);
     }

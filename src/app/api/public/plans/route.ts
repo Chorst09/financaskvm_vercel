@@ -2,10 +2,21 @@ import { NextResponse } from 'next/server';
 
 import { queryD1All } from '@/lib/d1-client';
 
+function parseFeatures(raw: any) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw !== 'string') return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function normalizePlan(plan: any) {
   return {
     ...plan,
-    features: typeof plan.features === 'string' ? JSON.parse(plan.features) : plan.features || [],
+    features: parseFeatures(plan.features),
     isActive: Boolean(plan.isActive),
     price: Number(plan.price || 0),
     durationDays: Number(plan.durationDays || 0),
@@ -14,12 +25,28 @@ function normalizePlan(plan: any) {
 
 export async function GET() {
   try {
-    const plans = await queryD1All(
-      `SELECT id, name, displayName, durationDays, price, features, isActive
-       FROM license_plans
-       WHERE isActive = 1
-       ORDER BY durationDays ASC`
-    );
+    let plans: any[] = [];
+
+    try {
+      plans = await queryD1All(
+        `SELECT id, name, displayName, durationDays, price, features, isActive
+         FROM license_plans
+         WHERE isActive = 1
+         ORDER BY durationDays ASC`
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (!message.toLowerCase().includes('no such column')) {
+        throw error;
+      }
+
+      plans = await queryD1All(
+        `SELECT id, name, displayName, durationDays, price, '[]' as features, isActive
+         FROM license_plans
+         WHERE isActive = 1
+         ORDER BY durationDays ASC`
+      );
+    }
 
     const response = NextResponse.json(plans.map(normalizePlan));
     response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
