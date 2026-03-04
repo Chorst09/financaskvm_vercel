@@ -156,6 +156,7 @@ export default function CreditCardsPage() {
               initialData={editingCreditCard}
               onAddCreditCard={addCreditCard}
               onUpdateCreditCard={updateCreditCard}
+              apiError={error}
             />
           </DialogContent>
         </Dialog>

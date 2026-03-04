@@ -43,13 +43,18 @@ interface CreditCardFormProps {
   initialData?: CreditCard | null;
   onAddCreditCard: (data: CreditCardFormData) => Promise<boolean>;
   onUpdateCreditCard: (id: string, data: Partial<CreditCardFormData>) => Promise<boolean>;
+  apiError?: string | null;
 }
+
+const MAX_UPLOAD_FILE_BYTES = 750 * 1024; // 750KB
+const MAX_DATA_URL_LENGTH = 1_000_000;
 
 export function CreditCardForm({
   onSubmitSuccess,
   initialData,
   onAddCreditCard,
   onUpdateCreditCard,
+  apiError,
 }: CreditCardFormProps) {
   const { toast } = useToast();
   const form = useForm<z.infer<typeof creditCardFormSchema>>({
@@ -80,17 +85,31 @@ export function CreditCardForm({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 1 * 1024 * 1024) { // 1MB limit for logos
+      if (file.size > MAX_UPLOAD_FILE_BYTES) {
         toast({
           variant: "destructive",
           title: "Imagem muito grande",
-          description: "Por favor, selecione uma imagem com menos de 1MB.",
+          description: "Por favor, selecione uma imagem com menos de 750KB.",
         });
+        e.target.value = '';
         return;
       }
       const reader = new FileReader();
       reader.onloadend = () => {
-        setValue('photoUrl', reader.result as string, { shouldValidate: true });
+        const result = reader.result as string;
+        if (result.length > MAX_DATA_URL_LENGTH) {
+          toast({
+            variant: "destructive",
+            title: "Imagem muito grande",
+            description:
+              "A imagem ficou grande demais após conversão. Use uma imagem menor.",
+          });
+          setValue('photoUrl', undefined, { shouldValidate: true });
+          e.target.value = '';
+          return;
+        }
+
+        setValue('photoUrl', result, { shouldValidate: true });
       };
       reader.readAsDataURL(file);
     }
@@ -144,7 +163,7 @@ export function CreditCardForm({
           toast({ 
             variant: "destructive", 
             title: "Erro!", 
-            description: "Não foi possível adicionar o cartão." 
+            description: apiError || "Não foi possível adicionar o cartão." 
           });
         }
       }

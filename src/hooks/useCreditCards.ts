@@ -65,7 +65,17 @@ export function useCreditCards() {
       );
 
       if (result.error) {
-        setError(result.error);
+        const detailsText =
+          typeof result.details === 'string' ? result.details : '';
+        const isPayloadTooLarge =
+          result.error.includes('(413)') ||
+          detailsText.includes('Request Entity Too Large');
+
+        setError(
+          isPayloadTooLarge
+            ? 'Imagem do cartão muito grande. Use uma imagem menor.'
+            : result.error
+        );
         return false;
       }
 
@@ -104,7 +114,17 @@ export function useCreditCards() {
       });
 
       if (result.error) {
-        setError(result.error);
+        const detailsText =
+          typeof result.details === 'string' ? result.details : '';
+        const isPayloadTooLarge =
+          result.error.includes('(413)') ||
+          detailsText.includes('Request Entity Too Large');
+
+        setError(
+          isPayloadTooLarge
+            ? 'Imagem do cartão muito grande. Use uma imagem menor.'
+            : result.error
+        );
         return false;
       }
 
