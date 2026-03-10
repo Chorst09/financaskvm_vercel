@@ -34,10 +34,8 @@ export default function Dashboard() {
   const router = useRouter();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   
-  // Buscar transações do mês atual
-  const startDate = startOfMonth(currentMonth).toISOString();
-  const endDate = endOfMonth(currentMonth).toISOString();
-  const { transactions, loading } = useTransactions(startDate, endDate);
+  // Buscar todas as transações para calcular acumulado entre meses
+  const { transactions, loading } = useTransactions();
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -57,19 +55,57 @@ export default function Dashboard() {
     setCurrentMonth(prev => direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1));
   };
 
-  // Calcular totais do mês
-  const monthlyIncome = transactions
-    .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
-    .reduce((sum, t) => sum + t.amount, 0);
+  const monthStart = startOfMonth(currentMonth);
+  const nextMonthStart = startOfMonth(addMonths(currentMonth, 1));
+  const monthEnd = endOfMonth(currentMonth);
+  const yearStart = startOfMonth(new Date(currentMonth.getFullYear(), 0, 1));
 
-  const monthlyExpenses = transactions
-    .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
+  const completedTransactions = transactions.filter((t) =>
+    isCompletedLikeStatus(t.status)
+  );
+
+  const getSignedAmount = (transaction: { type: string; amount: number }) => {
+    if (transaction.type === 'income') return Math.abs(transaction.amount);
+    if (transaction.type === 'expense') return -Math.abs(transaction.amount);
+    return transaction.amount;
+  };
+
+  const monthCompletedTransactions = completedTransactions.filter((t) => {
+    const date = new Date(t.date);
+    return date >= monthStart && date < nextMonthStart;
+  });
+
+  // Calcular totais do mês
+  const monthlyIncome = monthCompletedTransactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+  const monthlyExpenses = monthCompletedTransactions
+    .filter(t => t.type === 'expense')
     .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
   const monthlyBalance = monthlyIncome - monthlyExpenses;
 
+  const openingBalance = completedTransactions
+    .filter((t) => {
+      const date = new Date(t.date);
+      return date >= yearStart && date < monthStart;
+    })
+    .reduce((sum, t) => sum + getSignedAmount(t), 0);
+
+  const accumulatedBalance = completedTransactions
+    .filter((t) => {
+      const date = new Date(t.date);
+      return date >= yearStart && date <= monthEnd;
+    })
+    .reduce((sum, t) => sum + getSignedAmount(t), 0);
+
   // Pegar as 5 transações mais recentes
   const recentTransactions = transactions
+    .filter((t) => {
+      const date = new Date(t.date);
+      return date >= monthStart && date < nextMonthStart;
+    })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 
@@ -203,9 +239,11 @@ export default function Dashboard() {
                 </ModernCardHeader>
                 <ModernCardContent>
                   <div className="text-3xl font-bold">
-                    R$ {monthlyBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                    R$ {accumulatedBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </div>
-                  <p className="text-xs text-white/80 mt-2">Saldo anterior + balanço atual</p>
+                  <p className="text-xs text-white/80 mt-2">
+                    Saldo anterior ({openingBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}) + balanço atual
+                  </p>
                 </ModernCardContent>
               </ModernCard>
             </StaggerItem>

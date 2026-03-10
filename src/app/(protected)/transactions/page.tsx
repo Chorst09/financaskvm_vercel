@@ -185,16 +185,43 @@ export default function Transactions() {
     return isInMonth && t.type === transactionTypeFilter;
   });
 
-  // Calcular totais
-  const totalIncome = filteredTransactions
-    .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0);
+  const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+  const nextMonthStart = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+  const yearStart = new Date(currentDate.getFullYear(), 0, 1);
 
-  const totalExpenses = filteredTransactions
+  const completedTransactions = transactions.filter((transaction) =>
+    isCompletedLikeStatus(transaction.status)
+  );
+
+  const getSignedAmount = (transaction: { type: string; amount: number }) => {
+    if (transaction.type === 'income') return Math.abs(transaction.amount);
+    if (transaction.type === 'expense') return -Math.abs(transaction.amount);
+    return transaction.amount;
+  };
+
+  const completedTransactionsInMonth = completedTransactions.filter((transaction) => {
+    const transactionDate = new Date(transaction.date);
+    return transactionDate >= monthStart && transactionDate < nextMonthStart;
+  });
+
+  const openingBalance = completedTransactions
+    .filter((transaction) => {
+      const transactionDate = new Date(transaction.date);
+      return transactionDate >= yearStart && transactionDate < monthStart;
+    })
+    .reduce((sum, transaction) => sum + getSignedAmount(transaction), 0);
+
+  // Totais do mês com base em todas as transações concluídas
+  const totalIncome = completedTransactionsInMonth
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+  const totalExpenses = completedTransactionsInMonth
     .filter(t => t.type === 'expense')
     .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
-  const balance = totalIncome - totalExpenses;
+  const monthlyNet = totalIncome - totalExpenses;
+  const balance = openingBalance + monthlyNet;
   const fieldClass = 'border-border/70 bg-background/70 text-foreground placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/25 dark:bg-slate-950/60';
   const selectClass = 'w-full rounded-xl border border-border/70 bg-background/70 px-3 py-2 text-sm text-foreground shadow-sm transition focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/25 dark:bg-slate-950/60';
 
@@ -247,7 +274,18 @@ export default function Transactions() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
+        <Card className="border-violet-400/35 bg-gradient-to-br from-violet-500/90 to-purple-600/90 text-white dark:from-violet-600 dark:to-purple-800">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-white/90">Saldo Anterior</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className={openingBalance >= 0 ? 'text-2xl font-bold sm:text-3xl' : 'text-2xl font-bold sm:text-3xl text-red-100'}>
+              R$ {openingBalance.toFixed(2)}
+            </div>
+          </CardContent>
+        </Card>
+
         <Card className="border-emerald-400/35 bg-gradient-to-br from-emerald-500/90 to-green-600/90 text-white dark:from-emerald-600 dark:to-green-800">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-white/90">Total de Receitas</CardTitle>
@@ -269,6 +307,9 @@ export default function Transactions() {
         <Card className="border-sky-400/35 bg-gradient-to-br from-sky-500/90 to-indigo-600/90 text-white dark:from-sky-600 dark:to-indigo-800">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-white/90">Saldo do Mês</CardTitle>
+            <CardDescription className="text-xs text-white/80">
+              Saldo anterior ({openingBalance.toFixed(2)}) + resultado do mês ({monthlyNet.toFixed(2)})
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className={balance >= 0 ? 'text-2xl font-bold sm:text-3xl' : 'text-2xl font-bold sm:text-3xl text-red-100'}>
