@@ -135,7 +135,10 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       let newItems: ForecastItem[] = [];
       if (itemData.isInstallment && itemData.currentInstallment && itemData.totalInstallments) {
         const installmentId = uuidv4();
-        const firstInstallmentDate = startOfMonth(new Date(itemData.date));
+        // Se há data de vencimento, usar o mês dela como base para a primeira parcela
+        // Caso contrário, usar a data selecionada no formulário
+        const baseDate = itemData.dueDate ? new Date(itemData.dueDate) : new Date(itemData.date);
+        const firstInstallmentDate = startOfMonth(baseDate);
 
         for (let i = itemData.currentInstallment; i <= itemData.totalInstallments; i++) {
             const monthOffset = i - itemData.currentInstallment;

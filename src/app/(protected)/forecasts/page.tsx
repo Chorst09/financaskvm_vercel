@@ -86,6 +86,7 @@ export default function ForecastsPage() {
 
   const [selectedMonth, setSelectedMonth] = React.useState(startOfMonth(new Date()));
   const [selectedCategories, setSelectedCategories] = React.useState<Set<string>>(new Set()); // Renamed for clarity
+  const [selectedCreditCard, setSelectedCreditCard] = React.useState<string>('all'); // Filtro por cartão de crédito
 
   const dateRangeForFilter: DateRange = { from: startOfMonth(selectedMonth), to: endOfMonth(selectedMonth) };
 
@@ -161,9 +162,20 @@ export default function ForecastsPage() {
 
   // Separar diferentes tipos de previsões
   const creditCardInstallmentItems = React.useMemo(() => {
-    const isCreditCardInstallment = (item: ForecastItem) => item.type === 'expense' && item.installmentId !== undefined && item.installmentId !== null && getCategoryByName(item.category)?.isCreditCard;
+    const isCreditCardInstallment = (item: ForecastItem) => {
+      if (item.type !== 'expense') return false;
+      if (item.installmentId === undefined || item.installmentId === null) return false;
+      if (!getCategoryByName(item.category)?.isCreditCard) return false;
+      
+      // Filtro por cartão de crédito
+      if (selectedCreditCard !== 'all' && item.creditCardId !== selectedCreditCard) {
+        return false;
+      }
+      
+      return true;
+    };
     return filteredForecastItems.filter(isCreditCardInstallment);
-  }, [filteredForecastItems]);
+  }, [filteredForecastItems, selectedCreditCard]);
 
   const otherExpenseItems = React.useMemo(() => {
     const isOtherExpense = (item: ForecastItem) => {
@@ -234,6 +246,33 @@ export default function ForecastsPage() {
       incomeTotal
     };
   }, [creditCardInstallmentItems, otherExpenseItems, incomeItems]);
+
+  // Calcular totais por cartão de crédito
+  const cardTotals = React.useMemo(() => {
+    const totals: Record<string, { name: string; total: number }> = {};
+    
+    creditCardInstallmentItems.forEach(item => {
+      if (item.creditCardId) {
+        const card = getCreditCardById(item.creditCardId);
+        const cardName = card?.name || 'Cartão Desconhecido';
+        
+        if (!totals[item.creditCardId]) {
+          totals[item.creditCardId] = { name: cardName, total: 0 };
+        }
+        
+        const amount = Number(item.amount);
+        if (!isNaN(amount)) {
+          totals[item.creditCardId].total += Math.abs(amount);
+        }
+      }
+    });
+    
+    return Object.entries(totals).map(([id, data]) => ({
+      id,
+      name: data.name,
+      total: data.total
+    })).sort((a, b) => b.total - a.total);
+  }, [creditCardInstallmentItems, getCreditCardById]);
 
   const chartData = React.useMemo(() => [{
     name: hasFilters ? 'Período/Filtros' : 'Previsões Gerais',
@@ -844,6 +883,23 @@ export default function ForecastsPage() {
               <CardDescription className="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400">
                 Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
               </CardDescription>
+              
+              {/* Filtro por Cartão de Crédito */}
+              <div className="mt-4 flex items-center gap-2">
+                <Filter className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <select
+                  value={selectedCreditCard}
+                  onChange={(e) => setSelectedCreditCard(e.target.value)}
+                  className="flex-1 rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                  <option value="all">Todos os Cartões</option>
+                  {creditCards.map((card) => (
+                    <option key={card.id} value={card.id}>
+                      {card.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </CardHeader>
             {expandedSections.has('installments') && (
               <CardContent>
@@ -851,6 +907,44 @@ export default function ForecastsPage() {
                 creditCardInstallmentItems,
                 hasFilters ? 'Nenhuma compra parcelada encontrada para o período/filtros selecionados.' : 'Nenhuma compra parcelada registrada ainda.',
                 sectionTotals.cardInstallmentTotal
+              )}
+              
+              {/* Totais por Cartão */}
+              {cardTotals.length > 0 && (
+                <div className="mt-6 space-y-3">
+                  <Separator className="my-4" />
+                  <h4 className="text-sm font-semibold text-indigo-800 dark:text-indigo-200 mb-3">
+                    Totais por Cartão
+                  </h4>
+                  <div className="space-y-2">
+                    {cardTotals.map((card) => (
+                      <div
+                        key={card.id}
+                        className="flex items-center justify-between p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800"
+                      >
+                        <div className="flex items-center gap-2">
+                          <CreditCardIconLucide className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {card.name}
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-red-600 dark:text-red-400">
+                          R$ {card.total.toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {/* Total Geral */}
+                  <div className="flex items-center justify-between p-4 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 border-2 border-indigo-300 dark:border-indigo-700 mt-3">
+                    <span className="text-base font-bold text-indigo-900 dark:text-indigo-100">
+                      Total Geral
+                    </span>
+                    <span className="text-base font-bold text-red-600 dark:text-red-400">
+                      R$ {sectionTotals.cardInstallmentTotal.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
               )}
               </CardContent>
             )}

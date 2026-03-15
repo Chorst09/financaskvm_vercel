@@ -402,6 +402,7 @@ export function ForecastForm({
           name="dueDate"
           render={({ field }) => {
             const [isDueDateCalendarOpen, setIsDueDateCalendarOpen] = React.useState(false);
+            const isInstallmentWatch = form.watch('isInstallment');
             
             return (
               <FormItem className="flex flex-col">
@@ -457,7 +458,9 @@ export function ForecastForm({
                   </PopoverContent>
                 </Popover>
                 <FormDescription>
-                  Data específica de vencimento da fatura ou pagamento.
+                  {isInstallmentWatch 
+                    ? "Para compras parceladas, esta data define o mês da primeira parcela. Ex: se escolher 15/04/2026, a primeira parcela será em Abril."
+                    : "Data específica de vencimento da fatura ou pagamento."}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
