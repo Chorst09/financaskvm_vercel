@@ -162,8 +162,13 @@ export function PredictionsSummaryCard() {
 
     // Calcular resumo geral
     const summary = React.useMemo(() => {
+        // Total de despesas = Gastos Formais + Previsões Personalizadas
+        // Nota: Gastos com Cartões já estão incluídos em Gastos Formais, não devem ser somados novamente
         const totalPredictedExpenses = formalForecasts.totalExpenses + customPredictions.totalCustom;
+        
+        // Saldo = Receitas - Total de Despesas
         const balance = formalForecasts.totalIncome - totalPredictedExpenses;
+        
         const expenseRatio = formalForecasts.totalIncome > 0 ? (totalPredictedExpenses / formalForecasts.totalIncome) * 100 : 0;
 
         return {
@@ -277,6 +282,9 @@ export function PredictionsSummaryCard() {
                         </div>
                         <div className="text-xl font-bold text-purple-800 dark:text-purple-200">
                             R$ {formalForecasts.cardExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </div>
+                        <div className="text-xs text-purple-600 dark:text-purple-400 mt-1">
+                            (já incluído em Gastos Formais)
                         </div>
                     </div>
 
