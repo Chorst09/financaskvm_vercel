@@ -226,14 +226,10 @@ export function ForecastForm({
   // Sincronizar Mês da Previsão com Data de Vencimento para compras parceladas
   React.useEffect(() => {
     if (isInstallment && watchDueDate && !initialData) {
-      // Apenas para novas previsões (não ao editar)
+      // Para compras parceladas, o mês da primeira parcela é definido pela data de vencimento
+      // Então atualizamos o campo "date" para refletir isso
       const dueDateMonth = startOfMonth(new Date(watchDueDate));
-      const currentDateMonth = form.getValues('date');
-      
-      // Se a data de vencimento está em um mês diferente, atualizar o mês da previsão
-      if (currentDateMonth && dueDateMonth.getTime() !== startOfMonth(new Date(currentDateMonth)).getTime()) {
-        form.setValue('date', dueDateMonth);
-      }
+      form.setValue('date', dueDateMonth);
     }
   }, [isInstallment, watchDueDate, form, initialData]);
 
@@ -371,7 +367,9 @@ export function ForecastForm({
             
             return (
               <FormItem className="flex flex-col">
-                <FormLabel>Mês da Previsão</FormLabel>
+                <FormLabel>
+                  {isInstallment ? 'Mês da Primeira Parcela' : 'Mês da Previsão'}
+                </FormLabel>
                 <Popover open={isForecastDateCalendarOpen} onOpenChange={setIsForecastDateCalendarOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
@@ -407,6 +405,11 @@ export function ForecastForm({
                     />
                   </PopoverContent>
                 </Popover>
+                {isInstallment && (
+                  <p className="text-sm text-muted-foreground">
+                    Este campo será automaticamente ajustado quando você preencher a Data de Vencimento abaixo.
+                  </p>
+                )}
                 <FormMessage />
               </FormItem>
             );
