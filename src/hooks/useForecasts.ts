@@ -227,12 +227,13 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       
       if (!originalItem) return;
 
+      const dateChanged = originalItem.date !== updatedItemData.date;
       const dueDateChanged = originalItem.dueDate !== updatedItemData.dueDate;
       const creditCardChanged = originalItem.creditCardId !== updatedItemData.creditCardId;
       const bankAccountChanged = originalItem.bankAccountId !== updatedItemData.bankAccountId;
       const explicitBankNameChanged = originalItem.explicitBankName !== updatedItemData.explicitBankName;
 
-      // Se houve mudança em dueDate ou cartão/banco E é um item recorrente/parcelado
+      // Se houve mudança em data, dueDate ou cartão/banco E é um item recorrente/parcelado
       const isRecurringOrInstallment = originalItem.installmentId || 
         internalForecastItems.some(item => 
           item.installmentId === originalItem.installmentId || 
@@ -241,7 +242,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
            item.type === originalItem.type)
         );
 
-      if ((dueDateChanged || creditCardChanged || bankAccountChanged || explicitBankNameChanged) && isRecurringOrInstallment) {
+      if ((dateChanged || dueDateChanged || creditCardChanged || bankAccountChanged || explicitBankNameChanged) && isRecurringOrInstallment) {
         // Atualizar este item e todos os meses seguintes com as mesmas características
         const itemsToUpdate = internalForecastItems.filter(item => {
           // Se é parcelado, atualizar todas as parcelas futuras
@@ -263,6 +264,12 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           return false;
         });
 
+        // Calcular diferença de meses se a data mudou
+        const monthsDiff = dateChanged ? 
+          (new Date(updatedItemData.date).getMonth() - new Date(originalItem.date).getMonth()) +
+          (12 * (new Date(updatedItemData.date).getFullYear() - new Date(originalItem.date).getFullYear()))
+          : 0;
+
         // Atualizar no localStorage
         setStoredForecastItems(prev =>
           prev
@@ -270,10 +277,16 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               const shouldUpdate = itemsToUpdate.some(u => u.id === item.id);
               
               if (shouldUpdate) {
+                // Se a data mudou, ajustar o mês da parcela
+                const newDate = dateChanged ? 
+                  addMonths(new Date(item.date), monthsDiff).toISOString() : 
+                  item.date;
+                
                 return {
                   ...item,
+                  date: newDate,
                   amount: Number(updatedItemData.amount),
-                  dueDate: dueDateChanged ? buildRecurringDueDateForMonth(new Date(item.date), updatedItemData.dueDate) : item.dueDate,
+                  dueDate: dueDateChanged ? buildRecurringDueDateForMonth(new Date(newDate), updatedItemData.dueDate) : item.dueDate,
                   creditCardId: creditCardChanged ? updatedItemData.creditCardId : item.creditCardId,
                   bankAccountId: bankAccountChanged ? updatedItemData.bankAccountId : item.bankAccountId,
                   explicitBankName: explicitBankNameChanged ? updatedItemData.explicitBankName : item.explicitBankName,
@@ -289,10 +302,16 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         // Atualizar no banco de dados
         try {
           for (const item of itemsToUpdate) {
+            // Se a data mudou, ajustar o mês da parcela
+            const newDate = dateChanged ? 
+              addMonths(new Date(item.date), monthsDiff).toISOString() : 
+              item.date;
+            
             const updatedItem = {
               ...item,
+              date: newDate,
               amount: Number(updatedItemData.amount),
-              dueDate: dueDateChanged ? buildRecurringDueDateForMonth(new Date(item.date), updatedItemData.dueDate) : item.dueDate,
+              dueDate: dueDateChanged ? buildRecurringDueDateForMonth(new Date(newDate), updatedItemData.dueDate) : item.dueDate,
               creditCardId: creditCardChanged ? updatedItemData.creditCardId : item.creditCardId,
               bankAccountId: bankAccountChanged ? updatedItemData.bankAccountId : item.bankAccountId,
               explicitBankName: explicitBankNameChanged ? updatedItemData.explicitBankName : item.explicitBankName,
