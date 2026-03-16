@@ -221,6 +221,21 @@ export function ForecastForm({
   const watchCreditCardId = form.watch('creditCardId');
   const isInstallment = form.watch('isInstallment');
   const isRecurring = form.watch('isRecurring');
+  const watchDueDate = form.watch('dueDate');
+
+  // Sincronizar Mês da Previsão com Data de Vencimento para compras parceladas
+  React.useEffect(() => {
+    if (isInstallment && watchDueDate && !initialData) {
+      // Apenas para novas previsões (não ao editar)
+      const dueDateMonth = startOfMonth(new Date(watchDueDate));
+      const currentDateMonth = form.getValues('date');
+      
+      // Se a data de vencimento está em um mês diferente, atualizar o mês da previsão
+      if (currentDateMonth && dueDateMonth.getTime() !== startOfMonth(new Date(currentDateMonth)).getTime()) {
+        form.setValue('date', dueDateMonth);
+      }
+    }
+  }, [isInstallment, watchDueDate, form, initialData]);
 
   React.useEffect(() => {
     if (forecastKind === 'income') {
