@@ -73,6 +73,7 @@ export default function VehiclesPage() {
   const {
     getHistoryForVehicle,
     addVehicleHistory,
+    updateVehicleHistory,
     deleteVehicleHistory,
     deleteHistoryForVehicle,
     loading: historyLoading,
@@ -440,6 +441,7 @@ export default function VehiclesPage() {
                       history={historyForSelectedVehicle}
                       loading={historyLoading}
                       onAddHistory={addVehicleHistory}
+                      onUpdateHistory={updateVehicleHistory}
                       onDeleteHistory={deleteVehicleHistory}
                     />
                 </TabsContent>

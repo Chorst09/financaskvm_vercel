@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from 'react';
-import { CalendarDays, History, PlusCircle, Trash2, Wrench, ShoppingCart, ClipboardList, Settings2, FileText } from 'lucide-react';
+import { CalendarDays, History, PlusCircle, Trash2, Wrench, ShoppingCart, ClipboardList, Settings2, FileText, Eye, Printer, Pencil } from 'lucide-react';
 
 import type { VehicleHistoryEntry, VehicleHistoryEventType, VehicleHistoryFormData } from '@/hooks/useVehicleHistoryDB';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -24,6 +25,7 @@ interface VehicleHistoryCardProps {
   history: VehicleHistoryEntry[];
   loading?: boolean;
   onAddHistory: (data: VehicleHistoryFormData) => Promise<boolean>;
+  onUpdateHistory: (id: string, data: Partial<Omit<VehicleHistoryFormData, 'vehicleId'>>) => Promise<boolean>;
   onDeleteHistory: (id: string) => Promise<boolean>;
 }
 
@@ -201,11 +203,14 @@ export function VehicleHistoryCard({
   history,
   loading = false,
   onAddHistory,
+  onUpdateHistory,
   onDeleteHistory,
 }: VehicleHistoryCardProps) {
   const { toast } = useToast();
   const [submitting, setSubmitting] = React.useState(false);
   const [fileName, setFileName] = React.useState<string>('');
+  const [editingEntryId, setEditingEntryId] = React.useState<string | null>(null);
+  const [viewingEntry, setViewingEntry] = React.useState<VehicleHistoryEntry | null>(null);
   const [formData, setFormData] = React.useState<Omit<VehicleHistoryFormData, 'vehicleId'>>({
     eventType: 'purchase',
     title: '',
@@ -223,6 +228,7 @@ export function VehicleHistoryCard({
     return [...history].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [history]);
   const selectedConfig = eventTypeConfig[formData.eventType];
+  const isEditing = Boolean(editingEntryId);
 
   const resetForm = () => {
     setFormData({
@@ -238,6 +244,26 @@ export function VehicleHistoryCard({
       fileType: undefined,
     });
     setFileName('');
+    setEditingEntryId(null);
+  };
+
+  const populateFormFromEntry = (entry: VehicleHistoryEntry) => {
+    const dateOnly = entry.date.split('T')[0];
+
+    setFormData({
+      eventType: entry.eventType,
+      title: entry.title,
+      description: entry.description || '',
+      date: dateOnly,
+      odometer: entry.odometer,
+      amount: entry.amount,
+      location: entry.location || '',
+      fileDataUri: entry.fileDataUri,
+      fileName: entry.fileName,
+      fileType: entry.fileType,
+    });
+    setFileName(entry.fileName || '');
+    setEditingEntryId(entry.id);
   };
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -301,6 +327,40 @@ export function VehicleHistoryCard({
     }
 
     setSubmitting(true);
+
+    if (isEditing && editingEntryId) {
+      const success = await onUpdateHistory(editingEntryId, {
+        eventType: formData.eventType,
+        title: formData.title.trim(),
+        description: formData.description?.trim() || undefined,
+        date: formData.date,
+        odometer: formData.odometer,
+        amount: formData.amount,
+        location: formData.location?.trim() || undefined,
+        fileDataUri: formData.fileDataUri,
+        fileName: formData.fileName,
+        fileType: formData.fileType,
+      });
+
+      setSubmitting(false);
+
+      if (success) {
+        toast({
+          title: 'Histórico atualizado',
+          description: 'Alterações salvas com sucesso.',
+        });
+        resetForm();
+        return;
+      }
+
+      toast({
+        title: 'Erro ao atualizar',
+        description: 'Não foi possível salvar as alterações agora.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     const success = await onAddHistory({
       vehicleId,
       eventType: formData.eventType,
@@ -330,6 +390,46 @@ export function VehicleHistoryCard({
       description: 'Não foi possível salvar o histórico agora.',
       variant: 'destructive',
     });
+  };
+
+  const handlePrintEntry = (entry: VehicleHistoryEntry) => {
+    if (typeof window === 'undefined') return;
+
+    const printWindow = window.open('', '_blank', 'width=900,height=650');
+    if (!printWindow) return;
+
+    const highlights = buildEntryHighlights(entry);
+    const formattedDate = new Date(entry.date).toLocaleDateString('pt-BR');
+
+    printWindow.document.write(`<!doctype html>
+      <html>
+        <head>
+          <title>Histórico do Veículo</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+            h1 { margin: 0 0 8px; font-size: 22px; }
+            h2 { margin: 4px 0 16px; font-size: 16px; color: #475569; }
+            .chip { display: inline-block; background: #e2e8f0; color: #0f172a; padding: 6px 10px; border-radius: 999px; margin: 0 6px 8px 0; font-size: 12px; }
+            .section { margin-bottom: 16px; }
+            .label { font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+            .box { background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+            a { color: #2563eb; }
+          </style>
+        </head>
+        <body>
+          <h1>${entry.title}</h1>
+          <h2>${eventTypeLabels[entry.eventType]} • ${formattedDate}</h2>
+          <div class="section">
+            ${highlights.map((item) => `<span class="chip">${item}</span>`).join('')}
+          </div>
+          ${entry.description ? `<div class="section"><div class="label">Descrição</div><div class="box">${entry.description.replace(/\n/g, '<br/>')}</div></div>` : ''}
+          ${entry.fileName ? `<div class="section"><div class="label">Documento</div><div class="box"><a href="${entry.fileDataUri || '#'}" download="${entry.fileName}">${entry.fileName}</a></div></div>` : ''}
+        </body>
+      </html>`);
+
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
   };
 
   const handleDelete = async (id: string) => {
@@ -483,10 +583,20 @@ export function VehicleHistoryCard({
             ) : null}
           </div>
 
-          <div className="md:col-span-12 flex justify-end">
-            <Button type="submit" className="min-w-[180px]" disabled={submitting}>
+          <div className="md:col-span-12 flex justify-end gap-3">
+            {isEditing && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={resetForm}
+                disabled={submitting}
+              >
+                Cancelar edição
+              </Button>
+            )}
+            <Button type="submit" className="min-w-[200px]" disabled={submitting}>
               <PlusCircle className="h-4 w-4 mr-2" />
-              {submitting ? 'Salvando...' : 'Adicionar ao Histórico'}
+              {submitting ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Adicionar ao Histórico'}
             </Button>
           </div>
         </form>
@@ -544,7 +654,37 @@ export function VehicleHistoryCard({
                   </div>
                 </div>
 
-                <div>
+                <div className="flex items-center gap-2 self-start">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => setViewingEntry(entry)}
+                  >
+                    <Eye className="h-4 w-4" />
+                    Visualizar
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => handlePrintEntry(entry)}
+                  >
+                    <Printer className="h-4 w-4" />
+                    Imprimir PDF
+                  </Button>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => populateFormFromEntry(entry)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                    Editar
+                  </Button>
+
                   <Button
                     variant="ghost"
                     size="icon"
@@ -559,6 +699,80 @@ export function VehicleHistoryCard({
             ))
           )}
         </div>
+
+        <Dialog open={Boolean(viewingEntry)} onOpenChange={(open) => !open && setViewingEntry(null)}>
+          <DialogContent className="sm:max-w-[520px]">
+            {viewingEntry && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    {eventTypeIcon(viewingEntry.eventType)}
+                    {viewingEntry.title}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {eventTypeLabels[viewingEntry.eventType]} • {new Date(viewingEntry.date).toLocaleDateString('pt-BR')}
+                  </DialogDescription>
+                </DialogHeader>
+
+                <div className="space-y-3 text-sm">
+                  <div className="flex flex-wrap gap-2">
+                    {buildEntryHighlights(viewingEntry).map((highlight) => (
+                      <span
+                        key={highlight}
+                        className="px-2 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        {highlight}
+                      </span>
+                    ))}
+                  </div>
+
+                  {viewingEntry.description && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Descrição</p>
+                      <p className="whitespace-pre-wrap leading-relaxed">{viewingEntry.description}</p>
+                    </div>
+                  )}
+
+                  {viewingEntry.fileName && (
+                    <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+                      <FileText className="h-4 w-4" />
+                      <a
+                        href={viewingEntry.fileDataUri || '#'}
+                        download={viewingEntry.fileName}
+                        className="underline"
+                      >
+                        {viewingEntry.fileName}
+                      </a>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
+                  <div className="flex gap-2">
+                    <Button variant="secondary" className="gap-2" onClick={() => handlePrintEntry(viewingEntry)}>
+                      <Printer className="h-4 w-4" />
+                      Imprimir PDF
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      onClick={() => {
+                        populateFormFromEntry(viewingEntry);
+                        setViewingEntry(null);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Editar
+                    </Button>
+                  </div>
+                  <Button variant="ghost" onClick={() => setViewingEntry(null)}>
+                    Fechar
+                  </Button>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );
