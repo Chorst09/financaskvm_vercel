@@ -38,7 +38,7 @@ const isBuildTime = () => {
 };
 
 // Configurar providers
-const providers = [
+const providers: any[] = [
   CredentialsProvider({
     name: 'Credentials',
     credentials: {
@@ -128,6 +128,7 @@ export const authOptions: NextAuthOptions = {
     signIn: '/auth/signin',
     error: '/auth/error',
   },
+  debug: process.env.NODE_ENV === 'development',
   callbacks: {
     async jwt({ token, user, account }) {
       if (user) {
@@ -215,10 +216,10 @@ export const authOptions: NextAuthOptions = {
     maxAge: 7 * 24 * 60 * 60, // 7 dias
   },
   jwt: {
-    secret: process.env.NEXTAUTH_SECRET,
+    secret: process.env.NEXTAUTH_SECRET || 'temporary-secret-please-change',
     maxAge: 7 * 24 * 60 * 60, // 7 dias
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXTAUTH_SECRET || 'temporary-secret-please-change',
 };
 
 export default NextAuth(authOptions);
