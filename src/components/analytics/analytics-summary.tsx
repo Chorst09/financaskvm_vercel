@@ -40,29 +40,56 @@ interface AnalyticsSummaryProps {
 export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
     const { forecastItems } = useForecasts();
     const selectedMonth = month ?? new Date();
-    const startDate = startOfMonth(selectedMonth).toISOString();
-    const endDate = endOfMonth(selectedMonth).toISOString();
-    const { transactions, loading } = useTransactions(startDate, endDate);
+    const rangeStartDate = startOfMonth(subMonths(selectedMonth, 5)).toISOString();
+    const rangeEndDate = endOfMonth(selectedMonth).toISOString();
+    const { transactions, loading } = useTransactions(rangeStartDate, rangeEndDate);
 
     console.log('📊 [Analytics] Transações carregadas:', transactions.length, 'Loading:', loading);
     console.log('📊 [Analytics] Previsões carregadas:', forecastItems.length);
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {
+        const currentMonthStart = startOfMonth(selectedMonth);
+        const currentMonthEnd = endOfMonth(selectedMonth);
+        const previousMonthStart = startOfMonth(subMonths(selectedMonth, 1));
+        const previousMonthEnd = endOfMonth(subMonths(selectedMonth, 1));
+
+        const currentMonthTransactions = transactions.filter(t => {
+            try {
+                const transactionDate = parseISO(t.date);
+                return isWithinInterval(transactionDate, { start: currentMonthStart, end: currentMonthEnd });
+            } catch {
+                return false;
+            }
+        });
+
+        const previousMonthTransactions = transactions.filter(t => {
+            try {
+                const transactionDate = parseISO(t.date);
+                return isWithinInterval(transactionDate, { start: previousMonthStart, end: previousMonthEnd });
+            } catch {
+                return false;
+            }
+        });
+
         // Calcular receitas e despesas do mês
-        const monthlyIncome = transactions
+        const monthlyIncome = currentMonthTransactions
             .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + t.amount, 0);
 
-        const monthlyExpenses = transactions
+        const monthlyExpenses = currentMonthTransactions
+            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
+            .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+        const previousMonthExpenses = previousMonthTransactions
             .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
         const monthlySavings = monthlyIncome - monthlyExpenses;
 
         // Calcular previsões do mês
-        const monthStart = startOfMonth(selectedMonth);
-        const monthEnd = endOfMonth(selectedMonth);
+        const monthStart = currentMonthStart;
+        const monthEnd = currentMonthEnd;
         
         const monthForecasts = forecastItems.filter(f => {
             try {
@@ -92,7 +119,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
 
         // Contar categorias
         const categories = new Set(
-            transactions
+            currentMonthTransactions
                 .filter(t => t.category?.name)
                 .map(t => t.category!.name)
         );
@@ -100,8 +127,10 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
         const totalCategories = Math.max(categoriesControlled, 5);
 
         // Calcular tendência (comparar com mês anterior)
-        const lastMonthStart = startOfMonth(subMonths(selectedMonth, 1));
-        const lastMonthEnd = endOfMonth(subMonths(selectedMonth, 1));
+        const trendPercentage =
+            previousMonthExpenses > 0
+                ? (Math.abs(monthlyExpenses - previousMonthExpenses) / previousMonthExpenses) * 100
+                : 0;
         
         // Meta de economia (pode ser configurável no futuro)
         const savingsGoal = forecastedIncome > 0 ? forecastedIncome * 0.2 : 2000;
@@ -112,8 +141,8 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
             savingsGoal,
             categoriesControlled,
             totalCategories,
-            monthlyTrend: monthlySavings < 0 ? 'up' as const : 'down' as const,
-            trendPercentage: 0,
+            monthlyTrend: monthlyExpenses > previousMonthExpenses ? 'up' as const : 'down' as const,
+            trendPercentage,
             forecastedIncome,
             forecastedExpenses,
             monthlyIncome,

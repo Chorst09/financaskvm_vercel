@@ -88,7 +88,7 @@ Forneça uma análise breve (máximo 3 linhas) com:
 
   console.log('[OpenAI] Enviando requisição para OpenAI...');
   console.log('[OpenAI] Produto:', query.productName);
-  console.log('[OpenAI] Chave configurada:', apiKey.substring(0, 10) + '...');
+  console.log('[OpenAI] Chave configurada:', Boolean(apiKey));
 
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -122,7 +122,7 @@ Forneça uma análise breve (máximo 3 linhas) com:
   }
 
   const data = await response.json();
-  console.log('[OpenAI] Resposta recebida:', data);
+  console.log('[OpenAI] Resposta recebida com sucesso');
 
   const content = data.choices?.[0]?.message?.content;
 

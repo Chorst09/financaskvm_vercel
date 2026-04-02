@@ -63,9 +63,9 @@ export function MonthlyReport({
     const [viewType, setViewType] = React.useState<'monthly' | 'yearly'>('monthly');
 
     // SEMPRE chamar useTransactions primeiro, independente do estado
-    const monthStart = React.useMemo(() => startOfMonth(selectedMonth).toISOString(), [selectedMonth]);
-    const monthEnd = React.useMemo(() => endOfMonth(selectedMonth).toISOString(), [selectedMonth]);
-    const { transactions, loading } = useTransactions(monthStart, monthEnd);
+    const rangeStart = React.useMemo(() => startOfMonth(subMonths(selectedMonth, 11)).toISOString(), [selectedMonth]);
+    const rangeEnd = React.useMemo(() => endOfMonth(selectedMonth).toISOString(), [selectedMonth]);
+    const { transactions, loading } = useTransactions(rangeStart, rangeEnd);
 
     console.log('📊 [MonthlyReport] Mês:', format(selectedMonth, 'yyyy-MM'), 'Transações:', transactions.length, 'Loading:', loading);
 
@@ -76,12 +76,23 @@ export function MonthlyReport({
             return data.find(d => d.month === selectedMonthKey) || data[0];
         }
 
+        const monthStart = startOfMonth(selectedMonth);
+        const monthEnd = endOfMonth(selectedMonth);
+        const monthTransactions = transactions.filter(t => {
+            try {
+                const transactionDate = parseISO(t.date);
+                return isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
+            } catch {
+                return false;
+            }
+        });
+
         // Calcular receitas e despesas
-        const income = transactions
+        const income = monthTransactions
             .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + t.amount, 0);
 
-        const expenses = transactions
+        const expenses = monthTransactions
             .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
             .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
@@ -89,7 +100,7 @@ export function MonthlyReport({
 
         // Agrupar por categoria
         const categoryTotals: Record<string, number> = {};
-        transactions
+        monthTransactions
             .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
             .forEach(t => {
                 const categoryName = t.category!.name;
@@ -144,21 +155,35 @@ export function MonthlyReport({
         for (let i = 11; i >= 0; i--) {
             const month = subMonths(selectedMonth, i);
             const monthName = format(month, 'MMM', { locale: ptBR });
-            
-            const monthMultiplier = 0.8 + (Math.random() * 0.4);
-            const baseIncome = currentData?.income || 5000;
-            const baseExpenses = currentData?.expenses || 3000;
-            const baseSavings = baseIncome - baseExpenses;
-            
+
+            const monthStart = startOfMonth(month);
+            const monthEnd = endOfMonth(month);
+            const monthTransactions = transactions.filter(t => {
+                try {
+                    const transactionDate = parseISO(t.date);
+                    return isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
+                } catch {
+                    return false;
+                }
+            });
+
+            const receitas = monthTransactions
+                .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
+                .reduce((sum, t) => sum + t.amount, 0);
+
+            const gastos = monthTransactions
+                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
+                .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
             monthsData.push({
                 month: monthName,
-                receitas: baseIncome * monthMultiplier,
-                gastos: baseExpenses * monthMultiplier,
-                economia: baseSavings * monthMultiplier
+                receitas,
+                gastos,
+                economia: receitas - gastos
             });
         }
         return monthsData;
-    }, [selectedMonth, currentData?.income, currentData?.expenses]);
+    }, [selectedMonth, transactions]);
 
     const exportReport = React.useCallback(() => {
         console.log('Exportando relatório...');

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useDataBackup } from "@/hooks/useDataBackup";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, LogIn, LogOut, Loader, Download, Upload, Save, Tags, Database } from "lucide-react";
+import { AlertCircle, LogIn, LogOut, Loader, Download, Upload, Save, Tags, Database, MessageCircle } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -287,6 +287,18 @@ export default function SettingsPage() {
               </div>
               <p className="text-sm text-muted-foreground flex-grow">
                 Compartilhe suas finanças com esposa, contador ou familiares.
+              </p>
+            </div>
+          </Link>
+          
+          <Link href="/settings/notifications" className="block group">
+            <div className="p-4 border rounded-lg hover:bg-muted/50 transition-colors h-full flex flex-col">
+              <div className="flex items-center gap-3 mb-1">
+                <MessageCircle className="h-6 w-6 text-primary" />
+                <h3 className="text-lg font-semibold group-hover:text-primary transition-colors">WhatsApp</h3>
+              </div>
+              <p className="text-sm text-muted-foreground flex-grow">
+                Cadastre seu número e receba avisos de contas, cartões e revisões de veículos.
               </p>
             </div>
           </Link>

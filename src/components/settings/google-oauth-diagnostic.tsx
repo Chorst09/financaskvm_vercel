@@ -47,7 +47,7 @@ export function GoogleOAuthDiagnostic() {
         name: 'Google API Key',
         status: 'success',
         message: 'API Key configurada',
-        details: `Chave: ${apiKey.substring(0, 10)}...`
+        details: 'Valor presente no ambiente (oculto por segurança)'
       });
     }
 
@@ -63,7 +63,7 @@ export function GoogleOAuthDiagnostic() {
         name: 'Google Client ID',
         status: 'success',
         message: 'Client ID configurado',
-        details: `ID: ${clientId.substring(0, 20)}...`
+        details: 'Valor presente no ambiente (oculto por segurança)'
       });
     }
 

@@ -5,6 +5,7 @@ import { ComparisonChart } from '@/components/analytics/comparison-chart';
 import { MonthlyReport } from '@/components/analytics/monthly-report';
 import { TrendsAnalysis } from '@/components/analytics/trends-analysis';
 import { SmartAlerts } from '@/components/analytics/smart-alerts';
+import { AIFinancialInsights } from '@/components/analytics/ai-financial-insights';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -231,6 +232,8 @@ export default function AnalyticsPage() {
                     );
                 })}
             </div>
+
+            <AIFinancialInsights month={currentMonth} />
 
             {/* Última Atualização */}
             <div className="flex items-center justify-between text-sm text-slate-700 dark:text-muted-foreground">

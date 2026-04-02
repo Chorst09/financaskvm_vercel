@@ -10,6 +10,7 @@ const FORECAST_ITEMS_STORAGE_KEY = 'financasZenForecastItems';
 
 type UseForecastsReturn = {
   forecastItems: ForecastItem[];
+  loading: boolean;
   addForecastItem: (data: ForecastItemFormData) => void;
   updateForecastItem: (data: ForecastItem) => void;
   deleteForecastItem: (itemId: string, deleteAllRelated?: boolean) => void;
@@ -42,14 +43,13 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
     
     try {
       setSyncing(true);
-      const response = await fetch('/api/forecast');
+      const response = await fetch('/api/forecast-items');
       
       if (response.ok) {
         const data = await response.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setStoredForecastItems(data);
-          console.log(`✅ Sincronizados ${data.length} itens de previsão do banco`);
-        }
+        const items = Array.isArray(data) ? data : [];
+        setStoredForecastItems(items);
+        console.log(`✅ Sincronizados ${items.length} itens de previsão do banco`);
       }
     } catch (error) {
       console.error('Erro ao sincronizar previsões:', error);
@@ -206,7 +206,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       // Salvar no banco de dados
       try {
         for (const item of newItems) {
-          await fetch('/api/forecasts', {
+          await fetch('/api/forecast-items', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(item),
@@ -318,7 +318,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
             };
 
-            await fetch(`/api/forecasts/${item.id}`, {
+            await fetch(`/api/forecast-items/${item.id}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(updatedItem),
@@ -351,7 +351,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         
         // Atualizar no banco de dados
         try {
-          await fetch(`/api/forecasts/${updatedItemData.id}`, {
+          await fetch(`/api/forecast-items/${updatedItemData.id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updatedItemData),
@@ -386,6 +386,27 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       
       // Disparar evento para sincronizar alertas
       window.dispatchEvent(new CustomEvent('forecastsUpdated'));
+
+      // Persistir exclusão no banco sem bloquear a UI
+      const params = new URLSearchParams();
+      if (deleteAllRelated) {
+        params.set('deleteAllRelated', 'true');
+      }
+
+      const query = params.toString();
+      const endpoint = query
+        ? `/api/forecast-items/${itemId}?${query}`
+        : `/api/forecast-items/${itemId}`;
+
+      void fetch(endpoint, { method: 'DELETE' })
+        .then(async (response) => {
+          if (!response.ok) {
+            throw new Error(await response.text());
+          }
+        })
+        .catch((error) => {
+          console.error('Erro ao excluir previsão no banco:', error);
+        });
     },
     [internalForecastItems, setStoredForecastItems]
   );
@@ -438,6 +459,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
   return {
     forecastItems: internalForecastItems,
+    loading: !isReady || syncing,
     addForecastItem,
     updateForecastItem,
     deleteForecastItem,

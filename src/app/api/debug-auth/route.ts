@@ -5,7 +5,8 @@ import { queryD1One } from '@/lib/d1-client';
 export async function GET(request: NextRequest) {
   try {
     const token = request.nextUrl.searchParams.get('token');
-    const isDebugAllowed = token === 'debug-financas-zen-2025';
+    const debugToken = process.env.DEBUG_AUTH_TOKEN;
+    const isDebugAllowed = Boolean(debugToken && token && token === debugToken);
 
     if (!isDebugAllowed && process.env.NODE_ENV !== 'development') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });

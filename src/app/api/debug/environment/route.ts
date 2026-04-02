@@ -52,6 +52,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
     }
 
+    const userRole = (session.user as any)?.role || 'user';
+    if (userRole !== 'admin') {
+      return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+    }
+
     const envInfo = {
       NODE_ENV: process.env.NODE_ENV,
       NEXTAUTH_URL: process.env.NEXTAUTH_URL,
@@ -62,7 +67,7 @@ export async function GET(request: NextRequest) {
       GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ? '***SET***' : 'NOT_SET',
       DEBUG: process.env.DEBUG || 'false',
       timestamp: new Date().toISOString(),
-      userRole: (session.user as any)?.role || 'undefined',
+      userRole,
       userId: session.user.id || 'undefined',
       userEmail: session.user.email || 'undefined'
     };

@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { queryD1One } from '@/lib/d1-client';
 
 export async function GET(_request: NextRequest) {
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
+
   try {
     console.log('Public debug test (D1)...');
 
