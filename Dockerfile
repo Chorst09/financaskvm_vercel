@@ -1,56 +1,62 @@
-# Dockerfile para FinançasKVM
+# ============================================================
+# Dockerfile Multi-Stage - FinancasZen
+# Build otimizado para reduzir consumo de memória
+# ============================================================
 
-# ---- Builder Stage ----
-FROM node:20-alpine AS builder
-LABEL stage=builder
-
-# Instalar dependências necessárias para o build (incluindo as para compilar pacotes nativos)
-RUN apk add --no-cache libc6-compat openssl python3 make g++
-
+# Stage 1: Dependencies
+FROM node:18-alpine AS deps
 WORKDIR /app
 
 # Copiar arquivos de dependências
 COPY package*.json ./
-
-# Instalar TODAS as dependências (incluindo dev) para o build
-RUN npm ci --legacy-peer-deps
-
-# Copiar schema do Prisma
 COPY prisma ./prisma/
 
-# Copiar o resto do código fonte
-# Use .dockerignore para evitar copiar arquivos desnecessários
-COPY . .
+# Instalar dependências
+RUN npm ci --only=production && \
+    npm cache clean --force
 
-# Build da aplicação
-# O build já executa prisma generate, conforme package.json
-RUN npm run build
-
-# ---- Runner Stage ----
-FROM node:20-alpine AS runner
-
-RUN apk add --no-cache libc6-compat openssl
-
-# Criar um usuário não-root para segurança
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
-
+# Stage 2: Builder
+FROM node:18-alpine AS builder
 WORKDIR /app
 
-# Copiar node_modules do builder (já tem tudo que precisa)
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-# O schema do Prisma é necessário para o Prisma Client em runtime
-COPY --from=builder /app/prisma ./prisma
+# Copiar dependências do stage anterior
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
 
-# Expor porta
+# Gerar Prisma Client
+RUN npx prisma generate
+
+# Build do Next.js com limite de memória
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN NODE_OPTIONS="--max-old-space-size=2048" npm run build
+
+# Stage 3: Runner
+FROM node:18-alpine AS runner
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Criar usuário não-root
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
+
+# Copiar arquivos necessários
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+
+# Ajustar permissões
+RUN chown -R nextjs:nodejs /app
+
+USER nextjs
+
 EXPOSE 3000
 
-# Variável de ambiente para produção
-ENV NODE_ENV=production
 ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
-# Comando para iniciar
-# O usuário 'appuser' não tem permissão para portas < 1024
-CMD ["npm", "start"]
+CMD ["node", "server.js"]

@@ -4,7 +4,7 @@
 # Proxy reverso da porta 3005 para o domínio
 # ============================================================
 
-DOMAIN="financas.chorstconsult.com.br"
+DOMAIN="financaszen.com.br"
 PORT=3005
 
 echo "Configurando Nginx para $DOMAIN -> porta $PORT..."
