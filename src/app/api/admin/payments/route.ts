@@ -1,18 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-
-import { authOptions } from '@/lib/auth-d1';
-import { queryD1All } from '@/lib/d1-client';
-
-function isMissingColumnError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message.toLowerCase() : '';
-  return message.includes('no such column');
-}
-
-function isMissingTableError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message.toLowerCase() : '';
-  return message.includes('no such table');
-}
+import { authOptions } from '@/lib/auth-unified';
+import { prisma } from '@/lib/prisma';
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,70 +11,29 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autorizado' }, { status: 403 });
     }
 
+    // Verificar se a tabela licenses existe
     let licenses: any[] = [];
-
     try {
-      licenses = await queryD1All(
-        `SELECT
-           l.id,
-           l.userId,
-           l.licenseKey,
-           l.status,
-           l.paymentStatus,
-           l.paymentAmount,
-           l.paymentDate,
-           l.expiryDate,
-           l.createdAt,
-           u.name as user_name,
-           u.email as user_email,
-           p.displayName as plan_displayName,
-           p.price as plan_price
-         FROM licenses l
-         LEFT JOIN users u ON u.id = l.userId
-         LEFT JOIN license_plans p ON p.id = l.planId
-         ORDER BY datetime(l.createdAt) DESC`
-      );
-    } catch (error) {
-      if (isMissingTableError(error)) {
-        licenses = [];
-      } else if (!isMissingColumnError(error)) {
-        throw error;
-      } else {
-        try {
-          licenses = await queryD1All(
-            `SELECT
-               l.id,
-               l.userId,
-               l.licenseKey,
-               l.status,
-               l.expiryDate,
-               l.createdAt,
-               u.name as user_name,
-               u.email as user_email,
-               p.displayName as plan_displayName,
-               p.price as plan_price
-             FROM licenses l
-             LEFT JOIN users u ON u.id = l.userId
-             LEFT JOIN license_plans p ON p.id = l.planId
-             ORDER BY datetime(l.createdAt) DESC`
-          );
-        } catch (fallbackError) {
-          if (isMissingTableError(fallbackError)) {
-            licenses = [];
-          } else {
-            throw fallbackError;
-          }
-        }
-      }
+      licenses = await prisma.license.findMany({
+        include: {
+          user: { select: { name: true, email: true } },
+          plan: { select: { displayName: true, price: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+    } catch (e) {
+      // Tabela pode não existir ainda
+      console.warn('Tabela licenses não encontrada:', e);
+      licenses = [];
     }
 
     const payments = licenses.map((license: any) => ({
       id: license.id,
       userId: license.userId,
-      userName: license.user_name || 'Sem nome',
-      userEmail: license.user_email,
-      planName: license.plan_displayName,
-      amount: Number(license.paymentAmount ?? license.plan_price ?? 0),
+      userName: license.user?.name || 'Sem nome',
+      userEmail: license.user?.email,
+      planName: license.plan?.displayName,
+      amount: Number(license.paymentAmount ?? license.plan?.price ?? 0),
       status: license.paymentStatus || (license.status === 'pending' ? 'pending' : 'paid'),
       paymentDate: license.paymentDate || license.createdAt,
       expiryDate: license.expiryDate,
@@ -106,7 +54,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ payments, stats });
   } catch (error) {
-    console.error('Erro ao buscar pagamentos (D1):', error);
+    console.error('Erro ao buscar pagamentos:', error);
     return NextResponse.json({ error: 'Erro ao buscar pagamentos' }, { status: 500 });
   }
 }

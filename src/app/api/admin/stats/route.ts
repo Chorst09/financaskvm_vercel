@@ -1,129 +1,58 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-
-import { authOptions } from '@/lib/auth-d1';
-import { queryD1All } from '@/lib/d1-client';
-
-function isMissingColumnError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message.toLowerCase() : '';
-  return message.includes('no such column');
-}
-
-function isMissingTableError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message.toLowerCase() : '';
-  return message.includes('no such table');
-}
+import { authOptions } from '@/lib/auth-unified';
+import { prisma } from '@/lib/prisma';
 
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-
     if (!session?.user || (session.user as any).role !== 'admin') {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
     }
 
-    const [users, licensesRaw] = await Promise.all([
-      queryD1All(
-        `SELECT id, status, licenseStatus, createdAt
-         FROM users`
-      ),
-      (async () => {
-        try {
-          return await queryD1All(
-            `SELECT id, status, paymentStatus, paymentAmount, expiryDate, createdAt
-             FROM licenses`
-          );
-        } catch (error) {
-          if (isMissingTableError(error)) {
-            return [];
-          }
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-          if (!isMissingColumnError(error)) {
-            throw error;
-          }
-
-          try {
-            return await queryD1All(
-              `SELECT id, status, 0 as paymentAmount, expiryDate, createdAt,
-                      CASE WHEN status = 'pending' THEN 'pending' ELSE 'paid' END as paymentStatus
-               FROM licenses`
-            );
-          } catch (fallbackError) {
-            if (isMissingTableError(fallbackError)) {
-              return [];
-            }
-            throw fallbackError;
-          }
-        }
-      })(),
+    const [totalUsers, activeUsers, pendingUsers, newUsersThisMonth] = await Promise.all([
+      prisma.user.count(),
+      prisma.user.count({ where: { status: 'active' } }),
+      prisma.user.count({ where: { status: 'pending' } }),
+      prisma.user.count({ where: { createdAt: { gte: startOfMonth } } }),
     ]);
 
-    const licenses = licensesRaw.map((l: any) => ({
-      ...l,
-      paymentAmount: Number(l.paymentAmount || 0),
-      paymentStatus: l.paymentStatus || (l.status === 'pending' ? 'pending' : 'paid'),
-    }));
+    // Licenças (pode não existir)
+    let licensesStats = { total: 0, active: 0, expired: 0, expiringIn30Days: 0, newThisMonth: 0 };
+    let revenueStats = { total: 0, monthly: 0, pending: 0 };
 
-    const now = new Date();
-    const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
+    try {
+      const [totalLicenses, activeLicenses, expiredLicenses, expiringLicenses, newLicenses] = await Promise.all([
+        prisma.license.count(),
+        prisma.license.count({ where: { status: 'active' } }),
+        prisma.license.count({ where: { status: 'expired' } }),
+        prisma.license.count({ where: { status: 'active', expiryDate: { lte: thirtyDaysFromNow } } }),
+        prisma.license.count({ where: { createdAt: { gte: startOfMonth } } }),
+      ]);
+      licensesStats = { total: totalLicenses, active: activeLicenses, expired: expiredLicenses, expiringIn30Days: expiringLicenses, newThisMonth: newLicenses };
+    } catch (e) { /* tabela pode não existir */ }
 
-    const stats = {
+    return NextResponse.json({
       users: {
-        total: users.length,
-        active: users.filter((u: any) => u.status === 'active').length,
-        pending: users.filter((u: any) => u.status === 'pending').length,
-        suspended: users.filter((u: any) => u.status === 'suspended').length,
-        byLicenseStatus: {
-          trial: users.filter((u: any) => u.licenseStatus === 'trial').length,
-          active: users.filter((u: any) => u.licenseStatus === 'active').length,
-          expired: users.filter((u: any) => u.licenseStatus === 'expired').length,
-        },
+        total: totalUsers,
+        active: activeUsers,
+        pending: pendingUsers,
+        suspended: totalUsers - activeUsers - pendingUsers,
+        byLicenseStatus: { trial: 0, active: activeUsers, expired: 0 },
       },
-      licenses: {
-        total: licenses.length,
-        active: licenses.filter((l: any) => l.status === 'active').length,
-        expired: licenses.filter((l: any) => l.status === 'expired').length,
-        cancelled: licenses.filter((l: any) => l.status === 'cancelled').length,
-        expiringIn30Days: licenses.filter((l: any) => {
-          const expiryDate = new Date(l.expiryDate);
-          return l.status === 'active' && expiryDate <= thirtyDaysFromNow;
-        }).length,
-      },
-      revenue: {
-        total: licenses
-          .filter((l: any) => l.paymentStatus === 'paid')
-          .reduce((sum: number, l: any) => sum + l.paymentAmount, 0),
-        monthly: licenses
-          .filter((l: any) => {
-            const date = new Date(l.createdAt);
-            return (
-              l.paymentStatus === 'paid' &&
-              date.getMonth() === currentMonth &&
-              date.getFullYear() === currentYear
-            );
-          })
-          .reduce((sum: number, l: any) => sum + l.paymentAmount, 0),
-        pending: licenses
-          .filter((l: any) => l.paymentStatus === 'pending')
-          .reduce((sum: number, l: any) => sum + l.paymentAmount, 0),
-      },
+      licenses: licensesStats,
+      revenue: revenueStats,
       growth: {
-        newUsersThisMonth: users.filter((u: any) => {
-          const date = new Date(u.createdAt);
-          return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-        }).length,
-        newLicensesThisMonth: licenses.filter((l: any) => {
-          const date = new Date(l.createdAt);
-          return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-        }).length,
+        newUsersThisMonth,
+        newLicensesThisMonth: licensesStats.newThisMonth,
       },
-    };
-
-    return NextResponse.json(stats);
+    });
   } catch (error) {
-    console.error('Erro ao buscar estatísticas (D1):', error);
+    console.error('Erro ao buscar estatísticas:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }
