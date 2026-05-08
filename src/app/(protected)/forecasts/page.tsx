@@ -119,14 +119,23 @@ export default function ForecastsPage() {
   const filteredForecastItems = React.useMemo(() => {
     let filtered = forecastItems;
 
-    // Date filter
+    // Date filter - comparar por ano e mês para evitar problemas de timezone
     if (date?.from) {
-      const fromDate = startOfDay(date.from);
-      const toDate = date.to ? endOfDay(date.to) : endOfDay(date.from);
+      const targetYear = date.from.getFullYear();
+      const targetMonth = date.from.getMonth();
+      
       filtered = filtered.filter(item => {
         try {
-          const forecastDate = parseISO(item.date);
-          return forecastDate >= fromDate && forecastDate <= toDate;
+          const forecastDate = new Date(item.date);
+          // Comparar por UTC (como os dados vêm do banco)
+          const itemYearUTC = forecastDate.getUTCFullYear();
+          const itemMonthUTC = forecastDate.getUTCMonth();
+          // Comparar por local também
+          const itemYearLocal = forecastDate.getFullYear();
+          const itemMonthLocal = forecastDate.getMonth();
+          
+          return (itemYearUTC === targetYear && itemMonthUTC === targetMonth) ||
+                 (itemYearLocal === targetYear && itemMonthLocal === targetMonth);
         } catch {
           return false;
         }

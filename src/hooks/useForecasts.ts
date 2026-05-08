@@ -87,9 +87,11 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           ) {
             const dateObj = new Date(item.date);
             if (!isNaN(dateObj.getTime())) {
+              // Preservar a data original do banco (já está no início do mês em UTC)
+              // Não usar startOfMonth pois causa problemas de timezone
               acc.push({
                 ...item,
-                date: startOfMonth(dateObj).toISOString(), 
+                date: item.date, // manter data original do banco
                 dueDate: item.dueDate ? new Date(item.dueDate).toISOString() : undefined,
                 isFixed: typeof item.isFixed === 'boolean' ? item.isFixed : false,
               });
@@ -410,12 +412,28 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
   );
 
   const getForecastTotalsForMonth = useCallback((targetDate: Date = new Date()) => {
-    const targetMonthStartISO = startOfMonth(targetDate).toISOString();
+    const targetYear = targetDate.getUTCFullYear() || targetDate.getFullYear();
+    const targetMonth = targetDate.getUTCMonth() ?? targetDate.getMonth();
+    // Usar ano/mês local para comparação
+    const targetYearLocal = targetDate.getFullYear();
+    const targetMonthLocal = targetDate.getMonth();
+    
     let forecastedIncome = 0;
     let forecastedExpenses = 0;
 
     internalForecastItems.forEach(item => {
-      if (item.date === targetMonthStartISO) {
+      const itemDate = new Date(item.date);
+      // Comparar por ano e mês UTC (como os dados vêm do banco)
+      const itemYearUTC = itemDate.getUTCFullYear();
+      const itemMonthUTC = itemDate.getUTCMonth();
+      // Comparar por ano e mês local também
+      const itemYearLocal = itemDate.getFullYear();
+      const itemMonthLocal = itemDate.getMonth();
+      
+      const matchesUTC = itemYearUTC === targetYear && itemMonthUTC === targetMonth;
+      const matchesLocal = itemYearLocal === targetYearLocal && itemMonthLocal === targetMonthLocal;
+      
+      if (matchesUTC || matchesLocal) {
         if (item.type === 'income') {
           forecastedIncome += item.amount;
         } else if (item.type === 'expense') {

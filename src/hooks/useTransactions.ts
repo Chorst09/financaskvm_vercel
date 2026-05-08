@@ -20,13 +20,17 @@ export function useTransactions(
   const fetchTransactions = useCallback(async () => {
     setLoading(true);
     setError(null);
+    console.log('🔍 [useTransactions] Buscando transações...', { startDate, endDate });
 
     const result = await getTransactions(startDate, endDate, categoryId);
+    console.log('📥 [useTransactions] Resultado:', result.error || `${result.data?.length} transações`);
 
     if (result.error) {
       setError(result.error);
+      console.error('❌ [useTransactions] Erro:', result.error, result.details);
     } else if (result.data) {
       setTransactions(result.data);
+      console.log('✅ [useTransactions] Transações carregadas:', result.data.length);
     }
 
     setLoading(false);
