@@ -205,6 +205,17 @@ export default function Transactions() {
     return isInMonth && t.type === transactionTypeFilter;
   });
 
+  // Debug
+  if (typeof window !== 'undefined') {
+    console.log('📅 currentDate:', currentDate.toISOString(), 'mês:', currentDate.getMonth(), 'ano:', currentDate.getFullYear());
+    console.log('💰 Total transações:', transactions.length, '| Filtradas:', filteredTransactions.length);
+    if (transactions.length > 0) {
+      const sample = transactions[0];
+      const d = new Date(sample.date);
+      console.log('📌 Primeira transação:', sample.date, '-> mês:', d.getMonth(), 'ano:', d.getFullYear());
+    }
+  }
+
   const monthStart = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
   const nextMonthStart = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
   const yearStart = new Date(currentDate.getFullYear(), 0, 1);

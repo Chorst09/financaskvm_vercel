@@ -119,6 +119,8 @@ export default function ForecastsPage() {
   const filteredForecastItems = React.useMemo(() => {
     let filtered = forecastItems;
 
+    console.log('🔍 [forecasts] forecastItems total:', forecastItems.length, '| selectedMonth:', selectedMonth?.toISOString());
+
     // Date filter - comparar por ano e mês para evitar problemas de timezone
     if (date?.from) {
       const targetYear = date.from.getFullYear();
@@ -127,10 +129,8 @@ export default function ForecastsPage() {
       filtered = filtered.filter(item => {
         try {
           const forecastDate = new Date(item.date);
-          // Comparar por UTC (como os dados vêm do banco)
           const itemYearUTC = forecastDate.getUTCFullYear();
           const itemMonthUTC = forecastDate.getUTCMonth();
-          // Comparar por local também
           const itemYearLocal = forecastDate.getFullYear();
           const itemMonthLocal = forecastDate.getMonth();
           
@@ -140,6 +140,7 @@ export default function ForecastsPage() {
           return false;
         }
       });
+      console.log('📅 [forecasts] Filtrado para', targetYear, '/', targetMonth + 1, ':', filtered.length, 'itens');
     }
 
     // Category filter

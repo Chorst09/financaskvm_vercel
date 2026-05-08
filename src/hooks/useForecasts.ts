@@ -48,8 +48,22 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       if (response.ok) {
         const data = await response.json();
         const items = Array.isArray(data) ? data : [];
-        setStoredForecastItems(items);
-        console.log(`✅ Sincronizados ${items.length} itens de previsão do banco`);
+        
+        // Setar diretamente no internalForecastItems sem passar pelo localStorage
+        const normalized = items
+          .filter((item: any) => item && typeof item.id === 'string' && typeof item.date === 'string')
+          .map((item: any) => ({
+            ...item,
+            date: item.date, // manter data original do banco
+            dueDate: item.dueDate ? new Date(item.dueDate).toISOString() : undefined,
+            isFixed: typeof item.isFixed === 'boolean' ? item.isFixed : false,
+            amount: Number(item.amount) || 0,
+          }))
+          .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        
+        setInternalForecastItems(normalized);
+        setStoredForecastItems(items); // também salvar no localStorage para backup
+        console.log(`✅ Sincronizados ${normalized.length} itens de previsão do banco`);
       }
     } catch (error) {
       console.error('Erro ao sincronizar previsões:', error);
