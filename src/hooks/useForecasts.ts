@@ -58,22 +58,13 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
     }
   }, [syncing, setStoredForecastItems]);
 
-  // Sincronizar automaticamente se não houver dados no localStorage OU forçar sync
+  // Sincronizar automaticamente sempre que carregar (banco é a fonte de verdade)
   useEffect(() => {
     if (isReady && !syncing) {
-      // Verificar se precisa forçar sincronização
-      const forceSync = localStorage.getItem('financasZen_forceSync') === 'true';
-      
-      if (storedForecastItems.length === 0 || forceSync) {
-        console.log('📊 Sincronizando previsões do banco...', forceSync ? '(forçado)' : '(localStorage vazio)');
-        syncFromDatabase().then(() => {
-          if (forceSync) {
-            localStorage.removeItem('financasZen_forceSync');
-          }
-        });
-      }
+      console.log('📊 Sincronizando previsões do banco...');
+      syncFromDatabase();
     }
-  }, [isReady, storedForecastItems.length, syncing, syncFromDatabase]);
+  }, [isReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (Array.isArray(storedForecastItems)) {
