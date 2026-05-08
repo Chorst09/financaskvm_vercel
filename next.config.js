@@ -2,7 +2,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /* config options here */
-  output: 'standalone', // Para Docker
   typescript: {
     ignoreBuildErrors: true,
   },

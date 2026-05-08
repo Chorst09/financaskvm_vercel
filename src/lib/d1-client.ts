@@ -1,7 +1,10 @@
 /**
- * Cliente Cloudflare D1
- * Fornece interface para executar queries no banco de dados distribuído
+ * D1 Client - PostgreSQL Adapter
+ * Substitui o cliente Cloudflare D1 por execução direta no PostgreSQL via Prisma
+ * Mantém a mesma interface para compatibilidade com todas as APIs existentes
  */
+
+import { prisma } from '@/lib/prisma';
 
 interface D1QueryResult {
   success: boolean;
@@ -20,114 +23,122 @@ interface D1ExecuteResult {
   error?: string;
 }
 
+// Colunas camelCase que precisam de aspas no PostgreSQL
+const CAMEL_CASE_COLUMNS = [
+  // User/Auth
+  'userId', 'familyId', 'categoryId', 'bankAccountId', 'creditCardId',
+  'vehicleId', 'goalId', 'planId', 'renovationId', 'supplierId',
+  'materialId', 'routeId', 'travelId', 'installmentId', 'parentId',
+  'licenseStatus', 'licenseExpiry', 'trialEndsAt', 'emailVerified',
+  'googleDriveConnected', 'resetToken', 'resetTokenExpiry',
+  // Timestamps
+  'createdAt', 'updatedAt', 'deletedAt', 'paidAt',
+  'startDate', 'endDate', 'dueDate', 'purchaseDate',
+  'lastServiceDate', 'nextServiceDate', 'lastUpdate',
+  'maturityDate', 'investmentDate', 'redemptionDate',
+  'recurrenceEndDate', 'targetDate', 'contributionDay',
+  // Bank accounts
+  'accountNumber', 'accountType', 'accountLimit', 'currentBalance',
+  'bankName', 'logoKey',
+  // Credit cards
+  'cardNumber', 'cardFlag', 'creditLimit', 'dueDay', 'closingDay',
+  'billingDay', 'dueDateDay',
+  // Vehicles
+  'licensePlate', 'fuelType', 'purchasePrice', 'purchaseOdometer',
+  'currentMileage', 'photoUrl',
+  // Vehicle expenses
+  'pricePerLiter', 'expenseType', 'maintenanceType', 'serviceType',
+  'mileageAtService', 'nextServiceMileage', 'estimatedCost',
+  'actualCost', 'serviceProvider',
+  // Transactions/Forecast
+  'isFixed', 'isPaid', 'isActive', 'isDefault', 'isRecurring',
+  'totalInstallments', 'currentInstallment', 'installmentGroupId',
+  'installmentId', 'explicitBankName',
+  'forecastType', 'recurrenceType', 'recurrenceInterval',
+  'originalAmount', 'exchangeRate', 'foreignCurrency', 'foreignAmount',
+  'paymentMethod', 'receiptUrl',
+  // Goals/Plans
+  'targetAmount', 'currentAmount', 'monthlyContribution', 'autoContribute',
+  'totalBudget', 'spentAmount', 'remainingAmount',
+  // Investments
+  'assetType', 'ticker', 'quantity', 'averagePrice',
+  'currentPrice', 'totalValue', 'profitLoss', 'profitLossPercent',
+  'dividendYield', 'interestRate', 'indexType',
+  // Misc
+  'transactionsCount',
+];
+
 /**
- * Executar query genérica no D1
+ * Converte SQL estilo SQLite/D1 para PostgreSQL
+ * Coloca aspas duplas em colunas camelCase para preservar case
+ */
+function convertSqlToPostgres(sql: string, params: any[]): { sql: string; params: any[] } {
+  let pgSql = sql;
+  let paramIndex = 1;
+
+  // 1. Substituir ? por $1, $2, etc.
+  pgSql = pgSql.replace(/\?/g, () => `$${paramIndex++}`);
+
+  // 2. Converter datetime() ANTES de adicionar aspas
+  // Substitui ORDER BY datetime(col) por ORDER BY col
+  pgSql = pgSql.replace(/ORDER\s+BY\s+datetime\(([^)]+)\)/gi, (_, inner) => {
+    return `ORDER BY ${inner.trim()}`;
+  });
+  // Substitui datetime() em WHERE/comparações
+  pgSql = pgSql.replace(/datetime\(([^)]+)\)/gi, (_, inner) => {
+    const trimmed = inner.trim();
+    if (trimmed === "'now'" || trimmed === 'now') return 'NOW()';
+    return trimmed; // No PostgreSQL, colunas timestamp já são comparáveis diretamente
+  });
+
+  // 3. Converter sqlite_master e PRAGMA
+  pgSql = pgSql.replace(/sqlite_master/gi, "information_schema.tables WHERE table_schema='public' --");
+  pgSql = pgSql.replace(/PRAGMA table_info\((\w+)\)/gi,
+    "SELECT column_name as name FROM information_schema.columns WHERE table_name='$1'");
+
+  // 4. Converter INSERT OR REPLACE / INSERT OR IGNORE
+  pgSql = pgSql.replace(/INSERT OR REPLACE INTO/gi, 'INSERT INTO');
+  pgSql = pgSql.replace(/INSERT OR IGNORE INTO/gi, 'INSERT INTO');
+
+  // 5. Colocar aspas em colunas camelCase (com ou sem alias de tabela)
+  for (const col of CAMEL_CASE_COLUMNS) {
+    // Com alias: alias.coluna -> alias."coluna" (não seguido de aspas)
+    const regexWithAlias = new RegExp(`(\\b[a-zA-Z_][a-zA-Z0-9_]*)\\.${col}\\b(?!")`, 'g');
+    pgSql = pgSql.replace(regexWithAlias, `$1."${col}"`);
+
+    // Sem alias: palavra isolada (não precedida por ponto ou aspas)
+    const regexNoAlias = new RegExp(`(?<![."\\w])\\b${col}\\b(?![."\\w])`, 'g');
+    pgSql = pgSql.replace(regexNoAlias, `"${col}"`);
+  }
+
+  return { sql: pgSql, params };
+}
+
+/**
+ * Executar query genérica no PostgreSQL
  */
 export async function queryD1(
   sql: string,
   params?: any[]
 ): Promise<D1QueryResult> {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const databaseId =
-    process.env.CLOUDFLARE_D1_DATABASE_ID || process.env.CLOUDFLARE_DATABASE_ID;
-  const apiToken =
-    process.env.CLOUDFLARE_D1_API_TOKEN || process.env.CLOUDFLARE_D1_TOKEN;
+  try {
+    const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, params || []);
 
-  if (!accountId || !databaseId || !apiToken) {
-    console.error('D1 credentials missing:', {
-      accountId: !!accountId,
-      databaseId: !!databaseId,
-      apiToken: !!apiToken,
-    });
+    const results = await prisma.$queryRawUnsafe(pgSql, ...pgParams) as any[];
+
+    return {
+      success: true,
+      results: Array.isArray(results) ? results : [],
+      meta: { changes: results?.length || 0 },
+    };
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : 'Erro desconhecido';
+    console.error('[D1-PG] Query error:', errorMsg, '\nSQL:', sql.substring(0, 200));
     return {
       success: false,
-      error: 'D1 credentials not configured. Check environment variables.',
+      error: errorMsg,
     };
   }
-
-  const MAX_RETRIES = 2;
-  const TIMEOUT_MS = 20000;
-
-  const shouldRetry = (errorMsg: string) =>
-    /network connection lost|network|fetch failed|timeout|timed out|internal error/i.test(errorMsg);
-
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
-    try {
-      const response = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            sql,
-            params: params || [],
-          }),
-          signal: controller.signal,
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || data?.success === false || (Array.isArray(data?.errors) && data.errors.length > 0)) {
-        const errorMsg =
-          data?.errors?.[0]?.message ||
-          data?.result?.[0]?.errors?.[0]?.message ||
-          'Query failed';
-
-        if (attempt < MAX_RETRIES && shouldRetry(errorMsg)) {
-          continue;
-        }
-
-        console.error('D1 Query Error:', {
-          status: response.status,
-          error: errorMsg,
-          sql: sql.substring(0, 100),
-        });
-        return {
-          success: false,
-          error: errorMsg,
-        };
-      }
-
-      const firstResult = data?.result?.[0];
-
-      return {
-        success: true,
-        results: firstResult?.results || [],
-        meta: firstResult?.meta,
-      };
-    } catch (error) {
-      const errorMsg =
-        error instanceof Error
-          ? error.name === 'AbortError'
-            ? `Request timed out after ${TIMEOUT_MS}ms`
-            : error.message
-          : 'Unknown error';
-
-      if (attempt < MAX_RETRIES && shouldRetry(errorMsg)) {
-        continue;
-      }
-
-      console.error('D1 Connection Error:', errorMsg);
-      return {
-        success: false,
-        error: errorMsg,
-      };
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
-  return {
-    success: false,
-    error: 'Query failed after retries',
-  };
 }
 
 /**
@@ -165,21 +176,24 @@ export async function executeD1(
   sql: string,
   params?: any[]
 ): Promise<D1ExecuteResult> {
-  const result = await queryD1(sql, params);
-  return {
-    success: result.success,
-    changes: result.meta?.changes || 0,
-    error: result.error,
-  };
+  try {
+    const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, params || []);
+    await prisma.$executeRawUnsafe(pgSql, ...pgParams);
+    return { success: true, changes: 1 };
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : 'Erro desconhecido';
+    console.error('[D1-PG] Execute error:', errorMsg, '\nSQL:', sql.substring(0, 200));
+    return { success: false, error: errorMsg };
+  }
 }
 
 /**
- * Verificar conexão com D1
+ * Verificar conexão com banco
  */
 export async function testD1Connection(): Promise<boolean> {
   try {
-    const result = await queryD1('SELECT 1 as test;');
-    return result.success;
+    await prisma.$queryRaw`SELECT 1 as test`;
+    return true;
   } catch {
     return false;
   }
@@ -190,9 +204,12 @@ export async function testD1Connection(): Promise<boolean> {
  */
 export async function listD1Tables(): Promise<string[]> {
   try {
-    const result = await queryD1All(
-      "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;"
-    );
+    const result = await prisma.$queryRaw`
+      SELECT table_name as name 
+      FROM information_schema.tables 
+      WHERE table_schema = 'public' 
+      ORDER BY table_name
+    ` as any[];
     return result.map((row) => row.name);
   } catch {
     return [];
@@ -204,7 +221,12 @@ export async function listD1Tables(): Promise<string[]> {
  */
 export async function getD1TableInfo(tableName: string): Promise<any[]> {
   try {
-    return await queryD1All(`PRAGMA table_info(${tableName});`);
+    return await prisma.$queryRawUnsafe(
+      `SELECT column_name as name, data_type as type 
+       FROM information_schema.columns 
+       WHERE table_name = $1 AND table_schema = 'public'`,
+      tableName
+    ) as any[];
   } catch {
     return [];
   }
@@ -215,10 +237,10 @@ export async function getD1TableInfo(tableName: string): Promise<any[]> {
  */
 export async function countD1Records(tableName: string): Promise<number> {
   try {
-    const result = await queryD1One(
-      `SELECT COUNT(*) as count FROM ${tableName};`
-    );
-    return result?.count || 0;
+    const result = await prisma.$queryRawUnsafe(
+      `SELECT COUNT(*) as count FROM "${tableName}"`
+    ) as any[];
+    return Number(result?.[0]?.count) || 0;
   } catch {
     return 0;
   }
