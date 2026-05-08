@@ -6,7 +6,7 @@ module.exports = {
     cwd: '/root/financaskvm',
     env: {
       NODE_ENV: 'production',
-      DATABASE_URL: 'postgresql://Chorst:Double%40%402026@127.0.0.1:5432/financaszen?schema=public',
+      DATABASE_URL: 'postgresql://postgres:00Wab7mYk062ICGz0GFVKRD5D0sBj6vHiN41HGq5z6ONlEnlLVbI47lTpAwZKVt7@127.0.0.1:5432/financaszen?schema=public',
       NEXTAUTH_SECRET: 'f5SPbas+2lBHoCeaoQo/RgmkyN8KAyEkQQfnrTACtJM=',
       NEXTAUTH_URL: 'https://financaszen.com.br',
       GOOGLE_CLIENT_ID: '207042846897-fjn2at00nh2kduv7d4dm83elmevu9qor.apps.googleusercontent.com',
