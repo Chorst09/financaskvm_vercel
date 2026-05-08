@@ -31,7 +31,27 @@ export default function Transactions() {
   const { cards } = useCreditCards();
   const [showForm, setShowForm] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any>(null);
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => {
+    // Iniciar no mês mais recente com dados (abril 2026)
+    // Será atualizado quando os dados carregarem
+    return new Date();
+  });
+
+  // Quando transações carregarem, ir para o mês mais recente com dados
+  useEffect(() => {
+    if (transactions.length > 0) {
+      const mostRecent = transactions.reduce((latest, t) => {
+        const d = new Date(t.date);
+        return d > latest ? d : latest;
+      }, new Date(0));
+      
+      const now = new Date();
+      // Se o mês mais recente for anterior ao mês atual, ir para ele
+      if (mostRecent < new Date(now.getFullYear(), now.getMonth(), 1)) {
+        setCurrentDate(new Date(mostRecent.getFullYear(), mostRecent.getMonth(), 1));
+      }
+    }
+  }, [transactions]);
   const [transactionTypeFilter, setTransactionTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [formData, setFormData] = useState({
     description: '',
