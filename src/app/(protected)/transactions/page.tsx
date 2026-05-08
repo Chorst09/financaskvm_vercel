@@ -32,9 +32,9 @@ export default function Transactions() {
   const [showForm, setShowForm] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any>(null);
   const [currentDate, setCurrentDate] = useState(() => {
-    // Iniciar no mês mais recente com dados (abril 2026)
-    // Será atualizado quando os dados carregarem
-    return new Date();
+    // Iniciar em abril 2026 (mês mais recente do backup)
+    // O useEffect vai ajustar quando os dados carregarem
+    return new Date(2026, 3, 1); // abril 2026
   });
 
   // Quando transações carregarem, ir para o mês mais recente com dados
