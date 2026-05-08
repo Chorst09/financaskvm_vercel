@@ -81,7 +81,11 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
   }, [isReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (Array.isArray(storedForecastItems)) {
+    // Só processar storedForecastItems se internalForecastItems estiver vazio
+    // (evita sobrescrever dados já carregados do banco)
+    if (internalForecastItems.length > 0) return;
+    
+    if (Array.isArray(storedForecastItems) && storedForecastItems.length > 0) {
       const validAndNormalizedItems = storedForecastItems
         .reduce<ForecastItem[]>((acc, item) => {
           if (
@@ -116,10 +120,8 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
       
       setInternalForecastItems(validAndNormalizedItems);
-    } else {
-      setInternalForecastItems([]);
     }
-  }, [storedForecastItems]);
+  }, [storedForecastItems, internalForecastItems.length]);
 
   const buildRecurringDueDateForMonth = useCallback((monthDate: Date, originalDueDateIso?: string) => {
     if (!originalDueDateIso) return undefined;
