@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth-d1';
-import { findUserByEmail, findUserById } from '@/lib/d1-auth-adapter';
+import { authOptions } from '@/lib/auth-unified';
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,46 +13,41 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const user =
-      (session.user.id ? await findUserById(session.user.id) : null) ||
-      (session.user.email ? await findUserByEmail(session.user.email) : null);
-
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Usuário não encontrado', redirect: '/auth/signin' },
-        { status: 404 }
-      );
-    }
+    // Para usuários de fallback, sempre permitir acesso
+    const userId = (session.user as any).id;
+    const userRole = (session.user as any).role;
+    const userStatus = (session.user as any).status;
 
     // Admin sempre tem acesso
-    if (user.role === 'admin') {
+    if (userRole === 'admin') {
       return NextResponse.json({ access: true });
     }
 
-    // Verificar se usuário está aprovado
-    if (user.status === 'pending') {
+    // Verificar status do usuário
+    if (userStatus === 'pending') {
       return NextResponse.json(
         { error: 'Conta pendente', redirect: '/pending-approval' },
         { status: 403 }
       );
     }
 
-    if (user.status === 'suspended') {
+    if (userStatus === 'suspended') {
       return NextResponse.json(
         { error: 'Conta suspensa', redirect: '/account-suspended' },
         { status: 403 }
       );
     }
 
-    if (user.status === 'rejected') {
+    if (userStatus === 'rejected') {
       return NextResponse.json(
         { error: 'Conta reprovada', redirect: '/auth/signin?message=Conta%20reprovada.%20Entre%20em%20contato%20com%20o%20administrador.' },
         { status: 403 }
       );
     }
 
-    // No fluxo D1, liberar acesso para usuários ativos.
+    // Usuários ativos têm acesso
     return NextResponse.json({ access: true });
+    
   } catch (error) {
     console.error('Erro ao verificar acesso:', error);
     return NextResponse.json(
