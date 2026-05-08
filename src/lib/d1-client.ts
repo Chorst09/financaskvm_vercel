@@ -61,7 +61,7 @@ const CAMEL_CASE_COLUMNS = [
   'targetAmount', 'currentAmount', 'monthlyContribution', 'autoContribute',
   'totalBudget', 'spentAmount', 'remainingAmount',
   // Investments
-  'assetType', 'ticker', 'quantity', 'averagePrice',
+  'initialAmount', 'assetType', 'ticker', 'quantity', 'averagePrice',
   'currentPrice', 'totalValue', 'profitLoss', 'profitLossPercent',
   'dividendYield', 'interestRate', 'indexType',
   // Misc
@@ -126,10 +126,15 @@ export async function queryD1(
 
     const results = await prisma.$queryRawUnsafe(pgSql, ...pgParams) as any[];
 
+    // Converter BigInt para Number (PostgreSQL COUNT retorna BigInt)
+    const serialized = JSON.parse(JSON.stringify(results, (_, value) =>
+      typeof value === 'bigint' ? Number(value) : value
+    ));
+
     return {
       success: true,
-      results: Array.isArray(results) ? results : [],
-      meta: { changes: results?.length || 0 },
+      results: Array.isArray(serialized) ? serialized : [],
+      meta: { changes: serialized?.length || 0 },
     };
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Erro desconhecido';
