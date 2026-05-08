@@ -1,27 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-
-import { authOptions } from '@/lib/auth-d1';
-import { importBackupData } from '@/lib/backup-d1';
+import { authOptions } from '@/lib/auth-unified';
+import { importBackupData } from '@/lib/backup-postgres';
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
 
-    if (!session || !session.user) {
-      return NextResponse.json(
-        { error: 'Não autenticado. Por favor, faça login novamente.' },
-        { status: 401 }
-      );
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
     const userId = (session.user as any).id;
-
     if (!userId) {
-      return NextResponse.json(
-        { error: 'Sessão inválida. Por favor, faça login novamente.' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -40,12 +32,9 @@ export async function POST(request: NextRequest) {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('Erro no upload-and-restore (D1):', error);
+    console.error('Erro no upload-and-restore:', error);
     return NextResponse.json(
-      {
-        error: 'Erro interno durante restauração',
-        details: error instanceof Error ? error.message : 'Erro desconhecido',
-      },
+      { error: 'Erro interno durante restauração', details: error instanceof Error ? error.message : 'Erro desconhecido' },
       { status: 500 }
     );
   }
