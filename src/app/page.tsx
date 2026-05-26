@@ -157,6 +157,33 @@ interface LicensePlan {
   isActive: boolean;
 }
 
+const pricingCardThemes = [
+  {
+    shell: 'from-sky-500 via-blue-600 to-indigo-700 border-sky-300/60 shadow-sky-950/40',
+    accent: 'from-cyan-300 to-blue-500',
+    icon: 'from-cyan-300 via-sky-400 to-blue-600 shadow-cyan-500/30',
+    button: 'from-cyan-400 via-blue-500 to-indigo-600 hover:from-cyan-300 hover:via-blue-500 hover:to-indigo-500 shadow-blue-950/30',
+    check: 'bg-cyan-300/20 text-cyan-100 ring-cyan-200/40',
+    glow: 'bg-cyan-300/25',
+  },
+  {
+    shell: 'from-violet-500 via-fuchsia-600 to-rose-600 border-fuchsia-300/60 shadow-fuchsia-950/40',
+    accent: 'from-fuchsia-300 to-rose-400',
+    icon: 'from-violet-300 via-fuchsia-400 to-rose-500 shadow-fuchsia-500/30',
+    button: 'from-violet-500 via-fuchsia-500 to-rose-500 hover:from-violet-400 hover:via-fuchsia-400 hover:to-rose-400 shadow-fuchsia-950/30',
+    check: 'bg-fuchsia-300/20 text-fuchsia-100 ring-fuchsia-200/40',
+    glow: 'bg-fuchsia-300/25',
+  },
+  {
+    shell: 'from-amber-300 via-orange-500 to-pink-600 border-amber-200/70 shadow-orange-950/40',
+    accent: 'from-yellow-200 to-pink-300',
+    icon: 'from-yellow-200 via-orange-400 to-pink-500 shadow-orange-500/30',
+    button: 'from-yellow-400 via-orange-500 to-pink-600 hover:from-yellow-300 hover:via-orange-400 hover:to-pink-500 shadow-orange-950/30',
+    check: 'bg-yellow-200/25 text-yellow-50 ring-yellow-100/50',
+    glow: 'bg-yellow-200/25',
+  },
+];
+
 export default function HomePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -774,16 +801,17 @@ export default function HomePage() {
         </section>
 
         {/* Pricing Section */}
-        <section className="mb-20">
+        <section className="mb-20 relative">
+          <div className="absolute inset-x-0 top-8 bottom-0 -z-10 rounded-[2rem] bg-gradient-to-br from-white/10 via-cyan-400/10 to-fuchsia-500/10 blur-2xl" />
           <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 px-4 py-2 rounded-full text-sm font-semibold mb-6">
+            <div className="inline-flex items-center gap-2 bg-white/15 text-cyan-50 px-4 py-2 rounded-full text-sm font-semibold mb-6 border border-white/25 shadow-lg shadow-blue-950/20 backdrop-blur-md">
               <Crown className="w-4 h-4" />
               Planos Premium
             </div>
-            <h2 className="text-4xl font-bold text-white mb-4">
+            <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 drop-shadow-lg">
               Escolha o Plano Ideal
             </h2>
-            <p className="text-lg text-blue-100 max-w-2xl mx-auto">
+            <p className="text-lg text-blue-50/90 max-w-2xl mx-auto">
               Desbloqueie todo o potencial da plataforma com recursos avançados e suporte prioritário
             </p>
           </div>
@@ -793,68 +821,60 @@ export default function HomePage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
             </div>
           ) : plans.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 max-w-6xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 max-w-6xl mx-auto [perspective:1400px]">
               {plans.map((plan, index) => {
                 const isPopular = plan.durationDays === 365; // Plano anual como popular
                 const monthlyPrice = plan.price / (plan.durationDays / 30);
+                const theme = pricingCardThemes[index % pricingCardThemes.length];
                 
                 return (
                   <Card 
                     key={plan.id} 
-                    className={`relative overflow-hidden transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 ${
-                      isPopular 
-                        ? 'border-2 border-purple-500 bg-gradient-to-br from-purple-50 to-pink-50' 
-                        : 'border border-gray-200 hover:border-purple-300'
-                    }`}
+                    className={`group relative overflow-hidden border bg-gradient-to-br ${theme.shell} text-white shadow-2xl transition-all duration-500 hover:-translate-y-3 hover:[transform:perspective(1200px)_rotateX(4deg)_rotateY(-5deg)_translateY(-12px)] hover:shadow-[0_32px_80px_rgba(2,6,23,0.45)] ${isPopular ? 'scale-[1.02] ring-2 ring-white/45' : 'ring-1 ring-white/15'}`}
                   >
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_12%,rgba(255,255,255,0.42),transparent_32%),linear-gradient(145deg,rgba(255,255,255,0.22),transparent_42%,rgba(15,23,42,0.28))]" />
+                    <div className={`absolute -right-10 -top-8 h-32 w-64 rotate-12 rounded-3xl ${theme.glow} blur-3xl transition-transform duration-500 group-hover:scale-110`} />
+                    <div className="absolute inset-x-6 bottom-0 h-20 rounded-t-full bg-black/20 blur-2xl" />
                     {isPopular && (
-                      <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-center py-2 text-sm font-semibold">
+                      <div className={`absolute top-0 left-0 right-0 z-10 bg-gradient-to-r ${theme.accent} text-slate-950 text-center py-2 text-sm font-bold shadow-lg`}>
                         <Star className="w-4 h-4 inline mr-1" />
                         Mais Popular
                       </div>
                     )}
                     
-                    <CardHeader className={`text-center ${isPopular ? 'pt-12' : 'pt-6'}`}>
-                      <div className={`w-16 h-16 mx-auto rounded-2xl flex items-center justify-center mb-4 ${
-                        isPopular 
-                          ? 'bg-gradient-to-br from-purple-500 to-pink-500' 
-                          : 'bg-gradient-to-br from-blue-500 to-cyan-500'
-                      }`}>
+                    <CardHeader className={`relative z-10 text-center ${isPopular ? 'pt-14' : 'pt-8'}`}>
+                      <div className={`w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br ${theme.icon} flex items-center justify-center mb-5 shadow-2xl transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-3`}>
                         <Crown className="w-8 h-8 text-white" />
                       </div>
                       
-                      <CardTitle className="text-2xl font-bold text-gray-900">
+                      <CardTitle className="text-2xl font-bold text-white drop-shadow">
                         {plan.displayName}
                       </CardTitle>
                       
                       <div className="mt-4">
                         <div className="flex items-baseline justify-center gap-1">
-                          <span className="text-4xl font-bold text-gray-900">
+                          <span className="text-4xl font-black text-white drop-shadow-lg">
                             R$ {plan.price.toFixed(2).replace('.', ',')}
                           </span>
-                          <span className="text-gray-600">
+                          <span className="text-white/75">
                             /{plan.durationDays} dias
                           </span>
                         </div>
-                        <div className="text-sm text-gray-500 mt-1">
+                        <div className="text-sm text-white/80 mt-1">
                           R$ {monthlyPrice.toFixed(0)}/mês
                         </div>
                       </div>
                     </CardHeader>
 
-                    <CardContent className="space-y-4">
+                    <CardContent className="relative z-10 space-y-4">
                       {/* Features */}
                       <div className="space-y-3">
                         {plan.features.map((feature, featureIndex) => (
                           <div key={featureIndex} className="flex items-center gap-3">
-                            <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                              isPopular ? 'bg-purple-100' : 'bg-blue-100'
-                            }`}>
-                              <Check className={`w-3 h-3 ${
-                                isPopular ? 'text-purple-600' : 'text-blue-600'
-                              }`} />
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ring-1 ${theme.check} shadow-sm backdrop-blur-sm`}>
+                              <Check className="w-3.5 h-3.5" />
                             </div>
-                            <span className="text-gray-700 text-sm">{feature}</span>
+                            <span className="text-white/90 text-sm font-medium">{feature}</span>
                           </div>
                         ))}
                       </div>
@@ -863,11 +883,7 @@ export default function HomePage() {
                       <div className="pt-4">
                         <Link href="/plans" className="block">
                         <Button 
-                          className={`w-full ${
-                            isPopular
-                              ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700'
-                              : 'bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700'
-                          } text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105`}
+                          className={`w-full bg-gradient-to-r ${theme.button} text-white shadow-xl transition-all duration-300 hover:scale-[1.03] hover:shadow-2xl border border-white/20`}
                           size="lg"
                         >
                           <Crown className="w-4 h-4 mr-2" />

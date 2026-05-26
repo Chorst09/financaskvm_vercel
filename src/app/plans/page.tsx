@@ -198,36 +198,44 @@ export default function PlansPage() {
   const getPlanColors = (index: number) => {
     const colors = [
       {
-        card: 'border-l-4 border-l-teal-500 bg-gradient-to-br from-teal-50 via-cyan-50 to-teal-100 dark:from-teal-900/30 dark:via-cyan-900/20 dark:to-teal-800/30 shadow-lg shadow-teal-200/50 dark:shadow-teal-900/30',
-        text: 'text-teal-900 dark:text-teal-100',
-        price: 'text-teal-600 dark:text-teal-400',
-        icon: 'bg-gradient-to-br from-teal-500 to-cyan-600 shadow-lg',
-        badge: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200 border border-teal-200 dark:border-teal-700',
-        button: 'bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 shadow-lg hover:shadow-xl'
+        card: 'border-sky-300/60 bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 shadow-2xl shadow-sky-950/35 ring-1 ring-white/20',
+        text: 'text-white',
+        price: 'text-cyan-50',
+        icon: 'bg-gradient-to-br from-cyan-300 via-sky-400 to-blue-600 shadow-xl shadow-cyan-950/30',
+        badge: 'bg-cyan-100 text-blue-900 border border-cyan-200',
+        button: 'bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 hover:from-cyan-300 hover:via-blue-500 hover:to-indigo-500 shadow-xl shadow-blue-950/30',
+        check: 'bg-cyan-200/20 text-cyan-50 ring-cyan-100/40',
+        glow: 'from-cyan-200/35 to-transparent'
       },
       {
-        card: 'border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-100 dark:from-blue-900/30 dark:via-indigo-900/20 dark:to-blue-800/30 shadow-lg shadow-blue-200/50 dark:shadow-blue-900/30',
-        text: 'text-blue-900 dark:text-blue-100',
-        price: 'text-blue-600 dark:text-blue-400',
-        icon: 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg',
-        badge: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 border border-blue-200 dark:border-blue-700',
-        button: 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl'
+        card: 'border-emerald-300/60 bg-gradient-to-br from-emerald-400 via-teal-600 to-cyan-700 shadow-2xl shadow-emerald-950/35 ring-1 ring-white/20',
+        text: 'text-white',
+        price: 'text-emerald-50',
+        icon: 'bg-gradient-to-br from-lime-200 via-emerald-400 to-teal-600 shadow-xl shadow-emerald-950/30',
+        badge: 'bg-emerald-100 text-emerald-900 border border-emerald-200',
+        button: 'bg-gradient-to-r from-lime-400 via-emerald-500 to-teal-600 hover:from-lime-300 hover:via-emerald-400 hover:to-teal-500 shadow-xl shadow-emerald-950/30',
+        check: 'bg-emerald-200/20 text-emerald-50 ring-emerald-100/40',
+        glow: 'from-emerald-200/35 to-transparent'
       },
       {
-        card: 'border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 via-fuchsia-50 to-purple-100 dark:from-purple-900/30 dark:via-fuchsia-900/20 dark:to-purple-800/30 shadow-lg shadow-purple-200/50 dark:shadow-purple-900/30',
-        text: 'text-purple-900 dark:text-purple-100',
-        price: 'text-purple-600 dark:text-purple-400',
-        icon: 'bg-gradient-to-br from-purple-500 to-fuchsia-600 shadow-lg',
-        badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 border border-purple-200 dark:border-purple-700',
-        button: 'bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 shadow-lg hover:shadow-xl'
+        card: 'border-violet-300/60 bg-gradient-to-br from-violet-500 via-fuchsia-600 to-rose-600 shadow-2xl shadow-fuchsia-950/35 ring-1 ring-white/20',
+        text: 'text-white',
+        price: 'text-fuchsia-50',
+        icon: 'bg-gradient-to-br from-violet-300 via-fuchsia-400 to-rose-500 shadow-xl shadow-fuchsia-950/30',
+        badge: 'bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-200',
+        button: 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-rose-500 hover:from-violet-400 hover:via-fuchsia-400 hover:to-rose-400 shadow-xl shadow-fuchsia-950/30',
+        check: 'bg-fuchsia-200/20 text-fuchsia-50 ring-fuchsia-100/40',
+        glow: 'from-fuchsia-200/35 to-transparent'
       },
       {
-        card: 'border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 dark:from-orange-900/30 dark:via-amber-900/20 dark:to-orange-800/30 shadow-lg shadow-orange-200/50 dark:shadow-orange-900/30',
-        text: 'text-orange-900 dark:text-orange-100',
-        price: 'text-orange-600 dark:text-orange-400',
-        icon: 'bg-gradient-to-br from-orange-500 to-amber-600 shadow-lg',
-        badge: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200 border border-orange-200 dark:border-orange-700',
-        button: 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 shadow-lg hover:shadow-xl'
+        card: 'border-amber-200/70 bg-gradient-to-br from-amber-300 via-orange-500 to-pink-600 shadow-2xl shadow-orange-950/35 ring-1 ring-white/25',
+        text: 'text-white',
+        price: 'text-yellow-50',
+        icon: 'bg-gradient-to-br from-yellow-200 via-orange-400 to-pink-500 shadow-xl shadow-orange-950/30',
+        badge: 'bg-yellow-100 text-orange-900 border border-yellow-200',
+        button: 'bg-gradient-to-r from-yellow-400 via-orange-500 to-pink-600 hover:from-yellow-300 hover:via-orange-400 hover:to-pink-500 shadow-xl shadow-orange-950/30',
+        check: 'bg-yellow-200/25 text-yellow-50 ring-yellow-100/50',
+        glow: 'from-yellow-200/35 to-transparent'
       }
     ];
     return colors[index % colors.length];
@@ -235,9 +243,9 @@ export default function PlansPage() {
 
   const getPopularBadge = (plan: LicensePlan) => {
     // Marcar planos de 12 meses como populares
-    if (plan.name === '12_months') {
+    if (plan.name === '12_months' || plan.durationDays === 365) {
       return (
-        <Badge className="absolute -top-3 -right-3 bg-gradient-to-r from-pink-500 via-rose-500 to-red-500 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-3 py-1 text-xs animate-pulse">
+        <Badge className="absolute -top-3 -right-3 z-20 bg-gradient-to-r from-pink-500 via-rose-500 to-red-500 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-3 py-1 text-xs animate-pulse">
           🔥 Mais Popular
         </Badge>
       );
@@ -249,7 +257,7 @@ export default function PlansPage() {
     // Marcar planos de 24+ meses como melhor valor
     if (plan.name === '24_months' || plan.name === '36_months') {
       return (
-        <Badge className="absolute -top-3 -left-3 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-3 py-1 text-xs">
+        <Badge className="absolute -top-3 -left-3 z-20 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-500 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-3 py-1 text-xs">
           💰 Melhor Valor
         </Badge>
       );
@@ -406,7 +414,7 @@ export default function PlansPage() {
         </div>
 
         {/* Planos Pagos */}
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 [perspective:1400px]">
           {plans.map((plan, index) => {
             const Icon = getPlanIcon(index);
             const colors = getPlanColors(index);
@@ -415,32 +423,35 @@ export default function PlansPage() {
             return (
               <Card 
                 key={plan.id} 
-                className={`relative border-l-4 shadow-lg hover:shadow-2xl transition-all duration-300 cursor-pointer transform hover:scale-105 ${colors.card}`}
+                className={`group relative overflow-hidden border cursor-pointer transition-all duration-500 hover:-translate-y-3 hover:[transform:perspective(1200px)_rotateX(4deg)_rotateY(-5deg)_translateY(-12px)] hover:shadow-[0_32px_80px_rgba(2,6,23,0.45)] ${colors.card}`}
               >
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_22%_12%,rgba(255,255,255,0.42),transparent_32%),linear-gradient(145deg,rgba(255,255,255,0.24),transparent_45%,rgba(15,23,42,0.28))]" />
+                <div className={`absolute -right-10 -top-8 h-32 w-64 rotate-12 rounded-3xl bg-gradient-to-r ${colors.glow} blur-3xl transition-transform duration-500 group-hover:scale-110`} />
+                <div className="absolute inset-x-6 bottom-0 h-20 rounded-t-full bg-black/20 blur-2xl" />
                 {getPopularBadge(plan)}
                 {getBestValueBadge(plan)}
                 
-                <CardHeader className="text-center pb-4">
-                  <div className={`w-16 h-16 rounded-full ${colors.icon} mx-auto mb-4 flex items-center justify-center shadow-lg`}>
+                <CardHeader className="relative z-10 text-center pb-4 pt-8">
+                  <div className={`w-20 h-20 rounded-2xl ${colors.icon} mx-auto mb-5 flex items-center justify-center transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-3`}>
                     <Icon className="h-8 w-8 text-white" />
                   </div>
                   
-                  <CardTitle className={`text-2xl font-bold ${colors.text}`}>
+                  <CardTitle className={`text-2xl font-bold drop-shadow ${colors.text}`}>
                     {plan.displayName}
                   </CardTitle>
                   
-                  <CardDescription className={colors.price}>
+                  <CardDescription className={`${colors.price} opacity-90`}>
                     {plan.durationDays} dias de acesso
                   </CardDescription>
                 </CardHeader>
 
-                <CardContent className="space-y-6">
+                <CardContent className="relative z-10 space-y-6">
                   {/* Preço */}
                   <div className="text-center">
-                    <div className={`text-4xl font-bold ${colors.price}`}>
+                    <div className={`text-4xl font-black drop-shadow-lg ${colors.price}`}>
                       R$ {plan.price.toFixed(2).replace('.', ',')}
                     </div>
-                    <div className="text-sm text-muted-foreground">
+                    <div className="text-sm text-white/80">
                       R$ {monthlyPrice.toFixed(0)}/mês
                     </div>
                   </div>
@@ -449,10 +460,10 @@ export default function PlansPage() {
                   <div className="space-y-3">
                     {plan.features.map((feature, featureIndex) => (
                       <div key={featureIndex} className="flex items-center gap-3">
-                        <div className={`w-5 h-5 rounded-full ${colors.icon} flex items-center justify-center flex-shrink-0`}>
-                          <Check className="w-3 h-3 text-white" />
+                        <div className={`w-6 h-6 rounded-full ${colors.check} ring-1 flex items-center justify-center flex-shrink-0 shadow-sm backdrop-blur-sm`}>
+                          <Check className="w-3.5 h-3.5" />
                         </div>
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-sm text-white/90 font-medium">
                           {feature}
                         </span>
                       </div>
@@ -463,7 +474,7 @@ export default function PlansPage() {
                   <div className="pt-4">
                     <Button
                       onClick={() => handlePlanSelect(plan)}
-                      className={`w-full ${colors.button} text-white shadow-lg hover:shadow-xl transition-all transform hover:scale-105`}
+                      className={`w-full ${colors.button} text-white border border-white/20 transition-all duration-300 hover:scale-[1.03] hover:shadow-2xl`}
                       size="lg"
                     >
                       {status === 'authenticated' ? (
