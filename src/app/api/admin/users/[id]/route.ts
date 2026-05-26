@@ -13,12 +13,36 @@ const updateUserSchema = z.object({
   status: z.enum(['active', 'pending', 'suspended', 'rejected']).optional(),
 });
 
+const TRIAL_DAYS = 7;
+
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
   if (!session?.user || (session.user as any).role !== 'admin') {
     return { ok: false as const, response: NextResponse.json({ error: 'Acesso negado' }, { status: 403 }), adminId: '' };
   }
   return { ok: true as const, adminId: (session.user as any).id };
+}
+
+async function getStatusUpdateData(userId: string, status: string) {
+  const data: {
+    status: string;
+    trialEndsAt?: Date;
+  } = { status };
+
+  if (status !== 'active') {
+    return data;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { licenseStatus: true, trialEndsAt: true },
+  });
+
+  if (user?.licenseStatus === 'trial' && !user.trialEndsAt) {
+    data.trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+  }
+
+  return data;
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -33,8 +57,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const user = await prisma.user.update({
       where: { id },
-      data: { status },
-      select: { id: true, name: true, email: true, role: true, status: true, licenseStatus: true },
+      data: await getStatusUpdateData(id, status),
+      select: { id: true, name: true, email: true, role: true, status: true, licenseStatus: true, trialEndsAt: true },
     });
 
     return NextResponse.json(user);
@@ -57,7 +81,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (validated.name) data.name = validated.name;
     if (validated.email) data.email = validated.email.trim().toLowerCase();
     if (validated.role) data.role = validated.role;
-    if (validated.status) data.status = validated.status;
+    if (validated.status) Object.assign(data, await getStatusUpdateData(id, validated.status));
     if (validated.password) data.password = await bcrypt.hash(validated.password, 10);
 
     if (Object.keys(data).length === 0) {

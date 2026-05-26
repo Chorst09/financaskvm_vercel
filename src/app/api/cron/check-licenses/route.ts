@@ -5,7 +5,7 @@ import {
   getLicenseExpiringEmailTemplate,
   sendEmail,
 } from '@/lib/email';
-import { executeD1, queryD1All } from '@/lib/d1-client';
+import { prisma } from '@/lib/prisma';
 
 export async function GET(request: Request) {
   try {
@@ -18,47 +18,62 @@ export async function GET(request: Request) {
     const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const thirtyDaysFromNow = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-    const [licensesExpiringSoon, licensesExpiring30Days, expiredLicenses, trialsExpiringSoon, expiredTrials] =
-      await Promise.all([
-        queryD1All(
-          `SELECT id, name, email, licenseExpiry
-           FROM users
-           WHERE licenseStatus = 'active'
-             AND datetime(licenseExpiry) >= datetime(?)
-             AND datetime(licenseExpiry) <= datetime(?)`,
-          [now.toISOString(), sevenDaysFromNow.toISOString()]
-        ),
-        queryD1All(
-          `SELECT id, name, email, licenseExpiry
-           FROM users
-           WHERE licenseStatus = 'active'
-             AND datetime(licenseExpiry) >= datetime(?)
-             AND datetime(licenseExpiry) <= datetime(?)`,
-          [sevenDaysFromNow.toISOString(), thirtyDaysFromNow.toISOString()]
-        ),
-        queryD1All(
-          `SELECT id, name, email
-           FROM users
-           WHERE licenseStatus = 'active'
-             AND datetime(licenseExpiry) < datetime(?)`,
-          [now.toISOString()]
-        ),
-        queryD1All(
-          `SELECT id, name, email, trialEndsAt
-           FROM users
-           WHERE licenseStatus = 'trial'
-             AND datetime(trialEndsAt) >= datetime(?)
-             AND datetime(trialEndsAt) <= datetime(?)`,
-          [now.toISOString(), sevenDaysFromNow.toISOString()]
-        ),
-        queryD1All(
-          `SELECT id, name, email
-           FROM users
-           WHERE licenseStatus = 'trial'
-             AND datetime(trialEndsAt) < datetime(?)`,
-          [now.toISOString()]
-        ),
-      ]);
+    const userSelect = {
+      id: true,
+      name: true,
+      email: true,
+      licenseExpiry: true,
+      trialEndsAt: true,
+    } as const;
+
+    const [
+      licensesExpiringSoon,
+      licensesExpiring30Days,
+      expiredLicenses,
+      trialsExpiringSoon,
+      expiredTrials,
+    ] = await Promise.all([
+      prisma.user.findMany({
+        where: {
+          licenseStatus: 'active',
+          licenseExpiry: { gte: now, lte: sevenDaysFromNow },
+        },
+        select: userSelect,
+      }),
+      prisma.user.findMany({
+        where: {
+          licenseStatus: 'active',
+          licenseExpiry: { gt: sevenDaysFromNow, lte: thirtyDaysFromNow },
+        },
+        select: userSelect,
+      }),
+      prisma.user.findMany({
+        where: {
+          licenseStatus: 'active',
+          licenseExpiry: { lt: now },
+        },
+        select: userSelect,
+      }),
+      prisma.user.findMany({
+        where: {
+          status: 'active',
+          licenseStatus: 'trial',
+          trialEndsAt: { gte: now, lte: sevenDaysFromNow },
+        },
+        select: userSelect,
+      }),
+      prisma.user.findMany({
+        where: {
+          status: 'active',
+          licenseStatus: 'trial',
+          OR: [
+            { trialEndsAt: { lt: now } },
+            { trialEndsAt: null },
+          ],
+        },
+        select: userSelect,
+      }),
+    ]);
 
     for (const user of licensesExpiringSoon) {
       if (user.licenseExpiry) {
@@ -91,10 +106,10 @@ export async function GET(request: Request) {
     }
 
     for (const user of expiredLicenses) {
-      await executeD1(
-        `UPDATE users SET licenseStatus = 'expired', updatedAt = ? WHERE id = ?`,
-        [new Date().toISOString(), user.id]
-      );
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { licenseStatus: 'expired', updatedAt: now },
+      });
 
       await sendEmail({
         to: user.email,
@@ -118,10 +133,10 @@ export async function GET(request: Request) {
     }
 
     for (const user of expiredTrials) {
-      await executeD1(
-        `UPDATE users SET licenseStatus = 'expired', updatedAt = ? WHERE id = ?`,
-        [new Date().toISOString(), user.id]
-      );
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { licenseStatus: 'expired', updatedAt: now },
+      });
 
       await sendEmail({
         to: user.email,
@@ -141,7 +156,7 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    console.error('Erro ao verificar licenças (D1):', error);
+    console.error('Erro ao verificar licenças:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }
