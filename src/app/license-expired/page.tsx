@@ -59,8 +59,10 @@ export default function LicenseExpiredPage() {
       if (response.ok) {
         const data = await response.json();
         
-        if (data.checkoutUrl) {
-          window.location.href = data.checkoutUrl;
+        const checkoutUrl = data.isSandbox && data.sandboxCheckoutUrl ? data.sandboxCheckoutUrl : data.checkoutUrl;
+
+        if (checkoutUrl) {
+          window.location.href = checkoutUrl;
         } else {
           alert(`
 Instruções de Pagamento:

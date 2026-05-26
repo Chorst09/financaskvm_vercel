@@ -56,7 +56,7 @@ export function MercadoPagoCheckout({ plan, onSuccess, autoStart = false }: Merc
         }
 
         // Redirecionar para o checkout do Mercado Pago na mesma página
-        window.location.href = data.initPoint;
+        window.location.href = data.isSandbox && data.sandboxInitPoint ? data.sandboxInitPoint : data.initPoint;
         
         toast({
           title: "Redirecionando...",

@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
 
     const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
     const mpPublicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
+    const isSandbox = mpToken?.startsWith('TEST-') || mpPublicKey?.startsWith('TEST-') || false;
     if (!mpToken) {
       return NextResponse.json({ error: 'Configuração de pagamento não disponível' }, { status: 500 });
     }
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
       sandboxInitPoint: preference.sandbox_init_point,
       orderId,
       publicKey: mpPublicKey,
+      isSandbox,
     });
   } catch (error) {
     console.error('[API-PAYMENT] Erro ao criar intenção de pagamento público (D1):', error);

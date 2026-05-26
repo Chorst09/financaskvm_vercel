@@ -57,6 +57,9 @@ const CAMEL_CASE_COLUMNS = [
   'forecastType', 'recurrenceType', 'recurrenceInterval',
   'originalAmount', 'exchangeRate', 'foreignCurrency', 'foreignAmount',
   'paymentMethod', 'receiptUrl',
+  // Licenses/Plans
+  'displayName', 'durationDays', 'licenseKey', 'autoRenew',
+  'paymentStatus', 'paymentAmount', 'paymentDate',
   // Goals/Plans
   'targetAmount', 'currentAmount', 'monthlyContribution', 'autoContribute',
   'totalBudget', 'spentAmount', 'remainingAmount',

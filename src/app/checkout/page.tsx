@@ -174,20 +174,22 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
       const data = await response.json();
       console.log('[PAYMENT] Dados retornados:', data);
 
-      if (!data.initPoint) {
+      const checkoutUrl = data.isSandbox && data.sandboxInitPoint ? data.sandboxInitPoint : data.initPoint;
+
+      if (!checkoutUrl) {
         console.error('[PAYMENT] initPoint não encontrado na resposta:', data);
         throw new Error('Link de pagamento não foi gerado');
       }
 
       // Redirecionar para o checkout do Mercado Pago na mesma página
-      console.log('[PAYMENT] Redirecionando para Mercado Pago:', data.initPoint);
+      console.log('[PAYMENT] Redirecionando para Mercado Pago:', checkoutUrl);
       
       // Usar window.open como fallback se window.location.href falhar
       try {
-        window.location.href = data.initPoint;
+        window.location.href = checkoutUrl;
       } catch (redirectError) {
         console.error('[PAYMENT] Erro no redirecionamento:', redirectError);
-        window.open(data.initPoint, '_self');
+        window.open(checkoutUrl, '_self');
       }
       
     } catch (error) {

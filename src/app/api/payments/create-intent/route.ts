@@ -47,12 +47,19 @@ export async function POST(request: NextRequest) {
       }
     );
 
+    const mpPublicKey = process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY;
+    const isSandbox =
+      process.env.MERCADOPAGO_ACCESS_TOKEN?.startsWith('TEST-') ||
+      mpPublicKey?.startsWith('TEST-') ||
+      false;
+
     return NextResponse.json({
       preferenceId: preference.id,
       initPoint: preference.init_point,
       sandboxInitPoint: preference.sandbox_init_point,
       orderId,
-      publicKey: process.env.NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY,
+      publicKey: mpPublicKey,
+      isSandbox,
     });
   } catch (error) {
     console.error('Erro ao criar preferência de pagamento (D1):', error);

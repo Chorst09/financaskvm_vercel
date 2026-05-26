@@ -52,11 +52,14 @@ export async function POST(request: NextRequest) {
       }
     );
 
+    const isSandbox = process.env.MERCADOPAGO_ACCESS_TOKEN?.startsWith('TEST-') || false;
+
     return NextResponse.json({
       checkoutUrl: preference.init_point,
       sandboxCheckoutUrl: preference.sandbox_init_point,
       preferenceId: preference.id,
       orderId,
+      isSandbox,
     });
   } catch (error) {
     console.error('Erro ao criar checkout de renovação (D1):', error);
