@@ -63,6 +63,9 @@ const CAMEL_CASE_COLUMNS = [
   // Goals/Plans
   'targetAmount', 'currentAmount', 'monthlyContribution', 'autoContribute',
   'totalBudget', 'spentAmount', 'remainingAmount',
+  // Family/Financial planning
+  'monthlyNetIncome', 'familyComposition', 'fixedExpenses', 'riskProfile',
+  'startMonth', 'endMonth', 'monthlySavingsTarget',
   // Investments
   'initialAmount', 'assetType', 'ticker', 'quantity', 'averagePrice',
   'currentPrice', 'totalValue', 'profitLoss', 'profitLossPercent',
@@ -70,6 +73,12 @@ const CAMEL_CASE_COLUMNS = [
   // Misc
   'transactionsCount',
 ];
+
+const SQL_IDENTIFIER_CHARS = 'A-Za-z0-9_"';
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 /**
  * Converte SQL estilo SQLite/D1 para PostgreSQL
@@ -105,12 +114,14 @@ function convertSqlToPostgres(sql: string, params: any[]): { sql: string; params
 
   // 5. Colocar aspas em colunas camelCase (com ou sem alias de tabela)
   for (const col of CAMEL_CASE_COLUMNS) {
+    const escapedCol = escapeRegExp(col);
+
     // Com alias: alias.coluna -> alias."coluna" (não seguido de aspas)
-    const regexWithAlias = new RegExp(`(\\b[a-zA-Z_][a-zA-Z0-9_]*)\\.${col}\\b(?!")`, 'g');
+    const regexWithAlias = new RegExp(`(\\b[a-zA-Z_][a-zA-Z0-9_]*)\\.${escapedCol}(?![${SQL_IDENTIFIER_CHARS}])`, 'g');
     pgSql = pgSql.replace(regexWithAlias, `$1."${col}"`);
 
     // Sem alias: palavra isolada (não precedida por ponto ou aspas)
-    const regexNoAlias = new RegExp(`(?<![."\\w])\\b${col}\\b(?![."\\w])`, 'g');
+    const regexNoAlias = new RegExp(`(?<![.${SQL_IDENTIFIER_CHARS}])${escapedCol}(?![${SQL_IDENTIFIER_CHARS}])`, 'g');
     pgSql = pgSql.replace(regexNoAlias, `"${col}"`);
   }
 

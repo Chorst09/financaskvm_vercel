@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
-import { executeD1, queryD1One } from '@/lib/d1-client';
 import { getAdminNewUserNotificationTemplate, getWelcomeEmailTemplate, sendEmail } from '@/lib/email';
+import { prisma } from '@/lib/prisma';
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
@@ -23,10 +23,10 @@ export async function POST(request: NextRequest) {
 
     const normalizedEmail = validatedData.email.trim().toLowerCase();
 
-    const existingUser = await queryD1One(
-      `SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`,
-      [normalizedEmail]
-    );
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
 
     if (existingUser) {
       return NextResponse.json({ error: 'Email já cadastrado' }, { status: 400 });
@@ -34,15 +34,17 @@ export async function POST(request: NextRequest) {
 
     let selectedPlan: { id: string; displayName: string; durationDays: number; price: number } | null = null;
     if (isPaidPlanSignup) {
-      const plan = await queryD1One(
-        `SELECT id, displayName, durationDays, price, isActive
-         FROM license_plans
-         WHERE id = ?
-         LIMIT 1`,
-        [planId]
-      );
+      const plan = await prisma.licensePlan.findFirst({
+        where: { id: planId, isActive: true },
+        select: {
+          id: true,
+          displayName: true,
+          durationDays: true,
+          price: true,
+        },
+      });
 
-      if (!plan || !Boolean(plan.isActive)) {
+      if (!plan) {
         return NextResponse.json({ error: 'Plano selecionado não encontrado' }, { status: 400 });
       }
 
@@ -56,61 +58,46 @@ export async function POST(request: NextRequest) {
 
     const hashedPassword = await bcrypt.hash(validatedData.password, 10);
     const userId = crypto.randomUUID();
-    const now = new Date().toISOString();
+    const now = new Date();
 
-    const createdUser = await executeD1(
-      `INSERT INTO users (
-         id, name, email, password, status, licenseStatus, trialEndsAt, role, createdAt, updatedAt
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        userId,
-        validatedData.name,
-        normalizedEmail,
-        hashedPassword,
-        'pending',
-        isPaidPlanSignup ? 'inactive' : 'trial',
-        null,
-        'user',
-        now,
-        now,
-      ]
-    );
+    await prisma.$transaction(async (tx) => {
+      await tx.user.create({
+        data: {
+          id: userId,
+          name: validatedData.name,
+          email: normalizedEmail,
+          password: hashedPassword,
+          status: 'pending',
+          licenseStatus: isPaidPlanSignup ? 'inactive' : 'trial',
+          trialEndsAt: null,
+          role: 'user',
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
 
-    if (!createdUser.success) {
-      throw new Error(createdUser.error || 'Erro ao criar usuário');
-    }
+      if (selectedPlan) {
+        const expiryDate = new Date(now.getTime() + selectedPlan.durationDays * 24 * 60 * 60 * 1000);
 
-    if (selectedPlan) {
-      const startDate = now;
-      const expiryDate = new Date(Date.now() + selectedPlan.durationDays * 24 * 60 * 60 * 1000).toISOString();
-      const licenseId = crypto.randomUUID();
-
-      const licenseResult = await executeD1(
-        `INSERT INTO licenses (
-           id, userId, planId, licenseKey, status, startDate, expiryDate,
-           autoRenew, paymentStatus, paymentAmount, notes, createdAt, updatedAt
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          licenseId,
-          userId,
-          selectedPlan.id,
-          `PENDING-${userId.slice(0, 8)}-${selectedPlan.id.slice(0, 6)}`,
-          'pending',
-          startDate,
-          expiryDate,
-          0,
-          'pending',
-          selectedPlan.price,
-          `Aguardando pagamento do plano ${selectedPlan.displayName}`,
-          now,
-          now,
-        ]
-      );
-
-      if (!licenseResult.success) {
-        throw new Error(licenseResult.error || 'Erro ao criar licença pendente');
+        await tx.license.create({
+          data: {
+            id: crypto.randomUUID(),
+            userId,
+            planId: selectedPlan.id,
+            licenseKey: `PENDING-${userId.slice(0, 8)}-${selectedPlan.id.slice(0, 6)}`,
+            status: 'pending',
+            startDate: now,
+            expiryDate,
+            autoRenew: false,
+            paymentStatus: 'pending',
+            paymentAmount: selectedPlan.price,
+            notes: `Aguardando pagamento do plano ${selectedPlan.displayName}`,
+            createdAt: now,
+            updatedAt: now,
+          },
+        });
       }
-    }
+    });
 
     try {
       await sendEmail({
