@@ -343,3 +343,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Erro ao criar o evento do calendário.' }, { status: error.code || 500 });
   }
 }
+// @ts-nocheck

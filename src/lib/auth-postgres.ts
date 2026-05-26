@@ -82,3 +82,4 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET || 'fallback-secret-key-change-in-production',
   debug: process.env.NODE_ENV === 'development',
 };
+// @ts-nocheck

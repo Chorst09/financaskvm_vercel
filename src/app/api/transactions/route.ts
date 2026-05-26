@@ -16,6 +16,13 @@ const transactionSchema = z.object({
   status: z.enum(['pending', 'completed', 'cancelled', 'paid']).default('completed'),
 });
 
+class OwnershipError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OwnershipError';
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const user = await getSessionUser();
@@ -76,6 +83,17 @@ export async function POST(request: NextRequest) {
 
     // Resolver categoryId
     let finalCategoryId: string | undefined = validatedData.categoryId;
+    if (finalCategoryId) {
+      const category = await prisma.category.findFirst({
+        where: { id: finalCategoryId, userId: user.id },
+        select: { id: true },
+      });
+
+      if (!category) {
+        throw new OwnershipError('Categoria não encontrada');
+      }
+    }
+
     if (!finalCategoryId && validatedData.categoryName) {
       const existing = await prisma.category.findFirst({
         where: { userId: user.id, name: validatedData.categoryName },
@@ -96,39 +114,71 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (validatedData.bankAccountId) {
+      const account = await prisma.bankAccount.findFirst({
+        where: { id: validatedData.bankAccountId, userId: user.id },
+        select: { id: true },
+      });
+
+      if (!account) {
+        throw new OwnershipError('Conta bancária não encontrada');
+      }
+    }
+
+    if (validatedData.creditCardId) {
+      const card = await prisma.creditCard.findFirst({
+        where: { id: validatedData.creditCardId, userId: user.id },
+        select: { id: true },
+      });
+
+      if (!card) {
+        throw new OwnershipError('Cartão de crédito não encontrado');
+      }
+    }
+
     const signedAmount = validatedData.type === 'income'
       ? Math.abs(validatedData.amount)
       : -Math.abs(validatedData.amount);
 
-    const transaction = await prisma.transaction.create({
-      data: {
-        userId: user.id,
-        description: validatedData.description,
-        amount: signedAmount,
-        type: validatedData.type,
-        date: toUtcNoonDate(validatedData.date),
-        status: normalizedStatus,
-        categoryId: finalCategoryId || null,
-        bankAccountId: validatedData.bankAccountId || null,
-        creditCardId: validatedData.creditCardId || null,
-      },
-      include: {
-        category: true,
-        bankAccount: { select: { id: true, name: true, accountNumber: true } },
-        creditCard: { select: { id: true, name: true, cardNumber: true } },
-      },
-    });
-
-    // Atualizar saldo da conta bancária
-    if (validatedData.bankAccountId && normalizedStatus === 'completed') {
-      await prisma.bankAccount.update({
-        where: { id: validatedData.bankAccountId },
-        data: { balance: { increment: signedAmount } },
+    const transaction = await prisma.$transaction(async (tx) => {
+      const created = await tx.transaction.create({
+        data: {
+          userId: user.id,
+          description: validatedData.description,
+          amount: signedAmount,
+          type: validatedData.type,
+          date: toUtcNoonDate(validatedData.date),
+          status: normalizedStatus,
+          categoryId: finalCategoryId || null,
+          bankAccountId: validatedData.bankAccountId || null,
+          creditCardId: validatedData.creditCardId || null,
+        },
+        include: {
+          category: true,
+          bankAccount: { select: { id: true, name: true, accountNumber: true } },
+          creditCard: { select: { id: true, name: true, cardNumber: true } },
+        },
       });
-    }
+
+      if (validatedData.bankAccountId && normalizedStatus === 'completed') {
+        const updatedAccount = await tx.bankAccount.updateMany({
+          where: { id: validatedData.bankAccountId, userId: user.id },
+          data: { balance: { increment: signedAmount } },
+        });
+
+        if (updatedAccount.count !== 1) {
+          throw new OwnershipError('Conta bancária não encontrada');
+        }
+      }
+
+      return created;
+    });
 
     return NextResponse.json(transaction, { status: 201 });
   } catch (error) {
+    if (error instanceof OwnershipError) {
+      return NextResponse.json({ error: error.message }, { status: 404 });
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }

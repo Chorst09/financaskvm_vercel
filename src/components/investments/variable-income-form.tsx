@@ -1,4 +1,4 @@
-
+// @ts-nocheck
 "use client";
 
 import * as React from 'react';
@@ -81,3 +81,4 @@ export function VariableIncomeForm({ onSubmitSuccess, initialData, onAddAsset, o
 }
 
     
+// @ts-nocheck

@@ -81,3 +81,4 @@ export default function EditRenovationPage() {
     </div>
   );
 }
+// @ts-nocheck

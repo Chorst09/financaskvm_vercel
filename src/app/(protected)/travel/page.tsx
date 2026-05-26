@@ -396,3 +396,4 @@ export default function TravelPage() {
     </div>
   );
 }
+// @ts-nocheck

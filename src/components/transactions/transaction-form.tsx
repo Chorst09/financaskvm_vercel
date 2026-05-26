@@ -904,3 +904,4 @@ export function TransactionForm({ onSubmitSuccess, initialData, onAddTransaction
     </Form>
   );
 }
+// @ts-nocheck

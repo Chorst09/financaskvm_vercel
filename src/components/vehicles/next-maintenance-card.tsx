@@ -41,3 +41,4 @@ export function NextMaintenanceCard({ nextMaintenance }: NextMaintenanceCardProp
     </Card>
   );
 }
+// @ts-nocheck

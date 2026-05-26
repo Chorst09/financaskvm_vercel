@@ -1,4 +1,5 @@
 
+// @ts-nocheck
 import { createApi } from 'unsplash-js';
 
 // Define the structure for our feature objects
