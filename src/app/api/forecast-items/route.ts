@@ -4,6 +4,7 @@ import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const forecastItemSchema = z.object({
+  id: z.string().optional(),
   description: z.string().min(1),
   amount: z.number(),
   type: z.enum(['income', 'expense']),
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = forecastItemSchema.parse(body);
 
-    const id = crypto.randomUUID();
+    const id = validatedData.id || crypto.randomUUID();
     const now = new Date().toISOString();
 
     const inserted = await executeD1(

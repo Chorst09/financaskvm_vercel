@@ -8,6 +8,9 @@ import { addMonths, startOfMonth } from 'date-fns';
 
 const FORECAST_ITEMS_STORAGE_KEY = 'financasZenForecastItems';
 
+const sortForecastItemsByDateDesc = (items: ForecastItem[]) =>
+  [...items].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
 type UseForecastsReturn = {
   forecastItems: ForecastItem[];
   loading: boolean;
@@ -56,13 +59,13 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
             ...item,
             date: item.date, // manter data original do banco
             dueDate: item.dueDate ? new Date(item.dueDate).toISOString() : undefined,
-            isFixed: typeof item.isFixed === 'boolean' ? item.isFixed : false,
+            isFixed: item.isFixed === true || item.isFixed === 1,
             amount: Number(item.amount) || 0,
           }))
           .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
         
         setInternalForecastItems(normalized);
-        setStoredForecastItems(items); // também salvar no localStorage para backup
+        setStoredForecastItems(normalized); // também salvar no localStorage para backup
         console.log(`✅ Sincronizados ${normalized.length} itens de previsão do banco`);
       }
     } catch (error) {
@@ -206,8 +209,10 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         });
       }
       
-      // Salvar no localStorage
-      setStoredForecastItems(prev => [...prev, ...newItems].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+      // Atualizar a UI imediatamente e manter o localStorage como backup.
+      const addItemsToState = (prev: ForecastItem[]) => sortForecastItemsByDateDesc([...prev, ...newItems]);
+      setStoredForecastItems(addItemsToState);
+      setInternalForecastItems(addItemsToState);
       
       // Disparar evento para sincronizar alertas
       window.dispatchEvent(new CustomEvent('forecastsUpdated'));
@@ -279,10 +284,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           (12 * (new Date(updatedItemData.date).getFullYear() - new Date(originalItem.date).getFullYear()))
           : 0;
 
-        // Atualizar no localStorage
-        setStoredForecastItems(prev =>
-          prev
-            .map(item => {
+        const applyRecurringUpdate = (prev: ForecastItem[]) =>
+          sortForecastItemsByDateDesc(
+            prev.map(item => {
               const shouldUpdate = itemsToUpdate.some(u => u.id === item.id);
               
               if (shouldUpdate) {
@@ -305,8 +309,10 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               
               return item;
             })
-            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        );
+          );
+
+        setStoredForecastItems(applyRecurringUpdate);
+        setInternalForecastItems(applyRecurringUpdate);
 
         // Atualizar no banco de dados
         try {
@@ -339,9 +345,9 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         }
       } else {
         // Atualizar apenas este item
-        setStoredForecastItems(prev =>
-          prev
-            .map(item => 
+        const applySingleUpdate = (prev: ForecastItem[]) =>
+          sortForecastItemsByDateDesc(
+            prev.map(item =>
               item.id === updatedItemData.id 
               ? { 
                   ...updatedItemData, 
@@ -355,8 +361,10 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 } 
               : item
             )
-            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-        );
+          );
+
+        setStoredForecastItems(applySingleUpdate);
+        setInternalForecastItems(applySingleUpdate);
         
         // Atualizar no banco de dados
         try {
@@ -382,7 +390,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       const itemToDelete = internalForecastItems.find(item => item.id === itemId);
       if (!itemToDelete) return;
 
-      setStoredForecastItems(prev => {
+      const removeItemsFromState = (prev: ForecastItem[]) => {
         if (deleteAllRelated && itemToDelete.installmentId) {
           return prev.filter(item => 
               item.installmentId !== itemToDelete.installmentId || 
@@ -391,7 +399,10 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         } else {
           return prev.filter(item => item.id !== itemId);
         }
-      });
+      };
+
+      setStoredForecastItems(removeItemsFromState);
+      setInternalForecastItems(removeItemsFromState);
       
       // Disparar evento para sincronizar alertas
       window.dispatchEvent(new CustomEvent('forecastsUpdated'));
