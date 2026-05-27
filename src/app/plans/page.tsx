@@ -323,49 +323,53 @@ export default function PlansPage() {
 	        </div>
 
         {/* Card de Teste Gratuito - Posição Destacada */}
-        <div className="max-w-lg mx-auto mb-16">
+        <div className="max-w-2xl mx-auto mb-16">
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 bg-green-500/20 backdrop-blur-sm border border-green-400/30 text-green-200 px-4 py-2 rounded-full text-sm font-semibold">
+            <div className="inline-flex items-center gap-2 bg-emerald-400/15 backdrop-blur-sm border border-emerald-200/30 text-emerald-50 px-4 py-2 rounded-full text-sm font-semibold shadow-lg shadow-emerald-950/20">
               <Zap className="w-4 h-4" />
               Experimente Grátis
             </div>
           </div>
           
-          <Card className="relative border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-800/20 shadow-2xl hover:shadow-3xl transition-all duration-300 cursor-pointer transform hover:scale-105 border-2 border-green-200">
-            <Badge className="absolute -top-3 -right-3 bg-gradient-to-r from-green-400 to-emerald-600 text-white font-bold shadow-xl border-2 border-white dark:border-gray-800 px-4 py-2 text-sm animate-pulse">
-              🆓 100% GRÁTIS
+          <Card className="group relative overflow-hidden border border-emerald-200/50 bg-gradient-to-br from-emerald-400 via-teal-600 to-cyan-700 text-white shadow-2xl shadow-emerald-950/35 ring-1 ring-white/20 transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_32px_80px_rgba(2,6,23,0.45)]">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_10%,rgba(255,255,255,0.45),transparent_30%),linear-gradient(145deg,rgba(255,255,255,0.22),transparent_44%,rgba(15,23,42,0.28))]" />
+            <div className="absolute -right-16 -top-14 h-40 w-80 rotate-12 rounded-3xl bg-emerald-200/25 blur-3xl transition-transform duration-500 group-hover:scale-110" />
+            <div className="absolute -bottom-12 left-8 h-28 w-64 rounded-full bg-cyan-200/20 blur-3xl" />
+            <Badge className="absolute -top-3 -right-3 z-20 bg-gradient-to-r from-lime-300 via-emerald-300 to-cyan-300 text-emerald-950 font-bold shadow-xl border-2 border-white px-4 py-2 text-sm">
+              <Zap className="mr-1.5 h-4 w-4" />
+              100% Grátis
             </Badge>
             
-            <CardHeader className="text-center pb-4">
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 mx-auto mb-4 flex items-center justify-center shadow-xl">
+            <CardHeader className="relative z-10 text-center pb-4 pt-10">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-lime-200 via-emerald-400 to-teal-600 mx-auto mb-5 flex items-center justify-center shadow-2xl shadow-emerald-950/30 transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-3">
                 <Zap className="h-10 w-10 text-white" />
               </div>
               
-              <CardTitle className="text-3xl font-bold text-green-800 dark:text-green-200">
+              <CardTitle className="text-3xl md:text-4xl font-black text-white drop-shadow-lg">
                 Teste por 7 Dias
               </CardTitle>
               
-              <CardDescription className="text-lg text-green-600 dark:text-green-400">
+              <CardDescription className="text-base md:text-lg text-emerald-50/90 max-w-md mx-auto">
                 Experimente todas as funcionalidades sem compromisso
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="space-y-6">
+            <CardContent className="relative z-10 space-y-6">
               {/* Preço */}
-              <div className="text-center bg-white/50 rounded-xl p-4 border border-green-200">
-                <div className="text-5xl font-bold text-green-600 dark:text-green-400 mb-2">
+              <div className="text-center rounded-2xl border border-white/25 bg-white/15 p-5 shadow-inner backdrop-blur-md">
+                <div className="text-4xl md:text-5xl font-black leading-none text-white drop-shadow-lg mb-2">
                   GRÁTIS
                 </div>
-                <div className="text-lg text-gray-600 dark:text-gray-400">
+                <div className="text-base md:text-lg text-emerald-50">
                   Por 7 dias corridos
                 </div>
-                <div className="text-sm text-green-600 font-medium mt-2">
+                <div className="text-sm text-lime-100 font-semibold mt-2">
                   Sem cartão de crédito • Sem compromisso
                 </div>
               </div>
 
               {/* Features */}
-              <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {[
                   'Acesso completo por 7 dias',
                   'Todas as funcionalidades premium',
@@ -375,10 +379,10 @@ export default function PlansPage() {
                   'Sem compromisso ou cobrança'
                 ].map((feature, featureIndex) => (
                   <div key={featureIndex} className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center flex-shrink-0 shadow-md">
-                      <Check className="w-4 h-4 text-white" />
+                    <div className="w-6 h-6 rounded-full bg-emerald-200/20 text-emerald-50 ring-1 ring-emerald-100/40 flex items-center justify-center flex-shrink-0 shadow-sm backdrop-blur-sm">
+                      <Check className="w-3.5 h-3.5" />
                     </div>
-                    <span className="text-base text-gray-700 dark:text-gray-300 font-medium">
+                    <span className="text-sm text-white/90 font-medium">
                       {feature}
                     </span>
                   </div>
@@ -389,7 +393,7 @@ export default function PlansPage() {
               <div className="pt-6">
                 <Button
                   onClick={() => router.push('/auth/signup?trial=true')}
-                  className="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 text-lg py-6"
+                  className="w-full bg-gradient-to-r from-lime-400 via-emerald-500 to-teal-600 hover:from-lime-300 hover:via-emerald-400 hover:to-teal-500 text-white border border-white/20 shadow-xl shadow-emerald-950/30 hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] text-base md:text-lg py-6"
                   size="lg"
                 >
                   <Zap className="w-5 h-5 mr-2" />

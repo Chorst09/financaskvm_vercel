@@ -652,13 +652,21 @@ export default function HomePage() {
                 >
                   <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md overflow-hidden">
                     {/* Image Background */}
-                    <div className="relative h-40 overflow-hidden bg-gradient-to-br from-slate-900 to-slate-800">
+                    <div className={`relative h-40 overflow-hidden bg-gradient-to-br ${feature.gradient}`}>
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.42),transparent_30%),linear-gradient(135deg,rgba(15,23,42,0.08),rgba(15,23,42,0.6))]" />
+                      <div className="absolute -right-8 -top-8 h-28 w-28 rounded-2xl bg-white/20 blur-xl" />
+                      <div className="absolute left-6 top-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/20 shadow-2xl backdrop-blur-sm">
+                        <Icon className="h-8 w-8 text-white drop-shadow" />
+                      </div>
                       <img
                         src={feature.image}
                         alt={feature.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80"
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80"
+                        onError={(event) => {
+                          event.currentTarget.style.opacity = '0';
+                        }}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent"></div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/45 to-transparent"></div>
                     </div>
                     
                     <CardHeader className="space-y-3 relative z-10">
