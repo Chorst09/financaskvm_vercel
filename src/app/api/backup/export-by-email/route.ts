@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { buildUserBackup } from '@/lib/backup-d1';
-import { queryD1One } from '@/lib/d1-client';
+import { buildUserBackup } from '@/lib/backup-postgres';
+import { prisma } from '@/lib/prisma';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,13 +13,10 @@ export async function POST(request: NextRequest) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
 
-    const user = await queryD1One(
-      `SELECT id, email, name
-       FROM users
-       WHERE LOWER(email) = LOWER(?)
-       LIMIT 1`,
-      [normalizedEmail]
-    );
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+      select: { id: true, email: true, name: true },
+    });
 
     if (!user) {
       return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 });
@@ -36,7 +33,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Erro ao criar backup por email (D1):', error);
+    console.error('Erro ao criar backup por email:', error);
     return NextResponse.json(
       {
         error: 'Erro ao criar backup',

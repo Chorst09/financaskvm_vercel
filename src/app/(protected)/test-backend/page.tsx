@@ -26,7 +26,7 @@ export default function TestBackendPage() {
       addTestResult(`✅ Backend health: ${health.status}`);
       
       // Test auth endpoint
-      if (session?.user?.token) {
+      if (session?.user) {
         const userResponse = await apiClient.getCurrentUser();
         addTestResult(`✅ Auth test: ${userResponse.data?.email || 'OK'}`);
       } else {
@@ -73,7 +73,7 @@ export default function TestBackendPage() {
           <div className="space-y-2 text-sm">
             <p><strong>Email:</strong> {session?.user?.email || 'N/A'}</p>
             <p><strong>ID:</strong> {session?.user?.id || 'N/A'}</p>
-            <p><strong>Token:</strong> {session?.user?.token ? 'Presente' : 'Ausente'}</p>
+            <p><strong>Sessão:</strong> {session?.user ? 'Ativa' : 'Ausente'}</p>
           </div>
         </div>
 

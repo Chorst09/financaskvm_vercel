@@ -58,6 +58,7 @@ interface VehicleMaintenanceFormProps {
   initialData?: ScheduledMaintenance | null;
   vehicles: Vehicle[];
   currentVehicleId?: string;
+  currentOdometer?: number;
   onAddMaintenance: (data: ScheduledMaintenanceFormData) => void;
   onUpdateMaintenance: (data: ScheduledMaintenance) => void;
 }
@@ -67,11 +68,13 @@ export function VehicleMaintenanceForm({
   initialData,
   vehicles,
   currentVehicleId,
+  currentOdometer,
   onAddMaintenance,
   onUpdateMaintenance,
 }: VehicleMaintenanceFormProps) {
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isServiceDateCalendarOpen, setIsServiceDateCalendarOpen] = React.useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -79,7 +82,6 @@ export function VehicleMaintenanceForm({
       ? { 
           ...initialData, 
           date: new Date(initialData.date), 
-          nextServiceDate: initialData.nextServiceDate ? new Date(initialData.nextServiceDate) : undefined,
           quantity: initialData.quantity || undefined,
           amount: initialData.amount || undefined,
           nextServiceOdometer: initialData.nextServiceOdometer || undefined,
@@ -90,7 +92,7 @@ export function VehicleMaintenanceForm({
       : {
           vehicleId: currentVehicleId || '',
           date: new Date(),
-          odometer: 0,
+          odometer: currentOdometer && currentOdometer > 0 ? currentOdometer : undefined,
           description: '',
           quantity: undefined,
           amount: undefined,
@@ -147,10 +149,10 @@ export function VehicleMaintenanceForm({
     try {
       if (initialData) {
         onUpdateMaintenance({ ...maintenanceData, id: initialData.id });
-        toast({ title: "Sucesso!", description: "Registro de manutenção atualizado." });
+        toast({ title: "Sucesso!", description: "Agendamento de manutenção atualizado." });
       } else {
         onAddMaintenance(maintenanceData);
-        toast({ title: "Sucesso!", description: "Manutenção registrada." });
+        toast({ title: "Sucesso!", description: "Manutenção agendada." });
       }
       if (onSubmitSuccess) {
         onSubmitSuccess();
@@ -193,9 +195,9 @@ export function VehicleMaintenanceForm({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Descrição do Serviço/Peça</FormLabel>
+              <FormLabel>Serviço/Peça a Agendar</FormLabel>
               <FormControl>
-                <Textarea placeholder="Ex: Troca de óleo e filtro, Pneu dianteiro" {...field} />
+                <Textarea placeholder="Ex: Troca de óleo e filtro, revisão dos freios" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -205,13 +207,10 @@ export function VehicleMaintenanceForm({
            <FormField
             control={form.control}
             name="date"
-            render={({ field }) => {
-              const [isCalendarOpen, setIsCalendarOpen] = React.useState(false);
-              
-              return (
+            render={({ field }) => (
                 <FormItem className="flex flex-col">
-                  <FormLabel>Data do Serviço</FormLabel>
-                  <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+                  <FormLabel>Data Agendada</FormLabel>
+                  <Popover modal open={isServiceDateCalendarOpen} onOpenChange={setIsServiceDateCalendarOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
@@ -228,8 +227,9 @@ export function VehicleMaintenanceForm({
                         mode="single" 
                         selected={field.value} 
                         onSelect={(date) => {
+                          if (!date) return;
                           field.onChange(date);
-                          setIsCalendarOpen(false);
+                          setIsServiceDateCalendarOpen(false);
                         }} 
                         initialFocus 
                         locale={ptBR} 
@@ -238,56 +238,22 @@ export function VehicleMaintenanceForm({
                   </Popover>
                   <FormMessage />
                 </FormItem>
-              );
-            }}
-          />
-           <FormField
-            control={form.control}
-            name="nextServiceDate"
-            render={({ field }) => {
-              const [isNextServiceCalendarOpen, setIsNextServiceCalendarOpen] = React.useState(false);
-              
-              return (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Data Próxima Revisão (Opc.)</FormLabel>
-                  <Popover open={isNextServiceCalendarOpen} onOpenChange={setIsNextServiceCalendarOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
-                        >
-                          {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar 
-                        mode="single" 
-                        selected={field.value} 
-                        onSelect={(date) => {
-                          field.onChange(date);
-                          setIsNextServiceCalendarOpen(false);
-                        }} 
-                        initialFocus 
-                        locale={ptBR} 
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
+              )}
           />
            <FormField
             control={form.control}
             name="odometer"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>KM do Serviço</FormLabel>
+                <FormLabel>KM Atual/Referência</FormLabel>
                 <FormControl>
-                  <Input type="number" placeholder="50000" {...field} />
+                  <Input
+                    type="number"
+                    placeholder="Ex: 50000"
+                    {...field}
+                    value={field.value ?? ''}
+                    onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -300,9 +266,9 @@ export function VehicleMaintenanceForm({
                 name="nextServiceOdometer"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>KM Próxima Revisão (Opc.)</FormLabel>
+                    <FormLabel>KM Previsto para Revisão (Opc.)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="60000" {...field} onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))}/>
+                      <Input type="number" placeholder="Ex: 60000" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -313,9 +279,9 @@ export function VehicleMaintenanceForm({
                 name="amount"
                 render={({ field }) => (
                 <FormItem>
-                    <FormLabel>Valor (R$) (Opcional)</FormLabel>
+                    <FormLabel>Valor Estimado (R$) (Opcional)</FormLabel>
                     <FormControl>
-                    <Input type="number" step="0.01" placeholder="350.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="350.00" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : parseFloat(e.target.value))} />
                     </FormControl>
                     <FormMessage />
                 </FormItem>
@@ -328,9 +294,9 @@ export function VehicleMaintenanceForm({
             name="quantity"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Quantidade (Opcional)</FormLabel>
+                <FormLabel>Quantidade Estimada (Opcional)</FormLabel>
                 <FormControl>
-                  <Input type="number" placeholder="1" {...field} />
+                  <Input type="number" placeholder="1" {...field} value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -343,7 +309,7 @@ export function VehicleMaintenanceForm({
           name="fileDataUri"
           render={({ field }) => (
               <FormItem>
-                  <FormLabel>Anexar Documento (Opcional)</FormLabel>
+                  <FormLabel>Anexar Orçamento/Documento (Opcional)</FormLabel>
                   {fileName && (
                       <div className="flex items-center justify-between p-2 border rounded-md bg-muted/50">
                           <div className="flex items-center gap-2 text-sm">
@@ -364,14 +330,14 @@ export function VehicleMaintenanceForm({
                           className="pt-1.5"
                       />
                   </FormControl>
-                  <FormDescription>Anexe a nota fiscal ou ordem de serviço. (Max 1MB)</FormDescription>
+                  <FormDescription>Anexe orçamento, checklist ou documento relacionado ao agendamento. (Max 1MB)</FormDescription>
                   <FormMessage />
               </FormItem>
           )}
       />
 
         <Button type="submit" className="w-full">
-          {initialData ? 'Atualizar Registro' : 'Salvar Registro'}
+          {initialData ? 'Atualizar Agendamento' : 'Salvar Agendamento'}
         </Button>
       </form>
     </Form>

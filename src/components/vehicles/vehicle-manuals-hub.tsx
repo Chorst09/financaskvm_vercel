@@ -4,7 +4,7 @@ import * as React from 'react';
 import { BookOpen, Wrench, FileText, RefreshCw, ExternalLink, Link2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import type { Vehicle } from '@/lib/api-client';
+import type { Vehicle } from '@/hooks/useVehiclesBackend';
 import { cn } from '@/lib/utils';
 
 type ManualLink = {

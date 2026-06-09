@@ -78,14 +78,17 @@ export default function RenovationExpensesPage() {
     }
 
     // Criar transação
-    addTransaction({
-      description: `[Reforma] ${newExpense.description}`,
-      amount: -Math.abs(newExpense.amount),
-      date: newExpense.date,
-      category: 'home',
-      type: 'expense',
-      status: 'paid',
-    });
+    addTransaction(
+      `[Reforma] ${newExpense.description}`,
+      Math.abs(newExpense.amount),
+      'expense',
+      newExpense.date,
+      undefined,
+      'Reforma',
+      undefined,
+      undefined,
+      'completed'
+    );
 
     // Pegar a última transação criada (a que acabamos de adicionar)
     const lastTransaction = transactions[transactions.length - 1] || { id: `temp-${Date.now()}` };

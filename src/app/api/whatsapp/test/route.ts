@@ -35,7 +35,7 @@ export async function POST() {
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: result.error || 'Falha ao enviar mensagem' },
+        { error: 'error' in result ? result.error : 'Falha ao enviar mensagem' },
         { status: 500 }
       );
     }

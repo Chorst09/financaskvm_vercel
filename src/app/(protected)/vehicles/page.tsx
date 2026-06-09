@@ -11,7 +11,8 @@ import { useVehiclesBackend } from '@/hooks/useVehiclesBackend';
 import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
 import { useScheduledMaintenances } from '@/hooks/useScheduledMaintenances';
 import type { ScheduledMaintenance } from '@/lib/types';
-import type { Vehicle, VehicleExpense } from '@/lib/api-client';
+import type { VehicleExpense } from '@/lib/types';
+import type { Vehicle } from '@/hooks/useVehiclesBackend';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -163,13 +164,15 @@ export default function VehiclesPage() {
     }
   }, [vehicleExpenses, deleteVehicleExpense]);
 
-  const handleDeleteVehicle = (id: string) => {
+  const handleDeleteVehicle = async (id: string) => {
     const vehicleName = vehicles.find(v => v.id === id)?.name || "Veículo";
-    deleteVehicleData(id);
-    deleteExpensesForVehicle(id);
-    deleteAllMaintenancesForVehicle(id);
-    deleteHistoryForVehicle(id);
-    toast({ title: "Veículo excluído", description: `O veículo "${vehicleName}" e todos os seus dados foram removidos.`});
+    try {
+      await deleteVehicleData(id);
+      toast({ title: "Veículo excluído", description: `O veículo "${vehicleName}" e todos os seus dados foram removidos.`});
+    } catch (error) {
+      console.error('Erro ao excluir veículo:', error);
+      toast({ variant: 'destructive', title: 'Erro', description: 'Não foi possível excluir o veículo.' });
+    }
   };
 
   return (

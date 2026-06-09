@@ -5,7 +5,7 @@ import { Car, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import type { Vehicle } from '@/lib/api-client';
+import type { Vehicle } from '@/hooks/useVehiclesBackend';
 import { cn } from '@/lib/utils';
 
 type VehicleImage = {

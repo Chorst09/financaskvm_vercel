@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
-import { authOptions } from '@/lib/auth-d1';
-import { buildUserBackup } from '@/lib/backup-d1';
+import { authOptions } from '@/lib/auth-unified';
+import { buildUserBackup } from '@/lib/backup-postgres';
 
 export async function GET(_request: NextRequest) {
   try {
@@ -44,6 +44,11 @@ export async function GET(_request: NextRequest) {
       investments: backup.investments,
       simulatedRoutes: backup.simulatedRoutes,
       travels: backup.travels,
+      financialPlans: backup.financialPlans,
+      financialPlanBudgets: backup.financialPlanBudgets,
+      familyFinancialPlannings: backup.familyFinancialPlannings,
+      cashFlowProjections: backup.cashFlowProjections,
+      vehicleHistory: backup.vehicleHistory,
     };
 
     return NextResponse.json({
@@ -53,7 +58,7 @@ export async function GET(_request: NextRequest) {
       metadata: backup.metadata,
     });
   } catch (error) {
-    console.error('Erro ao preparar backup Google Drive (D1):', error);
+    console.error('Erro ao preparar backup Google Drive:', error);
     return NextResponse.json(
       {
         error: 'Erro ao preparar dados para backup',

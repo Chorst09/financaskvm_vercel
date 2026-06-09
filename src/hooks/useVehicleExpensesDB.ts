@@ -2,25 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
+import type { FuelType, VehicleExpense, VehicleExpenseFormData } from '@/lib/types';
 
-export interface VehicleExpenseDB {
-  id: string;
-  vehicleId: string;
-  description: string;
-  amount: number;
-  expenseType: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other'; // Mapped from 'type'
-  date: string;
-  odometer?: number;
-  fuelType?: 'gasoline' | 'ethanol' | 'diesel';
-  quantity?: number;
+export interface VehicleExpenseDB extends VehicleExpense {
+  type?: VehicleExpense['expenseType'];
   pricePerLiter?: number;
-  // Additional fields to match localStorage format
-  liters?: number; // Mapped from quantity for fuel
-  station?: string; // Not in DB, will be undefined
-  maintenanceType?: string; // Not in DB, will be undefined
-  fileDataUri?: string; // Not in DB, will be undefined
-  fileName?: string; // Not in DB, will be undefined
-  fileType?: string; // Not in DB, will be undefined
   vehicle?: {
     id: string;
     name: string;
@@ -30,15 +16,8 @@ export interface VehicleExpenseDB {
   };
 }
 
-export interface VehicleExpenseFormDataDB {
-  vehicleId: string;
-  description: string;
-  amount: number;
-  expenseType: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other'; // Mapped from 'type'
-  date: string;
-  odometer?: number;
-  fuelType?: 'gasoline' | 'ethanol' | 'diesel';
-  quantity?: number;
+export interface VehicleExpenseFormDataDB extends VehicleExpenseFormData {
+  fuelType?: FuelType;
   pricePerLiter?: number;
 }
 
@@ -56,11 +35,10 @@ export function useVehicleExpensesDB() {
     amount: apiExpense.amount,
     expenseType: apiExpense.expenseType || apiExpense.type, // Map 'type' to 'expenseType'
     date: apiExpense.date,
-    odometer: apiExpense.odometer || 0,
+    odometer: apiExpense.odometer ?? 0,
     fuelType: apiExpense.fuelType,
-    quantity: apiExpense.quantity || apiExpense.liters,
     pricePerLiter: apiExpense.pricePerLiter,
-    liters: apiExpense.liters || apiExpense.quantity, // Map quantity to liters for fuel expenses
+    liters: apiExpense.liters ?? apiExpense.quantity,
     station: apiExpense.station,
     maintenanceType: apiExpense.maintenanceType,
     fileDataUri: apiExpense.fileDataUri,
@@ -199,12 +177,24 @@ export function useVehicleExpensesDB() {
   }, [vehicleExpenses]);
 
   const deleteExpensesForVehicle = useCallback(async (vehicleId: string) => {
-    const expensesToDelete = vehicleExpenses.filter(expense => expense.vehicleId === vehicleId);
-    
-    for (const expense of expensesToDelete) {
-      await deleteVehicleExpense(expense.id);
+    try {
+      const response = await fetch(`/api/vehicle-expenses?vehicleId=${encodeURIComponent(vehicleId)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const message = await response.text();
+        setError(`Erro ${response.status}: ${message}`);
+        return false;
+      }
+      setVehicleExpenses(prev => prev.filter(expense => expense.vehicleId !== vehicleId));
+      return true;
+    } catch (err) {
+      setError('Erro ao deletar despesas do veículo');
+      console.error('Erro ao deletar despesas do veículo:', err);
+      return false;
     }
-  }, [vehicleExpenses, deleteVehicleExpense]);
+  }, []);
 
   return {
     vehicleExpenses,

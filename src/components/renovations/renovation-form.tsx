@@ -28,6 +28,7 @@ interface RenovationFormProps {
   onSubmit: (data: RenovationFormData) => void;
   initialData?: Renovation;
   submitLabel?: string;
+  onCancel?: () => void;
 }
 
 const statusOptions: { value: RenovationStatus; label: string }[] = [
@@ -37,7 +38,7 @@ const statusOptions: { value: RenovationStatus; label: string }[] = [
   { value: 'on_hold', label: 'Pausada' },
 ];
 
-export function RenovationForm({ onSubmit, initialData, submitLabel = 'Salvar' }: RenovationFormProps) {
+export function RenovationForm({ onSubmit, initialData, submitLabel = 'Salvar', onCancel }: RenovationFormProps) {
   const form = useForm<RenovationFormData>({
     defaultValues: initialData ? {
       name: initialData.name,
@@ -254,6 +255,11 @@ export function RenovationForm({ onSubmit, initialData, submitLabel = 'Salvar' }
         />
 
         <div className="flex gap-4 justify-end">
+          {onCancel && (
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancelar
+            </Button>
+          )}
           <Button type="submit">{submitLabel}</Button>
         </div>
       </form>

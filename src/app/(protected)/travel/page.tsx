@@ -99,7 +99,9 @@ export default function TravelPage() {
   };
 
   const getTravelExpenses = (travelId: string) => {
-    return transactions.filter(t => t.travelId === travelId && t.type === 'expense');
+    return transactions.filter(
+      t => (t as typeof t & { travelId?: string }).travelId === travelId && t.type === 'expense'
+    );
   };
 
   const getTotalSpent = (travelId: string) => {
@@ -118,7 +120,7 @@ export default function TravelPage() {
     const byCategory: Record<string, number> = {};
     
     expenses.forEach(expense => {
-      const category = expense.category.toLowerCase();
+      const category = expense.category?.name?.toLowerCase() || 'outros';
       byCategory[category] = (byCategory[category] || 0) + Math.abs(expense.amount);
     });
     

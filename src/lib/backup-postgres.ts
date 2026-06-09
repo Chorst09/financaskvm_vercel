@@ -48,6 +48,11 @@ export async function buildUserBackup(
     materials,
     simulatedRoutes,
     travels,
+    financialPlans,
+    financialPlanBudgets,
+    familyFinancialPlannings,
+    cashFlowProjections,
+    vehicleHistory,
   ] = await Promise.all([
     prisma.transaction.findMany({ where: { userId } }),
     prisma.bankAccount.findMany({ where: { userId } }),
@@ -66,6 +71,11 @@ export async function buildUserBackup(
     prisma.material.findMany({ where: { userId } }),
     prisma.simulatedRoute.findMany({ where: { userId } }),
     prisma.travel.findMany({ where: { userId } }),
+    prisma.financialPlan.findMany({ where: { userId } }),
+    prisma.financialPlanBudget.findMany({ where: { userId } }),
+    prisma.familyFinancialPlanning.findMany({ where: { userId } }),
+    prisma.cashFlowProjection.findMany({ where: { userId } }),
+    prisma.vehicleHistory.findMany({ where: { userId } }),
   ]);
 
   const stats = {
@@ -86,6 +96,11 @@ export async function buildUserBackup(
     materials: materials.length,
     simulatedRoutes: simulatedRoutes.length,
     travels: travels.length,
+    financialPlans: financialPlans.length,
+    financialPlanBudgets: financialPlanBudgets.length,
+    familyFinancialPlannings: familyFinancialPlannings.length,
+    cashFlowProjections: cashFlowProjections.length,
+    vehicleHistory: vehicleHistory.length,
   };
 
   return {
@@ -115,6 +130,11 @@ export async function buildUserBackup(
     materials,
     simulatedRoutes,
     travels,
+    financialPlans,
+    financialPlanBudgets,
+    familyFinancialPlannings,
+    cashFlowProjections,
+    vehicleHistory,
     customCategories: categories,
     travelEvents: travels,
     fixedIncomeAssets: [],
@@ -145,8 +165,10 @@ export function extractBackupPayload(body: any) {
 
 async function clearUserData(userId: string) {
   // Deletar em ordem para respeitar FK
+  await prisma.financialPlanBudget.deleteMany({ where: { userId } });
   await prisma.renovationExpense.deleteMany({ where: { userId } });
   await prisma.vehicleExpense.deleteMany({ where: { userId } });
+  await prisma.vehicleHistory.deleteMany({ where: { userId } });
   await prisma.scheduledMaintenance.deleteMany({ where: { userId } });
   await prisma.financialGoalContribution.deleteMany({ where: { userId } });
   await prisma.transaction.deleteMany({ where: { userId } });
@@ -158,6 +180,9 @@ async function clearUserData(userId: string) {
   await prisma.supplier.deleteMany({ where: { userId } });
   await prisma.financialGoal.deleteMany({ where: { userId } });
   await prisma.investment.deleteMany({ where: { userId } });
+  await prisma.familyFinancialPlanning.deleteMany({ where: { userId } });
+  await prisma.cashFlowProjection.deleteMany({ where: { userId } });
+  await prisma.financialPlan.deleteMany({ where: { userId } });
   await prisma.vehicle.deleteMany({ where: { userId } });
   await prisma.creditCard.deleteMany({ where: { userId } });
   await prisma.bankAccount.deleteMany({ where: { userId } });
@@ -191,6 +216,35 @@ export async function importBackupData(
     ? asArray(data.travels)
     : asArray(data.travelEvents);
 
+  stats.financialPlans = 0;
+  for (const item of asArray(data.financialPlans)) {
+    try {
+      const id = item.id || crypto.randomUUID();
+      await prisma.financialPlan.upsert({
+        where: { id },
+        update: {
+          userId,
+          name: item.name,
+          startMonth: item.startMonth,
+          endMonth: item.endMonth || null,
+          monthlySavingsTarget: toNumber(item.monthlySavingsTarget),
+          status: item.status || 'active',
+        },
+        create: {
+          id,
+          userId,
+          name: item.name,
+          startMonth: item.startMonth,
+          endMonth: item.endMonth || null,
+          monthlySavingsTarget: toNumber(item.monthlySavingsTarget),
+          status: item.status || 'active',
+          familyId: item.familyId || null,
+        },
+      });
+      stats.financialPlans++;
+    } catch (e: any) { errors.push(`Plano financeiro: ${e.message}`); }
+  }
+
   // Categorias
   stats.categories = 0;
   for (const item of categories) {
@@ -203,6 +257,95 @@ export async function importBackupData(
       });
       stats.categories++;
     } catch (e: any) { errors.push(`Categoria: ${e.message}`); }
+  }
+
+  stats.financialPlanBudgets = 0;
+  for (const item of asArray(data.financialPlanBudgets)) {
+    try {
+      const id = item.id || crypto.randomUUID();
+      await prisma.financialPlanBudget.upsert({
+        where: { id },
+        update: {
+          userId,
+          planId: item.planId,
+          month: item.month,
+          categoryId: item.categoryId,
+          plannedAmount: toNumber(item.plannedAmount),
+          notes: item.notes || null,
+        },
+        create: {
+          id,
+          userId,
+          planId: item.planId,
+          month: item.month,
+          categoryId: item.categoryId,
+          plannedAmount: toNumber(item.plannedAmount),
+          notes: item.notes || null,
+          familyId: item.familyId || null,
+        },
+      });
+      stats.financialPlanBudgets++;
+    } catch (e: any) { errors.push(`Orçamento do plano: ${e.message}`); }
+  }
+
+  stats.familyFinancialPlannings = 0;
+  for (const item of asArray(data.familyFinancialPlannings)) {
+    try {
+      const id = item.id || crypto.randomUUID();
+      await prisma.familyFinancialPlanning.upsert({
+        where: { id },
+        update: {
+          userId,
+          name: item.name,
+          monthlyNetIncome: toNumber(item.monthlyNetIncome),
+          familyComposition: item.familyComposition || '',
+          fixedExpenses: toNumber(item.fixedExpenses),
+          debts: item.debts || '',
+          objectives: asArray<string>(item.objectives),
+          riskProfile: item.riskProfile || 'MODERADO',
+          report: item.report || {},
+        },
+        create: {
+          id,
+          userId,
+          name: item.name,
+          monthlyNetIncome: toNumber(item.monthlyNetIncome),
+          familyComposition: item.familyComposition || '',
+          fixedExpenses: toNumber(item.fixedExpenses),
+          debts: item.debts || '',
+          objectives: asArray<string>(item.objectives),
+          riskProfile: item.riskProfile || 'MODERADO',
+          report: item.report || {},
+          familyId: item.familyId || null,
+        },
+      });
+      stats.familyFinancialPlannings++;
+    } catch (e: any) { errors.push(`Planejamento familiar: ${e.message}`); }
+  }
+
+  stats.cashFlowProjections = 0;
+  for (const item of asArray(data.cashFlowProjections)) {
+    try {
+      const id = item.id || crypto.randomUUID();
+      const date = toIso(item.date);
+      if (!date) continue;
+      await prisma.cashFlowProjection.upsert({
+        where: { id },
+        update: {
+          userId,
+          date: new Date(date),
+          projectedBalance: toNumber(item.projectedBalance),
+        },
+        create: {
+          id,
+          userId,
+          date: new Date(date),
+          projectedBalance: toNumber(item.projectedBalance),
+          generatedAt: new Date(toIso(item.generatedAt) || new Date().toISOString()),
+        },
+      });
+      stats.cashFlowProjections++;
+    } catch (e: any) { errors.push(`Projeção de caixa: ${e.message}`); }
   }
 
   // Contas bancárias
@@ -250,6 +393,49 @@ export async function importBackupData(
       });
       stats.vehicles++;
     } catch (e: any) { errors.push(`Veículo: ${e.message}`); }
+  }
+
+  stats.vehicleHistory = 0;
+  for (const item of asArray(data.vehicleHistory)) {
+    try {
+      const id = item.id || crypto.randomUUID();
+      const eventDate = toIso(item.eventDate || item.date);
+      if (!eventDate || !item.vehicleId) continue;
+      await prisma.vehicleHistory.upsert({
+        where: { id },
+        update: {
+          userId,
+          vehicleId: item.vehicleId,
+          eventType: item.eventType || 'other',
+          title: item.title || 'Evento importado',
+          description: item.description || null,
+          eventDate: new Date(eventDate),
+          odometer: item.odometer != null ? Number(item.odometer) : null,
+          amount: item.amount != null ? toNumber(item.amount) : null,
+          location: item.location || null,
+          fileDataUri: item.fileDataUri || null,
+          fileName: item.fileName || null,
+          fileType: item.fileType || null,
+        },
+        create: {
+          id,
+          userId,
+          vehicleId: item.vehicleId,
+          eventType: item.eventType || 'other',
+          title: item.title || 'Evento importado',
+          description: item.description || null,
+          eventDate: new Date(eventDate),
+          odometer: item.odometer != null ? Number(item.odometer) : null,
+          amount: item.amount != null ? toNumber(item.amount) : null,
+          location: item.location || null,
+          fileDataUri: item.fileDataUri || null,
+          fileName: item.fileName || null,
+          fileType: item.fileType || null,
+          familyId: item.familyId || null,
+        },
+      });
+      stats.vehicleHistory++;
+    } catch (e: any) { errors.push(`Histórico do veículo: ${e.message}`); }
   }
 
   // Investimentos
@@ -342,10 +528,12 @@ export async function importBackupData(
       const id = item.id || crypto.randomUUID();
       const date = toIso(item.date);
       if (!date || !item.vehicleId) continue;
+      const type = item.type || item.expenseType || 'other';
+      const quantity = item.quantity ?? item.liters;
       await prisma.vehicleExpense.upsert({
         where: { id },
-        update: { userId },
-        create: { id, userId, vehicleId: item.vehicleId, description: item.description, amount: toNumber(item.amount), type: item.type, date: new Date(date), odometer: item.odometer != null ? Number(item.odometer) : null, fuelType: item.fuelType || null, quantity: item.quantity != null ? toNumber(item.quantity) : null, pricePerLiter: item.pricePerLiter != null ? toNumber(item.pricePerLiter) : null, maintenanceType: item.maintenanceType || null, station: item.station || null, familyId: item.familyId || null },
+        update: { userId, vehicleId: item.vehicleId, description: item.description || 'Despesa importada', amount: toNumber(item.amount), type, date: new Date(date), odometer: item.odometer != null ? Number(item.odometer) : null, fuelType: item.fuelType || null, quantity: quantity != null ? toNumber(quantity) : null, pricePerLiter: item.pricePerLiter != null ? toNumber(item.pricePerLiter) : null, maintenanceType: item.maintenanceType || null, station: item.station || null, fileDataUri: item.fileDataUri || null, fileName: item.fileName || null, fileType: item.fileType || null },
+        create: { id, userId, vehicleId: item.vehicleId, description: item.description || 'Despesa importada', amount: toNumber(item.amount), type, date: new Date(date), odometer: item.odometer != null ? Number(item.odometer) : null, fuelType: item.fuelType || null, quantity: quantity != null ? toNumber(quantity) : null, pricePerLiter: item.pricePerLiter != null ? toNumber(item.pricePerLiter) : null, maintenanceType: item.maintenanceType || null, station: item.station || null, fileDataUri: item.fileDataUri || null, fileName: item.fileName || null, fileType: item.fileType || null, familyId: item.familyId || null },
       });
       stats.vehicleExpenses++;
     } catch (e: any) { errors.push(`Gasto veículo: ${e.message}`); }

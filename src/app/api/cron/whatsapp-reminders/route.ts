@@ -241,7 +241,10 @@ export async function GET(request: Request) {
         }
       } else {
         summary.errors += 1;
-        console.error(`Falha ao notificar usuário ${subscriber.userId}:`, result.error);
+        console.error(
+          `Falha ao notificar usuário ${subscriber.userId}:`,
+          'error' in result ? result.error : 'Erro desconhecido'
+        );
       }
     }
 

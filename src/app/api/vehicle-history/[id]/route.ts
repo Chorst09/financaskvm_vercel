@@ -20,42 +20,31 @@ async function ensureVehicleHistoryTable() {
   await executeD1(
     `CREATE TABLE IF NOT EXISTS vehicle_history (
       id TEXT PRIMARY KEY,
-      userId TEXT NOT NULL,
-      vehicleId TEXT NOT NULL,
-      eventType TEXT NOT NULL,
+      "userId" TEXT NOT NULL,
+      "vehicleId" TEXT NOT NULL,
+      "eventType" TEXT NOT NULL,
       title TEXT NOT NULL,
       description TEXT,
-      eventDate TEXT NOT NULL,
+      "eventDate" TIMESTAMP NOT NULL,
       odometer INTEGER,
-      amount REAL,
+      amount DOUBLE PRECISION,
       location TEXT,
-      fileDataUri TEXT,
-      fileName TEXT,
-      fileType TEXT,
-      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
-      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP,
-      familyId TEXT,
-      FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE,
-      FOREIGN KEY (vehicleId) REFERENCES vehicles(id) ON DELETE CASCADE,
-      FOREIGN KEY (familyId) REFERENCES families(id) ON DELETE CASCADE
+      "fileDataUri" TEXT,
+      "fileName" TEXT,
+      "fileType" TEXT,
+      "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      "familyId" TEXT,
+      FOREIGN KEY ("userId") REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY ("vehicleId") REFERENCES vehicles(id) ON DELETE CASCADE,
+      FOREIGN KEY ("familyId") REFERENCES families(id) ON DELETE CASCADE
     )`
   );
 
   await executeD1(
     `CREATE INDEX IF NOT EXISTS idx_vehicle_history_user_vehicle_date
-     ON vehicle_history(userId, vehicleId, eventDate DESC)`
+     ON vehicle_history("userId", "vehicleId", "eventDate" DESC)`
   );
-
-  const addColumnIfMissing = async (columnSql: string) => {
-    const result = await executeD1(`ALTER TABLE vehicle_history ADD COLUMN ${columnSql}`);
-    if (!result.success && !String(result.error || '').toLowerCase().includes('duplicate column name')) {
-      throw new Error(result.error || 'Erro ao ajustar schema de vehicle_history');
-    }
-  };
-
-  await addColumnIfMissing('fileDataUri TEXT');
-  await addColumnIfMissing('fileName TEXT');
-  await addColumnIfMissing('fileType TEXT');
 }
 
 function formatHistoryEntry(row: any) {

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
-import { authOptions } from '@/lib/auth-d1';
-import { importBackupData } from '@/lib/backup-d1';
-import { queryD1One } from '@/lib/d1-client';
+import { authOptions } from '@/lib/auth-unified';
+import { importBackupData } from '@/lib/backup-postgres';
+import { prisma } from '@/lib/prisma';
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,13 +15,10 @@ export async function POST(request: NextRequest) {
 
     const userId = (session.user as any).id;
 
-    const userExists = await queryD1One(
-      `SELECT id, email, name
-       FROM users
-       WHERE id = ?
-       LIMIT 1`,
-      [userId]
-    );
+    const userExists = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
 
     if (!userExists) {
       return NextResponse.json(
@@ -39,7 +36,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
     }
 
-    const stats = await importBackupData(userId, data, { clearExisting: false });
+    const stats: any = await importBackupData(userId, data, { clearExisting: false });
 
     return NextResponse.json({
       success: true,
@@ -61,7 +58,7 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Erro ao importar dados (D1):', error);
+    console.error('Erro ao importar dados:', error);
     return NextResponse.json(
       {
         error: 'Erro ao importar dados',

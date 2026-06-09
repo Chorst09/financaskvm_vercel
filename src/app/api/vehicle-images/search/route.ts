@@ -95,7 +95,7 @@ async function fetchFromWikimedia(searchTerm: string): Promise<VehicleImage[]> {
         usageTerms: stripHtml(metadata?.UsageTerms?.value),
       } satisfies VehicleImage;
     })
-    .filter((image): image is VehicleImage => Boolean(image?.url));
+    .filter((image): image is NonNullable<typeof image> => image !== null && Boolean(image.url));
 }
 
 export async function GET(request: NextRequest) {

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
+import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
@@ -26,6 +26,9 @@ const vehicleExpenseCreateSchema = z.object({
   liters: z.number().positive().optional(),
   station: z.string().optional(),
   maintenanceType: z.string().optional(),
+  fileDataUri: z.string().max(1500000).optional(),
+  fileName: z.string().max(255).optional(),
+  fileType: z.string().max(150).optional(),
 });
 
 function formatExpense(row: any) {
@@ -35,22 +38,27 @@ function formatExpense(row: any) {
     description: row.description,
     amount: Number(row.amount || 0),
     expenseType: row.type,
-    date: row.date,
+    date: row.date instanceof Date ? row.date.toISOString() : row.date,
     odometer: row.odometer ?? undefined,
     fuelType: row.fuelType || undefined,
     liters: row.quantity ?? undefined,
     pricePerLiter: row.pricePerLiter ?? undefined,
     station: row.station || undefined,
     maintenanceType: row.maintenanceType || undefined,
+    fileDataUri: row.fileDataUri || undefined,
+    fileName: row.fileName || undefined,
+    fileType: row.fileType || undefined,
     type: row.type,
     quantity: row.quantity,
-    vehicle: row.vehicle_id
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    vehicle: row.vehicle
       ? {
-          id: row.vehicle_id,
-          name: row.vehicle_name,
-          brand: row.vehicle_brand,
-          model: row.vehicle_model,
-          licensePlate: row.vehicle_licensePlate,
+          id: row.vehicle.id,
+          name: row.vehicle.name,
+          brand: row.vehicle.brand,
+          model: row.vehicle.model,
+          licensePlate: row.vehicle.licensePlate,
         }
       : undefined,
   };
@@ -64,34 +72,24 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    const expenses = await queryD1All(
-      `SELECT
-         ve.id,
-         ve.userId,
-         ve.vehicleId,
-         ve.description,
-         ve.amount,
-         ve.type,
-         ve.date,
-         ve.odometer,
-         ve.fuelType,
-         ve.quantity,
-         ve.pricePerLiter,
-         ve.station,
-         ve.maintenanceType,
-         ve.createdAt,
-         ve.updatedAt,
-         v.id as vehicle_id,
-         v.name as vehicle_name,
-         v.brand as vehicle_brand,
-         v.model as vehicle_model,
-         v.licensePlate as vehicle_licensePlate
-       FROM vehicle_expenses ve
-       LEFT JOIN vehicles v ON v.id = ve.vehicleId
-       WHERE ve.userId = ?
-       ORDER BY datetime(ve.date) DESC`,
-      [user.id]
-    );
+    const { searchParams } = new URL(request.url);
+    const vehicleId = searchParams.get('vehicleId');
+    const startDate = searchParams.get('startDate');
+    const endDate = searchParams.get('endDate');
+    const where: any = { userId: user.id };
+
+    if (vehicleId) where.vehicleId = vehicleId;
+    if (startDate || endDate) {
+      where.date = {};
+      if (startDate) where.date.gte = new Date(startDate);
+      if (endDate) where.date.lte = new Date(endDate);
+    }
+
+    const expenses = await prisma.vehicleExpense.findMany({
+      where,
+      include: { vehicle: { select: { id: true, name: true, brand: true, model: true, licensePlate: true } } },
+      orderBy: { date: 'desc' },
+    });
 
     return NextResponse.json(expenses.map(formatExpense));
   } catch (error) {
@@ -124,72 +122,31 @@ export async function POST(request: NextRequest) {
       pricePerLiter = validatedData.amount / quantity;
     }
 
-    const vehicle = await queryD1One(
-      `SELECT id, name, brand, model, licensePlate
-       FROM vehicles
-       WHERE id = ? AND userId = ?
-       LIMIT 1`,
-      [validatedData.vehicleId, user.id]
-    );
+    const vehicle = await prisma.vehicle.findFirst({ where: { id: validatedData.vehicleId, userId: user.id } });
+    if (!vehicle) return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
 
-    if (!vehicle) {
-      return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
-    }
-
-    const id = crypto.randomUUID();
-    const now = new Date().toISOString();
-
-    const inserted = await executeD1(
-      `INSERT INTO vehicle_expenses (
-         id, userId, vehicleId, description, amount, type, date,
-         odometer, fuelType, quantity, pricePerLiter, station,
-         maintenanceType, createdAt, updatedAt
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        user.id,
-        validatedData.vehicleId,
-        validatedData.description,
-        validatedData.amount,
-        validatedData.expenseType,
-        new Date(validatedData.date).toISOString(),
-        validatedData.odometer ?? null,
-        validatedData.fuelType ?? null,
-        quantity ?? null,
-        pricePerLiter ?? null,
-        validatedData.station ?? null,
-        validatedData.maintenanceType ?? null,
-        now,
-        now,
-      ]
-    );
-
-    if (!inserted.success) {
-      throw new Error(inserted.error || 'Erro ao criar despesa');
-    }
-
-    return NextResponse.json(
-      formatExpense({
-        id,
+    const created = await prisma.vehicleExpense.create({
+      data: {
+        userId: user.id,
         vehicleId: validatedData.vehicleId,
         description: validatedData.description,
         amount: validatedData.amount,
         type: validatedData.expenseType,
-        date: new Date(validatedData.date).toISOString(),
+        date: new Date(validatedData.date),
         odometer: validatedData.odometer ?? null,
         fuelType: validatedData.fuelType ?? null,
         quantity: quantity ?? null,
         pricePerLiter: pricePerLiter ?? null,
         station: validatedData.station ?? null,
         maintenanceType: validatedData.maintenanceType ?? null,
-        vehicle_id: vehicle.id,
-        vehicle_name: vehicle.name,
-        vehicle_brand: vehicle.brand,
-        vehicle_model: vehicle.model,
-        vehicle_licensePlate: vehicle.licensePlate,
-      }),
-      { status: 201 }
-    );
+        fileDataUri: validatedData.fileDataUri ?? null,
+        fileName: validatedData.fileName ?? null,
+        fileType: validatedData.fileType ?? null,
+      },
+      include: { vehicle: { select: { id: true, name: true, brand: true, model: true, licensePlate: true } } },
+    });
+
+    return NextResponse.json(formatExpense(created), { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -201,7 +158,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Erro ao criar despesa de veículo (D1):', error);
+    console.error('Erro ao criar despesa de veículo:', error);
     return NextResponse.json(
       {
         error: 'Erro ao criar despesa de veículo',
@@ -209,5 +166,28 @@ export async function POST(request: NextRequest) {
       },
       { status: 500 }
     );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const user = await getSessionUser();
+    if (!user?.id) {
+      return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
+    }
+
+    const vehicleId = new URL(request.url).searchParams.get('vehicleId');
+    if (!vehicleId) {
+      return NextResponse.json({ error: 'Veículo é obrigatório' }, { status: 400 });
+    }
+
+    const result = await prisma.vehicleExpense.deleteMany({
+      where: { userId: user.id, vehicleId },
+    });
+
+    return NextResponse.json({ success: true, deleted: result.count });
+  } catch (error) {
+    console.error('Erro ao excluir despesas do veículo:', error);
+    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

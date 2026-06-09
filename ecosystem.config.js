@@ -1,3 +1,5 @@
+require('dotenv').config({ path: '/var/www/financaszen/.env' });
+
 module.exports = {
   apps: [{
     name: 'financaszen',
@@ -7,11 +9,11 @@ module.exports = {
     env: {
       NODE_ENV: 'production',
       PORT: '3005',
-      DATABASE_URL: 'postgresql://Chorst:Double%40%402026@127.0.0.1:5432/financaszen?schema=public',
-      NEXTAUTH_URL: 'https://financaszen.com.br',
-      NEXTAUTH_SECRET: 'f5SPbas+2lBHoCeaoQo/RgmkyN8KAyEkQQfnrTACtJM=',
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: 'AIzaSyDCMHsY1qehPouxgEL_lH-JZPml5leBQ8E',
-      NEXT_PUBLIC_GOOGLE_API_KEY: 'AIzaSyDCMHsY1qehPouxgEL_lH-JZPml5leBQ8E'
+      DATABASE_URL: process.env.DATABASE_URL,
+      NEXTAUTH_URL: process.env.NEXTAUTH_URL || 'https://financaszen.com.br',
+      NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
+      NEXT_PUBLIC_GOOGLE_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_API_KEY
     }
   }]
 };

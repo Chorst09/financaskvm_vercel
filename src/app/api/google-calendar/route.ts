@@ -161,7 +161,7 @@ async function carregarTokensDoGoogleDrive(userId: string): Promise<any | null> 
       });
 
       // 3. Parsear o conteúdo (se responseType for 'text') e formatar os dados dos tokens.
-      const tokenData = response.data; // Se responseType: 'json'
+      const tokenData = response.data as any; // Se responseType: 'json'
       // const tokenData = JSON.parse(response.data); // Se responseType: 'text'
 
       console.log(`Conteúdo do arquivo de tokens carregado. Formatando...`);
@@ -195,7 +195,7 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
-  const storedState = req.cookies.get('google_auth_state'); // Obter o state armazenado no cookie
+  const storedState = req.cookies.get('google_auth_state')?.value;
 
   // Implementação do parâmetro state para proteção CSRF.
   if (state !== storedState) {

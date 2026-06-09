@@ -85,6 +85,7 @@ export interface Vehicle {
   model: string; // e.g., "Civic"
   year: number;
   plate?: string; // e.g., "ABC1D23"
+  color?: string;
   purchaseOdometer?: number; // KM da compra
   photoUrl?: string; // Data URI of the vehicle's photo
   logoKey?: string;
@@ -120,6 +121,7 @@ export interface ScheduledMaintenance {
   date: string;
   odometer: number;
   description: string;
+  observation?: string;
   quantity?: number;
   amount?: number;
   nextServiceOdometer?: number;

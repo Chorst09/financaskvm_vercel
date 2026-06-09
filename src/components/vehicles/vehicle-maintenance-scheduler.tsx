@@ -77,7 +77,7 @@ export function VehicleMaintenanceScheduler({
 
   const handleDeleteAll = () => {
     onDeleteAllMaintenances(vehicle.id);
-    toast({ title: "Registros removidos", description: `Todos os registros de manutenção para ${vehicle.name} foram excluídos.` });
+    toast({ title: "Agendamentos removidos", description: `Todos os agendamentos de manutenção para ${vehicle.name} foram excluídos.` });
   };
 
   return (
@@ -85,13 +85,14 @@ export function VehicleMaintenanceScheduler({
       <Dialog open={isFormOpen} onOpenChange={setFormOpen}>
         <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-headline">{editingMaintenance ? 'Editar Registro de Manutenção' : 'Registrar Nova Manutenção'}</DialogTitle>
+            <DialogTitle className="font-headline">{editingMaintenance ? 'Editar Agendamento de Manutenção' : 'Agendar Manutenção'}</DialogTitle>
           </DialogHeader>
           <VehicleMaintenanceForm
             onSubmitSuccess={handleFormSuccess}
             initialData={editingMaintenance}
             vehicles={allVehicles}
             currentVehicleId={vehicle.id}
+            currentOdometer={latestOdometer}
             onAddMaintenance={onAddMaintenance}
             onUpdateMaintenance={onUpdateMaintenance}
           />
@@ -100,7 +101,7 @@ export function VehicleMaintenanceScheduler({
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-                 <CardTitle className="font-headline">Diário de Manutenções</CardTitle>
+                 <CardTitle className="font-headline">Agenda de Manutenções</CardTitle>
                  {latestOdometer > 0 && (
                     <div className="text-sm text-muted-foreground mt-1">
                         KM Atual do Veículo: <span className="font-bold text-foreground">{latestOdometer.toLocaleString('pt-BR')} km</span>
@@ -109,7 +110,7 @@ export function VehicleMaintenanceScheduler({
             </div>
           <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
             <Button onClick={() => handleOpenForm(null)} size="sm">
-              <Plus className="mr-2 h-4 w-4" /> Novo Registro
+              <Plus className="mr-2 h-4 w-4" /> Novo Agendamento
             </Button>
             {maintenances.length > 0 && (
                 <AlertDialog>
@@ -121,7 +122,7 @@ export function VehicleMaintenanceScheduler({
                     <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Confirmar Exclusão Total</AlertDialogTitle>
-                        <AlertDialogDescription>Tem certeza que deseja apagar TODOS os registros de manutenção para o veículo "{vehicle.name}"? Esta ação não pode ser desfeita.</AlertDialogDescription>
+                        <AlertDialogDescription>Tem certeza que deseja apagar TODOS os agendamentos de manutenção para o veículo "{vehicle.name}"? Esta ação não pode ser desfeita.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -138,13 +139,13 @@ export function VehicleMaintenanceScheduler({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Descrição</TableHead>
-                <TableHead className="text-right">KM do Serviço</TableHead>
-                <TableHead className="text-right">Próxima Revisão (KM)</TableHead>
+                <TableHead>Data Agendada</TableHead>
+                <TableHead>Serviço/Peça</TableHead>
+                <TableHead className="text-right">KM Referência</TableHead>
+                <TableHead className="text-right">KM Previsto</TableHead>
                 <TableHead className="text-right">KM Restante</TableHead>
                 <TableHead className="text-center">Qtd.</TableHead>
-                <TableHead className="text-right">Valor (R$)</TableHead>
+                <TableHead className="text-right">Valor Estimado (R$)</TableHead>
                 <TableHead>Documento</TableHead>
                 <TableHead className="text-center">Ações</TableHead>
               </TableRow>
@@ -152,7 +153,7 @@ export function VehicleMaintenanceScheduler({
             <TableBody>
               {maintenances.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="h-24 text-center">Nenhum registro de manutenção encontrado.</TableCell>
+                  <TableCell colSpan={9} className="h-24 text-center">Nenhum agendamento de manutenção encontrado.</TableCell>
                 </TableRow>
               ) : (
                 maintenances.map((item) => {
@@ -206,7 +207,7 @@ export function VehicleMaintenanceScheduler({
                               <AlertDialogContent>
                               <AlertDialogHeader>
                                   <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                                  <AlertDialogDescription>Tem certeza que deseja excluir o registro de '{item.description}'?</AlertDialogDescription>
+                                  <AlertDialogDescription>Tem certeza que deseja excluir o agendamento de '{item.description}'?</AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>

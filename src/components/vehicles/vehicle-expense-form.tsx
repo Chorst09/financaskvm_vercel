@@ -96,8 +96,8 @@ interface VehicleExpenseFormProps {
   initialData?: VehicleExpense | null;
   vehicles: Vehicle[];
   currentVehicleId?: string;
-  onAddExpense: (data: VehicleExpenseFormData) => void;
-  onUpdateExpense: (data: VehicleExpense) => void;
+  onAddExpense: (data: VehicleExpenseFormData) => Promise<boolean>;
+  onUpdateExpense: (id: string, data: Partial<VehicleExpenseFormData>) => Promise<boolean>;
   defaultType?: 'fuel' | 'maintenance' | 'documents' | 'insurance' | 'other';
 }
 
@@ -112,6 +112,7 @@ export function VehicleExpenseForm({
 }: VehicleExpenseFormProps) {
   const { toast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isSaving, setIsSaving] = React.useState(false);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: initialData
@@ -142,9 +143,9 @@ export function VehicleExpenseForm({
         if (!form.getValues('description')) form.setValue('description', 'Manutenção');
     } else if(expenseType === 'fuel' && !form.getValues('description')) {
         form.setValue('description', 'Abastecimento');
-    } else if (expenseType !== 'fuel' && form.getValues('description') === 'Abastecimento') {
+    } else if (form.getValues('description') === 'Abastecimento') {
         form.setValue('description', '');
-    } else if (expenseType !== 'maintenance' && form.getValues('description') === 'Manutenção') {
+    } else if (form.getValues('description') === 'Manutenção') {
         form.setValue('description', '');
     }
 
@@ -185,9 +186,14 @@ export function VehicleExpenseForm({
       }
   };
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     const expenseData: VehicleExpenseFormData = {
-      ...values,
+      vehicleId: values.vehicleId,
+      description: values.description,
+      amount: values.amount,
+      expenseType: values.expenseType,
+      odometer: values.odometer,
+      liters: values.liters,
       date: values.date.toISOString(),
       fuelType: values.expenseType === 'fuel' ? values.fuelType : undefined,
       maintenanceType: values.expenseType === 'maintenance' ? values.maintenanceType : undefined,
@@ -198,19 +204,28 @@ export function VehicleExpenseForm({
     };
 
     try {
+      setIsSaving(true);
+      let saved = false;
       if (initialData) {
-        onUpdateExpense({ ...expenseData, id: initialData.id });
-        toast({ title: "Sucesso!", description: "Despesa do veículo atualizada." });
+        saved = await onUpdateExpense(initialData.id, expenseData);
       } else {
-        onAddExpense(expenseData);
-        toast({ title: "Sucesso!", description: "Despesa do veículo adicionada." });
+        saved = await onAddExpense(expenseData);
       }
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
+
+      if (!saved) {
+        throw new Error('A API não confirmou o salvamento');
       }
+
+      toast({
+        title: "Sucesso!",
+        description: initialData ? "Despesa do veículo atualizada." : "Despesa do veículo adicionada.",
+      });
+      onSubmitSuccess?.();
     } catch (error) {
       toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar a despesa." });
       console.error("Failed to save vehicle expense", error);
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -468,8 +483,8 @@ export function VehicleExpenseForm({
             </FormItem>
           )}
         />
-        <Button type="submit" className="w-full">
-          {initialData ? 'Atualizar Despesa' : 'Adicionar Despesa'}
+        <Button type="submit" className="w-full" disabled={isSaving}>
+          {isSaving ? 'Salvando...' : initialData ? 'Atualizar Despesa' : 'Adicionar Despesa'}
         </Button>
       </form>
     </Form>

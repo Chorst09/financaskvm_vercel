@@ -95,6 +95,7 @@ model User {
   transactions               Transaction[]
   travels                    Travel[]
   vehicleExpenses            VehicleExpense[]
+  vehicleHistory             VehicleHistory[]
   vehicles                   Vehicle[]
 
   @@map("users")
@@ -410,6 +411,7 @@ model Vehicle {
   familyId              String?
   scheduledMaintenances ScheduledMaintenance[]
   expenses              VehicleExpense[]
+  history               VehicleHistory[]
   families              families?              @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -504,6 +506,9 @@ model VehicleExpense {
   updatedAt       DateTime  @updatedAt
   maintenanceType String?
   station         String?
+  fileDataUri     String?
+  fileName        String?
+  fileType        String?
   familyId        String?
   families        families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -511,6 +516,33 @@ model VehicleExpense {
 
   @@index([familyId])
   @@map("vehicle_expenses")
+  @@schema("public")
+}
+
+model VehicleHistory {
+  id          String    @id @default(cuid())
+  userId      String
+  vehicleId   String
+  eventType   String
+  title       String
+  description String?
+  eventDate   DateTime
+  odometer    Int?
+  amount      Float?
+  location    String?
+  fileDataUri String?
+  fileName    String?
+  fileType    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  familyId    String?
+  families    families? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, vehicleId, eventDate])
+  @@index([familyId])
+  @@map("vehicle_history")
   @@schema("public")
 }
 
@@ -674,6 +706,7 @@ model families {
   transactions                 Transaction[]
   travels                      Travel[]
   vehicle_expenses             VehicleExpense[]
+  vehicle_history              VehicleHistory[]
   vehicles                     Vehicle[]
 
   @@schema("public")
