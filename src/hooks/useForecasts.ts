@@ -236,10 +236,17 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
   const updateForecastItem = useCallback(
     async (updatedItemData: ForecastItem) => {
+      console.log('🔄 [useForecasts] updateForecastItem chamado com:', updatedItemData);
+      
       // Verificar se há mudanças na data de vencimento ou cartão/banco
       const originalItem = internalForecastItems.find(item => item.id === updatedItemData.id);
       
-      if (!originalItem) return;
+      if (!originalItem) {
+        console.error('❌ [useForecasts] Item original não encontrado:', updatedItemData.id);
+        return;
+      }
+
+      console.log('📋 [useForecasts] Item original:', originalItem);
 
       const dateChanged = originalItem.date !== updatedItemData.date;
       const dueDateChanged = originalItem.dueDate !== updatedItemData.dueDate;
@@ -316,6 +323,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
         // Atualizar no banco de dados
         try {
+          console.log(`🔄 [useForecasts] Atualizando ${itemsToUpdate.length} itens no banco...`);
           for (const item of itemsToUpdate) {
             // Se a data mudou, ajustar o mês da parcela
             const newDate = dateChanged ? 
@@ -338,10 +346,11 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(updatedItem),
             });
+            console.log(`✅ [useForecasts] Item ${item.id} atualizado`);
           }
           console.log(`✅ ${itemsToUpdate.length} previsão(ões) atualizada(s) no banco (incluindo meses seguintes)`);
         } catch (error) {
-          console.error('Erro ao atualizar previsões no banco:', error);
+          console.error('❌ [useForecasts] Erro ao atualizar previsões no banco:', error);
         }
       } else {
         // Atualizar apenas este item
@@ -375,7 +384,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           });
           console.log('✅ Previsão atualizada no banco');
         } catch (error) {
-          console.error('Erro ao atualizar previsão no banco:', error);
+          console.error('❌ Erro ao atualizar previsão no banco:', error);
         }
       }
       
