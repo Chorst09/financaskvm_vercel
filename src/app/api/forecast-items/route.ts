@@ -1,125 +1,74 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { executeD1, queryD1All } from '@/lib/d1-client';
+import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
-const forecastItemSchema = z.object({
-  id: z.string().optional(),
-  description: z.string().min(1),
+const forecastSchema = z.object({
+  description: z.string().min(1, 'Descrição é obrigatória'),
   amount: z.number(),
   type: z.enum(['income', 'expense']),
-  category: z.string().min(1),
-  date: z.string(),
-  dueDate: z.string().optional(),
-  creditCardId: z.string().optional(),
-  explicitBankName: z.string().optional(),
-  bankAccountId: z.string().optional(),
-  isFixed: z.boolean().optional(),
-  installmentId: z.string().optional(),
-  currentInstallment: z.number().optional(),
-  totalInstallments: z.number().optional(),
+  category: z.string().optional(),
+  date: z.string().datetime(),
+  dueDate: z.string().datetime().optional().nullable(),
+  creditCardId: z.string().optional().nullable(),
+  bankAccountId: z.string().optional().nullable(),
+  explicitBankName: z.string().optional().nullable(),
+  isFixed: z.boolean().default(false),
+  installmentId: z.string().optional().nullable(),
+  currentInstallment: z.number().optional().nullable(),
+  totalInstallments: z.number().optional().nullable(),
 });
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const user = await getSessionUser();
-    if (!user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    const { searchParams } = new URL(request.url);
-    const startDate = searchParams.get('startDate');
-    const endDate = searchParams.get('endDate');
+    const items = await prisma.forecastItem.findMany({
+      where: { userId: user.id },
+      orderBy: { date: 'desc' },
+    });
 
-    const filters: string[] = [];
-    const params: any[] = [user.id];
-
-    if (startDate && endDate) {
-      filters.push('AND datetime(date) >= datetime(?) AND datetime(date) <= datetime(?)');
-      params.push(new Date(startDate).toISOString(), new Date(endDate).toISOString());
-    }
-
-    const forecastItems = await queryD1All(
-      `SELECT id, userId, description, amount, type, category, date, dueDate,
-              creditCardId, explicitBankName, bankAccountId, isFixed,
-              installmentId, currentInstallment, totalInstallments,
-              createdAt, updatedAt, familyId
-       FROM forecast_items
-       WHERE userId = ? ${filters.join(' ')}
-       ORDER BY datetime(date) DESC`,
-      params
-    );
-
-    return NextResponse.json(forecastItems);
+    return NextResponse.json(items);
   } catch (error) {
-    console.error('Erro ao buscar previsões (D1):', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    console.error('Erro ao buscar forecast items:', error);
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const user = await getSessionUser();
-    if (!user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
     const body = await request.json();
-    const validatedData = forecastItemSchema.parse(body);
+    const data = forecastSchema.parse(body);
 
-    const id = validatedData.id || crypto.randomUUID();
-    const now = new Date().toISOString();
-
-    const inserted = await executeD1(
-      `INSERT INTO forecast_items (
-         id, userId, description, amount, type, category, date, dueDate,
-         creditCardId, explicitBankName, bankAccountId, isFixed,
-         installmentId, currentInstallment, totalInstallments, createdAt, updatedAt
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        user.id,
-        validatedData.description,
-        validatedData.amount,
-        validatedData.type,
-        validatedData.category,
-        new Date(validatedData.date).toISOString(),
-        validatedData.dueDate ? new Date(validatedData.dueDate).toISOString() : null,
-        validatedData.creditCardId || null,
-        validatedData.explicitBankName || null,
-        validatedData.bankAccountId || null,
-        validatedData.isFixed ? 1 : 0,
-        validatedData.installmentId || null,
-        validatedData.currentInstallment ?? null,
-        validatedData.totalInstallments ?? null,
-        now,
-        now,
-      ]
-    );
-
-    if (!inserted.success) {
-      throw new Error(inserted.error || 'Erro ao criar previsão');
-    }
-
-    return NextResponse.json(
-      {
-        id,
+    const item = await prisma.forecastItem.create({
+      data: {
         userId: user.id,
-        ...validatedData,
-        date: new Date(validatedData.date).toISOString(),
-        dueDate: validatedData.dueDate ? new Date(validatedData.dueDate).toISOString() : null,
-        isFixed: Boolean(validatedData.isFixed),
-        createdAt: now,
-        updatedAt: now,
+        description: data.description,
+        amount: data.amount,
+        type: data.type,
+        category: data.category || 'Outros',
+        date: new Date(data.date),
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        creditCardId: data.creditCardId,
+        bankAccountId: data.bankAccountId,
+        explicitBankName: data.explicitBankName,
+        isFixed: data.isFixed,
+        installmentId: data.installmentId,
+        currentInstallment: data.currentInstallment,
+        totalInstallments: data.totalInstallments,
       },
-      { status: 201 }
-    );
+    });
+
+    return NextResponse.json(item, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-
-    console.error('Erro ao criar previsão (D1):', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    console.error('Erro ao criar forecast item:', error);
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }

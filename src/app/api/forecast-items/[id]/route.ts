@@ -1,146 +1,130 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { executeD1, queryD1One } from '@/lib/d1-client';
+import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
-const forecastItemSchema = z.object({
-  description: z.string().min(1),
-  amount: z.number(),
-  type: z.enum(['income', 'expense']),
-  category: z.string().min(1),
-  date: z.string(),
-  dueDate: z.string().optional(),
-  creditCardId: z.string().optional(),
-  explicitBankName: z.string().optional(),
-  bankAccountId: z.string().optional(),
+const forecastSchema = z.object({
+  description: z.string().min(1, 'Descrição é obrigatória').optional(),
+  amount: z.number().optional(),
+  type: z.enum(['income', 'expense']).optional(),
+  category: z.string().optional(),
+  date: z.string().datetime().optional(),
+  dueDate: z.string().datetime().optional().nullable(),
+  creditCardId: z.string().optional().nullable(),
+  bankAccountId: z.string().optional().nullable(),
+  explicitBankName: z.string().optional().nullable(),
   isFixed: z.boolean().optional(),
-  installmentId: z.string().optional(),
-  currentInstallment: z.number().optional(),
-  totalInstallments: z.number().optional(),
+  installmentId: z.string().optional().nullable(),
+  currentInstallment: z.number().optional().nullable(),
+  totalInstallments: z.number().optional().nullable(),
 });
 
-async function findItem(id: string, userId: string) {
-  return queryD1One(
-    `SELECT id, userId, description, amount, type, category, date, dueDate,
-            creditCardId, explicitBankName, bankAccountId, isFixed,
-            installmentId, currentInstallment, totalInstallments,
-            createdAt, updatedAt, familyId
-     FROM forecast_items
-     WHERE id = ? AND userId = ?
-     LIMIT 1`,
-    [id, userId]
-  );
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const user = await getSessionUser();
+    if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+
+    const item = await prisma.forecastItem.findFirst({
+      where: { 
+        id: params.id,
+        userId: user.id 
+      }
+    });
+
+    if (!item) {
+      return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
+    }
+
+    return NextResponse.json(item);
+  } catch (error) {
+    console.error('Erro ao buscar forecast item:', error);
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
+  }
 }
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
     const user = await getSessionUser();
-    if (!user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    const { id } = await params;
     const body = await request.json();
-    const validatedData = forecastItemSchema.parse(body);
+    const data = forecastSchema.parse(body);
 
-    const existingItem = await findItem(id, user.id);
+    // Verificar se o item pertence ao usuário
+    const existing = await prisma.forecastItem.findFirst({
+      where: { 
+        id: params.id,
+        userId: user.id 
+      }
+    });
 
-    if (!existingItem) {
-      return NextResponse.json({ error: 'Previsão não encontrada' }, { status: 404 });
+    if (!existing) {
+      return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
     }
 
-    const updated = await executeD1(
-      `UPDATE forecast_items
-       SET description = ?, amount = ?, type = ?, category = ?, date = ?, dueDate = ?,
-           creditCardId = ?, explicitBankName = ?, bankAccountId = ?, isFixed = ?,
-           installmentId = ?, currentInstallment = ?, totalInstallments = ?, updatedAt = ?
-       WHERE id = ? AND userId = ?`,
-      [
-        validatedData.description,
-        validatedData.amount,
-        validatedData.type,
-        validatedData.category,
-        new Date(validatedData.date).toISOString(),
-        validatedData.dueDate ? new Date(validatedData.dueDate).toISOString() : null,
-        validatedData.creditCardId || null,
-        validatedData.explicitBankName || null,
-        validatedData.bankAccountId || null,
-        validatedData.isFixed ? 1 : 0,
-        validatedData.installmentId || null,
-        validatedData.currentInstallment ?? null,
-        validatedData.totalInstallments ?? null,
-        new Date().toISOString(),
-        id,
-        user.id,
-      ]
-    );
+    const updatePayload: any = {};
+    if (data.description !== undefined) updatePayload.description = data.description;
+    if (data.amount !== undefined) updatePayload.amount = data.amount;
+    if (data.type !== undefined) updatePayload.type = data.type;
+    if (data.category !== undefined) updatePayload.category = data.category;
+    if (data.date !== undefined) updatePayload.date = new Date(data.date);
+    if (data.dueDate !== undefined) updatePayload.dueDate = data.dueDate ? new Date(data.dueDate) : null;
+    if (data.creditCardId !== undefined) updatePayload.creditCardId = data.creditCardId;
+    if (data.bankAccountId !== undefined) updatePayload.bankAccountId = data.bankAccountId;
+    if (data.explicitBankName !== undefined) updatePayload.explicitBankName = data.explicitBankName;
+    if (data.isFixed !== undefined) updatePayload.isFixed = data.isFixed;
+    if (data.installmentId !== undefined) updatePayload.installmentId = data.installmentId;
+    if (data.currentInstallment !== undefined) updatePayload.currentInstallment = data.currentInstallment;
+    if (data.totalInstallments !== undefined) updatePayload.totalInstallments = data.totalInstallments;
 
-    if (!updated.success) {
-      throw new Error(updated.error || 'Erro ao atualizar previsão');
-    }
+    const updated = await prisma.forecastItem.update({
+      where: { id: params.id },
+      data: updatePayload,
+    });
 
-    const item = await findItem(id, user.id);
-    return NextResponse.json(item);
+    return NextResponse.json(updated);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-
-    console.error('Erro ao atualizar previsão (D1):', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    console.error('Erro ao atualizar forecast item:', error);
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: { id: string } }
 ) {
   try {
     const user = await getSessionUser();
-    if (!user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
-    const { id } = await params;
-    const { searchParams } = new URL(request.url);
-    const deleteAllRelated = searchParams.get('deleteAllRelated') === 'true';
-
-    const existingItem = await findItem(id, user.id);
-
-    if (!existingItem) {
-      return NextResponse.json({ error: 'Previsão não encontrada' }, { status: 404 });
-    }
-
-    if (deleteAllRelated && existingItem.installmentId) {
-      const deleted = await executeD1(
-        `DELETE FROM forecast_items
-         WHERE userId = ?
-           AND installmentId = ?
-           AND COALESCE(currentInstallment, 1) >= ?`,
-        [user.id, existingItem.installmentId, existingItem.currentInstallment || 1]
-      );
-
-      if (!deleted.success) {
-        throw new Error(deleted.error || 'Erro ao excluir previsões relacionadas');
+    // Verificar se o item pertence ao usuário
+    const existing = await prisma.forecastItem.findFirst({
+      where: { 
+        id: params.id,
+        userId: user.id 
       }
-    } else {
-      const deleted = await executeD1(
-        `DELETE FROM forecast_items
-         WHERE id = ? AND userId = ?`,
-        [id, user.id]
-      );
+    });
 
-      if (!deleted.success) {
-        throw new Error(deleted.error || 'Erro ao excluir previsão');
-      }
+    if (!existing) {
+      return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
     }
+
+    await prisma.forecastItem.delete({ 
+      where: { id: params.id } 
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Erro ao excluir previsão (D1):', error);
-    return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
+    console.error('Erro ao excluir forecast item:', error);
+    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
   }
 }
