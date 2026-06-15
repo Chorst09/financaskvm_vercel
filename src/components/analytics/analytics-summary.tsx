@@ -13,7 +13,8 @@ import {
     ResponsiveContainer,
     PieChart,
     Pie,
-    Cell
+    Cell,
+    Legend
 } from 'recharts';
 import {
     TrendingUp,
@@ -38,14 +39,11 @@ interface AnalyticsSummaryProps {
 }
 
 export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
-    const { forecastItems } = useForecasts();
+    const { forecastItems, loading: forecastsLoading } = useForecasts();
     const selectedMonth = month ?? new Date();
     const rangeStartDate = startOfMonth(subMonths(selectedMonth, 5)).toISOString();
     const rangeEndDate = endOfMonth(selectedMonth).toISOString();
-    const { transactions, loading } = useTransactions(rangeStartDate, rangeEndDate);
-
-    console.log('📊 [Analytics] Transações carregadas:', transactions.length, 'Loading:', loading);
-    console.log('📊 [Analytics] Previsões carregadas:', forecastItems.length);
+    const { transactions, loading: transactionsLoading } = useTransactions(rangeStartDate, rangeEndDate);
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {
@@ -109,39 +107,51 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
             .reduce((sum, f) => sum + Math.abs(f.amount), 0);
 
         // Calcular precisão das previsões
-        const incomePrecision = forecastedIncome > 0 
-            ? Math.min(100, (monthlyIncome / forecastedIncome) * 100)
-            : 0;
-        const expensePrecision = forecastedExpenses > 0
-            ? Math.min(100, (monthlyExpenses / forecastedExpenses) * 100)
-            : 0;
-        const predictionAccuracy = (incomePrecision + expensePrecision) / 2;
+        const comparableValues = [
+            forecastedIncome > 0 && monthlyIncome > 0
+                ? (Math.min(monthlyIncome, forecastedIncome) / Math.max(monthlyIncome, forecastedIncome)) * 100
+                : null,
+            forecastedExpenses > 0 && monthlyExpenses > 0
+                ? (Math.min(monthlyExpenses, forecastedExpenses) / Math.max(monthlyExpenses, forecastedExpenses)) * 100
+                : null,
+        ].filter((value): value is number => value !== null);
+        const predictionAccuracy = comparableValues.length > 0
+            ? comparableValues.reduce((sum, value) => sum + value, 0) / comparableValues.length
+            : null;
 
-        // Contar categorias
-        const categories = new Set(
+        const actualCategories = new Set(
             currentMonthTransactions
-                .filter(t => t.category?.name)
+                .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
                 .map(t => t.category!.name)
         );
-        const categoriesControlled = categories.size;
-        const totalCategories = Math.max(categoriesControlled, 5);
+        const plannedCategories = new Set(
+            monthForecasts
+                .filter(f => f.type === 'expense' && f.category)
+                .map(f => f.category)
+        );
+        const categoriesControlled = actualCategories.size;
+        const totalCategories = plannedCategories.size;
 
         // Calcular tendência (comparar com mês anterior)
-        const trendPercentage =
-            previousMonthExpenses > 0
-                ? (Math.abs(monthlyExpenses - previousMonthExpenses) / previousMonthExpenses) * 100
-                : 0;
+        const hasTrendComparison = monthlyExpenses > 0 && previousMonthExpenses > 0;
+        const trendPercentage = hasTrendComparison
+            ? (Math.abs(monthlyExpenses - previousMonthExpenses) / previousMonthExpenses) * 100
+            : null;
         
-        // Meta de economia (pode ser configurável no futuro)
         const savingsGoal = forecastedIncome > 0 ? forecastedIncome * 0.2 : 2000;
+        const projectedSavings = forecastedIncome - forecastedExpenses;
 
         return {
-            predictionAccuracy: predictionAccuracy || 0,
-            monthlySavings: monthlySavings || 0,
+            predictionAccuracy,
+            monthlySavings,
+            projectedSavings,
+            hasActualData: currentMonthTransactions.some(t => isCompletedLikeStatus(t.status)),
             savingsGoal,
             categoriesControlled,
             totalCategories,
-            monthlyTrend: monthlyExpenses > previousMonthExpenses ? 'up' as const : 'down' as const,
+            monthlyTrend: hasTrendComparison
+                ? (monthlyExpenses > previousMonthExpenses ? 'up' as const : 'down' as const)
+                : null,
             trendPercentage,
             forecastedIncome,
             forecastedExpenses,
@@ -169,25 +179,64 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                 }
             });
             
-            const value = monthTransactions
+            const actual = monthTransactions
                 .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+
+            const forecast = forecastItems
+                .filter(f => {
+                    try {
+                        return f.type === 'expense'
+                            && isWithinInterval(parseISO(f.date), { start: monthStart, end: monthEnd });
+                    } catch {
+                        return false;
+                    }
+                })
+                .reduce((sum, f) => sum + Math.abs(f.amount), 0);
             
-            data.push({ month: monthName, value: value || 0 });
+            data.push({ month: monthName, actual, forecast });
         }
         return data;
-    }, [transactions, selectedMonth]);
+    }, [transactions, forecastItems, selectedMonth]);
 
     // Dados por categoria
     const categoryData = React.useMemo(() => {
         const categoryTotals: Record<string, number> = {};
         
-        transactions
-            .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status) && t.category?.name)
+        const currentMonthStart = startOfMonth(selectedMonth);
+        const currentMonthEnd = endOfMonth(selectedMonth);
+        const monthTransactions = transactions.filter(t => {
+            try {
+                return t.type === 'expense'
+                    && isCompletedLikeStatus(t.status)
+                    && isWithinInterval(parseISO(t.date), { start: currentMonthStart, end: currentMonthEnd });
+            } catch {
+                return false;
+            }
+        });
+
+        monthTransactions
+            .filter(t => t.category?.name)
             .forEach(t => {
                 const categoryName = t.category!.name;
                 categoryTotals[categoryName] = (categoryTotals[categoryName] || 0) + Math.abs(t.amount);
             });
+
+        if (Object.keys(categoryTotals).length === 0) {
+            forecastItems
+                .filter(f => {
+                    try {
+                        return f.type === 'expense'
+                            && Boolean(f.category)
+                            && isWithinInterval(parseISO(f.date), { start: currentMonthStart, end: currentMonthEnd });
+                    } catch {
+                        return false;
+                    }
+                })
+                .forEach(f => {
+                    categoryTotals[f.category] = (categoryTotals[f.category] || 0) + Math.abs(f.amount);
+                });
+        }
 
         const colors = ['#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#06b6d4', '#ec4899'];
         
@@ -199,16 +248,16 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
             }))
             .sort((a, b) => b.value - a.value)
             .slice(0, 5);
-    }, [transactions]);
+    }, [transactions, forecastItems, selectedMonth]);
 
     const savingsProgress = summaryData.savingsGoal > 0 
-        ? (summaryData.monthlySavings / summaryData.savingsGoal) * 100 
+        ? ((summaryData.hasActualData ? summaryData.monthlySavings : summaryData.projectedSavings) / summaryData.savingsGoal) * 100
         : 0;
 
     // Se não houver dados, não mostrar o componente
     const hasData = transactions.length > 0 || forecastItems.length > 0;
 
-    if (loading) {
+    if (transactionsLoading || forecastsLoading) {
         return (
             <Card>
                 <CardHeader>
@@ -304,7 +353,9 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                             <div className="flex items-center justify-between mb-2">
                                 <Target className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                                 <Badge variant="secondary" className="text-xs">
-                                    {summaryData.predictionAccuracy >= 80 ? 'Excelente' : 'Bom'}
+                                    {summaryData.predictionAccuracy === null
+                                        ? 'Aguardando realizado'
+                                        : summaryData.predictionAccuracy >= 80 ? 'Excelente' : 'Revisar'}
                                 </Badge>
                             </div>
                             <div className="space-y-1">
@@ -312,7 +363,9 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                                     Precisão das Previsões
                                 </p>
                                 <p className="text-xl sm:text-2xl font-bold text-blue-700 dark:text-blue-300">
-                                    {summaryData.predictionAccuracy.toFixed(2)}%
+                                    {summaryData.predictionAccuracy === null
+                                        ? 'Sem comparação'
+                                        : `${summaryData.predictionAccuracy.toFixed(2)}%`}
                                 </p>
                             </div>
                         </CardContent>
@@ -329,10 +382,10 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                             </div>
                             <div className="space-y-2">
                                 <p className="text-xs font-medium text-green-700 dark:text-green-300">
-                                    Economia Este Mês
+                                    {summaryData.hasActualData ? 'Economia Realizada' : 'Economia Projetada'}
                                 </p>
                                 <p className="text-lg sm:text-xl font-bold text-green-700 dark:text-green-300 font-mono">
-                                    R$ {summaryData.monthlySavings.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    R$ {(summaryData.hasActualData ? summaryData.monthlySavings : summaryData.projectedSavings).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </p>
                                 <Progress
                                     value={Math.min(savingsProgress, 100)}
@@ -351,18 +404,22 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                             <div className="flex items-center justify-between mb-2">
                                 <CheckCircle className="h-5 w-5 text-purple-600 dark:text-purple-400" />
                                 <Badge variant="secondary" className="text-xs">
-                                    {summaryData.categoriesControlled === summaryData.totalCategories ? 'Perfeito' : 'Bom'}
+                                    {summaryData.hasActualData ? 'Realizado' : 'Planejado'}
                                 </Badge>
                             </div>
                             <div className="space-y-1">
                                 <p className="text-xs font-medium text-purple-700 dark:text-purple-300">
-                                    Categorias Controladas
+                                    {summaryData.hasActualData ? 'Categorias com Gastos' : 'Categorias Planejadas'}
                                 </p>
                                 <p className="text-xl sm:text-2xl font-bold text-purple-700 dark:text-purple-300">
-                                    {summaryData.categoriesControlled}/{summaryData.totalCategories}
+                                    {summaryData.hasActualData
+                                        ? `${summaryData.categoriesControlled}/${summaryData.totalCategories || summaryData.categoriesControlled}`
+                                        : summaryData.totalCategories}
                                 </p>
                                 <p className="text-xs text-purple-600 dark:text-purple-400">
-                                    {((summaryData.categoriesControlled / summaryData.totalCategories) * 100).toFixed(2)}% sob controle
+                                    {summaryData.hasActualData && summaryData.totalCategories > 0
+                                        ? `${((summaryData.categoriesControlled / summaryData.totalCategories) * 100).toFixed(2)}% das categorias planejadas`
+                                        : 'do mês selecionado'}
                                 </p>
                             </div>
                         </CardContent>
@@ -381,7 +438,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                                     <TrendingDown className="h-5 w-5 text-green-600 dark:text-green-400" />
                                 )}
                                 <Badge variant="secondary" className="text-xs">
-                                    {summaryData.monthlyTrend === 'up' ? 'Atenção' : 'Ótimo'}
+                                    {summaryData.monthlyTrend === null ? 'Sem realizado' : summaryData.monthlyTrend === 'up' ? 'Atenção' : 'Ótimo'}
                                 </Badge>
                             </div>
                             <div className="space-y-1">
@@ -395,7 +452,9 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                                         ? 'text-red-700 dark:text-red-300'
                                         : 'text-green-700 dark:text-green-300'
                                     }`}>
-                                    {summaryData.monthlyTrend === 'up' ? '+' : '-'}{summaryData.trendPercentage.toFixed(2)}%
+                                    {summaryData.trendPercentage === null
+                                        ? 'Sem comparação'
+                                        : `${summaryData.monthlyTrend === 'up' ? '+' : '-'}${summaryData.trendPercentage.toFixed(2)}%`}
                                 </p>
                                 <p className={`text-xs ${summaryData.monthlyTrend === 'up'
                                         ? 'text-red-600 dark:text-red-400'
@@ -415,7 +474,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                         <CardHeader className="pb-3">
                             <CardTitle className="text-base sm:text-lg">Tendência de Gastos (6 meses)</CardTitle>
                             <CardDescription className="text-sm">
-                                Evolução dos gastos mensais
+                                Realizado comparado ao previsto
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -430,10 +489,18 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                                         />
                                         <YAxis hide />
                                         <Bar
-                                            dataKey="value"
+                                            dataKey="actual"
                                             fill="#3b82f6"
                                             radius={[2, 2, 0, 0]}
+                                            name="Realizado"
                                         />
+                                        <Bar
+                                            dataKey="forecast"
+                                            fill="#94a3b8"
+                                            radius={[2, 2, 0, 0]}
+                                            name="Previsto"
+                                        />
+                                        <Legend />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>
@@ -445,7 +512,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                         <CardHeader className="pb-3">
                             <CardTitle className="text-base sm:text-lg">Distribuição por Categoria</CardTitle>
                             <CardDescription className="text-sm">
-                                Gastos do mês atual
+                                {summaryData.hasActualData ? 'Gastos realizados no mês' : 'Gastos previstos no mês'}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -505,7 +572,7 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                     </CardHeader>
                     <CardContent>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {summaryData.predictionAccuracy > 0 && (
+                            {summaryData.predictionAccuracy !== null && (
                                 <div className="p-3 rounded-lg border bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
                                     <p className="text-sm font-medium text-green-700 dark:text-green-300 mb-1">
                                         ✅ Controle {summaryData.predictionAccuracy >= 80 ? 'Excelente' : summaryData.predictionAccuracy >= 60 ? 'Bom' : 'Regular'}
@@ -521,7 +588,9 @@ export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
                                     💰 Meta de Economia
                                 </p>
                                 <p className="text-xs text-blue-600 dark:text-blue-400">
-                                    {savingsProgress >= 100 ? 'Meta atingida!' : summaryData.monthlySavings > 0 ? `Faltam R$ ${(summaryData.savingsGoal - summaryData.monthlySavings).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Defina uma meta de economia'}
+                                    {savingsProgress >= 100
+                                        ? 'Meta atingida!'
+                                        : `Progresso calculado com valores ${summaryData.hasActualData ? 'realizados' : 'previstos'} do mês`}
                                 </p>
                             </div>
 

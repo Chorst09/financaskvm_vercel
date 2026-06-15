@@ -35,10 +35,16 @@ export default function AnalyticsPage() {
     const currentMonthStart = startOfMonth(currentMonth).toISOString();
     const currentMonthEnd = endOfMonth(currentMonth).toISOString();
     
-    const { transactions, loading: transactionsLoading } = useTransactions(currentMonthStart, currentMonthEnd);
-    const { forecastItems, loading: forecastsLoading } = useForecasts();
-
-    console.log('📊 [AnalyticsPage] Transações:', transactions.length, 'Previsões:', forecastItems.length);
+    const {
+        transactions,
+        loading: transactionsLoading,
+        refetch: refetchTransactions,
+    } = useTransactions(currentMonthStart, currentMonthEnd);
+    const {
+        forecastItems,
+        loading: forecastsLoading,
+        syncFromDatabase,
+    } = useForecasts();
 
     // Calcular estatísticas reais do dashboard
     const dashboardStats = React.useMemo(() => {
@@ -92,7 +98,7 @@ export default function AnalyticsPage() {
             {
                 title: 'Precisão das Previsões',
                 value: `${predictionAccuracy.toFixed(1)}%`,
-                change: predictionAccuracy >= 80 ? '+5.2%' : predictionAccuracy >= 60 ? '+1.1%' : '-2.3%',
+                change: forecastedExpenses > 0 && monthlyExpenses > 0 ? 'Previsto x realizado' : 'Aguardando realizado',
                 trend: predictionAccuracy >= 70 ? 'up' as const : 'down' as const,
                 icon: Target,
                 color: predictionAccuracy >= 80 ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400',
@@ -101,7 +107,7 @@ export default function AnalyticsPage() {
             {
                 title: 'Economia Realizada',
                 value: `R$ ${monthlySavings.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                change: monthlySavings > 0 ? `+R$ ${Math.abs(monthlySavings * 0.1).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : `R$ ${Math.abs(monthlySavings * 0.1).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+                change: monthlyIncome > 0 || monthlyExpenses > 0 ? 'Receitas menos despesas' : 'Sem lançamentos realizados',
                 trend: monthlySavings > 0 ? 'up' as const : 'down' as const,
                 icon: DollarSign,
                 color: monthlySavings > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-red-600 dark:text-red-400',
@@ -110,7 +116,7 @@ export default function AnalyticsPage() {
             {
                 title: 'Categorias Controladas',
                 value: `${categoriesControlled} de ${Math.max(categoriesControlled, 5)}`,
-                change: categoriesControlled >= 4 ? '+1' : '0',
+                change: categoriesControlled > 0 ? 'No mês atual' : 'Sem gastos realizados',
                 trend: categoriesControlled >= 4 ? 'up' as const : 'down' as const,
                 icon: Activity,
                 color: 'text-purple-600 dark:text-purple-400',
@@ -119,7 +125,7 @@ export default function AnalyticsPage() {
             {
                 title: 'Alertas Ativos',
                 value: activeAlerts.toString(),
-                change: activeAlerts <= 1 ? '-1' : '+1',
+                change: activeAlerts === 0 ? 'Nenhum alerta' : 'Requer atenção',
                 trend: activeAlerts <= 1 ? 'down' as const : 'up' as const,
                 icon: AlertTriangle,
                 color: activeAlerts <= 1 ? 'text-green-600 dark:text-green-400' : 'text-orange-600 dark:text-orange-400',
@@ -128,13 +134,14 @@ export default function AnalyticsPage() {
         ];
     }, [transactions, forecastItems, currentMonth]);
 
-    // Simular carregamento de dados
     const refreshData = async () => {
         setIsLoading(true);
-        // Simular delay de API
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        setLastUpdated(new Date());
-        setIsLoading(false);
+        try {
+            await Promise.all([refetchTransactions(), syncFromDatabase()]);
+            setLastUpdated(new Date());
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const isDataLoading = transactionsLoading || forecastsLoading;

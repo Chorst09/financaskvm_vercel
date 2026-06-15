@@ -14,8 +14,7 @@ import {
   CreditCard,
   Lightbulb
 } from 'lucide-react';
-import { format, subMonths, startOfMonth } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { subMonths, startOfMonth, endOfMonth } from 'date-fns';
 
 interface MonthlyInsightsProps {
   transactions: Array<{
@@ -51,8 +50,8 @@ export function MonthlyInsights({
     const currentMonthStart = startOfMonth(currentMonth);
     const currentMonthTransactions = transactions.filter(t => {
       const transactionDate = new Date(t.date);
-      return transactionDate >= currentMonthStart && 
-             transactionDate < new Date(currentMonthStart.getFullYear(), currentMonthStart.getMonth() + 1, 0);
+      return transactionDate >= currentMonthStart &&
+             transactionDate <= endOfMonth(currentMonthStart);
     });
     
     // Previous month data
@@ -144,7 +143,7 @@ export function MonthlyInsights({
     
     // Investment analysis
     if (currentInvestments > 0) {
-      const investmentRate = (currentInvestments / currentIncome) * 100;
+      const investmentRate = currentIncome > 0 ? (currentInvestments / currentIncome) * 100 : 0;
       if (investmentRate >= 20) {
         insights.push({
           type: 'positive',

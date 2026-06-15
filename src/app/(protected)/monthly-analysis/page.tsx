@@ -39,6 +39,7 @@ import { MonthlySpendingBreakdown } from '@/components/monthly-analysis/monthly-
 import { MonthlyTrendsChart } from '@/components/monthly-analysis/monthly-trends-chart';
 import { MonthlyInsights } from '@/components/monthly-analysis/monthly-insights';
 import { MonthlyGoalsProgress } from '@/components/monthly-analysis/monthly-goals-progress';
+import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface AccountBalance {
   accountId: string;
@@ -96,13 +97,15 @@ export default function MonthlyAnalysisPage() {
     };
 
     // Realized
-    const periodTransactions = transactions.filter(t => {
+    const completedTransactions = transactions.filter(t => isCompletedLikeStatus(t.status));
+    const periodTransactions = completedTransactions.filter(t => {
       const date = safeParseDateISO(t.date);
       return date && isWithinInterval(date, period);
     });
     const realizedIncome = periodTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
-    const investmentExpenses = periodTransactions.filter(t => t.category === 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
-    const realizedExpenses = periodTransactions.filter(t => t.type === 'expense' && t.category !== 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
+    const getCategoryName = (transaction: any) => transaction.category?.name || transaction.category || 'Sem categoria';
+    const investmentExpenses = periodTransactions.filter(t => getCategoryName(t) === 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
+    const realizedExpenses = periodTransactions.filter(t => t.type === 'expense' && getCategoryName(t) !== 'Investimentos (saída)').reduce((acc, t) => acc + Math.abs(t.amount), 0);
     const goalContributionsInPeriod = goalContributions.filter(c => {
       const date = safeParseDateISO(c.date);
       return c.amount > 0 && date && isWithinInterval(date, period);
@@ -119,7 +122,7 @@ export default function MonthlyAnalysisPage() {
 
     // Bank Balances
     const accountBalances: AccountBalance[] = bankAccounts.map(account => {
-      const accountTransactions = transactions.filter(t => t.bankAccountId === account.id);
+      const accountTransactions = completedTransactions.filter(t => t.bankAccountId === account.id);
       
       const netChangeSincePeriodEnd = accountTransactions
         .filter(t => {
@@ -164,6 +167,15 @@ export default function MonthlyAnalysisPage() {
     };
 
   }, [transactions, bankAccounts, forecastItems, goalContributions, period]);
+
+  const normalizedTransactions = React.useMemo(() => (
+    transactions
+      .filter(t => isCompletedLikeStatus(t.status))
+      .map(t => ({
+        ...t,
+        category: t.category?.name || 'Sem categoria',
+      }))
+  ), [transactions]);
 
   const changeMonth = (direction: 'prev' | 'next') => {
     setCurrentMonth(prev => direction === 'prev' ? subMonths(prev, 1) : addMonths(prev, 1));
@@ -287,7 +299,7 @@ export default function MonthlyAnalysisPage() {
             {/* Insights */}
             <div className="lg:col-span-2">
               <MonthlyInsights 
-                transactions={transactions}
+                transactions={normalizedTransactions}
                 currentMonth={currentMonth}
                 totalBalance={analysisData.totalFinalBalance}
                 periodBalance={analysisData.periodBalance}
@@ -297,17 +309,17 @@ export default function MonthlyAnalysisPage() {
 
           {/* Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <MonthlySpendingBreakdown transactions={transactions.filter(t => {
+            <MonthlySpendingBreakdown transactions={normalizedTransactions.filter(t => {
               const date = t.date ? parseISO(t.date) : null;
               return date && !isNaN(date.getTime()) && isWithinInterval(date, period);
             })} />
-            <MonthlyTrendsChart transactions={transactions} currentMonth={currentMonth} />
+            <MonthlyTrendsChart transactions={normalizedTransactions} currentMonth={currentMonth} />
           </div>
         </TabsContent>
 
         <TabsContent value="analysis" className="w-full space-y-6">
-          <MonthlyTrendsChart transactions={transactions} currentMonth={currentMonth} />
-          <MonthlySpendingBreakdown transactions={transactions.filter(t => {
+          <MonthlyTrendsChart transactions={normalizedTransactions} currentMonth={currentMonth} />
+          <MonthlySpendingBreakdown transactions={normalizedTransactions.filter(t => {
             const date = t.date ? parseISO(t.date) : null;
             return date && !isNaN(date.getTime()) && isWithinInterval(date, period);
           })} />

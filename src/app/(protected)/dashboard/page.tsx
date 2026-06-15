@@ -28,6 +28,7 @@ import { CreditCardSpendingComparison } from '@/components/dashboard/credit-card
 import { CurrentBalanceChart } from '@/components/dashboard/current-balance-chart';
 import { DueDateAlerts } from '@/components/alerts/due-date-alerts';
 import { AnalyticsSummary } from '@/components/analytics/analytics-summary';
+import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
@@ -36,6 +37,7 @@ export default function Dashboard() {
   
   // Buscar todas as transações para calcular acumulado entre meses
   const { transactions, loading } = useTransactions();
+  const { vehicleExpenses, loading: vehicleExpensesLoading } = useVehicleExpensesDB();
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -43,7 +45,7 @@ export default function Dashboard() {
     }
   }, [status, router]);
 
-  if (status === 'loading' || loading) {
+  if (status === 'loading' || loading || vehicleExpensesLoading) {
     return <PageSkeleton />;
   }
 
@@ -109,6 +111,40 @@ export default function Dashboard() {
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 5);
 
+  const monthlyVehicleExpenses = vehicleExpenses.filter((expense) => {
+    const date = new Date(expense.date);
+    return date >= monthStart && date < nextMonthStart;
+  });
+  const vehicleExpenseTotal = monthlyVehicleExpenses.reduce(
+    (sum, expense) => sum + Math.abs(expense.amount),
+    0
+  );
+  const vehicleExpenseByType = monthlyVehicleExpenses.reduce<Record<string, number>>(
+    (totals, expense) => {
+      const label = expense.expenseType === 'fuel'
+        ? 'Abastecimento'
+        : expense.expenseType === 'maintenance'
+          ? 'Manutenção'
+          : expense.expenseType === 'documents'
+            ? 'Documentos'
+            : expense.expenseType === 'insurance'
+              ? 'Seguro'
+              : 'Outros';
+      totals[label] = (totals[label] || 0) + Math.abs(expense.amount);
+      return totals;
+    },
+    {}
+  );
+  const vehicleExpenseRows = Object.entries(vehicleExpenseByType)
+    .sort(([, a], [, b]) => b - a);
+  const maintenanceRows = monthlyVehicleExpenses
+    .filter(expense => expense.expenseType === 'maintenance')
+    .reduce<Record<string, number>>((totals, expense) => {
+      const label = expense.maintenanceType || 'Manutenção geral';
+      totals[label] = (totals[label] || 0) + Math.abs(expense.amount);
+      return totals;
+    }, {});
+
   return (
     <PageTransition>
       <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-6">
@@ -147,7 +183,12 @@ export default function Dashboard() {
                 </Button>
               </div>
               
-              <ModernButton variant="default" size="lg" className="bg-white text-blue-700 hover:bg-white/90 shadow-xl">
+              <ModernButton
+                variant="default"
+                size="lg"
+                className="bg-white text-blue-700 hover:bg-white/90 shadow-xl"
+                onClick={() => router.push('/transactions')}
+              >
                 <Plus className="mr-2 h-5 w-5" />
                 Nova Transação
               </ModernButton>
@@ -366,18 +407,24 @@ export default function Dashboard() {
                 </ModernCardTitle>
               </div>
               <p className="text-sm text-muted-foreground">
-                Distribuição dos gastos com veículo • R$ 348.42 total
+                Distribuição dos gastos com veículo • R$ {vehicleExpenseTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </p>
             </ModernCardHeader>
             <ModernCardContent>
-              <div className="flex flex-col items-center justify-center py-12">
-                <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
-                  <TrendingDown className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <p className="text-muted-foreground text-center">
-                  Nenhuma despesa de manutenção com categoria registrada.
+              {vehicleExpenseRows.length === 0 ? (
+                <p className="text-muted-foreground text-center py-12">
+                  Nenhuma despesa de veículo no mês selecionado.
                 </p>
-              </div>
+              ) : (
+                <div className="space-y-3">
+                  {vehicleExpenseRows.map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between rounded-lg border p-3">
+                      <span className="font-medium">{label}</span>
+                      <span className="font-mono">R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </ModernCardContent>
           </ModernCard>
 
@@ -396,14 +443,22 @@ export default function Dashboard() {
               </p>
             </ModernCardHeader>
             <ModernCardContent>
-              <div className="flex flex-col items-center justify-center py-12">
-                <div className="p-4 bg-muted rounded-full mb-4 animate-pulse">
-                  <Scale className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <p className="text-muted-foreground text-center">
-                  Nenhuma despesa de manutenção com categoria registrada.
+              {Object.keys(maintenanceRows).length === 0 ? (
+                <p className="text-muted-foreground text-center py-12">
+                  Nenhuma manutenção registrada no mês selecionado.
                 </p>
-              </div>
+              ) : (
+                <div className="space-y-3">
+                  {Object.entries(maintenanceRows)
+                    .sort(([, a], [, b]) => b - a)
+                    .map(([label, value]) => (
+                      <div key={label} className="flex items-center justify-between rounded-lg border p-3">
+                        <span className="font-medium">{label}</span>
+                        <span className="font-mono">R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                      </div>
+                    ))}
+                </div>
+              )}
             </ModernCardContent>
           </ModernCard>
         </div>
