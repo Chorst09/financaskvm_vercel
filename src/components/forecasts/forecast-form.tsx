@@ -358,7 +358,11 @@ export function ForecastForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={(e) => {
+        console.log('🔵 [FORM] Submit event triggered');
+        console.log('🔵 [FORM] Form errors:', form.formState.errors);
+        form.handleSubmit(onSubmit)(e);
+      }} className="space-y-6">
         <FormField
           control={form.control}
           name="date"
