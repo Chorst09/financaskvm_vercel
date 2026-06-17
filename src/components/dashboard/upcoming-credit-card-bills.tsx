@@ -40,6 +40,15 @@ interface BillData {
   paymentProgress: number;
 }
 
+interface MonthSummary {
+  month: Date;
+  total: number;
+  open: number;
+  paid: number;
+  overdue: number;
+  count: number;
+}
+
 const currency = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
   currency: 'BRL',
@@ -62,9 +71,13 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
   const { forecastItems = [] } = useForecasts() || {};
   const { transactions = [] } = useTransactions() || {};
 
-  const months = React.useMemo(
-    () => Array.from({ length: 4 }, (_, index) => startOfMonth(addMonths(currentMonth, index))),
+  const yearStart = React.useMemo(
+    () => startOfMonth(new Date(currentMonth.getFullYear(), 0, 1)),
     [currentMonth]
+  );
+  const months = React.useMemo(
+    () => Array.from({ length: 12 }, (_, index) => addMonths(yearStart, index)),
+    [yearStart]
   );
 
   const billsData = React.useMemo(() => {
@@ -146,7 +159,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
     const overdueAmount = billsData
       .filter((bill) => bill.status === 'overdue')
       .reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
-    const nextOpenBill = billsData.find((bill) => bill.status !== 'paid') || null;
+    const nextOpenBill = billsData.find((bill) => bill.status !== 'paid' && bill.daysUntilDue >= 0) || billsData.find((bill) => bill.status !== 'paid') || null;
 
     return {
       totalAmount,
@@ -156,12 +169,13 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       nextOpenBill,
       paidCount: billsData.filter((bill) => bill.status === 'paid').length,
       openCount: billsData.filter((bill) => bill.status !== 'paid').length,
+      billCount: billsData.length,
     };
   }, [billsData]);
 
   const monthSummaries = React.useMemo(
     () =>
-      months.map((month) => {
+      months.map<MonthSummary>((month) => {
         const monthBills = billsData.filter((bill) => isSameMonth(bill.month, month));
         const total = monthBills.reduce((sum, bill) => sum + bill.totalAmount, 0);
         const open = monthBills.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
@@ -171,10 +185,24 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           total,
           open,
           paid: monthBills.reduce((sum, bill) => sum + bill.paidAmount, 0),
+          overdue: monthBills
+            .filter((bill) => bill.status === 'overdue')
+            .reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0),
           count: monthBills.length,
         };
       }),
     [billsData, months]
+  );
+
+  const currentAndFutureBills = React.useMemo(
+    () =>
+      billsData.filter(
+        (bill) =>
+          bill.daysUntilDue >= 0 ||
+          bill.status === 'overdue' ||
+          bill.status === 'due-soon'
+      ),
+    [billsData]
   );
 
   const getStatusBadge = (bill: BillData) => {
@@ -216,16 +244,16 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
             <div className="rounded-xl bg-sky-600 p-3 text-white shadow-lg shadow-sky-600/20">
               <WalletCards className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <CardTitle className="font-headline text-xl">Próximas Faturas</CardTitle>
-              <CardDescription>Visão dos cartões para os próximos meses.</CardDescription>
+              <CardDescription>Resumo anual dos cartões em {currentMonth.getFullYear()}.</CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent className="flex min-h-44 flex-col items-center justify-center rounded-b-2xl border-t border-sky-100/80 bg-white/55 text-center dark:border-sky-900/40 dark:bg-slate-950/30">
           <ReceiptText className="mb-3 h-9 w-9 text-sky-600 dark:text-sky-400" />
           <p className="max-w-sm text-sm text-muted-foreground">
-            Nenhuma fatura encontrada para os próximos quatro meses. Cadastre compras, pagamentos ou previsões vinculadas aos cartões.
+            Nenhuma fatura encontrada para {currentMonth.getFullYear()}. Cadastre compras, pagamentos ou previsões vinculadas aos cartões.
           </p>
         </CardContent>
       </Card>
@@ -235,67 +263,84 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
   return (
     <Card className="overflow-hidden border-sky-200/70 bg-gradient-to-br from-white via-sky-50 to-emerald-50 shadow-xl dark:border-sky-900/50 dark:from-slate-950 dark:via-sky-950/30 dark:to-emerald-950/20">
       <CardHeader className="space-y-5 pb-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-sky-600 p-3 text-white shadow-lg shadow-sky-600/20">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,360px)] xl:items-start">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="shrink-0 rounded-xl bg-sky-600 p-3 text-white shadow-lg shadow-sky-600/20">
               <WalletCards className="h-5 w-5" />
             </div>
-            <div>
-              <CardTitle className="font-headline text-xl">Próximas Faturas</CardTitle>
+            <div className="min-w-0">
+              <CardTitle className="font-headline text-xl leading-tight">Próximas Faturas</CardTitle>
               <CardDescription>
-                Cartões, vencimentos e status dos próximos quatro meses.
+                Resumo anual de {currentMonth.getFullYear()}, vencimentos e status por cartão.
               </CardDescription>
             </div>
           </div>
-          <div className="rounded-xl border border-border/70 bg-background/75 px-4 py-3 text-right">
-            <p className="text-xs font-medium uppercase text-muted-foreground">Em aberto</p>
-            <p className="text-2xl font-bold text-foreground">{currency.format(summary.openAmount)}</p>
-            <p className="text-xs text-muted-foreground">
-              {summary.openCount} fatura{summary.openCount === 1 ? '' : 's'} pendente{summary.openCount === 1 ? '' : 's'}
+          <div className="rounded-xl border border-border/70 bg-background/75 px-4 py-3 text-left xl:text-right">
+            <p className="text-xs font-medium uppercase text-muted-foreground">Total anual dos cartões</p>
+            <p className="break-words text-2xl font-bold leading-tight text-foreground sm:text-3xl">
+              {currency.format(summary.totalAmount)}
+            </p>
+            <p className="text-xs text-muted-foreground sm:text-sm">
+              {summary.billCount} fatura{summary.billCount === 1 ? '' : 's'} mapeada{summary.billCount === 1 ? '' : 's'} • {currency.format(summary.openAmount)} em aberto
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <div className="rounded-xl border border-border/70 bg-background/75 p-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="min-w-0 rounded-xl border border-border/70 bg-background/75 p-3">
             <p className="text-xs text-muted-foreground">Total mapeado</p>
-            <p className="text-lg font-bold">{currency.format(summary.totalAmount)}</p>
+            <p className="break-words text-lg font-bold leading-tight">{currency.format(summary.totalAmount)}</p>
           </div>
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+          <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/40">
             <p className="text-xs text-emerald-700 dark:text-emerald-300">Já pago</p>
-            <p className="text-lg font-bold text-emerald-800 dark:text-emerald-200">{currency.format(summary.paidAmount)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-emerald-800 dark:text-emerald-200">{currency.format(summary.paidAmount)}</p>
           </div>
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
+          <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
             <p className="text-xs text-amber-700 dark:text-amber-300">Pendente/previsto</p>
-            <p className="text-lg font-bold text-amber-800 dark:text-amber-200">{currency.format(summary.openAmount)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-amber-800 dark:text-amber-200">{currency.format(summary.openAmount)}</p>
           </div>
-          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-900/60 dark:bg-rose-950/40">
+          <div className="min-w-0 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-900/60 dark:bg-rose-950/40">
             <p className="text-xs text-rose-700 dark:text-rose-300">Vencido</p>
-            <p className="text-lg font-bold text-rose-800 dark:text-rose-200">{currency.format(summary.overdueAmount)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-rose-800 dark:text-rose-200">{currency.format(summary.overdueAmount)}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-          {monthSummaries.map((item) => (
-            <div
-              key={item.month.toISOString()}
-              className="rounded-lg border border-border/70 bg-background/60 px-3 py-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold capitalize text-muted-foreground">
-                  {format(item.month, 'MMM/yy', { locale: ptBR })}
-                </span>
-                <span className={cn(
-                  'h-2 w-2 rounded-full',
-                  item.open > 0 ? 'bg-amber-500' : item.count > 0 ? 'bg-emerald-500' : 'bg-muted'
-                )} />
-              </div>
-              <p className="mt-1 text-sm font-bold">{currency.format(item.total)}</p>
-              <p className="text-[11px] text-muted-foreground">
-                {item.count === 0 ? 'Sem faturas' : `${currency.format(item.open)} em aberto`}
-              </p>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Resumo das faturas do ano</p>
+              <p className="text-xs text-muted-foreground">Total mensal somando todos os cartões.</p>
             </div>
-          ))}
+            <Badge variant="outline">{currentMonth.getFullYear()}</Badge>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+            {monthSummaries.map((item) => (
+              <div
+                key={item.month.toISOString()}
+                className={cn(
+                  'min-w-0 rounded-lg border border-border/70 bg-background/60 px-3 py-2',
+                  item.overdue > 0 && 'border-rose-300 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/20'
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold capitalize text-muted-foreground">
+                    {format(item.month, 'MMM/yy', { locale: ptBR })}
+                  </span>
+                  <span className={cn(
+                    'h-2 w-2 rounded-full',
+                    item.overdue > 0 ? 'bg-rose-500' : item.open > 0 ? 'bg-amber-500' : item.count > 0 ? 'bg-emerald-500' : 'bg-muted'
+                  )} />
+                </div>
+                <p className="mt-1 break-words text-sm font-bold leading-tight">{currency.format(item.total)}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {item.count === 0 ? 'Sem faturas' : `${currency.format(item.open)} em aberto`}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Pago: {currency.format(item.paid)}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
 
         {summary.nextOpenBill && (
@@ -309,7 +354,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       </CardHeader>
 
       <CardContent className="space-y-3">
-        {billsData.map((bill) => {
+        {currentAndFutureBills.map((bill) => {
           const openAmount = bill.pendingAmount + bill.forecastedAmount;
 
           return (

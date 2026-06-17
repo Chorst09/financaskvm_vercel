@@ -389,7 +389,7 @@ export default function Dashboard() {
         </ModernCard>
 
         {/* Cartões de Crédito */}
-        <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="w-full grid grid-cols-1 gap-6">
           <CreditCardLimitsOverview currentMonth={currentMonth} />
           <UpcomingCreditCardBills currentMonth={currentMonth} />
         </div>
