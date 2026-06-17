@@ -45,13 +45,26 @@ interface BillData {
   paymentProgress: number;
 }
 
+interface MonthCardSummary {
+  cardId: string;
+  cardName: string;
+  logoKey?: string;
+  photoUrl?: string;
+  forecasted: number;
+  paid: number;
+  pending: number;
+  total: number;
+}
+
 interface MonthSummary {
   month: Date;
   total: number;
   open: number;
   paid: number;
+  forecastedTotal: number;
   overdue: number;
   count: number;
+  cards: MonthCardSummary[];
 }
 
 const currency = new Intl.NumberFormat('pt-BR', {
@@ -196,21 +209,39 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
     () =>
       months.map<MonthSummary>((month) => {
         const monthBills = filteredBillsData.filter((bill) => isSameMonth(bill.month, month));
-        const total = monthBills.reduce((sum, bill) => sum + bill.totalAmount, 0);
-        const open = monthBills.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
+
+        const cards: MonthCardSummary[] = creditCards
+          .map(card => {
+            const cardBills = monthBills.filter(b => b.card.id === card.id);
+            if (cardBills.length === 0) return null;
+            const forecasted = cardBills.reduce((s, b) => s + b.forecastedAmount, 0);
+            const paid = cardBills.reduce((s, b) => s + b.paidAmount, 0);
+            const pending = cardBills.reduce((s, b) => s + b.pendingAmount, 0);
+            const total = cardBills.reduce((s, b) => s + b.totalAmount, 0);
+            return { cardId: card.id, cardName: getCardName(card), logoKey: card.logoKey, photoUrl: card.photoUrl, forecasted, paid, pending, total };
+          })
+          .filter((c): c is MonthCardSummary => c !== null);
+
+        const total = cards.reduce((s, c) => s + c.total, 0);
+        const forecastedTotal = cards.reduce((s, c) => s + c.forecasted, 0);
+        const paid = cards.reduce((s, c) => s + c.paid, 0);
+        const open = cards.reduce((s, c) => s + c.pending + c.forecasted, 0);
+        const overdue = monthBills
+          .filter(b => b.status === 'overdue')
+          .reduce((s, b) => s + b.pendingAmount + b.forecastedAmount, 0);
 
         return {
           month,
           total,
           open,
-          paid: monthBills.reduce((sum, bill) => sum + bill.paidAmount, 0),
-          overdue: monthBills
-            .filter((bill) => bill.status === 'overdue')
-            .reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0),
+          paid,
+          forecastedTotal,
+          overdue,
           count: monthBills.length,
+          cards,
         };
       }),
-    [filteredBillsData, months]
+    [filteredBillsData, months, creditCards]
   );
 
   const cardAnnualTotals = React.useMemo(() => {
@@ -446,7 +477,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-foreground">Resumo das faturas do ano</p>
-              <p className="text-xs text-muted-foreground">Total mensal somando todos os cartões.</p>
+              <p className="text-xs text-muted-foreground">Previsto (Previsões) vs Pago (Transações) por cartão.</p>
             </div>
             <Badge variant="outline">{currentMonth.getFullYear()}</Badge>
           </div>
@@ -468,13 +499,37 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                     item.overdue > 0 ? 'bg-rose-500' : item.open > 0 ? 'bg-amber-500' : item.count > 0 ? 'bg-emerald-500' : 'bg-muted'
                   )} />
                 </div>
-                <p className="mt-1 break-words text-sm font-bold leading-tight">{currency.format(item.total)}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {item.count === 0 ? 'Sem faturas' : `${currency.format(item.open)} em aberto`}
-                </p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Pago: {currency.format(item.paid)}
-                </p>
+                <div className="mt-1 space-y-1.5">
+                  {item.cards.length === 0 ? (
+                    <p className="text-[11px] text-muted-foreground">Sem faturas</p>
+                  ) : (
+                    item.cards.map(card => (
+                      <div key={card.cardId} className="space-y-0.5">
+                        <div className="flex items-center gap-1">
+                          <BankLogo logoKey={card.logoKey} photoUrl={card.photoUrl} className="h-3 w-3" />
+                          <span className="text-[10px] font-medium text-muted-foreground truncate">{card.cardName}</span>
+                        </div>
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-sky-600 dark:text-sky-400">Prev: {currency.format(card.forecasted)}</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">Pago: {currency.format(card.paid)}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {item.cards.length > 1 && (
+                    <div className="border-t border-border/40 pt-1 mt-1">
+                      <div className="flex justify-between text-[11px] font-semibold">
+                        <span className="text-sky-700 dark:text-sky-300">Prev: {currency.format(item.forecastedTotal)}</span>
+                        <span className="text-emerald-700 dark:text-emerald-300">Pago: {currency.format(item.paid)}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {item.open > 0 && (
+                  <p className="mt-1 text-[10px] text-amber-600 dark:text-amber-400">
+                    {currency.format(item.open)} em aberto
+                  </p>
+                )}
               </div>
             ))}
           </div>
