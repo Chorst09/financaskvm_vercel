@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from 'react';
+import { useCallback, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useCreditCards } from '@/hooks/useCreditCards';
 import { useForecasts } from '@/hooks/useForecasts';
@@ -13,7 +15,10 @@ import {
   CheckCircle2,
   Clock3,
   CreditCard as CreditCardIcon,
+  Filter,
   ReceiptText,
+  ToggleLeft,
+  ToggleRight,
   WalletCards,
 } from 'lucide-react';
 import { BankLogo } from '@/components/layout/BankLogo';
@@ -69,7 +74,12 @@ const getMonthKey = (date: Date) => format(date, 'yyyy-MM');
 export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingCreditCardBillsProps) {
   const { cards: creditCards = [] } = useCreditCards() || {};
   const { forecastItems = [] } = useForecasts() || {};
-  const { transactions = [] } = useTransactions() || {};
+  const { transactions = [], editTransaction } = useTransactions() || {};
+
+  const [selectedCardId, setSelectedCardId] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | 'paid' | 'pending' | 'overdue' | 'due-soon'>('all');
+  const [togglingBill, setTogglingBill] = useState<string | null>(null);
 
   const yearStart = React.useMemo(
     () => startOfMonth(new Date(currentMonth.getFullYear(), 0, 1)),
@@ -152,14 +162,23 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
     return bills.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
   }, [creditCards, forecastItems, months, transactions]);
 
+  const filteredBillsData = React.useMemo(() => {
+    return billsData.filter(bill => {
+      if (selectedCardId !== 'all' && bill.card.id !== selectedCardId) return false;
+      if (selectedMonth !== 'all' && getMonthKey(bill.month) !== selectedMonth) return false;
+      if (selectedStatus !== 'all' && bill.status !== selectedStatus) return false;
+      return true;
+    });
+  }, [billsData, selectedCardId, selectedMonth, selectedStatus]);
+
   const summary = React.useMemo(() => {
-    const totalAmount = billsData.reduce((sum, bill) => sum + bill.totalAmount, 0);
-    const paidAmount = billsData.reduce((sum, bill) => sum + bill.paidAmount, 0);
-    const openAmount = billsData.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
-    const overdueAmount = billsData
+    const totalAmount = filteredBillsData.reduce((sum, bill) => sum + bill.totalAmount, 0);
+    const paidAmount = filteredBillsData.reduce((sum, bill) => sum + bill.paidAmount, 0);
+    const openAmount = filteredBillsData.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
+    const overdueAmount = filteredBillsData
       .filter((bill) => bill.status === 'overdue')
       .reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
-    const nextOpenBill = billsData.find((bill) => bill.status !== 'paid' && bill.daysUntilDue >= 0) || billsData.find((bill) => bill.status !== 'paid') || null;
+    const nextOpenBill = filteredBillsData.find((bill) => bill.status !== 'paid' && bill.daysUntilDue >= 0) || filteredBillsData.find((bill) => bill.status !== 'paid') || null;
 
     return {
       totalAmount,
@@ -167,16 +186,16 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       openAmount,
       overdueAmount,
       nextOpenBill,
-      paidCount: billsData.filter((bill) => bill.status === 'paid').length,
-      openCount: billsData.filter((bill) => bill.status !== 'paid').length,
-      billCount: billsData.length,
+      paidCount: filteredBillsData.filter((bill) => bill.status === 'paid').length,
+      openCount: filteredBillsData.filter((bill) => bill.status !== 'paid').length,
+      billCount: filteredBillsData.length,
     };
-  }, [billsData]);
+  }, [filteredBillsData]);
 
   const monthSummaries = React.useMemo(
     () =>
       months.map<MonthSummary>((month) => {
-        const monthBills = billsData.filter((bill) => isSameMonth(bill.month, month));
+        const monthBills = filteredBillsData.filter((bill) => isSameMonth(bill.month, month));
         const total = monthBills.reduce((sum, bill) => sum + bill.totalAmount, 0);
         const open = monthBills.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
 
@@ -191,13 +210,13 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           count: monthBills.length,
         };
       }),
-    [billsData, months]
+    [filteredBillsData, months]
   );
 
   const cardAnnualTotals = React.useMemo(() => {
     return creditCards
       .map(card => {
-        const cardBills = billsData.filter(bill => bill.card.id === card.id);
+        const cardBills = filteredBillsData.filter(bill => bill.card.id === card.id);
         const total = cardBills.reduce((sum, bill) => sum + bill.totalAmount, 0);
         const paid = cardBills.reduce((sum, bill) => sum + bill.paidAmount, 0);
         const open = cardBills.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
@@ -205,18 +224,43 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       })
       .filter(item => item.billCount > 0)
       .sort((a, b) => b.total - a.total);
-  }, [billsData, creditCards]);
+  }, [filteredBillsData, creditCards]);
 
   const currentAndFutureBills = React.useMemo(
     () =>
-      billsData.filter(
+      filteredBillsData.filter(
         (bill) =>
           bill.daysUntilDue >= 0 ||
           bill.status === 'overdue' ||
           bill.status === 'due-soon'
       ),
-    [billsData]
+    [filteredBillsData]
   );
+
+  const handleToggleBillStatus = useCallback(async (bill: BillData, markAsPaid: boolean) => {
+    const key = `${bill.card.id}-${bill.month.toISOString()}`;
+    setTogglingBill(key);
+
+    try {
+      const monthTransactions = transactions.filter(t => {
+        if (t.creditCardId !== bill.card.id || t.type !== 'expense') return false;
+        const tDate = new Date(t.date);
+        return !Number.isNaN(tDate.getTime()) && isSameMonth(tDate, bill.month);
+      });
+
+      const targetTransactions = monthTransactions.filter(t =>
+        markAsPaid ? !isCompletedLikeStatus(t.status) : isCompletedLikeStatus(t.status)
+      );
+
+      if (targetTransactions.length === 0) return;
+
+      await Promise.all(
+        targetTransactions.map(t => editTransaction(t.id, { status: markAsPaid ? 'paid' : 'pending' }))
+      );
+    } finally {
+      setTogglingBill(null);
+    }
+  }, [transactions, editTransaction]);
 
   const getStatusBadge = (bill: BillData) => {
     if (bill.status === 'paid') {
@@ -318,6 +362,86 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           </div>
         </div>
 
+        {/* Filtros */}
+        <div className="rounded-xl border border-border/70 bg-background/50 p-3 space-y-3">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Filter className="h-3.5 w-3.5" />
+              Filtros
+            </div>
+            {(selectedCardId !== 'all' || selectedMonth !== 'all' || selectedStatus !== 'all') && (
+              <button
+                onClick={() => { setSelectedCardId('all'); setSelectedMonth('all'); setSelectedStatus('all'); }}
+                className="text-xs text-sky-600 hover:text-sky-700 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+              >
+                Limpar filtros
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <select
+              value={selectedCardId}
+              onChange={e => setSelectedCardId(e.target.value)}
+              className="h-9 rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="all">Todos os cartões</option>
+              {creditCards.map(card => (
+                <option key={card.id} value={card.id}>{getCardName(card)}</option>
+              ))}
+            </select>
+
+            <select
+              value={selectedMonth}
+              onChange={e => setSelectedMonth(e.target.value)}
+              className="h-9 rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="all">Todos os meses</option>
+              {months.map(m => (
+                <option key={m.toISOString()} value={getMonthKey(m)}>
+                  {format(m, 'MMMM yyyy', { locale: ptBR })}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex gap-1">
+              {(['all', 'paid', 'pending', 'overdue', 'due-soon'] as const).map(status => (
+                <button
+                  key={status}
+                  onClick={() => setSelectedStatus(status)}
+                  className={cn(
+                    'h-9 rounded-lg px-3 text-xs font-medium transition-colors',
+                    selectedStatus === status
+                      ? status === 'all' ? 'bg-sky-600 text-white'
+                        : status === 'paid' ? 'bg-emerald-600 text-white'
+                        : status === 'pending' ? 'bg-amber-600 text-white'
+                        : status === 'overdue' ? 'bg-rose-600 text-white'
+                        : 'bg-sky-600 text-white'
+                      : 'bg-background text-muted-foreground border border-border/70 hover:bg-accent'
+                  )}
+                >
+                  {status === 'all' ? 'Todas'
+                    : status === 'paid' ? 'Pagas'
+                    : status === 'pending' ? 'Pendentes'
+                    : status === 'overdue' ? 'Vencidas'
+                    : 'Vence breve'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {filteredBillsData.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 bg-background/40 py-12 text-center">
+            <ReceiptText className="mb-3 h-8 w-8 text-muted-foreground/60" />
+            <p className="text-sm font-medium text-muted-foreground">Nenhuma fatura encontrada com os filtros selecionados.</p>
+            <button
+              onClick={() => { setSelectedCardId('all'); setSelectedMonth('all'); setSelectedStatus('all'); }}
+              className="mt-2 text-xs text-sky-600 hover:text-sky-700 hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+            >
+              Limpar filtros
+            </button>
+          </div>
+        ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -355,6 +479,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
             ))}
           </div>
         </div>
+        )}
 
         {/* Totalizador por cartão */}
         <div className="space-y-2">
@@ -471,6 +596,29 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                   <p className={cn('text-xs font-medium', openAmount > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300')}>
                     {openAmount > 0 ? `${currency.format(openAmount)} em aberto` : 'Quitada'}
                   </p>
+                  {bill.pendingAmount > 0 || bill.forecastedAmount > 0 ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2 h-8 gap-1.5 border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+                      onClick={() => handleToggleBillStatus(bill, true)}
+                      disabled={togglingBill === `${bill.card.id}-${bill.month.toISOString()}`}
+                    >
+                      <ToggleRight className="h-3.5 w-3.5" />
+                      {togglingBill === `${bill.card.id}-${bill.month.toISOString()}` ? 'Atualizando...' : 'Pagar'}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="mt-2 h-8 gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50 hover:text-amber-800 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950/50"
+                      onClick={() => handleToggleBillStatus(bill, false)}
+                      disabled={togglingBill === `${bill.card.id}-${bill.month.toISOString()}`}
+                    >
+                      <ToggleLeft className="h-3.5 w-3.5" />
+                      {togglingBill === `${bill.card.id}-${bill.month.toISOString()}` ? 'Atualizando...' : 'Reabrir'}
+                    </Button>
+                  )}
                 </div>
               </div>
 
