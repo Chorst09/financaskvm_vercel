@@ -53,6 +53,7 @@ interface MonthCardSummary {
   forecasted: number;
   paid: number;
   pending: number;
+  actual: number;
   total: number;
 }
 
@@ -62,6 +63,7 @@ interface MonthSummary {
   open: number;
   paid: number;
   forecastedTotal: number;
+  actualTotal: number;
   overdue: number;
   count: number;
   cards: MonthCardSummary[];
@@ -217,13 +219,15 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
             const forecasted = cardBills.reduce((s, b) => s + b.forecastedAmount, 0);
             const paid = cardBills.reduce((s, b) => s + b.paidAmount, 0);
             const pending = cardBills.reduce((s, b) => s + b.pendingAmount, 0);
+            const actual = paid + pending;
             const total = cardBills.reduce((s, b) => s + b.totalAmount, 0);
-            return { cardId: card.id, cardName: getCardName(card), logoKey: card.logoKey, photoUrl: card.photoUrl, forecasted, paid, pending, total };
+            return { cardId: card.id, cardName: getCardName(card), logoKey: card.logoKey, photoUrl: card.photoUrl, forecasted, paid, pending, actual, total };
           })
           .filter((c): c is MonthCardSummary => c !== null);
 
         const total = cards.reduce((s, c) => s + c.total, 0);
         const forecastedTotal = cards.reduce((s, c) => s + c.forecasted, 0);
+        const actualTotal = cards.reduce((s, c) => s + c.actual, 0);
         const paid = cards.reduce((s, c) => s + c.paid, 0);
         const open = cards.reduce((s, c) => s + c.pending + c.forecasted, 0);
         const overdue = monthBills
@@ -236,6 +240,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           open,
           paid,
           forecastedTotal,
+          actualTotal,
           overdue,
           count: monthBills.length,
           cards,
@@ -477,7 +482,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-foreground">Resumo das faturas do ano</p>
-              <p className="text-xs text-muted-foreground">Previsto (Previsões) vs Pago (Transações) por cartão.</p>
+              <p className="text-xs text-muted-foreground">Previsto (Previsões) vs Realizado (Todas Transações) por cartão.</p>
             </div>
             <Badge variant="outline">{currentMonth.getFullYear()}</Badge>
           </div>
@@ -511,7 +516,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                         </div>
                         <div className="flex justify-between text-[11px]">
                           <span className="text-sky-600 dark:text-sky-400">Prev: {currency.format(card.forecasted)}</span>
-                          <span className="text-emerald-600 dark:text-emerald-400">Pago: {currency.format(card.paid)}</span>
+                          <span className="text-emerald-600 dark:text-emerald-400">Real: {currency.format(card.actual)}</span>
                         </div>
                       </div>
                     ))
@@ -520,7 +525,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                     <div className="border-t border-border/40 pt-1 mt-1">
                       <div className="flex justify-between text-[11px] font-semibold">
                         <span className="text-sky-700 dark:text-sky-300">Prev: {currency.format(item.forecastedTotal)}</span>
-                        <span className="text-emerald-700 dark:text-emerald-300">Pago: {currency.format(item.paid)}</span>
+                        <span className="text-emerald-700 dark:text-emerald-300">Real: {currency.format(item.actualTotal)}</span>
                       </div>
                     </div>
                   )}
