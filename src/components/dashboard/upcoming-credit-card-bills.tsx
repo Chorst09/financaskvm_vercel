@@ -3,14 +3,24 @@
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { useCreditCards } from '@/hooks/useCreditCards';
 import { useForecasts } from '@/hooks/useForecasts';
 import { useTransactions } from '@/hooks/useTransactions';
-import { Calendar, CreditCard as CreditCardIcon, Clock, AlertCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  CreditCard as CreditCardIcon,
+  ReceiptText,
+  WalletCards,
+} from 'lucide-react';
 import { BankLogo } from '@/components/layout/BankLogo';
-import { format, startOfMonth, addMonths, parseISO, isWithinInterval, endOfMonth, setDate, isBefore, isAfter } from 'date-fns';
+import { addMonths, differenceInCalendarDays, endOfMonth, format, isBefore, isSameMonth, startOfDay, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { CreditCard } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 
 interface UpcomingCreditCardBillsProps {
@@ -21,244 +31,374 @@ interface BillData {
   card: CreditCard;
   month: Date;
   dueDate: Date;
-  currentAmount: number;
+  paidAmount: number;
+  pendingAmount: number;
   forecastedAmount: number;
   totalAmount: number;
-  status: 'current' | 'upcoming' | 'overdue';
+  status: 'paid' | 'due-soon' | 'pending' | 'overdue';
   daysUntilDue: number;
+  paymentProgress: number;
 }
+
+const currency = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+});
+
+const getCardName = (card: CreditCard) => card.bankName || (card as any).name || 'Cartao';
+const getCardFlag = (card: CreditCard) => card.cardFlag || (card as any).cardNumber || 'Credito';
+const getCardDueDay = (card: CreditCard) => Number(card.dueDateDay || (card as any).dueDay || 1);
+
+const buildDueDate = (month: Date, dueDay: number) => {
+  const monthStart = startOfMonth(month);
+  const lastDay = endOfMonth(monthStart).getDate();
+  return new Date(monthStart.getFullYear(), monthStart.getMonth(), Math.min(Math.max(dueDay, 1), lastDay));
+};
+
+const getMonthKey = (date: Date) => format(date, 'yyyy-MM');
 
 export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingCreditCardBillsProps) {
   const { cards: creditCards = [] } = useCreditCards() || {};
   const { forecastItems = [] } = useForecasts() || {};
   const { transactions = [] } = useTransactions() || {};
 
+  const months = React.useMemo(
+    () => Array.from({ length: 4 }, (_, index) => startOfMonth(addMonths(currentMonth, index))),
+    [currentMonth]
+  );
+
   const billsData = React.useMemo(() => {
-    const today = new Date();
+    const today = startOfDay(new Date());
     const bills: BillData[] = [];
 
-    // Generate bills for current month and next 2 months
-    for (let monthOffset = 0; monthOffset < 3; monthOffset++) {
-      const targetMonth = addMonths(startOfMonth(currentMonth), monthOffset);
-      const monthStart = startOfMonth(targetMonth);
-      const monthEnd = endOfMonth(targetMonth);
-      const monthKey = monthStart.toISOString();
+    months.forEach((targetMonth) => {
+      creditCards.forEach((card) => {
+        const dueDate = buildDueDate(targetMonth, getCardDueDay(card));
 
-      creditCards.forEach(card => {
-        // Calculate due date for this month
-        const dueDate = setDate(targetMonth, card.dueDateDay);
-        
-        // Adjust if due date is invalid (e.g., Feb 31 -> Feb 28/29)
-        if (dueDate.getDate() !== card.dueDateDay) {
-          dueDate.setDate(0); // Set to last day of previous month, then add 1
-          dueDate.setDate(dueDate.getDate() + 1);
-        }
-
-        // Current actual expenses for this card and month (only pending transactions)
-        const currentAmount = transactions
-          .filter(transaction => {
-            if (transaction.creditCardId !== card.id || transaction.type !== 'expense') {
-              return false;
-            }
-            // Only include pending transactions in the bill calculation
-            if (isCompletedLikeStatus(transaction.status)) {
-              return false;
-            }
-            try {
-              const transactionDate = parseISO(transaction.date);
-              return isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
-            } catch {
-              return false;
-            }
-          })
-          .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
-
-        // Forecasted expenses for this card and month
-        const forecastedAmount = forecastItems
-          .filter(item => 
-            item.creditCardId === card.id && 
-            item.type === 'expense' &&
-            item.date === monthKey
-          )
-          .reduce((sum, item) => sum + Math.abs(item.amount), 0);
-
-        const totalAmount = currentAmount + forecastedAmount;
-
-        // Only include bills with some pending amount
-        if (totalAmount > 0) {
-          const daysUntilDue = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-          
-          let status: 'current' | 'upcoming' | 'overdue' = 'upcoming';
-          
-          // If there's no pending amount, consider the bill as paid (don't show as overdue)
-          if (totalAmount === 0) {
-            status = 'upcoming'; // Don't show paid bills as overdue
-          } else if (isBefore(dueDate, today)) {
-            status = 'overdue';
-          } else if (daysUntilDue <= 7) {
-            status = 'current';
+        const cardTransactions = transactions.filter((transaction) => {
+          if (transaction.creditCardId !== card.id || transaction.type !== 'expense') {
+            return false;
           }
 
-          bills.push({
-            card,
-            month: targetMonth,
-            dueDate,
-            currentAmount,
-            forecastedAmount,
-            totalAmount,
-            status,
-            daysUntilDue,
-          });
+          const transactionDate = new Date(transaction.date);
+          return !Number.isNaN(transactionDate.getTime()) && isSameMonth(transactionDate, targetMonth);
+        });
+
+        const paidAmount = cardTransactions
+          .filter((transaction) => isCompletedLikeStatus(transaction.status))
+          .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
+
+        const pendingAmount = cardTransactions
+          .filter((transaction) => !isCompletedLikeStatus(transaction.status))
+          .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
+
+        const forecastedAmount = forecastItems
+          .filter((item) => {
+            if (item.creditCardId !== card.id || item.type !== 'expense') {
+              return false;
+            }
+
+            const forecastDate = new Date(item.date);
+            return !Number.isNaN(forecastDate.getTime()) && getMonthKey(forecastDate) === getMonthKey(targetMonth);
+          })
+          .reduce((sum, item) => sum + Math.abs(item.amount), 0);
+
+        const totalAmount = paidAmount + pendingAmount + forecastedAmount;
+
+        if (totalAmount <= 0) {
+          return;
         }
+
+        const openAmount = pendingAmount + forecastedAmount;
+        const daysUntilDue = differenceInCalendarDays(dueDate, today);
+        const paymentProgress = totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0;
+        const status: BillData['status'] =
+          openAmount <= 0
+            ? 'paid'
+            : isBefore(dueDate, today)
+              ? 'overdue'
+              : daysUntilDue <= 7
+                ? 'due-soon'
+                : 'pending';
+
+        bills.push({
+          card,
+          month: targetMonth,
+          dueDate,
+          paidAmount,
+          pendingAmount,
+          forecastedAmount,
+          totalAmount,
+          status,
+          daysUntilDue,
+          paymentProgress,
+        });
       });
-    }
+    });
 
     return bills.sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
-  }, [creditCards, transactions, forecastItems, currentMonth]);
+  }, [creditCards, forecastItems, months, transactions]);
 
   const summary = React.useMemo(() => {
-    const totalUpcoming = billsData.reduce((sum, bill) => sum + bill.totalAmount, 0);
-    const overdueBills = billsData.filter(bill => bill.status === 'overdue').length;
-    const currentBills = billsData.filter(bill => bill.status === 'current').length;
-    const nextBillDate = billsData.length > 0 ? billsData[0].dueDate : null;
+    const totalAmount = billsData.reduce((sum, bill) => sum + bill.totalAmount, 0);
+    const paidAmount = billsData.reduce((sum, bill) => sum + bill.paidAmount, 0);
+    const openAmount = billsData.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
+    const overdueAmount = billsData
+      .filter((bill) => bill.status === 'overdue')
+      .reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
+    const nextOpenBill = billsData.find((bill) => bill.status !== 'paid') || null;
 
     return {
-      totalUpcoming,
-      overdueBills,
-      currentBills,
-      nextBillDate,
+      totalAmount,
+      paidAmount,
+      openAmount,
+      overdueAmount,
+      nextOpenBill,
+      paidCount: billsData.filter((bill) => bill.status === 'paid').length,
+      openCount: billsData.filter((bill) => bill.status !== 'paid').length,
     };
   }, [billsData]);
 
+  const monthSummaries = React.useMemo(
+    () =>
+      months.map((month) => {
+        const monthBills = billsData.filter((bill) => isSameMonth(bill.month, month));
+        const total = monthBills.reduce((sum, bill) => sum + bill.totalAmount, 0);
+        const open = monthBills.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
+
+        return {
+          month,
+          total,
+          open,
+          paid: monthBills.reduce((sum, bill) => sum + bill.paidAmount, 0),
+          count: monthBills.length,
+        };
+      }),
+    [billsData, months]
+  );
+
+  const getStatusBadge = (bill: BillData) => {
+    if (bill.status === 'paid') {
+      return (
+        <Badge className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300">
+          Pago
+        </Badge>
+      );
+    }
+
+    if (bill.status === 'overdue') {
+      return <Badge variant="destructive">Vencida</Badge>;
+    }
+
+    if (bill.status === 'due-soon') {
+      return (
+        <Badge className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300">
+          {bill.daysUntilDue === 0 ? 'Vence hoje' : `${bill.daysUntilDue} dias`}
+        </Badge>
+      );
+    }
+
+    return <Badge variant="outline">{bill.daysUntilDue} dias</Badge>;
+  };
+
+  const getStatusIcon = (status: BillData['status']) => {
+    if (status === 'paid') return <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />;
+    if (status === 'overdue') return <AlertCircle className="h-4 w-4 text-destructive" />;
+    if (status === 'due-soon') return <Clock3 className="h-4 w-4 text-amber-600 dark:text-amber-400" />;
+    return <CalendarDays className="h-4 w-4 text-sky-600 dark:text-sky-400" />;
+  };
+
   if (billsData.length === 0) {
     return (
-      <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
+      <Card className="overflow-hidden border-sky-200/70 bg-gradient-to-br from-white via-sky-50 to-emerald-50 shadow-xl dark:border-sky-900/50 dark:from-slate-950 dark:via-sky-950/30 dark:to-emerald-950/20">
         <CardHeader>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-2 rounded-full bg-orange-500">
-              <Calendar className="h-5 w-5 text-white" />
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-sky-600 p-3 text-white shadow-lg shadow-sky-600/20">
+              <WalletCards className="h-5 w-5" />
             </div>
-            <CardTitle className="font-headline text-orange-800 dark:text-orange-200">
-              Próximas Faturas de Cartão
-            </CardTitle>
+            <div>
+              <CardTitle className="font-headline text-xl">Próximas Faturas</CardTitle>
+              <CardDescription>Visão dos cartões para os próximos meses.</CardDescription>
+            </div>
           </div>
-          <CardDescription className="text-orange-600 dark:text-orange-400">
-            Acompanhe as próximas faturas dos seus cartões de crédito.
-          </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col items-center justify-center h-32">
-          <div className="p-4 bg-orange-200 dark:bg-orange-700 rounded-full mb-4">
-            <Calendar className="h-8 w-8 text-orange-600 dark:text-orange-400" />
-          </div>
-          <p className="text-orange-600 dark:text-orange-400 text-center max-w-sm">
-            Nenhuma fatura prevista encontrada.<br />
-            <span className="text-sm">Adicione previsões ou transações com cartões para visualizar as próximas faturas.</span>
+        <CardContent className="flex min-h-44 flex-col items-center justify-center rounded-b-2xl border-t border-sky-100/80 bg-white/55 text-center dark:border-sky-900/40 dark:bg-slate-950/30">
+          <ReceiptText className="mb-3 h-9 w-9 text-sky-600 dark:text-sky-400" />
+          <p className="max-w-sm text-sm text-muted-foreground">
+            Nenhuma fatura encontrada para os próximos quatro meses. Cadastre compras, pagamentos ou previsões vinculadas aos cartões.
           </p>
         </CardContent>
       </Card>
     );
   }
 
-  const getStatusBadge = (status: string, daysUntilDue: number) => {
-    switch (status) {
-      case 'overdue':
-        return <Badge variant="destructive">Vencida</Badge>;
-      case 'current':
-        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
-          {daysUntilDue === 0 ? 'Vence hoje' : `${daysUntilDue} dias`}
-        </Badge>;
-      default:
-        return <Badge variant="outline">{daysUntilDue} dias</Badge>;
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'overdue':
-        return <AlertCircle className="h-4 w-4 text-destructive" />;
-      case 'current':
-        return <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />;
-      default:
-        return <Calendar className="h-4 w-4 text-slate-600 dark:text-slate-300" />;
-    }
-  };
-
   return (
-    <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-      <CardHeader className="pb-4">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="p-2 rounded-full bg-orange-500">
-            <Calendar className="h-5 w-5 text-white" />
+    <Card className="overflow-hidden border-sky-200/70 bg-gradient-to-br from-white via-sky-50 to-emerald-50 shadow-xl dark:border-sky-900/50 dark:from-slate-950 dark:via-sky-950/30 dark:to-emerald-950/20">
+      <CardHeader className="space-y-5 pb-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-sky-600 p-3 text-white shadow-lg shadow-sky-600/20">
+              <WalletCards className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle className="font-headline text-xl">Próximas Faturas</CardTitle>
+              <CardDescription>
+                Cartões, vencimentos e status dos próximos quatro meses.
+              </CardDescription>
+            </div>
           </div>
-          <CardTitle className="font-headline text-xl text-orange-800 dark:text-orange-200">
-            Próximas Faturas
-          </CardTitle>
+          <div className="rounded-xl border border-border/70 bg-background/75 px-4 py-3 text-right">
+            <p className="text-xs font-medium uppercase text-muted-foreground">Em aberto</p>
+            <p className="text-2xl font-bold text-foreground">{currency.format(summary.openAmount)}</p>
+            <p className="text-xs text-muted-foreground">
+              {summary.openCount} fatura{summary.openCount === 1 ? '' : 's'} pendente{summary.openCount === 1 ? '' : 's'}
+            </p>
+          </div>
         </div>
-        <CardDescription className="flex flex-wrap items-center gap-2 text-base text-orange-600 dark:text-orange-400">
-          <span className="font-semibold text-orange-700 dark:text-orange-300">R$ {summary.totalUpcoming.toFixed(2)} total</span>
-          {summary.overdueBills > 0 && (
-            <Badge variant="destructive" className="text-xs">
-              {summary.overdueBills} vencida{summary.overdueBills > 1 ? 's' : ''}
-            </Badge>
-          )}
-          {summary.currentBills > 0 && (
-            <Badge variant="secondary" className="text-xs bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
-              {summary.currentBills} próxima{summary.currentBills > 1 ? 's' : ''}
-            </Badge>
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {billsData.map((bill) => (
-          <div 
-            key={`${bill.card.id}-${bill.month.toISOString()}`} 
-            className={`border rounded-lg p-4 ${
-              bill.status === 'overdue' ? 'border-destructive bg-destructive/5' :
-              bill.status === 'current' ? 'border-yellow-300 bg-yellow-50' :
-              'border-border'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3">
-                <BankLogo 
-                  logoKey={bill.card.logoKey} 
-                  photoUrl={bill.card.photoUrl} 
-                  className="h-6 w-6"
-                />
-                <div>
-                  <div className="font-semibold text-slate-800 dark:text-white">
-                    {bill.card.bankName} ({bill.card.cardFlag})
-                  </div>
-                  <div className="text-sm flex items-center gap-1 font-medium text-slate-700 dark:text-slate-200">
-                    {getStatusIcon(bill.status)}
-                    Vencimento: {format(bill.dueDate, 'dd/MM/yyyy', { locale: ptBR })}
-                  </div>
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-xl font-bold text-slate-800 dark:text-white">
-                  R$ {bill.totalAmount.toFixed(2)}
-                </div>
-                {getStatusBadge(bill.status, bill.daysUntilDue)}
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="font-semibold text-sm text-black dark:text-white">Gastos Atuais</div>
-                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.currentAmount.toFixed(2)}</div>
-              </div>
-              <div className="bg-slate-100 dark:bg-slate-800 rounded p-3 border">
-                <div className="font-semibold text-sm text-black dark:text-white">Previsão Restante</div>
-                <div className="font-bold text-lg text-black dark:text-white">R$ {bill.forecastedAmount.toFixed(2)}</div>
-              </div>
-            </div>
-
-            <div className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-200">
-              Referente a {format(bill.month, 'MMMM yyyy', { locale: ptBR })}
-            </div>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div className="rounded-xl border border-border/70 bg-background/75 p-3">
+            <p className="text-xs text-muted-foreground">Total mapeado</p>
+            <p className="text-lg font-bold">{currency.format(summary.totalAmount)}</p>
           </div>
-        ))}
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/40">
+            <p className="text-xs text-emerald-700 dark:text-emerald-300">Já pago</p>
+            <p className="text-lg font-bold text-emerald-800 dark:text-emerald-200">{currency.format(summary.paidAmount)}</p>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
+            <p className="text-xs text-amber-700 dark:text-amber-300">Pendente/previsto</p>
+            <p className="text-lg font-bold text-amber-800 dark:text-amber-200">{currency.format(summary.openAmount)}</p>
+          </div>
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-900/60 dark:bg-rose-950/40">
+            <p className="text-xs text-rose-700 dark:text-rose-300">Vencido</p>
+            <p className="text-lg font-bold text-rose-800 dark:text-rose-200">{currency.format(summary.overdueAmount)}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+          {monthSummaries.map((item) => (
+            <div
+              key={item.month.toISOString()}
+              className="rounded-lg border border-border/70 bg-background/60 px-3 py-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold capitalize text-muted-foreground">
+                  {format(item.month, 'MMM/yy', { locale: ptBR })}
+                </span>
+                <span className={cn(
+                  'h-2 w-2 rounded-full',
+                  item.open > 0 ? 'bg-amber-500' : item.count > 0 ? 'bg-emerald-500' : 'bg-muted'
+                )} />
+              </div>
+              <p className="mt-1 text-sm font-bold">{currency.format(item.total)}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {item.count === 0 ? 'Sem faturas' : `${currency.format(item.open)} em aberto`}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {summary.nextOpenBill && (
+          <div className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-800 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
+            <CalendarDays className="h-4 w-4 shrink-0" />
+            <span>
+              Próxima fatura aberta: {getCardName(summary.nextOpenBill.card)} em {format(summary.nextOpenBill.dueDate, 'dd/MM/yyyy')}.
+            </span>
+          </div>
+        )}
+      </CardHeader>
+
+      <CardContent className="space-y-3">
+        {billsData.map((bill) => {
+          const openAmount = bill.pendingAmount + bill.forecastedAmount;
+
+          return (
+            <div
+              key={`${bill.card.id}-${bill.month.toISOString()}`}
+              className={cn(
+                'rounded-xl border bg-background/80 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md',
+                bill.status === 'paid' && 'border-emerald-200 dark:border-emerald-900/60',
+                bill.status === 'overdue' && 'border-destructive/50 bg-destructive/5',
+                bill.status === 'due-soon' && 'border-amber-300 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/20',
+                bill.status === 'pending' && 'border-border/80'
+              )}
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="rounded-lg border bg-background p-2">
+                    <BankLogo
+                      logoKey={bill.card.logoKey}
+                      photoUrl={bill.card.photoUrl}
+                      className="h-7 w-7"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-foreground">
+                        {getCardName(bill.card)}
+                      </p>
+                      <span className="text-xs text-muted-foreground">({getCardFlag(bill.card)})</span>
+                      {getStatusBadge(bill)}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        {getStatusIcon(bill.status)}
+                        Vence em {format(bill.dueDate, 'dd/MM/yyyy')}
+                      </span>
+                      <span className="capitalize">Fatura de {format(bill.month, 'MMMM yyyy', { locale: ptBR })}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-left sm:text-right">
+                  <p className="text-xs text-muted-foreground">Total da fatura</p>
+                  <p className="text-2xl font-bold text-foreground">{currency.format(bill.totalAmount)}</p>
+                  <p className={cn('text-xs font-medium', openAmount > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300')}>
+                    {openAmount > 0 ? `${currency.format(openAmount)} em aberto` : 'Quitada'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Progresso de pagamento</span>
+                  <span>{bill.paymentProgress}%</span>
+                </div>
+                <Progress
+                  value={bill.paymentProgress}
+                  className="h-2 bg-muted"
+                  indicatorClassName={cn(
+                    bill.status === 'paid' ? 'bg-emerald-500' : 'bg-sky-600'
+                  )}
+                />
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Pago
+                  </div>
+                  <p className="mt-1 font-bold text-emerald-900 dark:text-emerald-100">{currency.format(bill.paidAmount)}</p>
+                </div>
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
+                  <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                    <Clock3 className="h-3.5 w-3.5" />
+                    Pendente
+                  </div>
+                  <p className="mt-1 font-bold text-amber-900 dark:text-amber-100">{currency.format(bill.pendingAmount)}</p>
+                </div>
+                <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 dark:border-sky-900/60 dark:bg-sky-950/30">
+                  <div className="flex items-center gap-2 text-xs font-medium text-sky-700 dark:text-sky-300">
+                    <CreditCardIcon className="h-3.5 w-3.5" />
+                    Previsto
+                  </div>
+                  <p className="mt-1 font-bold text-sky-900 dark:text-sky-100">{currency.format(bill.forecastedAmount)}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </CardContent>
     </Card>
   );
