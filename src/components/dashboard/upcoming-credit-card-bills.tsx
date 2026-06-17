@@ -194,6 +194,19 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
     [billsData, months]
   );
 
+  const cardAnnualTotals = React.useMemo(() => {
+    return creditCards
+      .map(card => {
+        const cardBills = billsData.filter(bill => bill.card.id === card.id);
+        const total = cardBills.reduce((sum, bill) => sum + bill.totalAmount, 0);
+        const paid = cardBills.reduce((sum, bill) => sum + bill.paidAmount, 0);
+        const open = cardBills.reduce((sum, bill) => sum + bill.pendingAmount + bill.forecastedAmount, 0);
+        return { card, total, paid, open, billCount: cardBills.length };
+      })
+      .filter(item => item.billCount > 0)
+      .sort((a, b) => b.total - a.total);
+  }, [billsData, creditCards]);
+
   const currentAndFutureBills = React.useMemo(
     () =>
       billsData.filter(
@@ -338,6 +351,63 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   Pago: {currency.format(item.paid)}
                 </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Totalizador por cartão */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Total por cartão no ano</p>
+              <p className="text-xs text-muted-foreground">Faturas agrupadas por cartão de crédito.</p>
+            </div>
+            <Badge variant="outline">{currentMonth.getFullYear()}</Badge>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {cardAnnualTotals.map(({ card, total, paid, open, billCount }) => (
+              <div
+                key={card.id}
+                className="rounded-xl border border-border/70 bg-background/60 p-4"
+              >
+                <div className="flex items-center gap-3 mb-3">
+                  <BankLogo
+                    logoKey={card.logoKey}
+                    photoUrl={card.photoUrl}
+                    className="h-6 w-6"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground truncate">
+                      {getCardName(card)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{billCount} fatura{billCount === 1 ? '' : 's'}</p>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-muted-foreground">Total</span>
+                    <span className="text-base font-bold">{currency.format(total)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-emerald-600 dark:text-emerald-400">Pago</span>
+                    <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{currency.format(paid)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-amber-600 dark:text-amber-400">Em aberto</span>
+                    <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">{currency.format(open)}</span>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <Progress
+                    value={total > 0 ? Math.round((paid / total) * 100) : 0}
+                    className="h-1.5 bg-muted"
+                    indicatorClassName="bg-emerald-500"
+                  />
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    {total > 0 ? Math.round((paid / total) * 100) : 0}% pago
+                  </p>
+                </div>
               </div>
             ))}
           </div>

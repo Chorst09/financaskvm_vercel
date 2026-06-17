@@ -46,6 +46,16 @@ import { PlusCircle } from 'lucide-react';
 import { useBankAccounts } from '@/hooks/useBankAccounts';
 
 const NO_CARD_SELECTED_VALUE = "NO_CARD_SELECTED";
+const CALENDAR_START_YEAR = new Date().getFullYear() - 10;
+const CALENDAR_END_YEAR = new Date().getFullYear() + 10;
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, month) => ({
+  value: String(month),
+  label: format(new Date(2026, month, 1), "MMMM", { locale: ptBR }),
+}));
+const YEAR_OPTIONS = Array.from(
+  { length: CALENDAR_END_YEAR - CALENDAR_START_YEAR + 1 },
+  (_, index) => CALENDAR_START_YEAR + index
+);
 
 const forecastItemFormSchema = z.object({
   description: z.string().min(2, { message: 'Descrição deve ter pelo menos 2 caracteres.' }).max(100, { message: 'Descrição não pode ter mais de 100 caracteres.' }),
@@ -221,18 +231,6 @@ export function ForecastForm({
   const watchCreditCardId = form.watch('creditCardId');
   const isInstallment = form.watch('isInstallment');
   const isRecurring = form.watch('isRecurring');
-  const watchDueDate = form.watch('dueDate');
-
-  // Sincronizar Mês da Previsão com Data de Vencimento para compras parceladas
-  React.useEffect(() => {
-    if (isInstallment && watchDueDate && !initialData) {
-      // Para compras parceladas, o mês da primeira parcela é definido pela data de vencimento
-      // Então atualizamos o campo "date" para refletir isso
-      const dueDateMonth = startOfMonth(new Date(watchDueDate));
-      form.setValue('date', dueDateMonth);
-    }
-  }, [isInstallment, watchDueDate, form, initialData]);
-
   React.useEffect(() => {
     if (forecastKind === 'income') {
       form.setValue('type', 'income');
@@ -364,58 +362,66 @@ export function ForecastForm({
           onSubmit(data);
         },
         (errors) => {
-          console.error('❌ [FORM] Validation errors:', errors);
+          console.error('❌ [FORM] Validation errors:', JSON.stringify(errors, null, 2));
+          console.error('❌ [FORM] Error fields:', Object.keys(errors));
         }
       )} className="space-y-6">
         <FormField
           control={form.control}
           name="date"
           render={({ field }) => {
-            const [isForecastDateCalendarOpen, setIsForecastDateCalendarOpen] = React.useState(false);
+            const selectedDate = field.value ? new Date(field.value) : startOfMonth(new Date());
+            const selectedMonth = String(selectedDate.getMonth());
+            const selectedYear = String(selectedDate.getFullYear());
+
+            const updateForecastMonth = (month: string, year: string) => {
+              field.onChange(startOfMonth(new Date(Number(year), Number(month), 1)));
+            };
             
             return (
               <FormItem className="flex flex-col">
                 <FormLabel>
                   {isInstallment ? 'Mês da Primeira Parcela' : 'Mês da Previsão'}
                 </FormLabel>
-                <Popover open={isForecastDateCalendarOpen} onOpenChange={setIsForecastDateCalendarOpen}>
-                  <PopoverTrigger asChild>
+                <div className="grid grid-cols-2 gap-3">
+                  <Select
+                    value={selectedMonth}
+                    onValueChange={(month) => updateForecastMonth(month, selectedYear)}
+                  >
                     <FormControl>
-                      <Button
-                        variant={"outline"}
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value ? (
-                          format(field.value, "MMMM yyyy", { locale: ptBR })
-                        ) : (
-                          <span>Escolha um mês</span>
-                        )}
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Mês" />
+                      </SelectTrigger>
                     </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date ? startOfMonth(date) : undefined);
-                        setIsForecastDateCalendarOpen(false);
-                      }}
-                      captionLayout="dropdown-buttons"
-                      fromYear={new Date().getFullYear() - 5}
-                      toYear={new Date().getFullYear() + 5}
-                      initialFocus
-                      locale={ptBR}
-                    />
-                  </PopoverContent>
-                </Popover>
+                    <SelectContent>
+                      {MONTH_OPTIONS.map((month) => (
+                        <SelectItem key={month.value} value={month.value}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={selectedYear}
+                    onValueChange={(year) => updateForecastMonth(selectedMonth, year)}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Ano" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {YEAR_OPTIONS.map((year) => (
+                        <SelectItem key={year} value={String(year)}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 {isInstallment && (
                   <p className="text-sm text-muted-foreground">
-                    Este campo será automaticamente ajustado quando você preencher a Data de Vencimento abaixo.
+                    Este mês define onde a primeira parcela será lançada.
                   </p>
                 )}
                 <FormMessage />
@@ -476,8 +482,8 @@ export function ForecastForm({
                         setIsDueDateCalendarOpen(false);
                       }}
                       captionLayout="dropdown-buttons"
-                      fromYear={new Date().getFullYear() - 1}
-                      toYear={new Date().getFullYear() + 5}
+                      fromYear={CALENDAR_START_YEAR}
+                      toYear={CALENDAR_END_YEAR}
                       initialFocus
                       locale={ptBR}
                     />
@@ -485,7 +491,7 @@ export function ForecastForm({
                 </Popover>
                 <FormDescription>
                   {isInstallmentWatch 
-                    ? "Para compras parceladas, esta data define o mês da primeira parcela. Ex: se escolher 15/04/2026, a primeira parcela será em Abril."
+                    ? "Para compras parceladas, use esta data apenas para informar o dia de vencimento. O mês da primeira parcela é escolhido no campo acima."
                     : "Data específica de vencimento da fatura ou pagamento."}
                 </FormDescription>
                 <FormMessage />

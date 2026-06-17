@@ -147,14 +147,14 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       let newItems: ForecastItem[] = [];
       if (itemData.isInstallment && itemData.currentInstallment && itemData.totalInstallments) {
         const installmentId = uuidv4();
-        // Se há data de vencimento, usar o mês dela como base para a primeira parcela
-        // Caso contrário, usar a data selecionada no formulário
-        const baseDate = itemData.dueDate ? new Date(itemData.dueDate) : new Date(itemData.date);
-        const firstInstallmentDate = startOfMonth(baseDate);
+        const firstInstallmentDate = startOfMonth(new Date(itemData.date));
 
         for (let i = itemData.currentInstallment; i <= itemData.totalInstallments; i++) {
             const monthOffset = i - itemData.currentInstallment;
             const installmentDate = addMonths(firstInstallmentDate, monthOffset);
+            const installmentDueDate = itemData.dueDate
+              ? addMonths(new Date(itemData.dueDate), monthOffset).toISOString()
+              : undefined;
 
             newItems.push({
                 id: uuidv4(),
@@ -163,7 +163,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
                 type: itemData.type,
                 category: itemData.category,
                 date: installmentDate.toISOString(),
-                dueDate: buildRecurringDueDateForMonth(installmentDate, itemData.dueDate),
+                dueDate: installmentDueDate,
                 creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
                 explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
                 bankAccountId: itemData.bankAccountId,
