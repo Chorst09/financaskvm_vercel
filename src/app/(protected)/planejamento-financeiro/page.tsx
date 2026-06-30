@@ -144,6 +144,9 @@ export default function FinancialPlanningPage() {
     upsertBudget,
     deleteBudget,
   } = useFinancialPlanBudgetsDB(selectedPlanId, selectedMonth);
+  const [allPlanBudgets, setAllPlanBudgets] = React.useState<apiClient.FinancialPlanBudget[]>([]);
+  const [allPlanBudgetsLoading, setAllPlanBudgetsLoading] = React.useState(false);
+  const [allPlanBudgetsError, setAllPlanBudgetsError] = React.useState<string | null>(null);
 
   const [isPlanFormOpen, setPlanFormOpen] = React.useState(false);
   const [editingPlan, setEditingPlan] = React.useState<apiClient.FinancialPlan | null>(null);
@@ -185,8 +188,43 @@ export default function FinancialPlanningPage() {
       toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível excluir o planejamento.' });
       return;
     }
+    if (selectedPlanId === id) {
+      setAllPlanBudgets([]);
+    }
     toast({ title: 'Planejamento excluído', description: 'O planejamento foi removido.' });
   };
+
+  const fetchAllPlanBudgets = React.useCallback(async (planId: string | null) => {
+    if (!planId) {
+      setAllPlanBudgets([]);
+      setAllPlanBudgetsError(null);
+      return;
+    }
+
+    setAllPlanBudgetsLoading(true);
+    setAllPlanBudgetsError(null);
+
+    try {
+      const response = await apiClient.getFinancialPlanBudgets(planId);
+      if (response.error) {
+        setAllPlanBudgets([]);
+        setAllPlanBudgetsError(response.error);
+        return;
+      }
+
+      setAllPlanBudgets(response.data || []);
+    } catch (error) {
+      console.error('Erro ao buscar cronograma do planejamento:', error);
+      setAllPlanBudgets([]);
+      setAllPlanBudgetsError('Erro ao carregar cronograma do planejamento');
+    } finally {
+      setAllPlanBudgetsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchAllPlanBudgets(selectedPlanId);
+  }, [fetchAllPlanBudgets, selectedPlanId]);
 
   const [isBudgetFormOpen, setBudgetFormOpen] = React.useState(false);
   const [editingBudget, setEditingBudget] = React.useState<apiClient.FinancialPlanBudget | null>(null);
@@ -352,6 +390,7 @@ export default function FinancialPlanningPage() {
 
       setSelectedPlanId(plan.id);
       setSelectedMonth(objectiveStartMonth);
+      await fetchAllPlanBudgets(plan.id);
       toast({
         title: 'Planejamento criado',
         description: `${objectiveName.trim()} foi distribuído em ${objectivePreview.rows.length} mês(es).`,
@@ -369,6 +408,10 @@ export default function FinancialPlanningPage() {
   };
 
   const isAnyLoading = plansLoading || txLoading || categoriesLoading || budgetsLoading;
+  const selectedPlanTotal = React.useMemo(
+    () => allPlanBudgets.reduce((sum, item) => sum + Number(item.plannedAmount || 0), 0),
+    [allPlanBudgets]
+  );
 
   return (
     <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-6">
@@ -624,6 +667,136 @@ export default function FinancialPlanningPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Planejamentos salvos</CardTitle>
+          <CardDescription>
+            Tudo que for criado nesta página aparece aqui. Selecione um item para ver o cronograma completo e o orçamento do mês.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {plansLoading ? (
+            <div className="text-sm text-muted-foreground">Carregando planejamentos...</div>
+          ) : plans.length === 0 ? (
+            <div className="text-sm text-muted-foreground">
+              Nenhum planejamento salvo ainda.
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {plans.map(plan => {
+                const selected = plan.id === selectedPlanId;
+                return (
+                  <div
+                    key={plan.id}
+                    className={`rounded-md border p-4 space-y-3 ${selected ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-900/20' : ''}`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-semibold leading-tight">{plan.name}</div>
+                        <Badge variant={plan.status === 'active' ? 'secondary' : 'outline'}>
+                          {plan.status === 'active' ? 'Ativo' : plan.status}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {monthToLabel(plan.startMonth)} até {plan.endMonth ? monthToLabel(plan.endMonth) : 'sem mês final'}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={selected ? 'default' : 'outline'}
+                        onClick={() => {
+                          setSelectedPlanId(plan.id);
+                          setSelectedMonth(plan.startMonth);
+                        }}
+                      >
+                        Ver na página
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setEditingPlan(plan);
+                          setPlanFormOpen(true);
+                        }}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {selectedPlan && (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <CardTitle>Cronograma completo: {selectedPlan.name}</CardTitle>
+                <CardDescription>
+                  Parcelas e valores salvos em todos os meses deste planejamento.
+                </CardDescription>
+              </div>
+              <div className="text-sm font-semibold">{formatBRL(selectedPlanTotal)}</div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {allPlanBudgetsLoading ? (
+              <div className="text-sm text-muted-foreground">Carregando cronograma...</div>
+            ) : allPlanBudgetsError ? (
+              <div className="text-sm text-red-600">{allPlanBudgetsError}</div>
+            ) : allPlanBudgets.length === 0 ? (
+              <div className="text-sm text-muted-foreground">
+                Este planejamento ainda não tem valores salvos. Use o assistente acima ou adicione um orçamento mensal.
+              </div>
+            ) : (
+              <div className="rounded-md border overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Mês</TableHead>
+                      <TableHead>Categoria</TableHead>
+                      <TableHead>Detalhes</TableHead>
+                      <TableHead className="text-right">Valor salvo</TableHead>
+                      <TableHead className="text-right">Ação</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {allPlanBudgets.map(item => (
+                      <TableRow key={item.id}>
+                        <TableCell>{monthToLabel(item.month)}</TableCell>
+                        <TableCell>{item.category?.name || item.categoryId}</TableCell>
+                        <TableCell className="max-w-[420px] text-sm text-muted-foreground">
+                          {item.notes || 'Sem detalhes'}
+                        </TableCell>
+                        <TableCell className="text-right font-medium">{formatBRL(item.plannedAmount)}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedMonth(item.month)}
+                          >
+                            Ver mês
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <FamilyFinancialPlanningCard />
 
       {/* Errors */}
@@ -814,7 +987,9 @@ export default function FinancialPlanningPage() {
                                           title: 'Erro!',
                                           description: 'Não foi possível excluir o item.',
                                         });
+                                        return;
                                       }
+                                      await fetchAllPlanBudgets(selectedPlanId);
                                     }}
                                   >
                                     Excluir
@@ -871,6 +1046,9 @@ export default function FinancialPlanningPage() {
             onSubmitSuccess={handleBudgetFormSuccess}
             onUpsert={async (data) => {
               const ok = await upsertBudget(data);
+              if (ok) {
+                await fetchAllPlanBudgets(selectedPlanId);
+              }
               return ok;
             }}
           />

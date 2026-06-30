@@ -28,11 +28,7 @@ export async function GET(
 
     const { searchParams } = new URL(request.url);
     const month = searchParams.get('month');
-    if (!month) {
-      return NextResponse.json({ error: 'Parâmetro month é obrigatório (YYYY-MM)' }, { status: 400 });
-    }
-
-    const validatedMonth = monthSchema.parse(month);
+    const validatedMonth = month ? monthSchema.parse(month) : null;
 
     const plan = await queryD1One(
       `SELECT id FROM financial_plans WHERE id = ? AND userId = ? LIMIT 1`,
@@ -65,9 +61,10 @@ export async function GET(
          c.familyId as category_familyId
        FROM financial_plan_budgets b
        LEFT JOIN categories c ON c.id = b.categoryId
-       WHERE b.planId = ? AND b.userId = ? AND b.month = ?
-       ORDER BY c.type ASC, c.name ASC`,
-      [id, session.user.id, validatedMonth]
+       WHERE b.planId = ? AND b.userId = ?
+         ${validatedMonth ? 'AND b.month = ?' : ''}
+       ORDER BY b.month ASC, c.type ASC, c.name ASC`,
+      validatedMonth ? [id, session.user.id, validatedMonth] : [id, session.user.id]
     );
 
     return NextResponse.json(

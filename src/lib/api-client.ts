@@ -964,11 +964,12 @@ export async function deleteFinancialPlan(id: string) {
   });
 }
 
-export async function getFinancialPlanBudgets(planId: string, month: string) {
+export async function getFinancialPlanBudgets(planId: string, month?: string) {
   const params = new URLSearchParams();
-  params.append('month', month);
+  if (month) params.append('month', month);
+  const query = params.toString();
   return apiCall<FinancialPlanBudget[]>(
-    `/api/financial-plans/${planId}/budgets?${params.toString()}`,
+    `/api/financial-plans/${planId}/budgets${query ? `?${query}` : ''}`,
     { method: 'GET' }
   );
 }
