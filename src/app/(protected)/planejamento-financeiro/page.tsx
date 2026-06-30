@@ -31,7 +31,7 @@ import { FamilyFinancialPlanningCard } from '@/components/financial-planning/fam
 import * as apiClient from '@/lib/api-client';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Calculator, Edit, PlusCircle, Trash2, TrendingUp } from 'lucide-react';
+import { Calculator, Edit, FileText, PlusCircle, Trash2, TrendingUp } from 'lucide-react';
 
 function formatBRL(amount: number) {
   return `R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -718,6 +718,18 @@ export default function FinancialPlanningPage() {
                         type="button"
                         size="sm"
                         variant="outline"
+                        className="gap-2"
+                        onClick={() => {
+                          window.open(`/api/financial-plans/${plan.id}/pdf`, '_blank', 'noopener,noreferrer');
+                        }}
+                      >
+                        <FileText className="h-4 w-4" />
+                        Visualizar PDF
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
                         onClick={() => {
                           setEditingPlan(plan);
                           setPlanFormOpen(true);
@@ -725,6 +737,28 @@ export default function FinancialPlanningPage() {
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button type="button" size="sm" variant="destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Excluir planejamento?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Esta ação remove o planejamento <strong>{plan.name}</strong> e todos os valores salvos no cronograma.
+                              As transações não são alteradas.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeletePlan(plan.id)}>
+                              Excluir
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 );
