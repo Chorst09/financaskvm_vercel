@@ -109,7 +109,7 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
             <FormItem>
               <FormLabel>Nome do Planejamento</FormLabel>
               <FormControl>
-                <Input placeholder="Ex: Troca de carro" {...field} />
+                <Input placeholder="Ex: Tratamento dentário" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -155,7 +155,7 @@ export function PlanForm({ onSubmitSuccess, initialData, onAddPlan, onUpdatePlan
               <Select value={field.value} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Selecione" />
+                    <SelectValue placeholder="Selecione o status" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>

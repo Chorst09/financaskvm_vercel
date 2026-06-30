@@ -19,6 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { useCategories } from '@/hooks/useCategories';
 import { useFinancialPlanBudgetsDB } from '@/hooks/useFinancialPlanBudgetsDB';
@@ -30,7 +31,7 @@ import { FamilyFinancialPlanningCard } from '@/components/financial-planning/fam
 import * as apiClient from '@/lib/api-client';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Edit, PlusCircle, Trash2, TrendingUp } from 'lucide-react';
+import { Calculator, Edit, PlusCircle, Trash2, TrendingUp } from 'lucide-react';
 
 function formatBRL(amount: number) {
   return `R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -48,6 +49,50 @@ function isTransactionCompleted(status: apiClient.Transaction['status']) {
   return status === 'completed' || status === 'paid';
 }
 
+function parseMoneyInput(value: string) {
+  const compact = value.replace(/\s/g, '');
+  const normalized = compact.includes(',')
+    ? compact.replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '')
+    : compact.replace(/[^\d.-]/g, '');
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function addMonthsToMonth(month: string, offset: number) {
+  const [year, monthIndex] = month.split('-').map(Number);
+  const date = new Date(year, monthIndex - 1 + offset, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function splitAmount(total: number, installments: number) {
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / installments);
+  const remainder = cents - base * installments;
+
+  return Array.from({ length: installments }, (_, index) => {
+    const extraCent = index < remainder ? 1 : 0;
+    return (base + extraCent) / 100;
+  });
+}
+
+const objectiveExamples = [
+  {
+    label: 'Tratamento dentário',
+    name: 'Tratamento dentário',
+    notes: 'Consulta, exames, procedimento e manutenção do tratamento.',
+  },
+  {
+    label: 'Curso',
+    name: 'Curso ou especialização',
+    notes: 'Matrícula, mensalidades e materiais de estudo.',
+  },
+  {
+    label: 'Viagem',
+    name: 'Viagem planejada',
+    notes: 'Passagens, hospedagem, passeios e reserva para imprevistos.',
+  },
+];
+
 export default function FinancialPlanningPage() {
   const { toast } = useToast();
 
@@ -56,6 +101,7 @@ export default function FinancialPlanningPage() {
     loading: plansLoading,
     error: plansError,
     addPlan,
+    createPlan,
     updatePlan,
     deletePlan,
   } = useFinancialPlansDB();
@@ -199,6 +245,129 @@ export default function FinancialPlanningPage() {
     return map;
   }, [transactions]);
 
+  const expenseCategories = React.useMemo(
+    () => categories.filter(category => category.type === 'expense'),
+    [categories]
+  );
+
+  const defaultExpenseCategoryId = expenseCategories[0]?.id || '';
+  const [objectiveName, setObjectiveName] = React.useState('Tratamento dentário');
+  const [objectiveStartMonth, setObjectiveStartMonth] = React.useState(selectedMonth);
+  const [objectiveTotalAmount, setObjectiveTotalAmount] = React.useState('');
+  const [objectiveUpfrontAmount, setObjectiveUpfrontAmount] = React.useState('');
+  const [objectiveInstallments, setObjectiveInstallments] = React.useState(6);
+  const [objectiveCategoryId, setObjectiveCategoryId] = React.useState('');
+  const [objectiveNotes, setObjectiveNotes] = React.useState(
+    'Consulta, exames, procedimento e manutenção do tratamento.'
+  );
+  const [objectiveSubmitting, setObjectiveSubmitting] = React.useState(false);
+
+  React.useEffect(() => {
+    setObjectiveStartMonth(selectedMonth);
+  }, [selectedMonth]);
+
+  React.useEffect(() => {
+    if (!objectiveCategoryId && defaultExpenseCategoryId) {
+      setObjectiveCategoryId(defaultExpenseCategoryId);
+    }
+  }, [defaultExpenseCategoryId, objectiveCategoryId]);
+
+  const objectivePreview = React.useMemo(() => {
+    const total = parseMoneyInput(objectiveTotalAmount);
+    const upfront = Math.min(parseMoneyInput(objectiveUpfrontAmount), total);
+    const installments = Math.max(1, Math.floor(objectiveInstallments || 1));
+    const financed = Math.max(total - upfront, 0);
+    const installmentAmounts = financed > 0 ? splitAmount(financed, installments) : [];
+    const rows: Array<{ month: string; label: string; amount: number }> = [];
+
+    if (upfront > 0) {
+      rows.push({ month: objectiveStartMonth, label: 'Entrada', amount: upfront });
+    }
+
+    installmentAmounts.forEach((amount, index) => {
+      rows.push({
+        month: addMonthsToMonth(objectiveStartMonth, upfront > 0 ? index + 1 : index),
+        label: `Parcela ${index + 1}/${installmentAmounts.length}`,
+        amount,
+      });
+    });
+
+    return {
+      total,
+      upfront,
+      financed,
+      installments,
+      rows,
+      endMonth: rows.at(-1)?.month || objectiveStartMonth,
+    };
+  }, [objectiveInstallments, objectiveStartMonth, objectiveTotalAmount, objectiveUpfrontAmount]);
+
+  const handleCreateObjectivePlan = async () => {
+    if (!objectiveName.trim()) {
+      toast({ variant: 'destructive', title: 'Informe o objetivo', description: 'Ex: Tratamento dentário.' });
+      return;
+    }
+
+    if (!objectiveCategoryId) {
+      toast({ variant: 'destructive', title: 'Informe a categoria', description: 'Escolha uma categoria de despesa.' });
+      return;
+    }
+
+    if (objectivePreview.total <= 0) {
+      toast({ variant: 'destructive', title: 'Informe o valor total', description: 'O valor total deve ser maior que zero.' });
+      return;
+    }
+
+    if (objectivePreview.rows.length === 0) {
+      toast({ variant: 'destructive', title: 'Revise o parcelamento', description: 'Não há valores para gravar no orçamento.' });
+      return;
+    }
+
+    setObjectiveSubmitting(true);
+    try {
+      const plan = await createPlan({
+        name: objectiveName.trim(),
+        startMonth: objectiveStartMonth,
+        endMonth: objectivePreview.endMonth,
+        status: 'active',
+      });
+
+      if (!plan) {
+        toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível criar o planejamento.' });
+        return;
+      }
+
+      for (const row of objectivePreview.rows) {
+        const response = await apiClient.upsertFinancialPlanBudget(plan.id, {
+          month: row.month,
+          categoryId: objectiveCategoryId,
+          plannedAmount: row.amount,
+          notes: `${objectiveName.trim()} - ${row.label}${objectiveNotes.trim() ? ` | ${objectiveNotes.trim()}` : ''}`,
+        });
+
+        if (response.error) {
+          throw new Error(response.error);
+        }
+      }
+
+      setSelectedPlanId(plan.id);
+      setSelectedMonth(objectiveStartMonth);
+      toast({
+        title: 'Planejamento criado',
+        description: `${objectiveName.trim()} foi distribuído em ${objectivePreview.rows.length} mês(es).`,
+      });
+    } catch (error) {
+      console.error('Failed to create objective plan', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erro!',
+        description: 'Não foi possível criar os orçamentos do objetivo.',
+      });
+    } finally {
+      setObjectiveSubmitting(false);
+    }
+  };
+
   const isAnyLoading = plansLoading || txLoading || categoriesLoading || budgetsLoading;
 
   return (
@@ -290,6 +459,170 @@ export default function FinancialPlanningPage() {
           </div>
         </div>
       </div>
+
+      <Card>
+        <CardHeader className="space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
+              <Calculator className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
+            </div>
+            <div className="min-w-0">
+              <CardTitle>Planejar objetivo específico</CardTitle>
+              <CardDescription>
+                Transforme um gasto futuro em orçamento mensal, com entrada e parcelas já lançadas no planejamento.
+              </CardDescription>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {objectiveExamples.map(example => (
+              <Button
+                key={example.label}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setObjectiveName(example.name);
+                  setObjectiveNotes(example.notes);
+                }}
+              >
+                {example.label}
+              </Button>
+            ))}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Objetivo</label>
+              <Input
+                value={objectiveName}
+                onChange={(event) => setObjectiveName(event.target.value)}
+                placeholder="Ex: Tratamento dentário"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Início</label>
+              <Input
+                type="month"
+                value={objectiveStartMonth}
+                onChange={(event) => setObjectiveStartMonth(event.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Valor total</label>
+              <Input
+                inputMode="decimal"
+                value={objectiveTotalAmount}
+                onChange={(event) => setObjectiveTotalAmount(event.target.value)}
+                placeholder="Ex: 4.500,00"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Entrada</label>
+              <Input
+                inputMode="decimal"
+                value={objectiveUpfrontAmount}
+                onChange={(event) => setObjectiveUpfrontAmount(event.target.value)}
+                placeholder="Ex: 500,00"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Parcelas</label>
+              <Input
+                type="number"
+                min={1}
+                max={60}
+                value={objectiveInstallments}
+                onChange={(event) => setObjectiveInstallments(Number(event.target.value))}
+              />
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-sm font-medium">Categoria de despesa</label>
+              <Select
+                value={objectiveCategoryId}
+                onValueChange={setObjectiveCategoryId}
+                disabled={categoriesLoading || expenseCategories.length === 0}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={categoriesLoading ? 'Carregando...' : 'Selecione uma categoria'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {expenseCategories.map(category => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Detalhes</label>
+            <Textarea
+              value={objectiveNotes}
+              onChange={(event) => setObjectiveNotes(event.target.value)}
+              placeholder="Ex: orçamento do dentista, manutenção e retornos inclusos"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-md border p-3">
+              <div className="text-xs text-muted-foreground">Total</div>
+              <div className="font-semibold">{formatBRL(objectivePreview.total)}</div>
+            </div>
+            <div className="rounded-md border p-3">
+              <div className="text-xs text-muted-foreground">A parcelar</div>
+              <div className="font-semibold">{formatBRL(objectivePreview.financed)}</div>
+            </div>
+            <div className="rounded-md border p-3">
+              <div className="text-xs text-muted-foreground">Período</div>
+              <div className="font-semibold">
+                {monthToLabel(objectiveStartMonth)} até {monthToLabel(objectivePreview.endMonth)}
+              </div>
+            </div>
+          </div>
+
+          {objectivePreview.rows.length > 0 ? (
+            <div className="rounded-md border overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Mês</TableHead>
+                    <TableHead>Item</TableHead>
+                    <TableHead className="text-right">Valor</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {objectivePreview.rows.map((row) => (
+                    <TableRow key={`${row.month}-${row.label}`}>
+                      <TableCell>{monthToLabel(row.month)}</TableCell>
+                      <TableCell>{row.label}</TableCell>
+                      <TableCell className="text-right font-medium">{formatBRL(row.amount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : null}
+
+          <Button
+            onClick={handleCreateObjectivePlan}
+            disabled={objectiveSubmitting || categoriesLoading || expenseCategories.length === 0}
+            className="w-full sm:w-auto gap-2"
+          >
+            <PlusCircle className="h-4 w-4" />
+            {objectiveSubmitting ? 'Criando...' : 'Criar planejamento com parcelas'}
+          </Button>
+        </CardContent>
+      </Card>
 
       <FamilyFinancialPlanningCard />
 

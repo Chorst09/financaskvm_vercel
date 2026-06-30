@@ -47,9 +47,9 @@ export function useFinancialPlansDB() {
     fetchPlans();
   }, [fetchPlans]);
 
-  const addPlan = useCallback(
+  const createPlan = useCallback(
     async (data: FinancialPlanFormDataDB) => {
-      if (!session?.user) return false;
+      if (!session?.user) return null;
 
       try {
         const response = await apiClient.createFinancialPlan({
@@ -61,21 +61,29 @@ export function useFinancialPlansDB() {
 
         if (response.error) {
           setError(response.error);
-          return false;
+          return null;
         }
 
         if (response.data) {
           setPlans(prev => [response.data!, ...prev]);
-          return true;
+          return response.data;
         }
       } catch (err) {
         setError('Erro ao criar planejamento');
         console.error('Erro ao criar planejamento:', err);
       }
 
-      return false;
+      return null;
     },
     [session]
+  );
+
+  const addPlan = useCallback(
+    async (data: FinancialPlanFormDataDB) => {
+      const plan = await createPlan(data);
+      return Boolean(plan);
+    },
+    [createPlan]
   );
 
   const updatePlan = useCallback(
@@ -135,6 +143,7 @@ export function useFinancialPlansDB() {
     loading,
     error,
     addPlan,
+    createPlan,
     updatePlan,
     deletePlan,
     refetch: fetchPlans,
