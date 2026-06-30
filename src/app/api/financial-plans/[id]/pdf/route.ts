@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import PDFDocument from 'pdfkit';
+import PDFDocument from 'pdfkit/js/pdfkit.standalone';
 
 import { getSessionUser } from '@/lib/api-session';
 import { queryD1All, queryD1One } from '@/lib/d1-client';
