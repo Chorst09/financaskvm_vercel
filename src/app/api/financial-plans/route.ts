@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     }
 
     const id = crypto.randomUUID();
-    const now = new Date().toISOString();
+    const now = new Date();
 
     const inserted = await executeD1(
       `INSERT INTO financial_plans (
@@ -96,8 +96,8 @@ export async function POST(request: NextRequest) {
         userId: user.id,
         ...validated,
         endMonth: validated.endMonth || null,
-        createdAt: now,
-        updatedAt: now,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
       },
       { status: 201 }
     );

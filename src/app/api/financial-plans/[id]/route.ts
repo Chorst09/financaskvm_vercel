@@ -101,7 +101,7 @@ export async function PUT(
     }
 
     sets.push('updatedAt = ?');
-    values.push(new Date().toISOString());
+    values.push(new Date());
 
     const updated = await executeD1(
       `UPDATE financial_plans

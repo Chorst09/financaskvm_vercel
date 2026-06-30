@@ -153,7 +153,7 @@ export async function POST(
       [id, validated.month, validated.categoryId]
     );
 
-    const now = new Date().toISOString();
+    const now = new Date();
     let budgetId: string;
 
     if (existing?.id) {

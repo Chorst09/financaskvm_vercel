@@ -63,6 +63,7 @@ const CAMEL_CASE_COLUMNS = [
   // Goals/Plans
   'targetAmount', 'currentAmount', 'monthlyContribution', 'autoContribute',
   'totalBudget', 'spentAmount', 'remainingAmount',
+  'plannedAmount',
   // Family/Financial planning
   'monthlyNetIncome', 'familyComposition', 'fixedExpenses', 'riskProfile',
   'startMonth', 'endMonth', 'monthlySavingsTarget',
