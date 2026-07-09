@@ -105,16 +105,11 @@ export function VehicleFuelDashboard({
             const kmInitial = previousExpense.odometer;
             const kmDriven = expense.odometer - kmInitial;
             
-            // The fuel consumed during this segment is from the *previous* fill-up.
-            const litersUsedFromPreviousFillup = previousExpense.liters || 0;
-            
             const currentLiters = expense.liters || 0;
             const totalCost = expense.amount;
             
             const costPerLiter = currentLiters > 0 ? totalCost / currentLiters : 0;
-            // Corrected calculation for Km/Liter
-            const kmPerLiter = litersUsedFromPreviousFillup > 0 && kmDriven > 0 ? kmDriven / litersUsedFromPreviousFillup : 0;
-            // Cost per km for the segment, based on the cost of the fill-up at the end of the segment.
+            const kmPerLiter = currentLiters > 0 && kmDriven > 0 ? kmDriven / currentLiters : 0;
             const costPerKm = kmDriven > 0 ? totalCost / kmDriven : 0;
 
             processedFuelData.push({
@@ -144,10 +139,7 @@ export function VehicleFuelDashboard({
       ? sortedFuelExpenses[sortedFuelExpenses.length - 1].odometer - sortedFuelExpenses[0].odometer
       : 0;
 
-    // --- New logic for average consumption calculation ---
-    // We need at least 3 entries to calculate an average if we ignore the first one.
-    // (e.g., #1 is ignored, #2 is start point, #3 is end point of first segment)
-    if (sortedFuelExpenses.length < 3) {
+    if (sortedFuelExpenses.length < 2) {
       return {
         totalLiters: totalLitersAll,
         totalCost: totalCostAll,
@@ -158,19 +150,15 @@ export function VehicleFuelDashboard({
       };
     }
     
-    // Start calculations from the second entry (index 1).
-    const kmDrivenForAvg = sortedFuelExpenses[sortedFuelExpenses.length - 1].odometer - sortedFuelExpenses[1].odometer;
+    const kmDrivenForAvg = totalKmDriven;
 
     let litersConsumedForAvg = 0;
-    // Sum liters from the second refueling (index 1) up to the one before last.
-    for (let i = 1; i < sortedFuelExpenses.length - 1; i++) {
+    for (let i = 1; i < sortedFuelExpenses.length; i++) {
         litersConsumedForAvg += sortedFuelExpenses[i].liters || 0;
     }
 
     let costForAvg = 0;
-    // Sum costs from the third refueling (index 2) up to the last one.
-    // This represents the cost of the fuel used for the KMs driven in the average calculation.
-    for (let i = 2; i < sortedFuelExpenses.length; i++) {
+    for (let i = 1; i < sortedFuelExpenses.length; i++) {
         costForAvg += sortedFuelExpenses[i].amount;
     }
 

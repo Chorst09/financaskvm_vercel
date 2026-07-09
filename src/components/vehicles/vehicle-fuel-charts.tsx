@@ -54,7 +54,7 @@ export function VehicleFuelCharts({ expenses, allVehicles }: VehicleFuelChartsPr
       totalLiters: number,
       firstOdometer: number,
       lastOdometer: number,
-      segmentLiters: number[], // Liters from previous fill-ups within the month
+      segmentLiters: number[],
       segmentCosts: number[],   // Cost of the fill-up at the end of the segment within the month
       segmentKmDriven: number[] // Km driven in each segment within the month
     }>();
@@ -90,8 +90,7 @@ export function VehicleFuelCharts({ expenses, allVehicles }: VehicleFuelChartsPr
         // Only consider segments that end within the current month key
         const previousDate = parseISO(previousExpense.date);
          if (isValid(previousDate) && format(previousDate, 'yyyy-MM') === monthYearKey) {
-             // If the previous fill-up was in the same month, use its liters for consumption calculation
-             monthData.segmentLiters.push(previousExpense.liters || 0);
+             monthData.segmentLiters.push(expense.liters || 0);
              monthData.segmentCosts.push(expense.amount); // Cost of the current fill-up
              monthData.segmentKmDriven.push(kmDriven);
          } else if (isValid(previousDate) && format(previousDate, 'yyyy-MM') !== monthYearKey) {
