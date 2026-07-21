@@ -17,8 +17,6 @@ import {
   BarChart3, 
   PiggyBank, 
   Shield, 
-  ShieldCheck,
-  ShieldAlert,
   Zap, 
   CheckCircle2,
   Sparkles,
@@ -32,17 +30,7 @@ import {
   Calculator,
   Settings,
   Plane,
-  Car,
-  Lock,
-  Key,
-  Eye,
-  Server,
-  Fingerprint,
-  RefreshCw,
-  Clock,
-  Network,
-  Database,
-  MonitorCheck
+  Car
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -551,96 +539,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Trial Offer Section */}
-        <section className="mb-20">
-          <div className="grid md:grid-cols-2 gap-8">
-            {/* Trial Card */}
-            <div className="bg-gradient-to-br from-green-500 via-emerald-500 to-teal-600 rounded-3xl p-8 md:p-10 text-white relative overflow-hidden shadow-2xl">
-              <div className="absolute inset-0 bg-black/10"></div>
-              <div className="relative z-10">
-                <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full text-sm font-semibold mb-4">
-                  <Zap className="w-4 h-4" />
-                  Teste Gratuito
-                </div>
-                <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                  Experimente por 7 Dias
-                </h2>
-                <p className="text-xl mb-6 opacity-95">
-                  Teste todas as funcionalidades gratuitamente. 
-                  Sem compromisso, sem cartão de crédito.
-                </p>
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="flex items-center gap-2">
-                    <Check className="w-5 h-5" />
-                    <span>Acesso Completo</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-5 h-5" />
-                    <span>Sem Compromisso</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="w-5 h-5" />
-                    <span>Suporte Incluído</span>
-                  </div>
-                </div>
-                <Link href="/auth/signup?trial=true">
-                  <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
-                    <Zap className="w-5 h-5 mr-2" />
-                    Começar Teste Gratuito
-                    <ArrowRight className="w-5 h-5 ml-2" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-
-            {/* Premium Plans Card */}
-            {plans.length > 0 && (
-              <div className="bg-gradient-to-br from-purple-600 via-pink-600 to-red-600 rounded-3xl p-8 md:p-10 text-white relative overflow-hidden shadow-2xl">
-                <div className="absolute inset-0 bg-black/10"></div>
-                <div className="relative z-10">
-                  <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full text-sm font-semibold mb-4">
-                    <Star className="w-4 h-4" />
-                    Planos Premium
-                  </div>
-                  <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                    Transforme suas Finanças
-                  </h2>
-                  <p className="text-xl mb-6 opacity-95">
-                    Acesso completo a todas as funcionalidades premium. 
-                    Comece a economizar e organize suas finanças de forma inteligente.
-                  </p>
-                  <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 mb-6">
-                    <div className="text-sm opacity-75 mb-2">A partir de</div>
-                    <div className="text-4xl font-bold mb-2">
-                      R$ {Math.min(...plans.map(p => p.price)).toFixed(2).replace('.', ',')}
-                    </div>
-                    <div className="text-sm opacity-75 mb-4">
-                      {plans.find(p => p.price === Math.min(...plans.map(pl => pl.price)))?.durationDays} dias de acesso
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-center items-center gap-2 text-sm">
-                        <Shield className="w-4 h-4" />
-                        <span>Pagamento 100% Seguro</span>
-                      </div>
-                      <div className="flex justify-center items-center gap-2 text-xs opacity-75">
-                        <CreditCard className="w-3 h-3" />
-                        <span>Processado pelo Mercado Pago</span>
-                      </div>
-                    </div>
-                  </div>
-                  <Link href="/plans">
-                    <Button size="lg" variant="secondary" className="text-lg px-8 py-6 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all w-full">
-                      <Crown className="w-5 h-5 mr-2" />
-                      Ver Todos os Planos
-                      <ArrowRight className="w-5 h-5 ml-2" />
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
         {/* Features Section */}
         <section className="mb-20">
           <div className="text-center mb-12">
@@ -820,350 +718,168 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Security Section - Cybersecurity */}
-        <section className="mb-20">
-          {/* Header */}
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-emerald-500/20 backdrop-blur-sm border border-emerald-400/30 text-emerald-300 px-4 py-2 rounded-full text-sm font-semibold mb-6">
-              <ShieldCheck className="w-4 h-4" />
-              Proteção Cibernética Completa
-            </div>
-            <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
-              Segurança de Nível Empresarial
-            </h2>
-            <p className="text-lg text-blue-100 max-w-3xl mx-auto">
-              Seus dados financeiros são protegidos pelas mais avançadas tecnologias de cibersegurança. 
-              Infraestrutura segura, firewall robusto e proteção anti-DDoS para garantir a total integridade e disponibilidade da plataforma.
-            </p>
+        {/* Security Section */}
+        <section className="mb-20 relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-blue-950/80 to-purple-950/80 rounded-3xl"></div>
+          <div className="absolute inset-0">
+            <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_50%,rgba(59,130,246,0.15),transparent_50%)]"></div>
+            <div className="absolute top-0 right-0 w-full h-full bg-[radial-gradient(circle_at_80%_50%,rgba(147,51,234,0.15),transparent_50%)]"></div>
           </div>
-
-          {/* Main Security Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-            {/* Firewall */}
-            <Card className="bg-white/5 backdrop-blur-md border border-emerald-500/30 hover:border-emerald-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-green-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-emerald-500/20">
-                  <ShieldAlert className="w-7 h-7 text-emerald-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Firewall Avançado</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Sistema de firewall de próxima geração (NGFW) com inspeção profunda de pacotes, filtragem de tráfego e controle de acesso baseado em regras. Bloqueio automático de IPs maliciosos, port scanning e tentativas de intrusão. Monitoramento de todas as camadas da rede em tempo real.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-emerald-300">
-                    <Check className="w-4 h-4" />
-                    <span>Filtragem de tráfego bidirecional</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-emerald-300">
-                    <Check className="w-4 h-4" />
-                    <span>Bloqueio de IPs e portas maliciosas</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-emerald-300">
-                    <Check className="w-4 h-4" />
-                    <span>Prevenção contra intrusão (IPS)</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Anti-DDoS */}
-            <Card className="bg-white/5 backdrop-blur-md border border-red-500/30 hover:border-red-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-red-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500/30 to-orange-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-red-500/20">
-                  <ShieldCheck className="w-7 h-7 text-red-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Proteção Anti-DDoS</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Mitigação avançada de ataques DDoS (Distributed Denial of Service) em todas as camadas (L3, L4 e L7). Absorção de picos de tráfego malicioso, proteção contra ataques volumétricos, protocolo e aplicação. Garantia de disponibilidade e performance da plataforma mesmo sob ataque.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-red-300">
-                    <Check className="w-4 h-4" />
-                    <span>Mitigação L3/L4/L7</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-red-300">
-                    <Check className="w-4 h-4" />
-                    <span>Scrubbing center global</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-red-300">
-                    <Check className="w-4 h-4" />
-                    <span>99.99% de uptime garantido</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Criptografia SSL/TLS */}
-            <Card className="bg-white/5 backdrop-blur-md border border-blue-500/30 hover:border-blue-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/30 to-cyan-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/20">
-                  <Lock className="w-7 h-7 text-blue-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Criptografia SSL/TLS</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Todos os dados são transmitidos com criptografia TLS 1.3 de ponta a ponta, a mesma tecnologia utilizada por grandes instituições bancárias. Certificado SSL válido garante que nenhuma informação seja interceptada durante a transmissão entre seu dispositivo e nossos servidores.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-blue-300">
-                    <Check className="w-4 h-4" />
-                    <span>TLS 1.3 com criptografia AES-256</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-blue-300">
-                    <Check className="w-4 h-4" />
-                    <span>Certificado SSL válido e renovado</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-blue-300">
-                    <Check className="w-4 h-4" />
-                    <span>HSTS habilitado em todos os domínios</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Autenticação Segura */}
-            <Card className="bg-white/5 backdrop-blur-md border border-purple-500/30 hover:border-purple-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-purple-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500/30 to-violet-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-purple-500/20">
-                  <Fingerprint className="w-7 h-7 text-purple-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Autenticação Segura</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Sistema robusto de autenticação com NextAuth.js, suporte a login social (Google OAuth), senhas hasheadas com bcrypt e proteção contra ataques de força bruta. Sessões segura com tokens JWT e invalidação automática de tokens expirados.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-purple-300">
-                    <Check className="w-4 h-4" />
-                    <span>Hash de senhas com bcrypt</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-purple-300">
-                    <Check className="w-4 h-4" />
-                    <span>Tokens JWT com expiração</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-purple-300">
-                    <Check className="w-4 h-4" />
-                    <span>Proteção contra força bruta</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Monitoramento 24/7 */}
-            <Card className="bg-white/5 backdrop-blur-md border border-amber-500/30 hover:border-amber-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-amber-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/30 to-yellow-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-amber-500/20">
-                  <MonitorCheck className="w-7 h-7 text-amber-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Monitoramento 24/7</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Infraestrutura monitorada continuamente com sistemas de detecção de intrusão (IDS/IPS), análise de logs em tempo real e alertas automáticos. Qualquer atividade suspeita é detectada e respondida instantaneamente, garantindo a segurança contínua de todos os dados.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-amber-300">
-                    <Check className="w-4 h-4" />
-                    <span>Sistema de detecção de intrusão (IDS)</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-amber-300">
-                    <Check className="w-4 h-4" />
-                    <span>Análise de logs em tempo real</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-amber-300">
-                    <Check className="w-4 h-4" />
-                    <span>Alertas automáticos de segurança</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Backup e Recuperação */}
-            <Card className="bg-white/5 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-cyan-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-teal-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-cyan-500/20">
-                  <RefreshCw className="w-7 h-7 text-cyan-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Backup e Recuperação</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Sistema automático de backup com sincronização no Google Drive. Seus dados financeiros são salvos periodicamente em múltiplos locais geográficos, garantindo recuperação completa em caso de qualquer imprevisto. Backup criptografado e testado regularmente.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-cyan-300">
-                    <Check className="w-4 h-4" />
-                    <span>Backup automático no Google Drive</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-cyan-300">
-                    <Check className="w-4 h-4" />
-                    <span>Criptografia em repouso (AES-256)</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-cyan-300">
-                    <Check className="w-4 h-4" />
-                    <span>Recuperação granular de dados</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* LGPD */}
-            <Card className="bg-white/5 backdrop-blur-md border border-pink-500/30 hover:border-pink-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-pink-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-pink-500/30 to-rose-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-pink-500/20">
-                  <Eye className="w-7 h-7 text-pink-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Conformidade LGPD</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Total conformidade com a Lei Geral de Proteção de Dados (LGPD). Seus dados pessoais e financeiros são tratados com o mais rigoroso cumprimento da legislação brasileira de proteção de dados. Coleta mínima de dados, consentimento explícito e direito de exclusão garantido.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-pink-300">
-                    <Check className="w-4 h-4" />
-                    <span>Coleta mínima de dados</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-pink-300">
-                    <Check className="w-4 h-4" />
-                    <span>Consentimento explícito do titular</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-pink-300">
-                    <Check className="w-4 h-4" />
-                    <span>Direito de exclusão e portabilidade</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Infraestrutura */}
-            <Card className="bg-white/5 backdrop-blur-md border border-indigo-500/30 hover:border-indigo-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-indigo-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500/30 to-violet-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-indigo-500/20">
-                  <Server className="w-7 h-7 text-indigo-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Infraestrutura Segura</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Hospedado em infraestrutura cloud de alta segurança com certificações SOC 2 e ISO 27001. Data centers com acesso biométrico, redundância geográfica, proteção contra desastres naturais e conformidade com os mais altos padrões de segurança internacional.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-indigo-300">
-                    <Check className="w-4 h-4" />
-                    <span>Data centers certificados SOC 2</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-indigo-300">
-                    <Check className="w-4 h-4" />
-                    <span>Redundância geográfica ativa</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-indigo-300">
-                    <Check className="w-4 h-4" />
-                    <span>Acesso biométrico físico</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Segurança de Dados */}
-            <Card className="bg-white/5 backdrop-blur-md border border-teal-500/30 hover:border-teal-400/60 transition-all duration-300 hover:shadow-2xl hover:shadow-teal-500/10 group">
-              <CardHeader>
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500/30 to-green-500/30 backdrop-blur-sm flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-lg shadow-teal-500/20">
-                  <Database className="w-7 h-7 text-teal-400" />
-                </div>
-                <CardTitle className="text-xl text-white">Segurança de Dados</CardTitle>
-                <CardDescription className="text-blue-100 text-sm leading-relaxed">
-                  Criptografia de dados em repouso com AES-256, isolamento de dados por usuário, acesso restrito baseado em funções (RBAC) e logs de auditoria completos de todas as operações. Dados financeiros nunca são compartilhados com terceiros.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-teal-300">
-                    <Check className="w-4 h-4" />
-                    <span>Isolamento de dados por tenant</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-teal-300">
-                    <Check className="w-4 h-4" />
-                    <span>Logs de auditoria completos</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-teal-300">
-                    <Check className="w-4 h-4" />
-                    <span>Zero compartilhamento com terceiros</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Security Stats Banner */}
-          <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 backdrop-blur-md rounded-3xl border border-emerald-400/20 p-8 md:p-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              <div className="text-center">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 backdrop-blur-sm flex items-center justify-center mb-3">
-                  <ShieldCheck className="w-7 h-7 text-emerald-400" />
-                </div>
-                <p className="text-3xl font-bold text-white mb-1">99.99%</p>
-                <p className="text-sm text-emerald-300">Uptime Garantido</p>
+          
+          <div className="relative z-10 p-8 md:p-12 border border-white/10 rounded-3xl backdrop-blur-sm">
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center gap-2 bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-4 py-2 rounded-full text-sm font-semibold mb-6 shadow-lg">
+                <Shield className="w-4 h-4" />
+                Segurança de Nível Empresarial
               </div>
-              <div className="text-center">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-blue-500/20 backdrop-blur-sm flex items-center justify-center mb-3">
-                  <Lock className="w-7 h-7 text-blue-400" />
-                </div>
-                <p className="text-3xl font-bold text-white mb-1">AES-256</p>
-                <p className="text-sm text-blue-300">Criptografia</p>
+              <h2 className="text-4xl md:text-5xl font-bold text-white mb-4 drop-shadow-lg">
+                Seus Dados Protegidos com Cybersegurança Avançada
+              </h2>
+              <p className="text-lg text-blue-100 max-w-3xl mx-auto">
+                Investimos em infraestrutura de segurança robusta para garantir que suas informações financeiras 
+                estejam sempre protegidas contra ameaças digitais
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+              {/* Firewall Protection */}
+              <div className="group relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-cyan-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all"></div>
+                <Card className="relative bg-white/5 backdrop-blur-md border-2 border-blue-500/30 hover:border-blue-400/50 transition-all duration-300 overflow-hidden group-hover:transform group-hover:scale-105">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
+                  <CardHeader className="relative z-10">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center mb-4 shadow-xl group-hover:shadow-blue-500/50 transition-shadow">
+                      <Shield className="w-8 h-8 text-white" />
+                    </div>
+                    <CardTitle className="text-2xl text-white mb-3">
+                      Firewall Avançado
+                    </CardTitle>
+                    <CardDescription className="text-blue-100 text-base leading-relaxed">
+                      Proteção em múltiplas camadas com firewall de última geração que monitora 
+                      e bloqueia ameaças em tempo real, garantindo acesso seguro aos seus dados.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Bloqueio automático de ameaças</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Monitoramento 24/7</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Filtros de segurança avançados</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-              <div className="text-center">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-purple-500/20 backdrop-blur-sm flex items-center justify-center mb-3">
-                  <Clock className="w-7 h-7 text-purple-400" />
-                </div>
-                <p className="text-3xl font-bold text-white mb-1">24/7</p>
-                <p className="text-sm text-purple-300">Monitoramento</p>
+
+              {/* Anti-DDoS Protection */}
+              <div className="group relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-pink-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all"></div>
+                <Card className="relative bg-white/5 backdrop-blur-md border-2 border-purple-500/30 hover:border-purple-400/50 transition-all duration-300 overflow-hidden group-hover:transform group-hover:scale-105">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl"></div>
+                  <CardHeader className="relative z-10">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center mb-4 shadow-xl group-hover:shadow-purple-500/50 transition-shadow">
+                      <Zap className="w-8 h-8 text-white" />
+                    </div>
+                    <CardTitle className="text-2xl text-white mb-3">
+                      Proteção Anti-DDoS
+                    </CardTitle>
+                    <CardDescription className="text-blue-100 text-base leading-relaxed">
+                      Sistema robusto de proteção contra ataques de negação de serviço (DDoS), 
+                      garantindo disponibilidade e estabilidade 24 horas por dia.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Detecção inteligente de ataques</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Mitigação automática</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Uptime garantido 99.9%</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
-              <div className="text-center">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 backdrop-blur-sm flex items-center justify-center mb-3">
-                  <Key className="w-7 h-7 text-amber-400" />
-                </div>
-                <p className="text-3xl font-bold text-white mb-1">TLS 1.3</p>
-                <p className="text-sm text-amber-300">Protocolo SSL</p>
+
+              {/* Backup System */}
+              <div className="group relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-green-600/20 to-emerald-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all"></div>
+                <Card className="relative bg-white/5 backdrop-blur-md border-2 border-green-500/30 hover:border-green-400/50 transition-all duration-300 overflow-hidden group-hover:transform group-hover:scale-105">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full blur-3xl"></div>
+                  <CardHeader className="relative z-10">
+                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center mb-4 shadow-xl group-hover:shadow-green-500/50 transition-shadow">
+                      <CheckCircle2 className="w-8 h-8 text-white" />
+                    </div>
+                    <CardTitle className="text-2xl text-white mb-3">
+                      Backup Automático
+                    </CardTitle>
+                    <CardDescription className="text-blue-100 text-base leading-relaxed">
+                      Seus dados são automaticamente copiados e armazenados em múltiplos locais seguros. 
+                      Recuperação rápida em caso de qualquer imprevisto.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="relative z-10">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Backup diário automático</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Armazenamento redundante</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        <span>Recuperação instantânea</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
             </div>
-          </div>
 
-          {/* Trust Badges */}
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <Shield className="w-4 h-4 text-emerald-400" />
-              <span className="text-sm font-medium text-white">Firewall NGFW</span>
+            {/* Security Stats */}
+            <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 md:p-8">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-blue-400 mb-2">99.9%</div>
+                  <div className="text-sm text-blue-100">Disponibilidade</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-green-400 mb-2">24/7</div>
+                  <div className="text-sm text-blue-100">Monitoramento</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-purple-400 mb-2">256-bit</div>
+                  <div className="text-sm text-blue-100">Criptografia SSL</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-orange-400 mb-2">Diário</div>
+                  <div className="text-sm text-blue-100">Backup Automático</div>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <ShieldAlert className="w-4 h-4 text-red-400" />
-              <span className="text-sm font-medium text-white">Anti-DDoS L3/L4/L7</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <Lock className="w-4 h-4 text-blue-400" />
-              <span className="text-sm font-medium text-white">Criptografia AES-256</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <Network className="w-4 h-4 text-purple-400" />
-              <span className="text-sm font-medium text-white">IPS/IDS</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <Eye className="w-4 h-4 text-pink-400" />
-              <span className="text-sm font-medium text-white">LGPD</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <Server className="w-4 h-4 text-indigo-400" />
-              <span className="text-sm font-medium text-white">SOC 2</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2.5">
-              <RefreshCw className="w-4 h-4 text-cyan-400" />
-              <span className="text-sm font-medium text-white">Backup Automático</span>
+
+            {/* Additional Security Info */}
+            <div className="mt-8 text-center">
+              <p className="text-blue-100 text-sm md:text-base max-w-3xl mx-auto">
+                <strong className="text-white">Segurança é nossa prioridade.</strong> Utilizamos as melhores práticas 
+                de cybersegurança da indústria para proteger suas informações financeiras. Toda comunicação é 
+                criptografada, e seus dados são armazenados em servidores seguros com certificação de segurança.
+              </p>
             </div>
           </div>
         </section>
