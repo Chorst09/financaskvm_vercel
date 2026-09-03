@@ -107,10 +107,15 @@ export function VehicleFuelDashboard({
             
             const currentLiters = expense.liters || 0;
             const totalCost = expense.amount;
-            
+            // Litros e custo do abastecimento ANTERIOR são os que foram consumidos neste trecho
+            const previousLiters = previousExpense.liters || 0;
+            const previousCost = previousExpense.amount;
+
             const costPerLiter = currentLiters > 0 ? totalCost / currentLiters : 0;
-            const kmPerLiter = currentLiters > 0 && kmDriven > 0 ? kmDriven / currentLiters : 0;
-            const costPerKm = kmDriven > 0 ? totalCost / kmDriven : 0;
+            // Km/Litro: distância percorrida ÷ litros do abastecimento anterior (que foi consumido)
+            const kmPerLiter = previousLiters > 0 && kmDriven > 0 ? kmDriven / previousLiters : 0;
+            // R$/Km: custo do abastecimento anterior (que foi consumido) ÷ distância percorrida
+            const costPerKm = kmDriven > 0 && previousLiters > 0 ? previousCost / kmDriven : 0;
 
             processedFuelData.push({
                 id: expense.id, date: expense.date, kmInitial, kmFinal: expense.odometer, kmDriven,
@@ -150,21 +155,19 @@ export function VehicleFuelDashboard({
       };
     }
     
-    const firstRecentFuelIndex = Math.max(1, sortedFuelExpenses.length - 3);
-    let kmDrivenForAvg = 0;
+    // KM total: do primeiro ao último abastecimento
+    const kmDrivenForAvg = sortedFuelExpenses[sortedFuelExpenses.length - 1].odometer - sortedFuelExpenses[0].odometer;
+
+    // Litros consumidos: todos EXCETO o último (o último ainda não foi consumido)
     let litersConsumedForAvg = 0;
+    for (let i = 0; i < sortedFuelExpenses.length - 1; i++) {
+        litersConsumedForAvg += sortedFuelExpenses[i].liters || 0;
+    }
+
+    // Custo total: todos EXCETO o primeiro (o primeiro já estava no tanque antes)
     let costForAvg = 0;
-
-    for (let i = firstRecentFuelIndex; i < sortedFuelExpenses.length; i++) {
-        const previousExpense = sortedFuelExpenses[i - 1];
-        const currentExpense = sortedFuelExpenses[i];
-        const kmDriven = currentExpense.odometer - previousExpense.odometer;
-
-        if (kmDriven > 0) {
-          kmDrivenForAvg += kmDriven;
-          litersConsumedForAvg += currentExpense.liters || 0;
-          costForAvg += currentExpense.amount;
-        }
+    for (let i = 1; i < sortedFuelExpenses.length; i++) {
+        costForAvg += sortedFuelExpenses[i].amount;
     }
 
     const avgKmPerLiter = litersConsumedForAvg > 0 ? kmDrivenForAvg / litersConsumedForAvg : 0;
@@ -221,14 +224,14 @@ export function VehicleFuelDashboard({
             <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-purple-200 dark:border-slate-600">
               <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
                 <Gauge size={16} className="text-purple-600 dark:text-purple-400"/>
-                Km/Litro (3 últimos)
+                Km/Litro (média geral)
               </span>
               <span className="font-semibold text-slate-900 dark:text-white">{averages.avgKmPerLiter.toFixed(2)}</span>
             </div>
             <div className="flex justify-between items-center p-3 bg-white/60 dark:bg-white/5 rounded-lg border border-orange-200 dark:border-slate-600">
               <span className="flex items-center gap-2 text-slate-800 dark:text-slate-300">
                 <Car size={16} className="text-orange-600 dark:text-orange-400"/>
-                Custo/Km (3 últimos)
+                Custo/Km (média geral)
               </span>
               <span className="font-semibold text-slate-900 dark:text-white">R$ {averages.avgCostPerKm.toFixed(2)}</span>
             </div>
@@ -329,7 +332,7 @@ export function VehicleFuelDashboard({
                     <TableCell className="text-right text-slate-900 dark:text-white">{data.kmFinal}</TableCell>
                     <TableCell className="text-right text-slate-900 dark:text-white">{data.kmDriven > 0 ? data.kmDriven : '-'}</TableCell>
                     <TableCell className="text-right text-slate-900 dark:text-white">{data.liters.toFixed(2)}</TableCell>
-                    <TableCell className="text-slate-900 dark:text-white">{data.station || '-'}</TableCell>
+                    <TableCell className="text-slate-900 dark:text-white">{data.originalExpense.station || '-'}</TableCell>
                     <TableCell className="text-right font-medium text-slate-900 dark:text-white">R$ {data.totalCost.toFixed(2)}</TableCell>
                     <TableCell className="text-right text-slate-900 dark:text-white">{data.costPerLiter > 0 ? `R$ ${data.costPerLiter.toFixed(2)}` : '-'}</TableCell>
                     <TableCell className="text-right text-slate-900 dark:text-white">{data.kmPerLiter > 0 ? data.kmPerLiter.toFixed(2) : '-'}</TableCell>
