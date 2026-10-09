@@ -50,6 +50,8 @@ const CAMEL_CASE_COLUMNS = [
   'pricePerLiter', 'expenseType', 'maintenanceType', 'serviceType',
   'mileageAtService', 'nextServiceMileage', 'estimatedCost',
   'actualCost', 'serviceProvider',
+  // Vehicle history
+  'eventType', 'eventDate', 'fileDataUri', 'fileName', 'fileType',
   // Transactions/Forecast
   'isFixed', 'isPaid', 'isActive', 'isDefault', 'isRecurring',
   'totalInstallments', 'currentInstallment', 'installmentGroupId',
