@@ -4,14 +4,11 @@ import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import { CalendarIcon, Plus, Trash2, Calculator } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
+import { Plus, Trash2, Calculator } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import {
   Form,
   FormControl,
@@ -23,11 +20,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import {
   Select,
   SelectContent,
@@ -48,6 +40,24 @@ const travelCategories: { value: TravelCategory; label: string }[] = [
   { value: 'compras', label: 'Compras' },
   { value: 'outros', label: 'Outros' },
 ];
+
+// Helper: Date → "YYYY-MM-DD" for <input type="date">
+function toInputDate(date: Date | undefined): string {
+  if (!date) return '';
+  try {
+    return format(date, 'yyyy-MM-dd');
+  } catch {
+    return '';
+  }
+}
+
+// Helper: "YYYY-MM-DD" string → Date (midnight local)
+function fromInputDate(value: string): Date | undefined {
+  if (!value) return undefined;
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return undefined;
+  return new Date(year, month - 1, day, 12, 0, 0);
+}
 
 const travelFormSchema = z.object({
   name: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres'),
@@ -70,19 +80,15 @@ interface TravelFormProps {
   onUpdateTravelEvent: (data: TravelEvent) => void;
 }
 
-export function TravelForm({ 
-  onSubmitSuccess, 
-  initialData, 
-  onAddTravelEvent, 
-  onUpdateTravelEvent 
+export function TravelForm({
+  onSubmitSuccess,
+  initialData,
+  onAddTravelEvent,
+  onUpdateTravelEvent,
 }: TravelFormProps) {
   const { toast } = useToast();
   const router = useRouter();
 
-  // Popover states moved to component level (NOT inside render props) to avoid hooks-in-render-prop violation
-  const [isStartDateOpen, setIsStartDateOpen] = React.useState(false);
-  const [isEndDateOpen, setIsEndDateOpen] = React.useState(false);
-  
   const [budgetItems, setBudgetItems] = React.useState<TravelBudgetItem[]>(
     initialData?.budgetByCategory || []
   );
@@ -137,22 +143,22 @@ export function TravelForm({
       description: values.description,
       status: values.status,
     };
-    
+
     try {
       if (initialData) {
         onUpdateTravelEvent({ ...travelData, id: initialData.id });
-        toast({ title: "Sucesso!", description: "Viagem atualizada." });
+        toast({ title: 'Sucesso!', description: 'Viagem atualizada.' });
       } else {
         onAddTravelEvent(travelData);
-        toast({ title: "Sucesso!", description: "Viagem criada." });
+        toast({ title: 'Sucesso!', description: 'Viagem criada.' });
       }
-      
+
       if (onSubmitSuccess) {
         onSubmitSuccess();
       }
     } catch (error) {
-      toast({ variant: "destructive", title: "Erro!", description: "Não foi possível salvar a viagem." });
-      console.error("Failed to save travel event", error);
+      toast({ variant: 'destructive', title: 'Erro!', description: 'Não foi possível salvar a viagem.' });
+      console.error('Failed to save travel event', error);
     }
   }
 
@@ -161,6 +167,7 @@ export function TravelForm({
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        {/* Nome */}
         <FormField
           control={form.control}
           name="name"
@@ -175,6 +182,7 @@ export function TravelForm({
           )}
         />
 
+        {/* Tipo de Viagem */}
         <FormField
           control={form.control}
           name="travelType"
@@ -201,6 +209,7 @@ export function TravelForm({
           )}
         />
 
+        {/* Destino */}
         <FormField
           control={form.control}
           name="destination"
@@ -215,94 +224,52 @@ export function TravelForm({
           )}
         />
 
+        {/* Datas — usando input nativo type="date" para evitar problemas de Popover dentro de Dialog */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Data de Início */}
           <FormField
             control={form.control}
             name="startDate"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+              <FormItem>
                 <FormLabel>Data de Início</FormLabel>
-                <Popover open={isStartDateOpen} onOpenChange={setIsStartDateOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value
-                          ? format(field.value, "dd/MM/yyyy", { locale: ptBR })
-                          : <span>Escolha uma data</span>
-                        }
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsStartDateOpen(false);
-                      }}
-                      initialFocus
-                      locale={ptBR}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <FormControl>
+                  <Input
+                    type="date"
+                    value={toInputDate(field.value)}
+                    onChange={(e) => {
+                      const d = fromInputDate(e.target.value);
+                      if (d) field.onChange(d);
+                    }}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          {/* Data de Término */}
           <FormField
             control={form.control}
             name="endDate"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+              <FormItem>
                 <FormLabel>Data de Término</FormLabel>
-                <Popover open={isEndDateOpen} onOpenChange={setIsEndDateOpen}>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value
-                          ? format(field.value, "dd/MM/yyyy", { locale: ptBR })
-                          : <span>Escolha uma data</span>
-                        }
-                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={(date) => {
-                        field.onChange(date);
-                        setIsEndDateOpen(false);
-                      }}
-                      initialFocus
-                      locale={ptBR}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <FormControl>
+                  <Input
+                    type="date"
+                    value={toInputDate(field.value)}
+                    onChange={(e) => {
+                      const d = fromInputDate(e.target.value);
+                      if (d) field.onChange(d);
+                    }}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
 
+        {/* Orçamento */}
         <FormField
           control={form.control}
           name="totalBudget"
@@ -317,6 +284,7 @@ export function TravelForm({
           )}
         />
 
+        {/* Status */}
         <FormField
           control={form.control}
           name="status"
@@ -340,6 +308,7 @@ export function TravelForm({
           )}
         />
 
+        {/* Descrição */}
         <FormField
           control={form.control}
           name="description"
@@ -347,10 +316,10 @@ export function TravelForm({
             <FormItem>
               <FormLabel>Descrição (Opcional)</FormLabel>
               <FormControl>
-                <Textarea 
-                  placeholder="Adicione detalhes sobre a viagem..." 
-                  className="resize-none" 
-                  {...field} 
+                <Textarea
+                  placeholder="Adicione detalhes sobre a viagem..."
+                  className="resize-none"
+                  {...field}
                 />
               </FormControl>
               <FormMessage />
@@ -360,6 +329,7 @@ export function TravelForm({
 
         <Separator />
 
+        {/* Orçamento por Categoria */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -423,6 +393,7 @@ export function TravelForm({
           )}
         </div>
 
+        {/* Simulador de viagem (só para carro) */}
         {watchTravelType === 'car' && (
           <div className="p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
             <p className="text-sm text-blue-800 dark:text-blue-200 mb-3">
