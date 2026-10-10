@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-
-import { authOptions } from '@/lib/auth-d1';
-import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
-import { getServerSession } from 'next-auth';
+import { prisma } from '@/lib/prisma';
+import { getSessionUser } from '@/lib/api-session';
 
 const monthSchema = z.string().regex(/^\d{4}-\d{2}$/, 'Formato inválido. Use YYYY-MM');
 
@@ -19,86 +17,29 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    const user = await getSessionUser();
+    if (!user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
     const { id } = await params;
-
     const { searchParams } = new URL(request.url);
     const month = searchParams.get('month');
-    const validatedMonth = month ? monthSchema.parse(month) : null;
 
-    const plan = await queryD1One(
-      `SELECT id FROM financial_plans WHERE id = ? AND userId = ? LIMIT 1`,
-      [id, session.user.id]
-    );
-    if (!plan) {
-      return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
-    }
+    const plan = await prisma.financialPlan.findFirst({ where: { id, userId: user.id } });
+    if (!plan) return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
 
-    const budgets = await queryD1All(
-      `SELECT
-         b.id,
-         b.userId,
-         b.planId,
-         b.month,
-         b.categoryId,
-         b.plannedAmount,
-         b.notes,
-         b.createdAt,
-         b.updatedAt,
-         b.familyId,
-         c.id as category_id,
-         c.userId as category_userId,
-         c.name as category_name,
-         c.type as category_type,
-         c.color as category_color,
-         c.icon as category_icon,
-         c.createdAt as category_createdAt,
-         c.updatedAt as category_updatedAt,
-         c.familyId as category_familyId
-       FROM financial_plan_budgets b
-       LEFT JOIN categories c ON c.id = b.categoryId
-       WHERE b.planId = ? AND b.userId = ?
-         ${validatedMonth ? 'AND b.month = ?' : ''}
-       ORDER BY b.month ASC, c.type ASC, c.name ASC`,
-      validatedMonth ? [id, session.user.id, validatedMonth] : [id, session.user.id]
-    );
+    const budgets = await prisma.financialPlanBudget.findMany({
+      where: {
+        planId: id,
+        userId: user.id,
+        ...(month ? { month } : {}),
+      },
+      include: { category: true },
+      orderBy: [{ month: 'asc' }],
+    });
 
-    return NextResponse.json(
-      budgets.map((budget: any) => ({
-        id: budget.id,
-        userId: budget.userId,
-        planId: budget.planId,
-        month: budget.month,
-        categoryId: budget.categoryId,
-        plannedAmount: Number(budget.plannedAmount || 0),
-        notes: budget.notes,
-        createdAt: budget.createdAt,
-        updatedAt: budget.updatedAt,
-        familyId: budget.familyId,
-        category: budget.category_id
-          ? {
-              id: budget.category_id,
-              userId: budget.category_userId,
-              name: budget.category_name,
-              type: budget.category_type,
-              color: budget.category_color,
-              icon: budget.category_icon,
-              createdAt: budget.category_createdAt,
-              updatedAt: budget.category_updatedAt,
-              familyId: budget.category_familyId,
-            }
-          : null,
-      }))
-    );
+    return NextResponse.json(budgets);
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
-    }
-    console.error('Erro ao buscar orçamento do plano (D1):', error);
+    console.error('Erro ao buscar orçamentos do plano:', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }
@@ -108,149 +49,53 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
-    }
+    const user = await getSessionUser();
+    if (!user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
     const { id } = await params;
-
-    const plan = await queryD1One(
-      `SELECT id, familyId
-       FROM financial_plans
-       WHERE id = ? AND userId = ?
-       LIMIT 1`,
-      [id, session.user.id]
-    );
-
-    if (!plan) {
-      return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
-    }
+    const plan = await prisma.financialPlan.findFirst({ where: { id, userId: user.id } });
+    if (!plan) return NextResponse.json({ error: 'Plano não encontrado' }, { status: 404 });
 
     const body = await request.json();
     const validated = upsertBudgetSchema.parse(body);
 
-    const category = await queryD1One(
-      `SELECT id
-       FROM categories
-       WHERE id = ? AND userId = ?
-       LIMIT 1`,
-      [validated.categoryId, session.user.id]
-    );
+    const category = await prisma.category.findFirst({
+      where: { id: validated.categoryId, userId: user.id },
+    });
+    if (!category) return NextResponse.json({ error: 'Categoria não encontrada' }, { status: 404 });
 
-    if (!category) {
-      return NextResponse.json({ error: 'Categoria não encontrada' }, { status: 404 });
-    }
+    const existing = await prisma.financialPlanBudget.findFirst({
+      where: { planId: id, month: validated.month, categoryId: validated.categoryId },
+    });
 
-    const existing = await queryD1One(
-      `SELECT id
-       FROM financial_plan_budgets
-       WHERE planId = ? AND month = ? AND categoryId = ?
-       LIMIT 1`,
-      [id, validated.month, validated.categoryId]
-    );
-
-    const now = new Date();
-    let budgetId: string;
-
-    if (existing?.id) {
-      budgetId = existing.id;
-      const updated = await executeD1(
-        `UPDATE financial_plan_budgets
-         SET plannedAmount = ?, notes = ?, updatedAt = ?
-         WHERE id = ?`,
-        [validated.plannedAmount, validated.notes || null, now, budgetId]
-      );
-
-      if (!updated.success) {
-        throw new Error(updated.error || 'Erro ao atualizar orçamento');
-      }
+    let budget;
+    if (existing) {
+      budget = await prisma.financialPlanBudget.update({
+        where: { id: existing.id },
+        data: { plannedAmount: validated.plannedAmount, notes: validated.notes ?? null },
+        include: { category: true },
+      });
+      return NextResponse.json(budget, { status: 200 });
     } else {
-      budgetId = crypto.randomUUID();
-      const inserted = await executeD1(
-        `INSERT INTO financial_plan_budgets (
-           id, userId, planId, month, categoryId, plannedAmount, notes, familyId, createdAt, updatedAt
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          budgetId,
-          session.user.id,
-          id,
-          validated.month,
-          validated.categoryId,
-          validated.plannedAmount,
-          validated.notes || null,
-          plan.familyId || null,
-          now,
-          now,
-        ]
-      );
-
-      if (!inserted.success) {
-        throw new Error(inserted.error || 'Erro ao criar orçamento');
-      }
+      budget = await prisma.financialPlanBudget.create({
+        data: {
+          userId: user.id,
+          planId: id,
+          month: validated.month,
+          categoryId: validated.categoryId,
+          plannedAmount: validated.plannedAmount,
+          notes: validated.notes ?? null,
+          familyId: plan.familyId ?? null,
+        },
+        include: { category: true },
+      });
+      return NextResponse.json(budget, { status: 201 });
     }
-
-    const budget = await queryD1One(
-      `SELECT
-         b.id,
-         b.userId,
-         b.planId,
-         b.month,
-         b.categoryId,
-         b.plannedAmount,
-         b.notes,
-         b.createdAt,
-         b.updatedAt,
-         b.familyId,
-         c.id as category_id,
-         c.userId as category_userId,
-         c.name as category_name,
-         c.type as category_type,
-         c.color as category_color,
-         c.icon as category_icon,
-         c.createdAt as category_createdAt,
-         c.updatedAt as category_updatedAt,
-         c.familyId as category_familyId
-       FROM financial_plan_budgets b
-       LEFT JOIN categories c ON c.id = b.categoryId
-       WHERE b.id = ?
-       LIMIT 1`,
-      [budgetId]
-    );
-
-    return NextResponse.json(
-      {
-        id: budget.id,
-        userId: budget.userId,
-        planId: budget.planId,
-        month: budget.month,
-        categoryId: budget.categoryId,
-        plannedAmount: Number(budget.plannedAmount || 0),
-        notes: budget.notes,
-        createdAt: budget.createdAt,
-        updatedAt: budget.updatedAt,
-        familyId: budget.familyId,
-        category: budget.category_id
-          ? {
-              id: budget.category_id,
-              userId: budget.category_userId,
-              name: budget.category_name,
-              type: budget.category_type,
-              color: budget.category_color,
-              icon: budget.category_icon,
-              createdAt: budget.category_createdAt,
-              updatedAt: budget.category_updatedAt,
-              familyId: budget.category_familyId,
-            }
-          : null,
-      },
-      { status: existing?.id ? 200 : 201 }
-    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
-    console.error('Erro ao salvar orçamento do plano (D1):', error);
+    console.error('Erro ao salvar orçamento do plano:', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }
 }

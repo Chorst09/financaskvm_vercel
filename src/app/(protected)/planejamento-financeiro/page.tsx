@@ -27,6 +27,7 @@ import { useFinancialPlansDB } from '@/hooks/useFinancialPlansDB';
 import { useTransactions } from '@/hooks/useTransactions';
 import { BudgetForm } from '@/components/financial-planning/budget-form';
 import { PlanForm } from '@/components/financial-planning/plan-form';
+import { PlanActions } from '@/components/financial-planning/plan-actions';
 import { FamilyFinancialPlanningCard } from '@/components/financial-planning/family-financial-planning-card';
 import * as apiClient from '@/lib/api-client';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
@@ -759,6 +760,11 @@ export default function FinancialPlanningPage() {
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
+                    </div>
+
+                    {/* Ações do planejamento */}
+                    <div className="pt-2 border-t">
+                      <PlanActions planId={plan.id} />
                     </div>
                   </div>
                 );
