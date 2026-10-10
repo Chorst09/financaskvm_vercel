@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import type { TravelEvent, TravelEventFormData } from '@/lib/types';
+import type { TravelEvent, TravelEventFormData, TravelExpense } from '@/lib/types';
 import useLocalStorage from './use-local-storage';
 import { v4 as uuidv4 } from 'uuid';
-import { parseISO, isWithinInterval, isBefore, isAfter } from 'date-fns';
+import { parseISO, isWithinInterval, isBefore } from 'date-fns';
 import type { TravelRoute } from '@/lib/types';
 
 const TRAVEL_EVENTS_STORAGE_KEY = 'financasZenTravelEvents';
@@ -20,6 +20,8 @@ type UseTravelEventsReturn = {
   addRouteToTravel: (travelId: string, route: Omit<TravelRoute, 'id' | 'createdAt' | 'updatedAt'>) => void;
   deleteRouteFromTravel: (travelId: string, routeId: string) => void;
   getRoutesForTravel: (travelId: string) => TravelRoute[];
+  addExpenseToTravel: (travelId: string, expense: Omit<TravelExpense, 'id'>) => void;
+  deleteExpenseFromTravel: (travelId: string, expenseId: string) => void;
 };
 
 type UseTravelEventsBackupReturn = {
@@ -171,6 +173,44 @@ export function useTravelEvents(isBackupInstance = false): UseTravelEventsReturn
     [internalTravelEvents]
   );
 
+  const addExpenseToTravel = useCallback(
+    (travelId: string, expenseData: Omit<TravelExpense, 'id'>) => {
+      const newExpense: TravelExpense = {
+        ...expenseData,
+        id: uuidv4(),
+      };
+      setStoredTravelEvents(prev =>
+        prev.map(event => {
+          if (event.id === travelId) {
+            return {
+              ...event,
+              expenses: [...(event.expenses || []), newExpense],
+            };
+          }
+          return event;
+        })
+      );
+    },
+    [setStoredTravelEvents]
+  );
+
+  const deleteExpenseFromTravel = useCallback(
+    (travelId: string, expenseId: string) => {
+      setStoredTravelEvents(prev =>
+        prev.map(event => {
+          if (event.id === travelId) {
+            return {
+              ...event,
+              expenses: (event.expenses || []).filter(e => e.id !== expenseId),
+            };
+          }
+          return event;
+        })
+      );
+    },
+    [setStoredTravelEvents]
+  );
+
   if (isBackupInstance) {
     return {
       travelEvents: storedTravelEvents,
@@ -190,5 +230,7 @@ export function useTravelEvents(isBackupInstance = false): UseTravelEventsReturn
     addRouteToTravel,
     deleteRouteFromTravel,
     getRoutesForTravel,
+    addExpenseToTravel,
+    deleteExpenseFromTravel,
   };
 }

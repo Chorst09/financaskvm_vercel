@@ -186,6 +186,15 @@ export interface TravelBudgetItem {
   budgetedAmount: number;
 }
 
+export interface TravelExpense {
+  id: string;
+  description: string;
+  amount: number;
+  category: TravelCategory;
+  date: string; // ISO string
+  notes?: string;
+}
+
 export interface TravelRoutePoint {
   id: string;
   name: string;
@@ -215,6 +224,7 @@ export interface TravelEvent {
   endDate: string; // ISO string
   totalBudget: number;
   budgetByCategory: TravelBudgetItem[];
+  expenses?: TravelExpense[]; // despesas lançadas diretamente na viagem
   description?: string;
   status: 'planned' | 'ongoing' | 'completed';
   routes?: TravelRoute[];

@@ -2,9 +2,8 @@
 
 import * as React from 'react';
 import { useTravelEvents } from '@/hooks/useTravelEvents';
-import { useTransactions } from '@/hooks/useTransactions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -23,22 +22,34 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { TravelForm } from '@/components/travel/travel-form';
 import { TravelHero } from '@/components/travel/travel-hero';
-import type { TravelEvent } from '@/lib/types';
+import type { TravelEvent, TravelCategory, TravelExpense } from '@/lib/types';
 import { format, parseISO, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { 
-  PlusCircle, 
-  Edit, 
-  Trash2, 
-  MapPin, 
-  Calendar, 
+import {
+  PlusCircle,
+  Edit,
+  Trash2,
+  MapPin,
+  Calendar,
   DollarSign,
   Plane,
   TrendingUp,
   TrendingDown,
-  Navigation
+  Navigation,
+  Receipt,
+  X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -46,16 +57,160 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 
-const travelCategoryLabels: Record<string, string> = {
+const travelCategoryLabels: Record<TravelCategory, string> = {
   hospedagem: 'Hospedagem',
-  aereo: 'Aéreo',
+  aereo: 'Aéreo/Transporte',
   alimentacao: 'Alimentação',
-  passeios: 'Passeios',
-  transporte: 'Transporte',
+  passeios: 'Passeios e Lazer',
+  transporte: 'Transporte Local',
   compras: 'Compras',
   outros: 'Outros',
 };
 
+const travelCategoryIcons: Record<TravelCategory, string> = {
+  hospedagem: '🏨',
+  aereo: '✈️',
+  alimentacao: '🍽️',
+  passeios: '🎡',
+  transporte: '🚗',
+  compras: '🛍️',
+  outros: '📋',
+};
+
+// ─── Dialog de Lançar Despesa ────────────────────────────────────────────────
+interface AddExpenseDialogProps {
+  travel: TravelEvent;
+  onAdd: (travelId: string, expense: Omit<TravelExpense, 'id'>) => void;
+}
+
+function AddExpenseDialog({ travel, onAdd }: AddExpenseDialogProps) {
+  const { toast } = useToast();
+  const [open, setOpen] = React.useState(false);
+  const [description, setDescription] = React.useState('');
+  const [amount, setAmount] = React.useState('');
+  const [category, setCategory] = React.useState<TravelCategory>('outros');
+  const [date, setDate] = React.useState(format(new Date(), 'yyyy-MM-dd'));
+  const [notes, setNotes] = React.useState('');
+
+  const reset = () => {
+    setDescription('');
+    setAmount('');
+    setCategory('outros');
+    setDate(format(new Date(), 'yyyy-MM-dd'));
+    setNotes('');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAmount = parseFloat(amount);
+    if (!description.trim()) {
+      toast({ variant: 'destructive', title: 'Descrição obrigatória' });
+      return;
+    }
+    if (!parsedAmount || parsedAmount <= 0) {
+      toast({ variant: 'destructive', title: 'Valor inválido' });
+      return;
+    }
+    onAdd(travel.id, {
+      description: description.trim(),
+      amount: parsedAmount,
+      category,
+      date: new Date(date + 'T12:00:00').toISOString(),
+      notes: notes.trim() || undefined,
+    });
+    toast({ title: 'Despesa lançada!', description: `R$ ${parsedAmount.toFixed(2)} em ${travelCategoryLabels[category]}` });
+    reset();
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" className="gap-1">
+          <Receipt className="h-4 w-4" />
+          Lançar Despesa
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[440px]">
+        <DialogHeader>
+          <DialogTitle>Lançar Despesa — {travel.name}</DialogTitle>
+          <DialogDescription>Registre um gasto desta viagem por categoria.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+          <div className="space-y-1">
+            <Label htmlFor="exp-desc">Descrição *</Label>
+            <Input
+              id="exp-desc"
+              placeholder="Ex: Jantar restaurante, Hotel, Ingresso museu..."
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="exp-amount">Valor (R$) *</Label>
+              <Input
+                id="exp-amount"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                value={amount}
+                onChange={e => setAmount(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="exp-date">Data *</Label>
+              <Input
+                id="exp-date"
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="exp-cat">Categoria *</Label>
+            <Select value={category} onValueChange={v => setCategory(v as TravelCategory)}>
+              <SelectTrigger id="exp-cat">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(Object.entries(travelCategoryLabels) as [TravelCategory, string][]).map(([val, label]) => (
+                  <SelectItem key={val} value={val}>
+                    {travelCategoryIcons[val]} {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="exp-notes">Observações (opcional)</Label>
+            <Textarea
+              id="exp-notes"
+              placeholder="Detalhes adicionais..."
+              className="resize-none h-16"
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+            />
+          </div>
+
+          <div className="flex gap-2 pt-1">
+            <Button type="submit" className="flex-1">Salvar Despesa</Button>
+            <Button type="button" variant="outline" onClick={() => { reset(); setOpen(false); }}>
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Página Principal ────────────────────────────────────────────────────────
 export default function TravelPage() {
   const router = useRouter();
   const {
@@ -63,13 +218,14 @@ export default function TravelPage() {
     addTravelEvent,
     updateTravelEvent,
     deleteTravelEvent,
+    addExpenseToTravel,
+    deleteExpenseFromTravel,
   } = useTravelEvents();
-  
-  const { transactions } = useTransactions();
 
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [editingTravel, setEditingTravel] = React.useState<TravelEvent | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<TravelEvent | null>(null);
+  const [deleteExpenseTarget, setDeleteExpenseTarget] = React.useState<{ travelId: string; expenseId: string } | null>(null);
   const { toast } = useToast();
 
   const handleOpenFormForEdit = (travel: TravelEvent) => {
@@ -87,61 +243,47 @@ export default function TravelPage() {
     setEditingTravel(null);
   };
 
-  const handleDeleteConfirmation = (travel: TravelEvent) => {
-    setDeleteTarget(travel);
-  };
-
   const executeDelete = () => {
     if (!deleteTarget) return;
     deleteTravelEvent(deleteTarget.id);
-    toast({ title: "Viagem excluída", description: "A viagem foi removida com sucesso." });
+    toast({ title: 'Viagem excluída', description: 'A viagem foi removida com sucesso.' });
     setDeleteTarget(null);
   };
 
-  const getTravelExpenses = (travelId: string) => {
-    return transactions.filter(
-      t => (t as typeof t & { travelId?: string }).travelId === travelId && t.type === 'expense'
-    );
+  const executeDeleteExpense = () => {
+    if (!deleteExpenseTarget) return;
+    deleteExpenseFromTravel(deleteExpenseTarget.travelId, deleteExpenseTarget.expenseId);
+    toast({ title: 'Despesa removida' });
+    setDeleteExpenseTarget(null);
   };
 
-  const getTotalSpent = (travelId: string) => {
-    const expenses = getTravelExpenses(travelId);
-    const transactionsTotal = expenses.reduce((sum, t) => sum + Math.abs(t.amount), 0);
-    
-    // Adiciona os custos de transporte calculados
-    const travel = travelEvents.find(t => t.id === travelId);
-    const transportCosts = travel?.transportCosts?.totalCost || 0;
-    
-    return transactionsTotal + transportCosts;
+  const getTotalSpent = (travel: TravelEvent) => {
+    const expensesTotal = (travel.expenses || []).reduce((sum, e) => sum + e.amount, 0);
+    const transportTotal = travel.transportCosts?.totalCost || 0;
+    return expensesTotal + transportTotal;
   };
 
-  const getSpentByCategory = (travelId: string) => {
-    const expenses = getTravelExpenses(travelId);
-    const byCategory: Record<string, number> = {};
-    
-    expenses.forEach(expense => {
-      const category = expense.category?.name?.toLowerCase() || 'outros';
-      byCategory[category] = (byCategory[category] || 0) + Math.abs(expense.amount);
-    });
-    
-    return byCategory;
+  const getSpentByCategory = (travel: TravelEvent): Record<TravelCategory, number> => {
+    const result = {} as Record<TravelCategory, number>;
+    for (const exp of travel.expenses || []) {
+      result[exp.category] = (result[exp.category] || 0) + exp.amount;
+    }
+    return result;
   };
 
   const getStatusBadge = (status: TravelEvent['status']) => {
-    const variants: Record<TravelEvent['status'], { variant: any; label: string }> = {
-      planned: { variant: 'secondary', label: 'Planejada' },
-      ongoing: { variant: 'default', label: 'Em Andamento' },
-      completed: { variant: 'outline', label: 'Concluída' },
-    };
-    
-    const config = variants[status];
-    return <Badge variant={config.variant}>{config.label}</Badge>;
+    const cfg = {
+      planned: { variant: 'secondary' as const, label: 'Planejada' },
+      ongoing: { variant: 'default' as const, label: 'Em Andamento' },
+      completed: { variant: 'outline' as const, label: 'Concluída' },
+    }[status];
+    return <Badge variant={cfg.variant}>{cfg.label}</Badge>;
   };
 
   return (
     <div className="w-full p-8 space-y-8">
       <TravelHero />
-      
+
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
@@ -184,18 +326,22 @@ export default function TravelPage() {
       ) : (
         <div className="grid gap-6">
           {travelEvents.map((travel) => {
-            const totalSpent = getTotalSpent(travel.id);
-            const spentByCategory = getSpentByCategory(travel.id);
-            const budgetProgress = (totalSpent / travel.totalBudget) * 100;
+            const totalSpent = getTotalSpent(travel);
+            const spentByCategory = getSpentByCategory(travel);
+            const budgetProgress = travel.totalBudget > 0 ? (totalSpent / travel.totalBudget) * 100 : 0;
             const remaining = travel.totalBudget - totalSpent;
             const daysCount = differenceInDays(parseISO(travel.endDate), parseISO(travel.startDate)) + 1;
+            const sortedExpenses = [...(travel.expenses || [])].sort(
+              (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+            );
 
             return (
               <Card key={travel.id} className="overflow-hidden">
+                {/* ── Cabeçalho ── */}
                 <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-2 flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-3">
                         <CardTitle className="text-2xl font-headline">{travel.name}</CardTitle>
                         {getStatusBadge(travel.status)}
                       </div>
@@ -206,102 +352,70 @@ export default function TravelPage() {
                         </div>
                         <div className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          {format(parseISO(travel.startDate), 'dd/MM/yyyy', { locale: ptBR })} - {format(parseISO(travel.endDate), 'dd/MM/yyyy', { locale: ptBR })}
+                          {format(parseISO(travel.startDate), 'dd/MM/yyyy', { locale: ptBR })} –{' '}
+                          {format(parseISO(travel.endDate), 'dd/MM/yyyy', { locale: ptBR })}
                           <span className="ml-1">({daysCount} {daysCount === 1 ? 'dia' : 'dias'})</span>
                         </div>
                       </div>
                       {travel.description && (
-                        <p className="text-sm text-muted-foreground mt-2">{travel.description}</p>
+                        <p className="text-sm text-muted-foreground">{travel.description}</p>
                       )}
+
+                      {/* Custos de Transporte */}
                       {travel.transportCosts && (
-                        <div className="mt-3 p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                        <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/40 rounded-lg border border-blue-200 dark:border-blue-800 text-xs">
                           <div className="flex items-center gap-2 mb-2">
-                            {travel.travelType === 'car' && <span>🚗</span>}
-                            {travel.travelType === 'bus' && <span>🚌</span>}
-                            {travel.travelType === 'plane' && <span>✈️</span>}
-                            <span className="text-sm font-semibold text-blue-800 dark:text-blue-200">
-                              Custos de Transporte Calculados
-                            </span>
+                            <span>{travel.travelType === 'car' ? '🚗' : travel.travelType === 'plane' ? '✈️' : '🚌'}</span>
+                            <span className="font-semibold text-blue-800 dark:text-blue-200">Custos de Transporte Calculados</span>
                           </div>
-                          <div className="grid grid-cols-2 gap-2 text-xs">
-                            <div>
-                              <span className="text-muted-foreground">Veículo:</span>
-                              <span className="ml-1 font-medium">{travel.transportCosts.vehicleName}</span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Distância:</span>
-                              <span className="ml-1 font-medium">{travel.transportCosts.distance} km</span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Combustível:</span>
-                              <span className="ml-1 font-medium text-blue-600">R$ {travel.transportCosts.fuelCost?.toFixed(2)}</span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Pedágios:</span>
-                              <span className="ml-1 font-medium text-orange-600">R$ {travel.transportCosts.tollCost?.toFixed(2)}</span>
-                            </div>
-                            <div className="col-span-2">
-                              <span className="text-muted-foreground">Total Transporte:</span>
-                              <span className="ml-1 font-semibold text-green-600">R$ {travel.transportCosts.totalCost?.toFixed(2)}</span>
-                              {travel.transportCosts.isRoundTrip && (
-                                <Badge variant="secondary" className="ml-2 text-xs">Ida e Volta</Badge>
-                              )}
-                            </div>
+                          <div className="grid grid-cols-2 gap-1">
+                            <span className="text-muted-foreground">Veículo: <span className="font-medium text-foreground">{travel.transportCosts.vehicleName}</span></span>
+                            <span className="text-muted-foreground">Distância: <span className="font-medium text-foreground">{travel.transportCosts.distance} km</span></span>
+                            <span className="text-muted-foreground">Combustível: <span className="font-medium text-blue-600">R$ {travel.transportCosts.fuelCost?.toFixed(2)}</span></span>
+                            <span className="text-muted-foreground">Pedágios: <span className="font-medium text-orange-600">R$ {travel.transportCosts.tollCost?.toFixed(2)}</span></span>
+                            <span className="col-span-2 text-muted-foreground">Total Transporte: <span className="font-semibold text-green-600">R$ {travel.transportCosts.totalCost?.toFixed(2)}</span>
+                              {travel.transportCosts.isRoundTrip && <Badge variant="secondary" className="ml-2 text-xs">Ida e Volta</Badge>}
+                            </span>
                           </div>
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={() => router.push(`/travel/${travel.id}/routes`)}
-                      >
-                        <Navigation className="h-4 w-4 mr-2" />
-                        Rotas
+
+                    {/* Ações do card */}
+                    <div className="flex flex-wrap gap-2 shrink-0">
+                      <Button variant="outline" size="sm" onClick={() => router.push(`/travel/${travel.id}/routes`)}>
+                        <Navigation className="h-4 w-4 mr-1" /> Rotas
                       </Button>
+                      <AddExpenseDialog travel={travel} onAdd={addExpenseToTravel} />
                       <Button variant="ghost" size="sm" onClick={() => handleOpenFormForEdit(travel)}>
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-destructive hover:text-destructive" 
-                        onClick={() => handleDeleteConfirmation(travel)}
-                      >
+                      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
+                        onClick={() => setDeleteTarget(travel)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
                 </CardHeader>
-                
+
                 <CardContent className="pt-6 space-y-6">
-                  {/* Resumo Financeiro */}
-                  <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2">
+                  {/* ── Resumo Financeiro ── */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <DollarSign className="h-4 w-4" />
-                        Orçamento Total
+                        <DollarSign className="h-4 w-4" /> Orçamento Total
                       </div>
-                      <div className="text-2xl font-bold">
-                        R$ {travel.totalBudget.toFixed(2)}
-                      </div>
+                      <div className="text-2xl font-bold">R$ {travel.totalBudget.toFixed(2)}</div>
                     </div>
-                    
-                    <div className="space-y-2">
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <TrendingDown className="h-4 w-4" />
-                        Total Gasto
+                        <TrendingDown className="h-4 w-4" /> Total Gasto
                       </div>
-                      <div className="text-2xl font-bold text-destructive">
-                        R$ {totalSpent.toFixed(2)}
-                      </div>
+                      <div className="text-2xl font-bold text-destructive">R$ {totalSpent.toFixed(2)}</div>
                     </div>
-                    
-                    <div className="space-y-2">
+                    <div className="space-y-1">
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <TrendingUp className="h-4 w-4" />
-                        Saldo Restante
+                        <TrendingUp className="h-4 w-4" /> Saldo Restante
                       </div>
                       <div className={`text-2xl font-bold ${remaining >= 0 ? 'text-green-600' : 'text-destructive'}`}>
                         R$ {remaining.toFixed(2)}
@@ -309,51 +423,45 @@ export default function TravelPage() {
                     </div>
                   </div>
 
-                  {/* Barra de Progresso */}
+                  {/* Barra de progresso */}
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Progresso do Orçamento</span>
                       <span className="font-medium">{budgetProgress.toFixed(1)}%</span>
                     </div>
-                    <Progress 
-                      value={Math.min(budgetProgress, 100)} 
-                      className={budgetProgress > 100 ? 'bg-red-100' : ''}
-                    />
+                    <Progress value={Math.min(budgetProgress, 100)} className={budgetProgress > 100 ? 'bg-red-100' : ''} />
                     {budgetProgress > 100 && (
-                      <p className="text-sm text-destructive">
-                        ⚠️ Orçamento excedido em R$ {Math.abs(remaining).toFixed(2)}
-                      </p>
+                      <p className="text-sm text-destructive">⚠️ Orçamento excedido em R$ {Math.abs(remaining).toFixed(2)}</p>
                     )}
                   </div>
 
                   <Separator />
 
-                  {/* Orçamento por Categoria */}
+                  {/* ── Orçamento vs Realizado por Categoria ── */}
                   {travel.budgetByCategory.length > 0 && (
-                    <div className="space-y-4">
-                      <h4 className="font-semibold">Orçamento vs. Realizado por Categoria</h4>
+                    <div className="space-y-3">
+                      <h4 className="font-semibold text-sm">Orçamento vs. Realizado por Categoria</h4>
                       <div className="space-y-3">
-                        {travel.budgetByCategory.map((budgetItem, idx) => {
-                          const spent = spentByCategory[budgetItem.category] || 0;
-                          const categoryProgress = (spent / budgetItem.budgetedAmount) * 100;
-                          const categoryRemaining = budgetItem.budgetedAmount - spent;
-
+                        {travel.budgetByCategory.map((bi, idx) => {
+                          const spent = spentByCategory[bi.category] || 0;
+                          const pct = bi.budgetedAmount > 0 ? (spent / bi.budgetedAmount) * 100 : 0;
+                          const rem = bi.budgetedAmount - spent;
                           return (
-                            <div key={idx} className="space-y-2">
-                              <div className="flex justify-between items-center">
-                                <span className="text-sm font-medium">
-                                  {travelCategoryLabels[budgetItem.category] || budgetItem.category}
+                            <div key={idx} className="space-y-1">
+                              <div className="flex justify-between items-center text-sm">
+                                <span className="font-medium">
+                                  {travelCategoryIcons[bi.category]} {travelCategoryLabels[bi.category]}
                                 </span>
-                                <div className="text-sm">
+                                <span>
                                   <span className="text-destructive font-medium">R$ {spent.toFixed(2)}</span>
-                                  <span className="text-muted-foreground"> / R$ {budgetItem.budgetedAmount.toFixed(2)}</span>
-                                </div>
+                                  <span className="text-muted-foreground"> / R$ {bi.budgetedAmount.toFixed(2)}</span>
+                                </span>
                               </div>
-                              <Progress value={Math.min(categoryProgress, 100)} />
+                              <Progress value={Math.min(pct, 100)} />
                               <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>{categoryProgress.toFixed(1)}% utilizado</span>
-                                <span className={categoryRemaining >= 0 ? 'text-green-600' : 'text-destructive'}>
-                                  {categoryRemaining >= 0 ? 'Restam' : 'Excedeu'} R$ {Math.abs(categoryRemaining).toFixed(2)}
+                                <span>{pct.toFixed(1)}% utilizado</span>
+                                <span className={rem >= 0 ? 'text-green-600' : 'text-destructive'}>
+                                  {rem >= 0 ? `Restam R$ ${rem.toFixed(2)}` : `Excedeu R$ ${Math.abs(rem).toFixed(2)}`}
                                 </span>
                               </div>
                             </div>
@@ -363,14 +471,74 @@ export default function TravelPage() {
                     </div>
                   )}
 
-                  {/* Link para Transações */}
-                  <div className="pt-4">
-                    <Button variant="outline" className="w-full" asChild>
-                      <a href={`/transactions?travelId=${travel.id}`}>
-                        Ver Transações desta Viagem
-                      </a>
-                    </Button>
-                  </div>
+                  {/* ── Despesas Lançadas ── */}
+                  {sortedExpenses.length > 0 && (
+                    <>
+                      <Separator />
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-semibold text-sm flex items-center gap-2">
+                            <Receipt className="h-4 w-4" />
+                            Despesas Lançadas ({sortedExpenses.length})
+                          </h4>
+                          <span className="text-xs text-muted-foreground">
+                            Total: <span className="font-semibold text-destructive">
+                              R$ {sortedExpenses.reduce((s, e) => s + e.amount, 0).toFixed(2)}
+                            </span>
+                          </span>
+                        </div>
+
+                        <div className="space-y-2">
+                          {sortedExpenses.map(exp => (
+                            <div key={exp.id}
+                              className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <span className="text-lg shrink-0">{travelCategoryIcons[exp.category]}</span>
+                                <div className="min-w-0">
+                                  <p className="text-sm font-medium truncate">{exp.description}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {travelCategoryLabels[exp.category]} · {format(parseISO(exp.date), 'dd/MM/yyyy', { locale: ptBR })}
+                                  </p>
+                                  {exp.notes && (
+                                    <p className="text-xs text-muted-foreground italic truncate">{exp.notes}</p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0 ml-2">
+                                <span className="text-sm font-bold text-destructive">
+                                  R$ {exp.amount.toFixed(2)}
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                  onClick={() => setDeleteExpenseTarget({ travelId: travel.id, expenseId: exp.id })}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Quando não há despesas */}
+                  {sortedExpenses.length === 0 && (
+                    <div className="text-center py-4 text-sm text-muted-foreground">
+                      Nenhuma despesa lançada ainda.{' '}
+                      <button
+                        type="button"
+                        className="text-primary underline"
+                        onClick={() => {
+                          // simula clique no botão Lançar Despesa — abrido pelo AddExpenseDialog já presente no header
+                        }}
+                      >
+                        Use "Lançar Despesa" para registrar gastos.
+                      </button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );
@@ -378,19 +546,37 @@ export default function TravelPage() {
         </div>
       )}
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      {/* AlertDialog — excluir viagem */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir esta viagem? Esta ação não pode ser desfeita.
-              As transações vinculadas não serão excluídas, apenas desvinculadas.
+              Tem certeza que deseja excluir a viagem "{deleteTarget?.name}"? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeleteTarget(null)}>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={executeDelete} className="bg-destructive hover:bg-destructive/90">
-              Excluir
+              Excluir Viagem
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* AlertDialog — excluir despesa */}
+      <AlertDialog open={!!deleteExpenseTarget} onOpenChange={open => !open && setDeleteExpenseTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover Despesa</AlertDialogTitle>
+            <AlertDialogDescription>
+              Deseja remover esta despesa da viagem?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setDeleteExpenseTarget(null)}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={executeDeleteExpense} className="bg-destructive hover:bg-destructive/90">
+              Remover
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -398,4 +584,3 @@ export default function TravelPage() {
     </div>
   );
 }
-// @ts-nocheck
