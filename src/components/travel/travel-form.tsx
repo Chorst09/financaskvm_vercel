@@ -78,6 +78,10 @@ export function TravelForm({
 }: TravelFormProps) {
   const { toast } = useToast();
   const router = useRouter();
+
+  // Popover states moved to component level (NOT inside render props) to avoid hooks-in-render-prop violation
+  const [isStartDateOpen, setIsStartDateOpen] = React.useState(false);
+  const [isEndDateOpen, setIsEndDateOpen] = React.useState(false);
   
   const [budgetItems, setBudgetItems] = React.useState<TravelBudgetItem[]>(
     initialData?.budgetByCategory || []
@@ -212,98 +216,90 @@ export function TravelForm({
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Data de Início */}
           <FormField
             control={form.control}
             name="startDate"
-            render={({ field }) => {
-              const [isStartDateCalendarOpen, setIsStartDateCalendarOpen] = React.useState(false);
-              
-              return (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Data de Início</FormLabel>
-                  <Popover open={isStartDateCalendarOpen} onOpenChange={setIsStartDateCalendarOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "dd/MM/yyyy", { locale: ptBR })
-                          ) : (
-                            <span>Escolha uma data</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={(date) => {
-                          field.onChange(date);
-                          setIsStartDateCalendarOpen(false);
-                        }}
-                        initialFocus
-                        locale={ptBR}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
+            render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel>Data de Início</FormLabel>
+                <Popover open={isStartDateOpen} onOpenChange={setIsStartDateOpen}>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full pl-3 text-left font-normal",
+                          !field.value && "text-muted-foreground"
+                        )}
+                      >
+                        {field.value
+                          ? format(field.value, "dd/MM/yyyy", { locale: ptBR })
+                          : <span>Escolha uma data</span>
+                        }
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={field.value}
+                      onSelect={(date) => {
+                        field.onChange(date);
+                        setIsStartDateOpen(false);
+                      }}
+                      initialFocus
+                      locale={ptBR}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
           />
 
+          {/* Data de Término */}
           <FormField
             control={form.control}
             name="endDate"
-            render={({ field }) => {
-              const [isEndDateCalendarOpen, setIsEndDateCalendarOpen] = React.useState(false);
-              
-              return (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Data de Término</FormLabel>
-                  <Popover open={isEndDateCalendarOpen} onOpenChange={setIsEndDateCalendarOpen}>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, "dd/MM/yyyy", { locale: ptBR })
-                          ) : (
-                            <span>Escolha uma data</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={(date) => {
-                          field.onChange(date);
-                          setIsEndDateCalendarOpen(false);
-                        }}
-                        initialFocus
-                        locale={ptBR}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
+            render={({ field }) => (
+              <FormItem className="flex flex-col">
+                <FormLabel>Data de Término</FormLabel>
+                <Popover open={isEndDateOpen} onOpenChange={setIsEndDateOpen}>
+                  <PopoverTrigger asChild>
+                    <FormControl>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full pl-3 text-left font-normal",
+                          !field.value && "text-muted-foreground"
+                        )}
+                      >
+                        {field.value
+                          ? format(field.value, "dd/MM/yyyy", { locale: ptBR })
+                          : <span>Escolha uma data</span>
+                        }
+                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                      </Button>
+                    </FormControl>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={field.value}
+                      onSelect={(date) => {
+                        field.onChange(date);
+                        setIsEndDateOpen(false);
+                      }}
+                      initialFocus
+                      locale={ptBR}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <FormMessage />
+              </FormItem>
+            )}
           />
         </div>
 
@@ -437,12 +433,19 @@ export function TravelForm({
               variant="outline"
               className="w-full"
               onClick={() => {
-                // Salvar dados do formulário temporariamente
                 const formData = form.getValues();
                 sessionStorage.setItem('pendingTravelData', JSON.stringify({
-                  ...formData,
-                  startDate: formData.startDate.toISOString(),
-                  endDate: formData.endDate.toISOString(),
+                  name: formData.name || '',
+                  destination: formData.destination || '',
+                  startDate: formData.startDate instanceof Date
+                    ? formData.startDate.toISOString()
+                    : new Date().toISOString(),
+                  endDate: formData.endDate instanceof Date
+                    ? formData.endDate.toISOString()
+                    : new Date().toISOString(),
+                  totalBudget: formData.totalBudget || 0,
+                  status: formData.status || 'planned',
+                  description: formData.description || '',
                   budgetItems,
                 }));
                 router.push('/vehicles/trip-simulator');

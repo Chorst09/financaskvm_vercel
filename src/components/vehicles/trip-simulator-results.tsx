@@ -35,6 +35,7 @@ interface TripSimulatorResultsProps {
     totalCost: string;
     isRoundTrip?: boolean;
     tollPlazas?: Array<{ name: string; value: number; route: string; concessionaire: string }>;
+    routePoints?: Array<{ lat: number; lng: number }>;
   };
 }
 
@@ -62,53 +63,75 @@ export function TripSimulatorResults({ result }: TripSimulatorResultsProps) {
   const handleCreateTravelWithCosts = () => {
     if (!pendingTravelData) return;
 
+    // Validar campos obrigatórios antes de criar
+    const name = (pendingTravelData.name || '').trim();
+    const destination = (pendingTravelData.destination || '').trim();
+
+    if (name.length < 3) {
+      toast({
+        variant: "destructive",
+        title: "Nome da viagem obrigatório",
+        description: "Volte ao formulário e preencha o nome da viagem (mínimo 3 caracteres) antes de criar.",
+      });
+      return;
+    }
+
+    if (destination.length < 2) {
+      toast({
+        variant: "destructive",
+        title: "Destino obrigatório",
+        description: "Volte ao formulário e preencha o destino da viagem antes de criar.",
+      });
+      return;
+    }
+
     setIsSaving(true);
     try {
-      // Criar viagem com os custos do simulador
       const travelData = {
-        name: pendingTravelData.name,
-        destination: pendingTravelData.destination,
-        startDate: pendingTravelData.startDate,
-        endDate: pendingTravelData.endDate,
-        totalBudget: pendingTravelData.totalBudget,
-        budgetByCategory: pendingTravelData.budgetItems || [],
+        name,
+        destination,
+        startDate: pendingTravelData.startDate || new Date().toISOString(),
+        endDate: pendingTravelData.endDate || new Date().toISOString(),
+        totalBudget: Number(pendingTravelData.totalBudget) || 0,
+        budgetByCategory: Array.isArray(pendingTravelData.budgetItems)
+          ? pendingTravelData.budgetItems
+          : [],
         description: pendingTravelData.description || '',
-        status: pendingTravelData.status || 'planned',
+        status: (pendingTravelData.status || 'planned') as 'planned' | 'ongoing' | 'completed',
         travelType: 'car' as const,
         transportCosts: {
-          vehicleId: result.vehicle.id,
-          vehicleName: result.vehicle.name,
+          vehicleId: result.vehicle?.id || '',
+          vehicleName: result.vehicle?.name || '',
           origin: result.origin,
           destination: result.destination,
           distance: result.distance,
           duration: result.duration,
-          fuelCost: parseFloat(result.fuelCost),
-          tollCost: parseFloat(result.tollCost),
-          totalCost: parseFloat(result.totalCost),
+          fuelCost: parseFloat(result.fuelCost) || 0,
+          tollCost: parseFloat(result.tollCost) || 0,
+          totalCost: parseFloat(result.totalCost) || 0,
           isRoundTrip: result.isRoundTrip || false,
         },
       };
 
       addTravelEvent(travelData);
 
-      // Limpar dados pendentes
       sessionStorage.removeItem('pendingTravelData');
       setPendingTravelData(null);
 
       toast({
         title: "Viagem criada com sucesso!",
-        description: `A viagem "${travelData.name}" foi criada com os custos de transporte calculados.`,
+        description: `A viagem "${name}" foi criada com os custos de transporte calculados.`,
       });
 
-      // Redirecionar para a página de viagens
       setTimeout(() => {
         router.push('/travel');
       }, 1500);
     } catch (error) {
+      console.error('Erro ao criar viagem:', error);
       toast({
         variant: "destructive",
         title: "Erro ao criar viagem",
-        description: "Não foi possível criar a viagem. Tente novamente.",
+        description: error instanceof Error ? error.message : "Não foi possível criar a viagem. Tente novamente.",
       });
     } finally {
       setIsSaving(false);
@@ -311,11 +334,23 @@ export function TripSimulatorResults({ result }: TripSimulatorResultsProps) {
               <Plane className="h-5 w-5 text-green-600 mt-0.5" />
               <div className="flex-1">
                 <h4 className="font-semibold text-green-800 dark:text-green-200 mb-1">
-                  Viagem Planejada: {pendingTravelData.name}
+                  Viagem Planejada: {pendingTravelData.name || <span className="text-yellow-600 italic">sem nome</span>}
                 </h4>
                 <p className="text-sm text-green-700 dark:text-green-300 mb-3">
-                  Destino: {pendingTravelData.destination}
+                  Destino: {pendingTravelData.destination || <span className="text-yellow-600 italic">não informado</span>}
                 </p>
+                {(!pendingTravelData.name || pendingTravelData.name.trim().length < 3 || !pendingTravelData.destination || pendingTravelData.destination.trim().length < 2) && (
+                  <p className="text-xs text-yellow-700 dark:text-yellow-400 mb-3 bg-yellow-50 dark:bg-yellow-950 p-2 rounded">
+                    ⚠️ Preencha o Nome da Viagem e o Destino no formulário antes de criar.{' '}
+                    <button
+                      type="button"
+                      className="underline font-medium"
+                      onClick={() => router.back()}
+                    >
+                      Voltar ao formulário
+                    </button>
+                  </p>
+                )}
                 <Button
                   onClick={handleCreateTravelWithCosts}
                   disabled={isSaving}
@@ -364,6 +399,7 @@ export function TripSimulatorResults({ result }: TripSimulatorResultsProps) {
                 isRoundTrip: result.isRoundTrip || false,
                 vehicleName: result.vehicle.name,
                 tollPlazas: result.tollPlazas,
+                routePoints: result.routePoints,
               }}
               onClose={() => setShowMap(false)}
             />
