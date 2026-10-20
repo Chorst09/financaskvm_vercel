@@ -3,7 +3,7 @@
 
 import * as React from 'react';
 import { useCallback } from 'react';
-import { PlusCircle, Car, Edit, Trash2, Fuel, Calculator, BookOpen, History as HistoryIcon } from 'lucide-react';
+import { PlusCircle, Car, Edit, Trash2, Fuel, Calculator, BookOpen, History as HistoryIcon, BarChart3 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -49,6 +49,7 @@ import { NextRevisionCard } from '@/components/vehicles/next-revision-card'; // 
 import { VehicleModelImageCarousel } from '@/components/vehicles/vehicle-model-image-carousel';
 import { VehicleManualsHub } from '@/components/vehicles/vehicle-manuals-hub';
 import { VehicleHistoryCard } from '@/components/vehicles/vehicle-history-card';
+import { VehicleCostDashboard } from '@/components/vehicles/vehicle-cost-dashboard';
 import { BankLogo } from '@/components/layout/BankLogo';
 import { useVehicleHistoryDB } from '@/hooks/useVehicleHistoryDB';
 
@@ -362,7 +363,7 @@ export default function VehiclesPage() {
             </div>
 
             <Tabs defaultValue="dashboard" className="w-full">
-                <TabsList className="grid w-full grid-cols-5 bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-slate-700 dark:to-slate-800 p-1 rounded-xl shadow-inner border border-blue-200 dark:border-slate-700">
+                <TabsList className="grid w-full grid-cols-6 bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-slate-700 dark:to-slate-800 p-1 rounded-xl shadow-inner border border-blue-200 dark:border-slate-700">
                     <TabsTrigger value="dashboard" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
                       <Fuel className="h-4 w-4 mr-2" />
                       Abastecimentos
@@ -382,6 +383,10 @@ export default function VehiclesPage() {
                     <TabsTrigger value="history" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
                       <HistoryIcon className="h-4 w-4 mr-2" />
                       Histórico
+                    </TabsTrigger>
+                    <TabsTrigger value="costs" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
+                      <BarChart3 className="h-4 w-4 mr-2" />
+                      Custo do Veículo
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard">
@@ -446,6 +451,12 @@ export default function VehiclesPage() {
                       onAddHistory={addVehicleHistory}
                       onUpdateHistory={updateVehicleHistory}
                       onDeleteHistory={deleteVehicleHistory}
+                    />
+                </TabsContent>
+                <TabsContent value="costs">
+                    <VehicleCostDashboard
+                      vehicle={selectedVehicle}
+                      expenses={expensesForSelectedVehicle}
                     />
                 </TabsContent>
             </Tabs>

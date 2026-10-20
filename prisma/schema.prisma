@@ -82,6 +82,7 @@ model User {
   financialPlans             FinancialPlan[]
   financialPlanBudgets       FinancialPlanBudget[]
   planActions                PlanAction[]
+  vehicleFixedCosts          VehicleFixedCost[]
   forecastItems              ForecastItem[]
   investments                Investment[]
   licenses                   License[]
@@ -433,6 +434,7 @@ model Vehicle {
   familyId              String?
   scheduledMaintenances ScheduledMaintenance[]
   expenses              VehicleExpense[]
+  fixedCosts            VehicleFixedCost[]
   history               VehicleHistory[]
   families              families?              @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -509,6 +511,29 @@ model ForecastItem {
 
   @@index([familyId])
   @@map("forecast_items")
+  @@schema("public")
+}
+
+model VehicleFixedCost {
+  id          String   @id @default(cuid())
+  userId      String
+  vehicleId   String
+  costType    String   // ipva | licensing | financing | insurance_annual | other
+  description String
+  amount      Float
+  referenceYear Int?   // ano de referência (IPVA, licenciamento)
+  month       String?  // YYYY-MM para parcelas de financiamento
+  dueDate     DateTime?
+  paid        Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([vehicleId])
+  @@map("vehicle_fixed_costs")
   @@schema("public")
 }
 
