@@ -91,9 +91,7 @@ export function useForecastsDB() {
         for (let i = itemData.currentInstallment; i <= itemData.totalInstallments; i++) {
           const monthOffset = i - itemData.currentInstallment;
           const installmentDate = addMonths(firstInstallmentDate, monthOffset);
-          const installmentDueDate = itemData.dueDate
-            ? addMonths(new Date(itemData.dueDate), monthOffset).toISOString()
-            : undefined;
+          const installmentDueDate = buildRecurringDueDateForMonth(installmentDate, itemData.dueDate);
 
           await createForecastItem(
             itemData.description,

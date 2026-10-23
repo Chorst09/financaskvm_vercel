@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { addMonths, subMonths } from 'date-fns';
 import { z } from 'zod';
 
-import { authOptions } from '@/lib/auth-d1';
+import { authOptions } from '@/lib/auth-unified';
 import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
 import { generateFamilyFinancialPlanningReport } from '@/lib/family-financial-planning';
 

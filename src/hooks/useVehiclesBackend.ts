@@ -33,14 +33,14 @@ export function useVehiclesBackend() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVehicles = useCallback(async () => {
+  const fetchVehicles = useCallback(async (silent = false) => {
     if (!session?.user) {
-      setLoading(false);
+      if (!silent) setLoading(false);
       return;
     }
 
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       
       const response = await fetch('/api/vehicles', {
@@ -59,7 +59,7 @@ export function useVehiclesBackend() {
       console.error('Erro ao buscar veículos:', err);
       setError(err instanceof Error ? err.message : 'Erro desconhecido');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [session]);
 
@@ -75,6 +75,7 @@ export function useVehiclesBackend() {
       if (response.ok) {
         const newVehicle = await response.json();
         setVehicles(prev => [...prev, newVehicle]);
+        window.dispatchEvent(new CustomEvent('vehiclesUpdated'));
         return newVehicle;
       } else {
         throw new Error(`Erro ${response.status}`);
@@ -109,6 +110,7 @@ export function useVehiclesBackend() {
             vehicle.id === id ? { ...vehicle, ...updatedVehicle } : vehicle
           )
         );
+        window.dispatchEvent(new CustomEvent('vehiclesUpdated'));
         return updatedVehicle;
       } else {
         const errorText = await response.text();
@@ -130,6 +132,7 @@ export function useVehiclesBackend() {
       
       if (response.ok) {
         setVehicles(prev => prev.filter(vehicle => vehicle.id !== id));
+        window.dispatchEvent(new CustomEvent('vehiclesUpdated'));
       } else {
         throw new Error(`Erro ${response.status}`);
       }
@@ -141,6 +144,18 @@ export function useVehiclesBackend() {
 
   useEffect(() => {
     fetchVehicles();
+  }, [fetchVehicles]);
+
+  useEffect(() => {
+    const handleVehiclesUpdated = () => {
+      fetchVehicles(true);
+    };
+
+    window.addEventListener('vehiclesUpdated', handleVehiclesUpdated);
+
+    return () => {
+      window.removeEventListener('vehiclesUpdated', handleVehiclesUpdated);
+    };
   }, [fetchVehicles]);
 
   return {

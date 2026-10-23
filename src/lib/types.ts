@@ -241,6 +241,8 @@ export interface TravelEvent {
     tollCost?: number;
     totalCost?: number;
     isRoundTrip?: boolean;
+    routePoints?: Array<{ lat: number; lng: number }>;
+    tollPlazas?: Array<{ name: string; value: number; route: string; concessionaire: string }>;
   };
 }
 export type TravelEventFormData = Omit<TravelEvent, 'id'>;

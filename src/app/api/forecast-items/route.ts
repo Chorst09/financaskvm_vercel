@@ -4,6 +4,7 @@ import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const forecastSchema = z.object({
+  id: z.string().min(1).optional(),
   description: z.string().min(1, 'Descrição é obrigatória'),
   amount: z.number(),
   type: z.enum(['income', 'expense']),
@@ -19,13 +20,23 @@ const forecastSchema = z.object({
   totalInstallments: z.number().optional().nullable(),
 });
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
+    const search = request.nextUrl.searchParams;
+    const startDate = search.get('startDate');
+    const endDate = search.get('endDate');
+    const date = {
+      ...(startDate ? { gte: new Date(startDate) } : {}),
+      ...(endDate ? { lte: new Date(endDate) } : {}),
+    };
+    if (Object.values(date).some(value => Number.isNaN(value.getTime()))) {
+      return NextResponse.json({ error: 'Periodo invalido' }, { status: 400 });
+    }
     const items = await prisma.forecastItem.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, ...(startDate || endDate ? { date } : {}) },
       orderBy: { date: 'desc' },
     });
 
@@ -46,6 +57,7 @@ export async function POST(request: NextRequest) {
 
     const item = await prisma.forecastItem.create({
       data: {
+        ...(data.id ? { id: data.id } : {}),
         userId: user.id,
         description: data.description,
         amount: data.amount,

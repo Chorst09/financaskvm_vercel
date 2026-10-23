@@ -2,23 +2,24 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
 import { useVehiclesDB } from '@/hooks/useVehiclesDB';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Calculator, Fuel, DollarSign, Clock, Navigation, BookmarkIcon } from 'lucide-react';
+import { ArrowLeft, Calculator, Navigation, BookmarkIcon } from 'lucide-react';
 import { TripSimulatorForm } from '@/components/vehicles/trip-simulator-form';
 import { TripSimulatorResults } from '@/components/vehicles/trip-simulator-results';
 import { SavedRoutesList } from '@/components/vehicles/saved-routes-list';
-import { GoogleMapsTest } from '@/components/vehicles/google-maps-test';
 import { SimpleTripCalculator } from '@/components/vehicles/simple-trip-calculator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function TripSimulatorPage() {
   const router = useRouter();
   const { vehicles, loading } = useVehiclesDB();
+  const { vehicleExpenses, loading: expensesLoading } = useVehicleExpensesDB();
   const [simulationResult, setSimulationResult] = React.useState<any>(null);
 
-  if (loading) {
+  if (loading || expensesLoading) {
     return (
       <div className="space-y-6">
         <Button
@@ -91,7 +92,7 @@ export default function TripSimulatorPage() {
       </div>
 
       <Tabs defaultValue="simple" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="simple">
             <Calculator className="h-4 w-4 mr-2" />
             Calculadora
@@ -104,16 +105,13 @@ export default function TripSimulatorPage() {
             <BookmarkIcon className="h-4 w-4 mr-2" />
             Rotas Salvas
           </TabsTrigger>
-          <TabsTrigger value="test">
-            <Fuel className="h-4 w-4 mr-2" />
-            Teste API
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="simple" className="mt-6">
           <div className="grid gap-6 lg:grid-cols-2">
             <SimpleTripCalculator
               vehicles={vehicles}
+              expenses={vehicleExpenses}
               onSimulate={setSimulationResult}
             />
 
@@ -127,6 +125,7 @@ export default function TripSimulatorPage() {
           <div className="grid gap-6 lg:grid-cols-2">
             <TripSimulatorForm
               vehicles={vehicles}
+              expenses={vehicleExpenses}
               onSimulate={setSimulationResult}
             />
 
@@ -138,10 +137,6 @@ export default function TripSimulatorPage() {
 
         <TabsContent value="saved" className="mt-6">
           <SavedRoutesList />
-        </TabsContent>
-
-        <TabsContent value="test" className="mt-6">
-          <GoogleMapsTest />
         </TabsContent>
       </Tabs>
     </div>

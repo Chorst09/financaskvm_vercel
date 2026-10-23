@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
-import { queryD1One, executeD1 } from '@/lib/d1-client';
+import { queryD1, executeD1 } from '@/lib/d1-client';
 import { generateResetPasswordEmail } from '@/lib/email-templates';
 
 export async function POST(request: NextRequest) {
@@ -14,13 +14,22 @@ export async function POST(request: NextRequest) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
 
-    const user = await queryD1One(
+    const userResult = await queryD1(
       `SELECT id, email, name
        FROM users
        WHERE LOWER(email) = LOWER(?)
        LIMIT 1`,
       [normalizedEmail]
     );
+
+    if (!userResult.success) {
+      console.error('[FORGOT-PASSWORD] Database query failed:', userResult.error);
+      return NextResponse.json({
+        message: 'Se o email estiver cadastrado, você receberá as instruções para redefinir sua senha.',
+      });
+    }
+
+    const user = userResult.results?.[0];
 
     if (!user) {
       return NextResponse.json({

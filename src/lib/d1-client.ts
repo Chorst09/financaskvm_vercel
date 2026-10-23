@@ -79,6 +79,24 @@ const CAMEL_CASE_COLUMNS = [
 
 const SQL_IDENTIFIER_CHARS = 'A-Za-z0-9_"';
 
+// Strings que representam datas/datetimes ISO-8601. O SQLite (D1) é dinamicamente
+// tipado, mas o PostgreSQL é estrito: enviar uma string para uma coluna timestamp
+// gera erro 42804/42883. Convertendo para Date, o Prisma envia o parâmetro já
+// tipado como timestamp.
+const ISO_DATE_PARAM_REGEX = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+
+function coerceDateParams(params: any[]): any[] {
+  return params.map((param) => {
+    if (typeof param === 'string' && ISO_DATE_PARAM_REGEX.test(param)) {
+      const parsed = new Date(param);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed;
+      }
+    }
+    return param;
+  });
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -139,7 +157,7 @@ export async function queryD1(
   params?: any[]
 ): Promise<D1QueryResult> {
   try {
-    const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, params || []);
+    const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, coerceDateParams(params || []));
 
     const results = await prisma.$queryRawUnsafe(pgSql, ...pgParams) as any[];
 
@@ -199,7 +217,7 @@ export async function executeD1(
   params?: any[]
 ): Promise<D1ExecuteResult> {
   try {
-    const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, params || []);
+    const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, coerceDateParams(params || []));
     await prisma.$executeRawUnsafe(pgSql, ...pgParams);
     return { success: true, changes: 1 };
   } catch (error) {

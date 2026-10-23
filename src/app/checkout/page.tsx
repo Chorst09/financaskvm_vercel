@@ -22,6 +22,7 @@ interface CheckoutPageProps {
   searchParams?: {
     planId?: string;
     email?: string;
+    isTrial?: string;
   };
 }
 
@@ -30,6 +31,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [isTrial, setIsTrial] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -37,6 +39,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
     // Capturar parâmetros da URL - usando Next.js searchParams ou fallback para window
     let planId: string | null = null;
     let email: string | null = null;
+    let trialParam: string | null = null;
 
     console.log('[CHECKOUT] Ambiente:', process.env.NODE_ENV);
     console.log('[CHECKOUT] searchParams recebidos:', searchParams);
@@ -45,6 +48,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
       // Usar searchParams do Next.js se disponível
       planId = searchParams.planId;
       email = searchParams.email;
+      trialParam = searchParams.isTrial || null;
       console.log('[CHECKOUT] Usando searchParams do Next.js');
     } else {
       // Fallback para window.location.search
@@ -53,6 +57,7 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
           const urlParams = new URLSearchParams(window.location.search);
           planId = urlParams.get('planId');
           email = urlParams.get('email');
+          trialParam = urlParams.get('isTrial');
           console.log('[CHECKOUT] Usando window.location.search');
         }
       } catch (error) {
@@ -60,10 +65,14 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
       }
     }
     
-    console.log('[CHECKOUT] Parâmetros capturados:', { planId, email });
+    console.log('[CHECKOUT] Parâmetros capturados:', { planId, email, trialParam });
     
     if (email) {
       setUserEmail(email);
+    }
+
+    if (trialParam === 'true') {
+      setIsTrial(true);
     }
     
     if (planId) {
@@ -77,6 +86,29 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const fetchPlan = async (planId: string) => {
     try {
       console.log('Buscando plano:', planId);
+
+      // Se for trial, criar plano virtual
+      if (planId === 'trial') {
+        console.log('Plano trial detectado - criando plano virtual');
+        const trialPlan: LicensePlan = {
+          id: 'trial',
+          name: 'trial',
+          displayName: '7 Dias Grátis',
+          durationDays: 7,
+          price: 0,
+          features: [
+            'Acesso completo por 7 dias',
+            'Todas as funcionalidades premium',
+            'Backup automático no Google Drive',
+            'Suporte por email',
+            'Sem compromisso'
+          ],
+          isActive: true
+        };
+        setPlan(trialPlan);
+        setLoading(false);
+        return;
+      }
       
       const response = await fetch('/api/license-plans');
       
@@ -362,8 +394,29 @@ export default function CheckoutPage({ searchParams }: CheckoutPageProps) {
             Finalize seu Pagamento
           </h1>
           <p className="text-lg text-gray-600">
-            Complete o pagamento para ativar sua licença e ter acesso completo ao sistema
+            {isTrial
+              ? 'Cadastre seu cartão para começar. A cobrança só ocorrerá após 7 dias de teste gratuito.'
+              : 'Complete o pagamento para ativar sua licença e ter acesso completo ao sistema'
+            }
           </p>
+
+          {/* Aviso especial para Trial */}
+          {isTrial && (
+            <div className="max-w-xl mx-auto bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-4">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0">
+                  <Zap className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-bold text-emerald-900 mb-1">🎁 7 Dias Grátis Garantidos!</h3>
+                  <p className="text-sm text-emerald-800">
+                    Você tem <strong>7 dias gratuitos</strong> para testar. Só cobraremos após esse período.
+                    Cancele quando quiser, sem compromisso!
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Plano Selecionado */}

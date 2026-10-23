@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 
-import { authOptions } from '@/lib/auth-d1';
+import { authOptions } from '@/lib/auth-unified';
 import {
   getWhatsappSubscription,
   upsertWhatsappSubscription,

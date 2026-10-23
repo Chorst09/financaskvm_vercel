@@ -446,9 +446,9 @@ export default function HomePage() {
                       Fazer Login
                     </Button>
                   </Link>
-                  <Link href="/auth/signup">
+                  <Link href="/plans">
                     <Button size="lg" variant="outline" className="border-2 border-blue-400/50 text-blue-200 bg-blue-500/20 hover:bg-blue-500/30 hover:border-blue-300 backdrop-blur-sm transition-all transform hover:scale-105 w-full sm:w-auto">
-                      Criar Conta Gratuita
+                      Escolha um Plano
                     </Button>
                   </Link>
                 </div>
@@ -1077,9 +1077,9 @@ export default function HomePage() {
                 Crie sua conta em menos de 1 minuto!
               </p>
               <div className="flex gap-4 justify-center">
-                <Link href="/auth/signup">
+                <Link href="/plans">
                   <Button size="lg" className="text-lg px-8 py-6 bg-white/20 backdrop-blur-sm border-2 border-white/30 text-white hover:bg-white/30 hover:border-white/50 shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all">
-                    Criar Conta Gratuita
+                    Escolha um Plano
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>

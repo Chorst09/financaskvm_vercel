@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { ForecastItem, ForecastItemFormData } from '@/lib/types';
 import { useUserLocalStorage } from './use-user-local-storage';
 import { v4 as uuidv4 } from 'uuid';
+import { forecastCalendarMonth, forecastMonthKey } from '@/lib/forecast-analysis';
 import { addMonths, startOfMonth } from 'date-fns';
 
 const FORECAST_ITEMS_STORAGE_KEY = 'financasZenForecastItems';
@@ -14,9 +15,9 @@ const sortForecastItemsByDateDesc = (items: ForecastItem[]) =>
 type UseForecastsReturn = {
   forecastItems: ForecastItem[];
   loading: boolean;
-  addForecastItem: (data: ForecastItemFormData) => void;
-  updateForecastItem: (data: ForecastItem) => void;
-  deleteForecastItem: (itemId: string, deleteAllRelated?: boolean) => void;
+  addForecastItem: (data: ForecastItemFormData) => Promise<void>;
+  updateForecastItem: (data: ForecastItem) => Promise<void>;
+  deleteForecastItem: (itemId: string, deleteAllRelated?: boolean) => Promise<void>;
   getForecastItemById: (itemId: string) => ForecastItem | undefined;
   getForecastTotalsForMonth: (targetDate?: Date) => { forecastedIncome: number; forecastedExpenses: number; };
   getOverallForecastTotals: () => { totalForecastedIncome: number; totalForecastedExpenses: number; };
@@ -39,15 +40,22 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
   const [internalForecastItems, setInternalForecastItems] = useState<ForecastItem[]>([]);
   const [syncing, setSyncing] = useState(false);
+  const syncingRef = useRef(false);
+  const syncQueuedRef = useRef(false);
 
   // Função para sincronizar do banco
-  const syncFromDatabase = useCallback(async () => {
-    if (syncing) return;
+  const syncFromDatabase = useCallback(async (silent = false) => {
+    if (syncingRef.current) {
+      syncQueuedRef.current = true;
+      return;
+    }
     
     try {
-      setSyncing(true);
+      syncingRef.current = true;
+      if (!silent) setSyncing(true);
       const response = await fetch('/api/forecast-items');
       
+      if (!response.ok) throw new Error('Falha ao carregar previsoes');
       if (response.ok) {
         const data = await response.json();
         const items = Array.isArray(data) ? data : [];
@@ -70,18 +78,45 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       }
     } catch (error) {
       console.error('Erro ao sincronizar previsões:', error);
+      throw error;
     } finally {
+      syncingRef.current = false;
       setSyncing(false);
+      if (syncQueuedRef.current) {
+        syncQueuedRef.current = false;
+        void syncFromDatabaseRef.current(true).catch(console.error);
+      }
     }
-  }, [syncing, setStoredForecastItems]);
+  }, [setStoredForecastItems]);
+
+  // Mantém a referência mais recente disponível para os listeners de eventos.
+  const syncFromDatabaseRef = useRef(syncFromDatabase);
+  useEffect(() => {
+    syncFromDatabaseRef.current = syncFromDatabase;
+  }, [syncFromDatabase]);
 
   // Sincronizar automaticamente sempre que carregar (banco é a fonte de verdade)
   useEffect(() => {
     if (isReady && !syncing) {
       console.log('📊 Sincronizando previsões do banco...');
-      syncFromDatabase();
+      void syncFromDatabase().catch(console.error);
     }
   }, [isReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Revalidar do banco quando qualquer instância alterar previsões.
+  useEffect(() => {
+    if (!isReady) return;
+
+    const handleForecastsUpdated = () => {
+      void syncFromDatabaseRef.current(true).catch(console.error);
+    };
+
+    window.addEventListener('forecastsUpdated', handleForecastsUpdated);
+
+    return () => {
+      window.removeEventListener('forecastsUpdated', handleForecastsUpdated);
+    };
+  }, [isReady]);
 
   useEffect(() => {
     // Só processar storedForecastItems se internalForecastItems estiver vazio
@@ -147,7 +182,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       let newItems: ForecastItem[] = [];
       if (itemData.isInstallment && itemData.currentInstallment && itemData.totalInstallments) {
         const installmentId = uuidv4();
-        const firstInstallmentDate = startOfMonth(new Date(itemData.date));
+        const firstInstallmentDate = forecastCalendarMonth(itemData.date);
 
         for (let i = itemData.currentInstallment; i <= itemData.totalInstallments; i++) {
             const monthOffset = i - itemData.currentInstallment;
@@ -174,7 +209,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
             });
         }
       } else if (itemData.isRecurring && itemData.recurringMonths) {
-        const firstDate = startOfMonth(new Date(itemData.date));
+        const firstDate = forecastCalendarMonth(itemData.date);
 
         for (let i = 0; i < itemData.recurringMonths; i++) {
             const recurringDate = addMonths(firstDate, i);
@@ -200,7 +235,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           amount: Number(itemData.amount),
           type: itemData.type,
           category: itemData.category,
-          date: startOfMonth(new Date(itemData.date)).toISOString(),
+          date: forecastCalendarMonth(itemData.date).toISOString(),
           dueDate: itemData.dueDate,
           creditCardId: itemData.creditCardId && itemData.creditCardId !== 'NO_CARD_SELECTED' ? itemData.creditCardId : undefined,
           explicitBankName: (!itemData.creditCardId || itemData.creditCardId === 'NO_CARD_SELECTED') ? itemData.explicitBankName : undefined,
@@ -214,21 +249,23 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       setStoredForecastItems(addItemsToState);
       setInternalForecastItems(addItemsToState);
       
-      // Disparar evento para sincronizar alertas
-      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
-      
-      // Salvar no banco de dados
+      // Salvar no banco de dados e só então notificar os demais consumidores,
+      // garantindo que a revalidação leia os dados já persistidos.
       try {
         for (const item of newItems) {
-          await fetch('/api/forecast-items', {
+          const response = await fetch('/api/forecast-items', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(item),
           });
+          if (!response.ok) throw new Error('Nao foi possivel salvar a previsao');
         }
         console.log(`✅ ${newItems.length} previsão(ões) salva(s) no banco`);
       } catch (error) {
         console.error('Erro ao salvar previsões no banco:', error);
+        throw error;
+      } finally {
+        window.dispatchEvent(new CustomEvent('forecastsUpdated'));
       }
     },
     [setStoredForecastItems, buildRecurringDueDateForMonth]
@@ -248,7 +285,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
       console.log('📋 [useForecasts] Item original:', originalItem);
 
-      const dateChanged = originalItem.date !== updatedItemData.date;
+      const dateChanged = forecastMonthKey(originalItem.date) !== forecastMonthKey(updatedItemData.date);
       const dueDateChanged = originalItem.dueDate !== updatedItemData.dueDate;
       const creditCardChanged = originalItem.creditCardId !== updatedItemData.creditCardId;
       const bankAccountChanged = originalItem.bankAccountId !== updatedItemData.bankAccountId;
@@ -257,10 +294,10 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       // Se houve mudança em data, dueDate ou cartão/banco E é um item recorrente/parcelado
       const isRecurringOrInstallment = originalItem.installmentId || 
         internalForecastItems.some(item => 
-          item.installmentId === originalItem.installmentId || 
-          (item.description === originalItem.description && 
-           item.category === originalItem.category &&
-           item.type === originalItem.type)
+          item.id !== originalItem.id &&
+          item.description === originalItem.description &&
+          item.category === originalItem.category &&
+          item.type === originalItem.type
         );
 
       if ((dateChanged || dueDateChanged || creditCardChanged || bankAccountChanged || explicitBankNameChanged) && isRecurringOrInstallment) {
@@ -287,8 +324,8 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
 
         // Calcular diferença de meses se a data mudou
         const monthsDiff = dateChanged ? 
-          (new Date(updatedItemData.date).getMonth() - new Date(originalItem.date).getMonth()) +
-          (12 * (new Date(updatedItemData.date).getFullYear() - new Date(originalItem.date).getFullYear()))
+          (forecastCalendarMonth(updatedItemData.date).getMonth() - forecastCalendarMonth(originalItem.date).getMonth()) +
+          (12 * (forecastCalendarMonth(updatedItemData.date).getFullYear() - forecastCalendarMonth(originalItem.date).getFullYear()))
           : 0;
 
         const applyRecurringUpdate = (prev: ForecastItem[]) =>
@@ -299,7 +336,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               if (shouldUpdate) {
                 // Se a data mudou, ajustar o mês da parcela
                 const newDate = dateChanged ? 
-                  addMonths(new Date(item.date), monthsDiff).toISOString() : 
+                  addMonths(forecastCalendarMonth(item.date), monthsDiff).toISOString() :
                   item.date;
                 
                 return {
@@ -327,7 +364,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
           for (const item of itemsToUpdate) {
             // Se a data mudou, ajustar o mês da parcela
             const newDate = dateChanged ? 
-              addMonths(new Date(item.date), monthsDiff).toISOString() : 
+              addMonths(forecastCalendarMonth(item.date), monthsDiff).toISOString() :
               item.date;
             
             const updatedItem = {
@@ -341,16 +378,19 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               isFixed: updatedItemData.type === 'expense' ? (updatedItemData.isFixed ?? false) : false,
             };
 
-            await fetch(`/api/forecast-items/${item.id}`, {
+            const response = await fetch(`/api/forecast-items/${item.id}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(updatedItem),
             });
+            if (!response.ok) throw new Error('Nao foi possivel atualizar a previsao');
             console.log(`✅ [useForecasts] Item ${item.id} atualizado`);
           }
           console.log(`✅ ${itemsToUpdate.length} previsão(ões) atualizada(s) no banco (incluindo meses seguintes)`);
         } catch (error) {
           console.error('❌ [useForecasts] Erro ao atualizar previsões no banco:', error);
+          window.dispatchEvent(new CustomEvent('forecastsUpdated'));
+          throw error;
         }
       } else {
         // Atualizar apenas este item
@@ -361,7 +401,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
               ? { 
                   ...updatedItemData, 
                   amount: Number(updatedItemData.amount), 
-                  date: startOfMonth(new Date(updatedItemData.date)).toISOString(),
+                  date: forecastCalendarMonth(updatedItemData.date).toISOString(),
                   dueDate: updatedItemData.dueDate ? new Date(updatedItemData.dueDate).toISOString() : undefined,
                   creditCardId: updatedItemData.creditCardId ? updatedItemData.creditCardId : undefined,
                   explicitBankName: updatedItemData.creditCardId ? undefined : updatedItemData.explicitBankName,
@@ -377,14 +417,17 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         
         // Atualizar no banco de dados
         try {
-          await fetch(`/api/forecast-items/${updatedItemData.id}`, {
+          const response = await fetch(`/api/forecast-items/${updatedItemData.id}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(updatedItemData),
           });
+          if (!response.ok) throw new Error('Nao foi possivel atualizar a previsao');
           console.log('✅ Previsão atualizada no banco');
         } catch (error) {
           console.error('❌ Erro ao atualizar previsão no banco:', error);
+          window.dispatchEvent(new CustomEvent('forecastsUpdated'));
+          throw error;
         }
       }
       
@@ -395,7 +438,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
   );
 
   const deleteForecastItem = useCallback(
-    (itemId: string, deleteAllRelated: boolean = false) => {
+    async (itemId: string, deleteAllRelated: boolean = false) => {
       const itemToDelete = internalForecastItems.find(item => item.id === itemId);
       if (!itemToDelete) return;
 
@@ -413,9 +456,6 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
       setStoredForecastItems(removeItemsFromState);
       setInternalForecastItems(removeItemsFromState);
       
-      // Disparar evento para sincronizar alertas
-      window.dispatchEvent(new CustomEvent('forecastsUpdated'));
-
       // Persistir exclusão no banco sem bloquear a UI
       const params = new URLSearchParams();
       if (deleteAllRelated) {
@@ -427,7 +467,7 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         ? `/api/forecast-items/${itemId}?${query}`
         : `/api/forecast-items/${itemId}`;
 
-      void fetch(endpoint, { method: 'DELETE' })
+      await fetch(endpoint, { method: 'DELETE' })
         .then(async (response) => {
           if (!response.ok) {
             throw new Error(await response.text());
@@ -435,6 +475,11 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
         })
         .catch((error) => {
           console.error('Erro ao excluir previsão no banco:', error);
+          throw error;
+        })
+        .finally(() => {
+          // Notificar após a persistência para revalidar os demais consumidores.
+          window.dispatchEvent(new CustomEvent('forecastsUpdated'));
         });
     },
     [internalForecastItems, setStoredForecastItems]
@@ -448,28 +493,13 @@ export function useForecasts(isBackupInstance = false): UseForecastsReturn | Use
   );
 
   const getForecastTotalsForMonth = useCallback((targetDate: Date = new Date()) => {
-    const targetYear = targetDate.getUTCFullYear() || targetDate.getFullYear();
-    const targetMonth = targetDate.getUTCMonth() ?? targetDate.getMonth();
-    // Usar ano/mês local para comparação
-    const targetYearLocal = targetDate.getFullYear();
-    const targetMonthLocal = targetDate.getMonth();
+    const targetKey = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}`;
     
     let forecastedIncome = 0;
     let forecastedExpenses = 0;
 
     internalForecastItems.forEach(item => {
-      const itemDate = new Date(item.date);
-      // Comparar por ano e mês UTC (como os dados vêm do banco)
-      const itemYearUTC = itemDate.getUTCFullYear();
-      const itemMonthUTC = itemDate.getUTCMonth();
-      // Comparar por ano e mês local também
-      const itemYearLocal = itemDate.getFullYear();
-      const itemMonthLocal = itemDate.getMonth();
-      
-      const matchesUTC = itemYearUTC === targetYear && itemMonthUTC === targetMonth;
-      const matchesLocal = itemYearLocal === targetYearLocal && itemMonthLocal === targetMonthLocal;
-      
-      if (matchesUTC || matchesLocal) {
+      if (forecastMonthKey(item.date) === targetKey) {
         if (item.type === 'income') {
           forecastedIncome += item.amount;
         } else if (item.type === 'expense') {

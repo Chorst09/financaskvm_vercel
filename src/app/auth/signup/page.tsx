@@ -68,14 +68,14 @@ export default function SignUp() {
       const trialPlan: LicensePlan = {
         id: 'trial',
         name: 'trial',
-        displayName: '7 Dias (Trial Gratuito)',
+        displayName: '7 Dias Grátis',
         durationDays: 7,
         price: 0,
         features: [
-          'Acesso completo ao sistema',
-          'Gestão de contas bancárias',
-          'Gestão de cartões de crédito',
-          'Relatórios básicos',
+          'Acesso completo ao sistema por 7 dias',
+          'Gestão de contas bancárias e cartões',
+          'Relatórios e análises financeiras',
+          'Sem cartão de crédito necessário',
           'Suporte por email',
         ],
       };
@@ -135,14 +135,14 @@ export default function SignUp() {
       if (!response.ok) {
         setError(result.error || 'Erro ao criar conta');
       } else {
-        const paidPlanId = selectedPlanId !== 'trial' ? selectedPlanId : null;
-        if (paidPlanId) {
-          router.push(`/checkout?planId=${paidPlanId}&email=${encodeURIComponent(email)}`);
-          return;
+        // SEMPRE redirecionar para cadastro de cartão
+        if (selectedPlanId === 'trial') {
+          // Trial: pedir cartão com mensagem que cobrança começa após 7 dias
+          router.push(`/checkout?planId=trial&email=${encodeURIComponent(email)}&isTrial=true`);
+        } else {
+          // Plano pago: pedir cartão sem mensagem extra
+          router.push(`/checkout?planId=${selectedPlanId}&email=${encodeURIComponent(email)}`);
         }
-
-        const message = encodeURIComponent(result.message || 'Conta criada com sucesso.');
-        router.push(`/auth/signin?message=${message}`);
       }
     } catch (err) {
       setError('Erro ao criar conta');
@@ -457,7 +457,7 @@ export default function SignUp() {
                       </RadioGroup>
                     )}
                     <p className="text-xs text-slate-500 dark:text-gray-400">
-                      * Sua conta ficará pendente de aprovação. Em plano pago, o acesso é liberado automaticamente após pagamento aprovado.
+                      * Trial gratuito: acesso imediato por 7 dias, sem cartão. Em plano pago, o acesso é liberado automaticamente após confirmação do pagamento.
                     </p>
                   </div>
 

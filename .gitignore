@@ -140,3 +140,6 @@ jspm_packages/
 tmp/
 temp/
 .env*.local
+
+# Local recovery exports contain private financial data
+backup-recovery-*/

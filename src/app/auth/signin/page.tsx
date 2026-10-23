@@ -369,7 +369,7 @@ export default function SignIn() {
                     href="/auth/signup" 
                     className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
                   >
-                    Criar conta gratuita
+                    Escolha um plano
                   </Link>
                 </div>
 

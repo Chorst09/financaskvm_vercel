@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { google } from 'googleapis';
 
-import { authOptions } from '@/lib/auth-d1';
+import { authOptions } from '@/lib/auth-unified';
 import { queryD1All, queryD1One } from '@/lib/d1-client';
 
 export async function POST(request: NextRequest) {

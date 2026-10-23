@@ -127,7 +127,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
           .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
 
         const pendingAmount = cardTransactions
-          .filter((transaction) => !isCompletedLikeStatus(transaction.status))
+          .filter((transaction) => transaction.status === 'pending')
           .reduce((sum, transaction) => sum + Math.abs(transaction.amount), 0);
 
         const forecastedAmount = forecastItems
@@ -213,7 +213,7 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
         const monthBills = filteredBillsData.filter((bill) => isSameMonth(bill.month, month));
 
         const cards: MonthCardSummary[] = creditCards
-          .map(card => {
+          .map<MonthCardSummary | null>(card => {
             const cardBills = monthBills.filter(b => b.card.id === card.id);
             if (cardBills.length === 0) return null;
             const forecasted = cardBills.reduce((s, b) => s + b.forecastedAmount, 0);
@@ -285,13 +285,13 @@ export function UpcomingCreditCardBills({ currentMonth = new Date() }: UpcomingC
       });
 
       const targetTransactions = monthTransactions.filter(t =>
-        markAsPaid ? !isCompletedLikeStatus(t.status) : isCompletedLikeStatus(t.status)
+        markAsPaid ? t.status === 'pending' : isCompletedLikeStatus(t.status)
       );
 
       if (targetTransactions.length === 0) return;
 
       await Promise.all(
-        targetTransactions.map(t => editTransaction(t.id, { status: markAsPaid ? 'paid' : 'pending' }))
+        targetTransactions.map(t => editTransaction(t.id, { status: markAsPaid ? 'completed' : 'pending' }))
       );
     } finally {
       setTogglingBill(null);

@@ -346,41 +346,33 @@ function isPointNearRoute(
 }
 
 /**
- * Extrai pontos da rota do Google Maps
+ * Retorna as coordenadas cadastradas de uma praça de pedágio (para exibir no mapa).
  */
-function extractRoutePoints(route: google.maps.DirectionsRoute): Array<{ lat: number; lng: number }> {
-  const points: Array<{ lat: number; lng: number }> = [];
-  
-  route.legs.forEach(leg => {
-    leg.steps.forEach(step => {
-      points.push({
-        lat: step.start_location.lat(),
-        lng: step.start_location.lng()
-      });
-      points.push({
-        lat: step.end_location.lat(),
-        lng: step.end_location.lng()
-      });
-    });
-  });
-  
-  return points;
+export function getTollPlazaCoordinates(
+  name: string
+): { lat: number; lng: number } | null {
+  const plaza = TOLL_PLAZAS.find((p) => p.name === name);
+  return plaza ? { ...plaza.location } : null;
 }
 
 /**
- * Calcula os pedágios baseado na rota traçada pelo Google Maps
+ * Calcula os pedágios baseado nos pontos da rota traçada.
+ * Aceita os pontos no formato { lat, lng } — compatível com OpenStreetMap/OSRM.
  */
 export function calculateTollsFromRoute(
-  route: google.maps.DirectionsRoute,
+  routePoints: Array<{ lat: number; lng: number }>,
   vehicleType: 'car' | 'motorcycle' | 'truck' = 'car'
 ): TollResult {
-  const routePoints = extractRoutePoints(route);
   const foundTolls: Array<{
     name: string;
     value: number;
     route: string;
     concessionaire: string;
   }> = [];
+
+  if (!routePoints || routePoints.length === 0) {
+    return { total: 0, plazas: [] };
+  }
   
   // Verificar cada pedágio cadastrado
   TOLL_PLAZAS.forEach(toll => {

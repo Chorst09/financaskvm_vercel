@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { addDays, differenceInDays, endOfDay, isToday, startOfDay, subDays } from 'date-fns';
 
-import { authOptions } from '@/lib/auth-d1';
+import { authOptions } from '@/lib/auth-unified';
 import { queryD1All } from '@/lib/d1-client';
 
 export async function GET(request: NextRequest) {

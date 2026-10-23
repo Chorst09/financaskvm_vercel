@@ -2,8 +2,8 @@
 
 Aplicação web moderna para gestão de finanças pessoais e empresariais, construída com Next.js, React e PostgreSQL.
 
-> Deploy atual recomendado: **Vercel + PostgreSQL (Prisma)**.  
-> Migração para **Cloudflare D1**: veja [docs/VERCEL_D1_PREPARACAO.md](./docs/VERCEL_D1_PREPARACAO.md).
+> Produção atual: **servidor SSH + PM2 + PostgreSQL**, em [financaszen.com.br](https://financaszen.com.br).
+> Consulte [o procedimento de publicação por SSH](docs/ssh-deployment.md).
 
 ## 🎯 Características
 

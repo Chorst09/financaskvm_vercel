@@ -14,6 +14,7 @@ import bankAccountRoutes from '@/routes/bankAccounts';
 import categoryRoutes from '@/routes/categories';
 import creditCardRoutes from '@/routes/creditCards';
 import transactionRoutes from '@/routes/transactions';
+import pluggyRoutes from '@/routes/pluggy';
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.use('/api/v1/bank-accounts', bankAccountRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/credit-cards', creditCardRoutes);
 app.use('/api/v1/transactions', transactionRoutes);
+app.use('/api/v1/pluggy', pluggyRoutes);
 
 // Error handling
 app.use(notFoundHandler);

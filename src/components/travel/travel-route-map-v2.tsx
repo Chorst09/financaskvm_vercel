@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from 'react';
-import { GoogleMap, useJsApiLoader, DirectionsRenderer, Marker } from '@react-google-maps/api';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { OsmMap, type OsmMapMarker } from '@/components/maps/osm-map';
+import { computeDrivingRoute, geocodeFirst, type LatLng } from '@/lib/osm-service';
 import { 
   MapPin, 
   Plus, 
@@ -15,25 +16,14 @@ import {
   Navigation,
   MoveUp,
   MoveDown,
-  Edit2
+  Loader2
 } from 'lucide-react';
 import type { TravelRoutePoint } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
-const libraries: ("places" | "drawing" | "geometry" | "visualization")[] = ["places"];
-
-const mapContainerStyle = {
-  width: '100%',
-  height: '400px'
-};
-
-const center = {
-  lat: -14.235,
-  lng: -51.925
-};
-
 interface TravelRouteMapV2Props {
   travelId: string;
+  readOnly?: boolean;
   onSaveRoute: (points: TravelRoutePoint[], routeName: string) => void;
   initialPoints?: TravelRoutePoint[];
   initialRouteName?: string;
@@ -41,117 +31,71 @@ interface TravelRouteMapV2Props {
 
 export function TravelRouteMapV2({ 
   travelId, 
+  readOnly = false,
   onSaveRoute, 
   initialPoints = [],
   initialRouteName = ''
 }: TravelRouteMapV2Props) {
   const { toast } = useToast();
   const [routeName, setRouteName] = React.useState(initialRouteName);
-  const [points, setPoints] = React.useState<TravelRoutePoint[]>(initialPoints);
+  const [points, setPoints] = React.useState<TravelRoutePoint[]>(() => [...initialPoints].sort((a, b) => a.order - b.order));
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [map, setMap] = React.useState<google.maps.Map | null>(null);
-  const [directionsResponse, setDirectionsResponse] = React.useState<google.maps.DirectionsResult | null>(null);
+  const [searching, setSearching] = React.useState(false);
+  const [routePolyline, setRoutePolyline] = React.useState<LatLng[] | undefined>(undefined);
   const [routeInfo, setRouteInfo] = React.useState<{ distance: string; duration: string } | null>(null);
 
-  const { isLoaded, loadError } = useJsApiLoader({
-    googleMapsApiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '',
-    libraries,
-  });
-
-  const onLoad = React.useCallback((map: google.maps.Map) => {
-    setMap(map);
-  }, []);
-
-  const onUnmount = React.useCallback(() => {
-    setMap(null);
-  }, []);
+  const formatDuration = (seconds: number): string => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    return hours > 0 ? `${hours}h ${minutes}min` : `${minutes}min`;
+  };
 
   // Calcular rota quando pontos mudarem
   React.useEffect(() => {
-    if (!map || points.length < 2) {
-      setDirectionsResponse(null);
+    let cancelled = false;
+
+    if (points.length < 2) {
+      setRoutePolyline(undefined);
       setRouteInfo(null);
       return;
     }
 
-    console.log('Calculando rota para', points.length, 'pontos');
-    const directionsService = new google.maps.DirectionsService();
+    (async () => {
+      try {
+        const waypoints = points.map((p) => ({ lat: p.lat, lng: p.lng }));
+        const route = await computeDrivingRoute(waypoints);
+        if (cancelled) return;
     
-    const origin = { lat: points[0].lat, lng: points[0].lng };
-    const destination = { lat: points[points.length - 1].lat, lng: points[points.length - 1].lng };
-    const waypoints = points.slice(1, -1).map(point => ({
-      location: { lat: point.lat, lng: point.lng },
-      stopover: true,
-    }));
+        setRoutePolyline(route.points);
+        const info = {
+          distance: `${(route.distanceMeters / 1000).toFixed(1)} km`,
+          duration: formatDuration(route.durationSeconds),
+        };
+        setRouteInfo(info);
 
-    console.log('Origem:', origin);
-    console.log('Destino:', destination);
-    console.log('Pontos intermediários:', waypoints.length);
-
-    directionsService.route(
-      {
-        origin,
-        destination,
-        waypoints,
-        travelMode: google.maps.TravelMode.DRIVING,
-      },
-      (result, status) => {
-        console.log('Status da rota:', status);
-        
-        if (status === 'OK' && result) {
-          console.log('Rota calculada com sucesso!', result);
-          setDirectionsResponse(result);
-          
-          // Calcular distância e tempo total
-          let totalDistance = 0;
-          let totalDuration = 0;
-          
-          result.routes[0].legs.forEach(leg => {
-            totalDistance += leg.distance?.value || 0;
-            totalDuration += leg.duration?.value || 0;
-          });
-          
-          console.log('Distância total (metros):', totalDistance);
-          console.log('Duração total (segundos):', totalDuration);
-          
-          // Converter para formato legível
-          const distanceKm = (totalDistance / 1000).toFixed(1);
-          const hours = Math.floor(totalDuration / 3600);
-          const minutes = Math.floor((totalDuration % 3600) / 60);
-          
-          const routeInfoData = {
-            distance: `${distanceKm} km`,
-            duration: hours > 0 ? `${hours}h ${minutes}min` : `${minutes}min`
-          };
-          
-          console.log('Info da rota:', routeInfoData);
-          setRouteInfo(routeInfoData);
-          
-          toast({
-            title: "Rota calculada!",
-            description: `${routeInfoData.distance} • ${routeInfoData.duration}`,
-          });
-        } else if (status === 'REQUEST_DENIED') {
-          console.error('Directions API não habilitada ou sem permissão');
-          toast({
-            variant: "destructive",
-            title: "Erro ao calcular rota",
-            description: "Directions API não está habilitada. Verifique o Google Cloud Console.",
-          });
-        } else {
-          console.error('Erro ao calcular rota:', status);
-          toast({
-            variant: "destructive",
-            title: "Erro ao calcular rota",
-            description: `Status: ${status}`,
-          });
-        }
+        toast({
+          title: "Rota calculada!",
+          description: `${info.distance} • ${info.duration}`,
+        });
+      } catch (error: any) {
+        if (cancelled) return;
+        setRoutePolyline(undefined);
+        setRouteInfo(null);
+        toast({
+          variant: "destructive",
+          title: "Erro ao calcular rota",
+          description: error?.message || "Não foi possível calcular a rota entre os pontos.",
+        });
       }
-    );
-  }, [points, map, toast]);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [points, toast]);
 
   const searchPlace = async () => {
-    if (!map || !searchQuery.trim()) {
+    if (!searchQuery.trim()) {
       toast({
         variant: "destructive",
         title: "Digite um local",
@@ -160,57 +104,44 @@ export function TravelRouteMapV2({
       return;
     }
 
-    console.log('Buscando:', searchQuery);
-    const service = new google.maps.places.PlacesService(map);
+    setSearching(true);
+    try {
+      const place = await geocodeFirst(searchQuery);
     
-    service.textSearch({ query: searchQuery }, (results, status) => {
-      console.log('Status da busca:', status);
-      console.log('Resultados:', results);
-      
-      if (status === 'OK' && results && results[0]) {
-        const place = results[0];
-        const location = place.geometry?.location;
-        
-        if (location) {
-          const newPoint: TravelRoutePoint = {
-            id: `point-${Date.now()}`,
-            name: place.name || searchQuery,
-            address: place.formatted_address || '',
-            lat: location.lat(),
-            lng: location.lng(),
-            order: points.length,
-          };
-
-          setPoints([...points, newPoint]);
-          setSearchQuery('');
-          map.panTo(location);
-          map.setZoom(12);
-
-          toast({
-            title: "Ponto adicionado!",
-            description: `${newPoint.name} foi adicionado à rota.`,
-          });
-        }
-      } else if (status === 'ZERO_RESULTS') {
+      if (!place) {
         toast({
           variant: "destructive",
           title: "Local não encontrado",
           description: "Nenhum resultado encontrado. Tente com mais detalhes.",
         });
-      } else if (status === 'REQUEST_DENIED') {
-        toast({
-          variant: "destructive",
-          title: "Erro de permissão",
-          description: "Places API não está habilitada. Verifique sua configuração no Google Cloud Console.",
-        });
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Erro na busca",
-          description: `Status: ${status}. Tente novamente.`,
-        });
+        return;
       }
-    });
+
+      const newPoint: TravelRoutePoint = {
+        id: `point-${Date.now()}`,
+        name: place.name || searchQuery.trim(),
+        address: place.address || '',
+        lat: place.lat,
+        lng: place.lng,
+        order: points.length,
+      };
+
+      setPoints([...points, newPoint]);
+      setSearchQuery('');
+
+      toast({
+        title: "Ponto adicionado!",
+        description: `${newPoint.name} foi adicionado à rota.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erro na busca",
+        description: error?.message || "Não foi possível buscar o local. Tente novamente.",
+      });
+    } finally {
+      setSearching(false);
+    }
   };
 
   const removePoint = (pointId: string) => {
@@ -254,90 +185,65 @@ export function TravelRouteMapV2({
     onSaveRoute(points, routeName);
   };
 
-  if (loadError) {
-    return (
-      <Card>
-        <CardContent className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <MapPin className="h-12 w-12 text-destructive mx-auto mb-4" />
-            <h3 className="font-semibold mb-2">Erro ao carregar mapa</h3>
-            <p className="text-sm text-muted-foreground">
-              Verifique sua chave de API e conexão
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!isLoaded) {
-    return (
-      <Card>
-        <CardContent className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-sm text-muted-foreground">Carregando mapa...</p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  const markers: OsmMapMarker[] = points.map((point, index) => ({
+    lat: point.lat,
+    lng: point.lng,
+    label: String(index + 1),
+    color: 'purple',
+    title: point.name,
+    popupText: `${index + 1}. ${point.name}\n${point.address}`,
+  }));
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Navigation className="h-5 w-5" />
-          Planejamento de Rota
+          {readOnly ? routeName : 'Planejamento de Rota'}
         </CardTitle>
         <CardDescription>
-          Crie e visualize o roteiro da sua viagem no mapa
+          {readOnly ? 'Percurso planejado e pontos da viagem' : 'Crie e visualize o roteiro da sua viagem no mapa'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label>Nome da Rota</Label>
-          <Input
-            placeholder="Ex: Roteiro Dia 1"
-            value={routeName}
-            onChange={(e) => setRouteName(e.target.value)}
-          />
-        </div>
+        {!readOnly && (
+          <>
+            <div className="space-y-2">
+              <Label>Nome da Rota</Label>
+              <Input
+                placeholder="Ex: Roteiro Dia 1"
+                value={routeName}
+                onChange={(e) => setRouteName(e.target.value)}
+              />
+            </div>
 
-        <div className="space-y-2">
-          <Label>Buscar Local</Label>
-          <div className="flex gap-2">
-            <Input
-              placeholder="Digite o nome do local"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && searchPlace()}
-            />
-            <Button onClick={searchPlace} type="button">
-              <Plus className="h-4 w-4 mr-2" />
-              Adicionar
-            </Button>
-          </div>
-        </div>
+            <div className="space-y-2">
+              <Label>Buscar Local</Label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Digite o nome do local"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && searchPlace()}
+                />
+                <Button onClick={searchPlace} type="button" disabled={searching}>
+                  {searching ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4 mr-2" />
+                  )}
+                  Adicionar
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Busca de locais com OpenStreetMap (Nominatim).
+              </p>
+            </div>
 
-        <GoogleMap
-          mapContainerStyle={mapContainerStyle}
-          center={center}
-          zoom={4}
-          onLoad={onLoad}
-          onUnmount={onUnmount}
-        >
-          {directionsResponse && (
-            <DirectionsRenderer directions={directionsResponse} />
-          )}
-          {points.map((point, index) => (
-            <Marker
-              key={point.id}
-              position={{ lat: point.lat, lng: point.lng }}
-              label={(index + 1).toString()}
-            />
-          ))}
-        </GoogleMap>
+          </>
+        )}
+
+        <OsmMap markers={markers} polyline={routePolyline} style={{ height: 400 }} />
 
         {routeInfo && (
           <div className="grid grid-cols-2 gap-4 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
@@ -368,10 +274,10 @@ export function TravelRouteMapV2({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>Pontos da Rota ({points.length})</Label>
-              <Button onClick={handleSaveRoute} size="sm">
+              {!readOnly && <Button onClick={handleSaveRoute} size="sm">
                 <Save className="h-4 w-4 mr-2" />
                 Salvar Rota
-              </Button>
+              </Button>}
             </div>
             
             <div className="space-y-2 max-h-[300px] overflow-y-auto">
@@ -388,7 +294,7 @@ export function TravelRouteMapV2({
                       <p className="text-xs text-muted-foreground truncate">{point.address}</p>
                     </div>
 
-                    <div className="flex gap-1">
+                    {!readOnly && <div className="flex gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -415,7 +321,7 @@ export function TravelRouteMapV2({
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
-                    </div>
+                    </div>}
                   </div>
                 </Card>
               ))}

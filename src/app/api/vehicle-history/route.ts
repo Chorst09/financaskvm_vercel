@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { executeD1, queryD1All, queryD1One } from '@/lib/d1-client';
 import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
@@ -17,6 +17,37 @@ const vehicleHistoryCreateSchema = z.object({
   fileType: z.string().optional(),
 });
 
+async function ensureVehicleHistoryTable() {
+  await executeD1(
+    `CREATE TABLE IF NOT EXISTS vehicle_history (
+      id TEXT PRIMARY KEY,
+      "userId" TEXT NOT NULL,
+      "vehicleId" TEXT NOT NULL,
+      "eventType" TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT,
+      "eventDate" TIMESTAMP NOT NULL,
+      odometer INTEGER,
+      amount DOUBLE PRECISION,
+      location TEXT,
+      "fileDataUri" TEXT,
+      "fileName" TEXT,
+      "fileType" TEXT,
+      "createdAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      "familyId" TEXT,
+      FOREIGN KEY ("userId") REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY ("vehicleId") REFERENCES vehicles(id) ON DELETE CASCADE,
+      FOREIGN KEY ("familyId") REFERENCES families(id) ON DELETE CASCADE
+    )`
+  );
+
+  await executeD1(
+    `CREATE INDEX IF NOT EXISTS idx_vehicle_history_user_vehicle_date
+     ON vehicle_history("userId", "vehicleId", "eventDate" DESC)`
+  );
+}
+
 function formatHistoryEntry(row: any) {
   return {
     id: row.id,
@@ -24,7 +55,7 @@ function formatHistoryEntry(row: any) {
     eventType: row.eventType,
     title: row.title,
     description: row.description || undefined,
-    date: row.eventDate instanceof Date ? row.eventDate.toISOString() : row.eventDate,
+    date: row.eventDate,
     odometer: row.odometer ?? undefined,
     amount: row.amount === null || row.amount === undefined ? undefined : Number(row.amount),
     location: row.location || undefined,
@@ -44,23 +75,31 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
+    await ensureVehicleHistoryTable();
+
     const { searchParams } = new URL(request.url);
     const vehicleId = searchParams.get('vehicleId');
 
-    const history = await prisma.vehicleHistory.findMany({
-      where: {
-        userId: user.id,
-        ...(vehicleId ? { vehicleId } : {}),
-      },
-      orderBy: [
-        { eventDate: 'desc' },
-        { createdAt: 'desc' },
-      ],
-    });
+    const filters: string[] = [];
+    const params: any[] = [user.id];
+
+    if (vehicleId) {
+      filters.push('AND vehicleId = ?');
+      params.push(vehicleId);
+    }
+
+    const history = await queryD1All(
+      `SELECT id, userId, vehicleId, eventType, title, description, eventDate, odometer, amount, location, fileDataUri, fileName, fileType, createdAt, updatedAt
+       FROM vehicle_history
+       WHERE userId = ?
+       ${filters.join(' ')}
+       ORDER BY datetime(eventDate) DESC, datetime(createdAt) DESC`,
+      params
+    );
 
     return NextResponse.json(history.map(formatHistoryEntry));
   } catch (error) {
-    console.error('Erro ao buscar histórico de veículos:', error);
+    console.error('Erro ao buscar histórico de veículos (D1):', error);
     return NextResponse.json(
       {
         error: 'Erro ao buscar histórico de veículos',
@@ -79,37 +118,71 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
+    await ensureVehicleHistoryTable();
+
     const body = await request.json();
     const validatedData = vehicleHistoryCreateSchema.parse(body);
 
-    const vehicle = await prisma.vehicle.findFirst({
-      where: { id: validatedData.vehicleId, userId: user.id },
-      select: { id: true },
-    });
+    const vehicle = await queryD1One(
+      `SELECT id
+       FROM vehicles
+       WHERE id = ? AND userId = ?
+       LIMIT 1`,
+      [validatedData.vehicleId, user.id]
+    );
 
     if (!vehicle) {
       return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });
     }
 
-    const created = await prisma.vehicleHistory.create({
-      data: {
-        userId: user.id,
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const inserted = await executeD1(
+      `INSERT INTO vehicle_history (
+        id, userId, vehicleId, eventType, title, description, eventDate,
+        odometer, amount, location, fileDataUri, fileName, fileType, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.vehicleId,
+        validatedData.eventType,
+        validatedData.title,
+        validatedData.description ?? null,
+        new Date(validatedData.date).toISOString(),
+        validatedData.odometer ?? null,
+        validatedData.amount ?? null,
+        validatedData.location ?? null,
+        validatedData.fileDataUri ?? null,
+        validatedData.fileName ?? null,
+        validatedData.fileType ?? null,
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar histórico');
+    }
+
+    return NextResponse.json(
+      formatHistoryEntry({
+        id,
         vehicleId: validatedData.vehicleId,
         eventType: validatedData.eventType,
         title: validatedData.title,
         description: validatedData.description ?? null,
-        eventDate: new Date(validatedData.date),
+        eventDate: new Date(validatedData.date).toISOString(),
         odometer: validatedData.odometer ?? null,
         amount: validatedData.amount ?? null,
         location: validatedData.location ?? null,
         fileDataUri: validatedData.fileDataUri ?? null,
         fileName: validatedData.fileName ?? null,
         fileType: validatedData.fileType ?? null,
-      },
-    });
-
-    return NextResponse.json(
-      formatHistoryEntry(created),
+        createdAt: now,
+        updatedAt: now,
+      }),
       { status: 201 }
     );
   } catch (error) {
@@ -123,7 +196,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Erro ao criar histórico de veículo:', error);
+    console.error('Erro ao criar histórico de veículo (D1):', error);
     return NextResponse.json(
       {
         error: 'Erro ao criar histórico de veículo',

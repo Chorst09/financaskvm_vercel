@@ -311,15 +311,13 @@ export default function PlansPage() {
             Escolha o Plano Ideal
           </h1>
 	          <p className="text-xl text-slate-700 dark:text-blue-100 max-w-2xl mx-auto mb-4">
-	            Desbloqueie todo o potencial da plataforma com recursos avançados e suporte prioritário
+	            Todos os planos incluem <strong className="text-emerald-400">7 dias grátis!</strong> Escolha seu plano e comece a usar hoje mesmo.
 	          </p>
-	          {status !== 'authenticated' && (
-	            <div className="bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-800 dark:text-blue-200 px-4 py-3 rounded-lg max-w-2xl mx-auto">
-	              <p className="text-sm">
-	                💡 <strong>Como funciona:</strong> Escolha seu plano → Crie sua conta → Pague com segurança → Acesso liberado!
-	              </p>
-	            </div>
-	          )}
+	          <div className="bg-emerald-500/20 backdrop-blur-sm border border-emerald-400/30 text-emerald-100 px-6 py-4 rounded-xl max-w-2xl mx-auto">
+	            <p className="text-sm font-semibold">
+	              🎁 <strong>Como funciona:</strong> Teste grátis por 7 dias → Depois, pague apenas pelo período escolhido → Sem pegadinhas!
+	            </p>
+	          </div>
 	        </div>
 
         {/* Card de Teste Gratuito - Posição Destacada */}
@@ -450,13 +448,24 @@ export default function PlansPage() {
                 </CardHeader>
 
                 <CardContent className="relative z-10 space-y-6">
+                  {/* Badge de Trial Grátis */}
+                  <div className="bg-emerald-400/20 backdrop-blur-sm border border-emerald-300/40 text-emerald-50 px-4 py-2 rounded-lg text-center">
+                    <div className="text-xs font-semibold flex items-center justify-center gap-2">
+                      <Zap className="w-3.5 h-3.5" />
+                      7 DIAS GRÁTIS INCLUSOS
+                    </div>
+                  </div>
+
                   {/* Preço */}
                   <div className="text-center">
                     <div className={`text-4xl font-black drop-shadow-lg ${colors.price}`}>
                       R$ {plan.price.toFixed(2).replace('.', ',')}
                     </div>
                     <div className="text-sm text-white/80">
-                      R$ {monthlyPrice.toFixed(0)}/mês
+                      R$ {monthlyPrice.toFixed(0)}/mês • Após o trial
+                    </div>
+                    <div className="text-xs text-emerald-200 font-semibold mt-1">
+                      {plan.durationDays} dias totais ({plan.durationDays - 7} dias pagos + 7 grátis)
                     </div>
                   </div>
 

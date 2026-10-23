@@ -306,7 +306,7 @@ export default function Dashboard() {
         </React.Suspense>
 
         {/* Resumo Analytics */}
-        <AnalyticsSummary month={currentMonth} />
+        <AnalyticsSummary month={currentMonth} transactions={transactions} transactionsLoading={loading} />
 
         {/* Transações Recentes */}
         <ModernCard variant="glass" hover="lift" className="border-l-4 border-l-indigo-500 shadow-xl">

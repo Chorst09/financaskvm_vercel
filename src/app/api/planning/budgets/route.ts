@@ -36,8 +36,8 @@ export async function GET(request: NextRequest) {
     }
 
     const monthStr = `${year}-${String(month).padStart(2, '0')}`;
-    const startDate = startOfMonth(new Date(year, month - 1));
-    const endDate = endOfMonth(new Date(year, month - 1));
+    const startDate = startOfMonth(new Date(year, month - 1)).toISOString();
+    const endDate = endOfMonth(new Date(year, month - 1)).toISOString();
 
     const [budgetsForMonth, transactionsForMonth, allUserCategories] = await Promise.all([
       queryD1All(
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
       [data.planId, data.month, data.categoryId]
     );
 
-    const now = new Date();
+    const now = new Date().toISOString();
     let budgetId: string;
 
     if (existing?.id) {

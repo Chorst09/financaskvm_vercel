@@ -1,7 +1,7 @@
 import { getServerSession } from 'next-auth/next';
 import { NextResponse } from 'next/server';
 
-import { authOptions } from '@/lib/auth-d1';
+import { authOptions } from '@/lib/auth-unified';
 import { executeD1, queryD1All } from '@/lib/d1-client';
 import { generateCashFlowProjection } from '@/lib/planning-helpers';
 

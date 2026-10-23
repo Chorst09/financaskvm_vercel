@@ -1,27 +1,19 @@
 import { PrismaClient } from '@prisma/client';
 
-// Durante o build, usar uma URL dummy se DATABASE_URL não estiver definida
 const getDatabaseUrl = () => {
   if (process.env.CLOUDFLARE_D1_DATABASE_ID || process.env.DATABASE_PROVIDER === 'd1') {
     throw new Error(
-      'Cloudflare D1 detectado, mas o runtime atual usa Prisma + PostgreSQL. Siga docs/VERCEL_D1_PREPARACAO.md para migracao.'
+      'Cloudflare D1 detectado, mas o runtime atual usa Prisma + PostgreSQL.'
     );
   }
 
-  // Se DATABASE_URL existe, usar ela
   if (process.env.DATABASE_URL) {
     return process.env.DATABASE_URL;
   }
   
-  // Durante o build (Vercel, Netlify, CI), usar URL dummy
-  if (
-    process.env.VERCEL_ENV === 'production' || 
-    process.env.CI || 
-    process.env.NETLIFY ||
-    process.env.SKIP_ENV_VALIDATION === 'true'
-  ) {
+  if (process.env.CI || process.env.SKIP_ENV_VALIDATION === 'true') {
     console.log('⚠️ Usando DATABASE_URL dummy para build');
-    return 'postgresql://user:password@localhost:5432/dummy?schema=public';
+    return 'postgresql://user:password@localhost:5432/dummy';
   }
   
   throw new Error('DATABASE_URL não está definida nas variáveis de ambiente');

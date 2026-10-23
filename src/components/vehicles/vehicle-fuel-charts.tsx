@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from 'react';
-import { format, parseISO, startOfMonth, endOfMonth, eachMonthOfInterval, startOfYear, endOfYear, isValid } from 'date-fns';
+import { format, parseISO } from 'date-fns';
+import { calculateMonthlyFuelData } from '@/lib/fuel-calculations';
 import { ptBR } from 'date-fns/locale';
 import { Fuel, DollarSign, Gauge, Droplets, Car } from 'lucide-react';
 
@@ -22,128 +23,11 @@ interface VehicleFuelChartsProps {
   allVehicles: Vehicle[]; // Although not directly used in calculations here, keep for consistency with prompt
 }
 
-interface MonthlyFuelData {
-  monthYear: string;
-  totalCost: number;
-  totalLiters: number;
-  totalKmDriven: number;
-  avgCostPerLiter: number;
-  avgKmPerLiter: number;
-  avgCostPerKm: number;
-}
-
-export function VehicleFuelCharts({ expenses, allVehicles }: VehicleFuelChartsProps) {
-
-  const monthlyFuelData = React.useMemo(() => {
-    const fuelExpenses = expenses.filter(e => e.expenseType === 'fuel');
-
-    if (fuelExpenses.length < 2) {
-      return []; // Need at least two fuel entries to calculate any driven distance or consumption
-    }
-
-    // Sort fuel expenses chronologically by date and then odometer
-    const sortedFuelExpenses = [...fuelExpenses].sort((a, b) => {
-      const dateA = new Date(a.date).getTime();
-      const dateB = new Date(b.date).getTime();
-      if (dateA !== dateB) return dateA - dateB;
-      return a.odometer - b.odometer;
-    });
-
-    const dataMap = new Map<string, {
-      totalCost: number,
-      totalLiters: number,
-      firstOdometer: number,
-      lastOdometer: number,
-      segmentLiters: number[],
-      segmentCosts: number[],   // Cost of the fill-up at the end of the segment within the month
-      segmentKmDriven: number[] // Km driven in each segment within the month
-    }>();
-
-    sortedFuelExpenses.forEach((expense, index) => {
-      const date = parseISO(expense.date);
-      if (!isValid(date)) return;
-
-      const monthYearKey = format(date, 'yyyy-MM');
-
-      if (!dataMap.has(monthYearKey)) {
-        dataMap.set(monthYearKey, {
-          totalCost: 0,
-          totalLiters: 0,
-          firstOdometer: expense.odometer, // Initialize with the first odometer reading in the month
-          lastOdometer: expense.odometer,  // Initialize with the first odometer reading in the month
-          segmentLiters: [],
-          segmentCosts: [],
-          segmentKmDriven: []
-        });
-      }
-
-      const monthData = dataMap.get(monthYearKey)!;
-      monthData.totalCost += expense.amount;
-      monthData.totalLiters += expense.liters || 0;
-      monthData.lastOdometer = expense.odometer; // Update with the last odometer reading in the month
-
-      // Calculate segment data if this is not the very first fuel entry overall
-      if (index > 0) {
-        const previousExpense = sortedFuelExpenses[index - 1];
-        const kmDriven = expense.odometer - previousExpense.odometer;
-
-        // Only consider segments that end within the current month key
-        const previousDate = parseISO(previousExpense.date);
-         if (isValid(previousDate) && format(previousDate, 'yyyy-MM') === monthYearKey) {
-             monthData.segmentLiters.push(expense.liters || 0);
-             monthData.segmentCosts.push(expense.amount); // Cost of the current fill-up
-             monthData.segmentKmDriven.push(kmDriven);
-         } else if (isValid(previousDate) && format(previousDate, 'yyyy-MM') !== monthYearKey) {
-             // If the previous fill-up was in a DIFFERENT month, we can't calculate a precise segment Km/L for this month
-             // starting from that previous fill-up. We\'ll use data only from fill-ups *within* this month.
-             // The first fill-up of a month (that isn't the overall first) doesn\'t have a previous fill-up within the month
-             // to calculate consumption from based on our segment logic.
-             // We only add segment data for segments that start AND end within the current month key for monthly averages.
-             // The segments array will thus contain data for fill-ups *after* the first fill-up of the month,
-             // and up to the last fill-up of the month.
-         }
-
-      }
-    });
-
-    // Calculate averages for each month
-    const monthlyDataArray: MonthlyFuelData[] = [];
-    const sortedMonthKeys = Array.from(dataMap.keys()).sort(); // Ensure chronological order
-
-    sortedMonthKeys.forEach(monthYearKey => {
-      const monthData = dataMap.get(monthYearKey)!;
-
-      // For monthly averages, we sum the segment data *within* the month.
-      const totalSegmentLiters = monthData.segmentLiters.reduce((sum, liters) => sum + liters, 0);
-      const totalSegmentCosts = monthData.segmentCosts.reduce((sum, cost) => sum + cost, 0);
-      const totalSegmentKmDriven = monthData.segmentKmDriven.reduce((sum, km) => sum + km, 0);
-
-
-      const avgCostPerLiter = monthData.totalLiters > 0 ? monthData.totalCost / monthData.totalLiters : 0;
-      // Monthly average Km/Liter and Cost/Km based on segments that occurred *within* the month
-      const avgKmPerLiter = totalSegmentLiters > 0 ? totalSegmentKmDriven / totalSegmentLiters : 0;
-      const avgCostPerKm = totalSegmentKmDriven > 0 ? totalSegmentCosts / totalSegmentKmDriven : 0;
-
-      // Display month name for the chart
-      const displayMonthYear = format(parseISO(`${monthYearKey}-01`), 'MMM yyyy', { locale: ptBR });
-
-
-      monthlyDataArray.push({
-        monthYear: displayMonthYear,
-        totalCost: monthData.totalCost,
-        totalLiters: monthData.totalLiters,
-        totalKmDriven: monthData.lastOdometer - monthData.firstOdometer, // Total KM difference within the month
-        avgCostPerLiter,
-        avgKmPerLiter,
-        avgCostPerKm,
-      });
-    });
-
-
-    return monthlyDataArray;
-
-  }, [expenses]);
-
+export function VehicleFuelCharts({ expenses }: VehicleFuelChartsProps) {
+  const monthlyFuelData = React.useMemo(() => calculateMonthlyFuelData(expenses).map(data => ({
+    ...data,
+    monthYear: format(parseISO(`${data.month}-01`), 'MMM yyyy', { locale: ptBR }),
+  })), [expenses]);
 
   const hasEnoughDataForCharts = monthlyFuelData.length > 0;
 
@@ -184,7 +68,7 @@ export function VehicleFuelCharts({ expenses, allVehicles }: VehicleFuelChartsPr
         </CardHeader>
         <CardContent>
            <p className="text-center text-slate-600 dark:text-muted-foreground py-8">
-             Não há dados de combustível suficientes (pelo menos 2 abastecimentos) para gerar os gráficos.
+             Registre um abastecimento com data válida para visualizar os gastos. O consumo exige dois registros com quilometragem crescente.
            </p>
         </CardContent>
       </Card>
@@ -249,7 +133,7 @@ export function VehicleFuelCharts({ expenses, allVehicles }: VehicleFuelChartsPr
             </div>
             Km/Litro Médio por Mês
           </CardTitle>
-          <CardDescription className="text-slate-700 dark:text-slate-300">Visualização da eficiência de combustível mensal.</CardDescription>
+          <CardDescription className="text-slate-700 dark:text-slate-300">Consumo estimado pelos totais de km e litros dos trechos válidos. Cada trecho entra no mês do abastecimento atual.</CardDescription>
         </CardHeader>
         <CardContent className="pl-2">
           <ChartContainer config={chartConfigKmPerLiter} className="h-[250px] w-full">
@@ -296,7 +180,7 @@ export function VehicleFuelCharts({ expenses, allVehicles }: VehicleFuelChartsPr
             </div>
             Custo Médio por Km por Mês
           </CardTitle>
-          <CardDescription className="text-slate-700 dark:text-slate-300">Visualização do custo por quilômetro rodado mensal.</CardDescription>
+          <CardDescription className="text-slate-700 dark:text-slate-300">Custo dos abastecimentos que encerram trechos válidos ÷ km desses trechos. Sem dados suficientes, o gráfico fica sem ponto.</CardDescription>
         </CardHeader>
         <CardContent className="pl-2">
           <ChartContainer config={chartConfigCostPerKm} className="h-[250px] w-full">

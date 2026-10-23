@@ -28,6 +28,7 @@ import {
 import Link from 'next/link';
 import { useForecasts } from '@/hooks/useForecasts';
 import { useTransactions } from '@/hooks/useTransactions';
+import type { Transaction } from '@/lib/api-client';
 import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
@@ -36,14 +37,29 @@ interface AnalyticsSummaryProps {
     className?: string;
     // Permite alinhar o resumo com o "mes selecionado" (ex: no Dashboard).
     month?: Date;
+    // Quando fornecido, evita uma busca duplicada e reutiliza os dados do pai.
+    transactions?: Transaction[];
+    transactionsLoading?: boolean;
 }
 
-export function AnalyticsSummary({ className, month }: AnalyticsSummaryProps) {
+export function AnalyticsSummary({
+    className,
+    month,
+    transactions: externalTransactions,
+    transactionsLoading: externalLoading,
+}: AnalyticsSummaryProps) {
     const { forecastItems, loading: forecastsLoading } = useForecasts();
     const selectedMonth = month ?? new Date();
     const rangeStartDate = startOfMonth(subMonths(selectedMonth, 5)).toISOString();
     const rangeEndDate = endOfMonth(selectedMonth).toISOString();
-    const { transactions, loading: transactionsLoading } = useTransactions(rangeStartDate, rangeEndDate);
+    const { transactions: fetchedTransactions, loading: fetchedLoading } = useTransactions(
+        rangeStartDate,
+        rangeEndDate,
+        undefined,
+        externalTransactions === undefined
+    );
+    const transactions = externalTransactions ?? fetchedTransactions;
+    const transactionsLoading = externalLoading ?? fetchedLoading;
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {

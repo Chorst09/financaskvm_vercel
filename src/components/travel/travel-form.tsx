@@ -104,6 +104,7 @@ export function TravelForm({
           totalBudget: initialData.totalBudget,
           description: initialData.description || '',
           status: initialData.status,
+          travelType: initialData.travelType,
         }
       : {
           name: '',
@@ -142,11 +143,12 @@ export function TravelForm({
       budgetByCategory: budgetItems,
       description: values.description,
       status: values.status,
+      travelType: values.travelType,
     };
 
     try {
       if (initialData) {
-        onUpdateTravelEvent({ ...travelData, id: initialData.id });
+        onUpdateTravelEvent({ ...initialData, ...travelData, id: initialData.id });
         toast({ title: 'Sucesso!', description: 'Viagem atualizada.' });
       } else {
         onAddTravelEvent(travelData);

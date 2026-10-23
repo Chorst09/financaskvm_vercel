@@ -19,3 +19,10 @@ tools
 .idx
 .DS_Store
 tsconfig.tsbuildinfo
+
+# Local recovery exports contain private financial data
+backup-recovery-*/
+
+.env
+.env.*
+*.csv

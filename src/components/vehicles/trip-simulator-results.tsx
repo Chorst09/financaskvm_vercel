@@ -110,6 +110,8 @@ export function TripSimulatorResults({ result }: TripSimulatorResultsProps) {
           tollCost: parseFloat(result.tollCost) || 0,
           totalCost: parseFloat(result.totalCost) || 0,
           isRoundTrip: result.isRoundTrip || false,
+          routePoints: result.routePoints,
+          tollPlazas: result.tollPlazas,
         },
       };
 

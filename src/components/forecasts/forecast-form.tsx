@@ -38,6 +38,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import type { ForecastItem, ForecastItemFormData, CreditCard as CreditCardType, BankAccount } from '@/lib/types';
+import { forecastCalendarMonth } from '@/lib/forecast-analysis';
 import { useAllCategories } from '@/hooks/useAllCategories';
 import { useCreditCards } from '@/hooks/useCreditCards';
 import { useTravelEvents } from '@/hooks/useTravelEvents';
@@ -81,10 +82,10 @@ const forecastItemFormSchema = z.object({
 
 
 interface ForecastItemFormProps {
-  onSubmitSuccess?: () => void;
+  onSubmitSuccess?: () => void | Promise<void>;
   initialData?: ForecastItem | null;
-  onAddForecastItem: (data: ForecastItemFormData) => void;
-  onUpdateForecastItem: (data: ForecastItem) => void;
+  onAddForecastItem: (data: ForecastItemFormData) => void | Promise<void>;
+  onUpdateForecastItem: (data: ForecastItem) => void | Promise<void>;
 }
 
 type ForecastKind = 'income' | 'general_expense' | 'card_expense';
@@ -185,7 +186,7 @@ export function ForecastForm({
     defaultValues: initialData
       ? {
           ...initialData,
-          date: new Date(initialData.date),
+          date: forecastCalendarMonth(initialData.date),
           dueDate: initialData.dueDate ? new Date(initialData.dueDate) : undefined,
           amount: Math.abs(initialData.amount), 
           creditCardId: initialData.creditCardId || NO_CARD_SELECTED_VALUE,
@@ -286,7 +287,7 @@ export function ForecastForm({
     }
   }, [watchCreditCardId, showCreditCardField, form]);
 
-  function onSubmit(values: z.infer<typeof forecastItemValidationSchema>) {
+  async function onSubmit(values: z.infer<typeof forecastItemValidationSchema>) {
     console.log('📝 [FORM] Valores do formulário:', values);
     
     const categoryConfig = getCategoryByName(values.category);
@@ -322,10 +323,10 @@ export function ForecastForm({
     
     try {
       if (initialData) {
-        onUpdateForecastItem({ ...forecastItemData, id: initialData.id, installmentId: initialData.installmentId });
+        await onUpdateForecastItem({ ...forecastItemData, id: initialData.id, installmentId: initialData.installmentId });
         toast({ title: "Sucesso!", description: "Previsão atualizada." });
       } else {
-        onAddForecastItem(forecastItemData);
+        await onAddForecastItem(forecastItemData);
         toast({ title: "Sucesso!", description: "Previsão(ões) adicionada(s)." });
       }
       form.reset({
@@ -359,7 +360,7 @@ export function ForecastForm({
       <form onSubmit={form.handleSubmit(
         (data) => {
           console.log('✅ [FORM] Validation passed, calling onSubmit');
-          onSubmit(data);
+          return onSubmit(data);
         },
         (errors) => {
           console.error('❌ [FORM] Validation errors:', JSON.stringify(errors, null, 2));
@@ -951,7 +952,7 @@ export function ForecastForm({
           )}
         />
 
-        <Button type="submit" className="w-full">
+        <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
           {initialData ? 'Atualizar Previsão' : 'Adicionar Previsão'}
         </Button>
       </form>

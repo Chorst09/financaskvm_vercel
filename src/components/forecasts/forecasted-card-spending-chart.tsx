@@ -1,171 +1,73 @@
-
 "use client";
 
 import * as React from 'react';
+import { PieChart, Pie, Cell, Tooltip } from 'recharts';
+import { CreditCard } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
+import { ChartContainer } from '@/components/ui/chart';
 import type { ForecastItem } from '@/lib/types';
-import { TRANSACTION_CATEGORIES, getCategoryByName } from '@/components/transactions/categories';
+import { getCategoryByName } from '@/components/transactions/categories';
 import { useCreditCards } from '@/hooks/useCreditCards';
-import { CreditCard as CreditCardIconLucide } from 'lucide-react';
+import { isCardForecast } from '@/lib/forecast-analysis';
+import { forecastCurrency, forecastPercent, FORECAST_COLORS } from './forecast-chart-utils';
 
-const CHART_COLORS = [
-  'hsl(var(--chart-1))', 
-  'hsl(var(--chart-2))', 
-  'hsl(var(--chart-3))', 
-  'hsl(var(--chart-4))', 
-  'hsl(var(--chart-5))',
-  'hsl(var(--chart-6))',
-  'hsl(var(--chart-7))',
-  'hsl(var(--chart-8))',
-  'hsl(var(--chart-9))',
-  'hsl(var(--chart-10))'
-];
-
-interface ForecastedCardSpendingChartProps {
-  forecastItems: ForecastItem[];
-}
-
-export function ForecastedCardSpendingChart({ forecastItems }: ForecastedCardSpendingChartProps) {
+export function ForecastedCardSpendingChart({ forecastItems }: { forecastItems: ForecastItem[] }) {
   const { getCreditCardById } = useCreditCards();
-  const creditCardCategory = TRANSACTION_CATEGORIES.find(c => c.isCreditCard && c.type === 'expense');
-  const creditCardCategoryName = creditCardCategory?.name || 'Cartão de Crédito';
-
-  const forecastedCardSpendingData = React.useMemo(() => {
-    const expenses = forecastItems.filter(
-      item => item.type === 'expense' && item.category === creditCardCategoryName
-    );
-    const spendingByCard: { [key: string]: number } = {};
-
-    expenses.forEach(expense => {
-      let graphCategoryKey: string;
-
-      if (expense.creditCardId) {
-        const card = getCreditCardById(expense.creditCardId);
-        if (card) {
-          graphCategoryKey = `${card.bankName} (${card.cardFlag})`;
-        } else {
-          // Fallback if card is somehow not found, though unlikely if data is clean
-          graphCategoryKey = `Cartão ID ${expense.creditCardId.substring(0,6)} (Inválido)`;
-        }
-      } else if (expense.explicitBankName) {
-        graphCategoryKey = `${expense.explicitBankName} (Manual)`;
-      } else {
-        graphCategoryKey = 'Cartão de Crédito (Outros)';
-      }
-      
-      spendingByCard[graphCategoryKey] = (spendingByCard[graphCategoryKey] || 0) + Math.abs(expense.amount);
+  const data = React.useMemo(() => {
+    const totals = new Map<string, { name: string; value: number }>();
+    forecastItems.filter(item => isCardForecast(item, getCategoryByName(item.category)?.isCreditCard)).forEach(item => {
+      const value = Math.abs(Number(item.amount));
+      if (!Number.isFinite(value) || value === 0) return;
+      const card = item.creditCardId ? getCreditCardById(item.creditCardId) : undefined;
+      const key = item.creditCardId || item.explicitBankName || 'other';
+      const name = card ? `${card.name || card.bankName || 'Cartão'}${card.cardFlag ? ` (${card.cardFlag})` : ''}` : item.explicitBankName || 'Cartão não identificado';
+      const previous = totals.get(key);
+      totals.set(key, { name, value: (previous?.value || 0) + value });
     });
-    
-    return Object.entries(spendingByCard)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a,b) => b.value - a.value);
-  }, [forecastItems, getCreditCardById, creditCardCategoryName]);
-
-  const chartConfig = React.useMemo(() => {
-    const config: any = {};
-    forecastedCardSpendingData.forEach((item, index) => {
-      const formattedValue = item.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-      config[item.name] = {
-        label: (
-          <div className="flex items-center gap-2">
-            <span>{item.name}</span>
-            <span className="font-normal text-muted-foreground">{formattedValue}</span>
-          </div>
-        ),
-        color: CHART_COLORS[index % CHART_COLORS.length],
-        // Icon logic can be added if needed, similar to SpendingVisualization
-      };
-    });
-    return config;
-  }, [forecastedCardSpendingData]);
-
-  if (forecastedCardSpendingData.length === 0) {
-    return (
-      <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-        <CardHeader>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-2 rounded-full bg-purple-500">
-              <CreditCardIconLucide className="h-5 w-5 text-white" />
-            </div>
-            <CardTitle className="font-headline text-purple-800 dark:text-purple-200">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
-          </div>
-          <CardDescription className="text-purple-600 dark:text-purple-400">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-64">
-          <p className="text-purple-600 dark:text-purple-400">Nenhuma previsão de despesa com cartão para visualizar.</p>
-        </CardContent>
-      </Card>
-    );
-  }
+    return Array.from(totals, ([id, item]) => ({ id, ...item })).sort((a, b) => b.value - a.value);
+  }, [forecastItems, getCreditCardById]);
+  const total = data.reduce((sum, item) => sum + item.value, 0);
+  const chartData = data.map((item, index) => ({ ...item, fill: FORECAST_COLORS[index % FORECAST_COLORS.length] }));
   
   return (
-    <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-      <CardHeader>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="p-2 rounded-full bg-purple-500">
-            <CreditCardIconLucide className="h-5 w-5 text-white" />
-          </div>
-          <CardTitle className="font-headline text-purple-800 dark:text-purple-200">Detalhamento: Previsão de Despesas com Cartões</CardTitle>
-        </div>
-        <CardDescription className="text-purple-600 dark:text-purple-400">Distribuição das suas previsões de gastos com cartão de crédito.</CardDescription>
+    <Card className="min-w-0 rounded-2xl border-border/60 shadow-sm">
+      <CardHeader className="pb-4">
+        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-violet-600 dark:text-violet-400"><CreditCard className="h-4 w-4" /> SEUS CARTÕES</div>
+        <CardTitle className="text-lg">Distribuição entre cartões</CardTitle>
+        <CardDescription>Veja quanto cada cartão representa nas despesas previstas.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px] sm:max-h-[350px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent hideLabel nameKey="name" />}
-              />
-              <Pie
-                data={forecastedCardSpendingData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius="80%"
-                labelLine={false}
-                label={({ cx, cy, midAngle, innerRadius, outerRadius, percent, index, name }) => {
-                  const RADIAN = Math.PI / 180;
-                  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-                  const x = cx + (radius + 10) * Math.cos(-midAngle * RADIAN);
-                  const y = cy + (radius + 10) * Math.sin(-midAngle * RADIAN);
-                  const percentage = (percent * 100).toFixed(0);
-                  
-                  if (parseFloat(percentage) < 5) return null; 
-
-                  return (
-                    <text
-                      x={x}
-                      y={y}
-                      fill="hsl(var(--foreground))"
-                      textAnchor={x > cx ? 'start' : 'end'}
-                      dominantBaseline="central"
-                      className="text-xs fill-foreground"
-                    >
-                      {`${name} (${percentage}%)`}
-                    </text>
-                  );
-                }}
-              >
-                {forecastedCardSpendingData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-               <ChartLegend content={<ChartLegendContent nameKey="name" className="flex-wrap justify-center lg:justify-start" />} />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartContainer>
+        {data.length === 0 ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-6 text-center">
+            <CreditCard className="h-8 w-8 text-muted-foreground/50" />
+            <p className="font-medium">Nenhuma despesa de cartão prevista</p>
+            <p className="text-sm text-muted-foreground">Os cartões aparecerão aqui quando houver previsões no mês selecionado.</p>
+          </div>
+        ) : (
+          <>
+            <div className="relative mx-auto max-w-[300px]">
+              <ChartContainer config={{ value: { label: 'Despesa prevista', color: FORECAST_COLORS[0] } }} className="h-[240px] w-full aspect-auto">
+                <PieChart accessibilityLayer>
+                  <Tooltip cursor={false} content={({ active, payload }) => active && payload?.length ? <div className="max-w-[240px] rounded-xl border bg-background p-3 text-sm shadow-lg"><p className="mb-1 font-medium">{payload[0].name}</p><p className="tabular-nums">{forecastCurrency(Number(payload[0].value))} · {forecastPercent(Number(payload[0].value) / total * 100)}</p></div> : null} />
+                  <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={78} outerRadius={104} paddingAngle={data.length > 1 ? 3 : 0} cornerRadius={5} stroke="hsl(var(--card))" strokeWidth={2}>
+                    {chartData.map(item => <Cell key={item.id} fill={item.fill} />)}
+                  </Pie>
+                </PieChart>
+              </ChartContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1" aria-hidden="true">
+                <span className="text-xs text-muted-foreground">Total em cartões</span>
+                <span className="text-lg font-semibold tabular-nums">{forecastCurrency(total)}</span>
+                <span className="text-xs text-muted-foreground">{data.length} {data.length === 1 ? 'cartão' : 'cartões'}</span>
+              </div>
+            </div>
+            <p className="sr-only">Total em cartões: {forecastCurrency(total)}</p>
+            <ul className="divide-y" aria-label="Despesas previstas por cartão">
+              {chartData.map(item => <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="flex min-w-0 items-center gap-2"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.fill }} /><span className="break-words">{item.name}</span></span><span className="shrink-0 text-right tabular-nums"><span className="block font-semibold">{forecastCurrency(item.value)}</span><span className="text-xs text-muted-foreground">{forecastPercent(item.value / total * 100)}</span></span></li>)}
+            </ul>
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Estes valores já fazem parte das despesas por categoria.</p>
+          </>
+        )}
       </CardContent>
     </Card>
   );
 }
-

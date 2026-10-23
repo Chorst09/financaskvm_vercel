@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
-import { authOptions } from '@/lib/auth-d1';
+import { authOptions } from '@/lib/auth-unified';
 import { createPaymentPreference } from '@/lib/mercadopago';
 import { queryD1One } from '@/lib/d1-client';
 

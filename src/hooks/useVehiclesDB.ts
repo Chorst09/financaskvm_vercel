@@ -26,8 +26,8 @@ export function useVehiclesDB() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVehicles = useCallback(async () => {
-    setLoading(true);
+  const fetchVehicles = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
 
     const result = await getVehicles();
@@ -38,11 +38,23 @@ export function useVehiclesDB() {
       setVehicles(result.data);
     }
 
-    setLoading(false);
+    if (!silent) setLoading(false);
   }, []);
 
   useEffect(() => {
     fetchVehicles();
+  }, [fetchVehicles]);
+
+  useEffect(() => {
+    const handleVehiclesUpdated = () => {
+      fetchVehicles(true);
+    };
+
+    window.addEventListener('vehiclesUpdated', handleVehiclesUpdated);
+
+    return () => {
+      window.removeEventListener('vehiclesUpdated', handleVehiclesUpdated);
+    };
   }, [fetchVehicles]);
 
   const addVehicle = useCallback(async (vehicleData: VehicleFormData) => {
@@ -63,14 +75,13 @@ export function useVehiclesDB() {
       if (result.error) {
         setError(result.error);
       } else {
-        // Recarregar dados
-        await fetchVehicles();
+        window.dispatchEvent(new CustomEvent('vehiclesUpdated'));
       }
     } catch (error) {
       console.error('Erro ao adicionar veículo:', error);
       setError('Erro ao adicionar veículo');
     }
-  }, [fetchVehicles]);
+  }, []);
 
   const updateVehicleData = useCallback(async (updatedVehicleData: Vehicle) => {
     try {
@@ -90,14 +101,13 @@ export function useVehiclesDB() {
       if (result.error) {
         setError(result.error);
       } else {
-        // Recarregar dados
-        await fetchVehicles();
+        window.dispatchEvent(new CustomEvent('vehiclesUpdated'));
       }
     } catch (error) {
       console.error('Erro ao atualizar veículo:', error);
       setError('Erro ao atualizar veículo');
     }
-  }, [fetchVehicles]);
+  }, []);
 
   const deleteVehicleData = useCallback(async (vehicleId: string) => {
     try {
@@ -106,14 +116,13 @@ export function useVehiclesDB() {
       if (result.error) {
         setError(result.error);
       } else {
-        // Recarregar dados
-        await fetchVehicles();
+        window.dispatchEvent(new CustomEvent('vehiclesUpdated'));
       }
     } catch (error) {
       console.error('Erro ao excluir veículo:', error);
       setError('Erro ao excluir veículo');
     }
-  }, [fetchVehicles]);
+  }, []);
 
   const getVehicleById = useCallback((vehicleId: string): Vehicle | undefined => {
     return vehicles.find(vehicle => vehicle.id === vehicleId);

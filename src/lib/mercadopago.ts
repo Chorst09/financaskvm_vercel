@@ -1,4 +1,4 @@
-import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
+import { MercadoPagoConfig, Preference, Payment, PreApproval } from 'mercadopago';
 import crypto from 'crypto';
 
 // Verificar se as variáveis estão definidas (não quebrar o build se não estiverem)
@@ -12,6 +12,7 @@ if (!accessToken) {
 let client: MercadoPagoConfig | null = null;
 let preference: Preference | null = null;
 let payment: Payment | null = null;
+let preApproval: PreApproval | null = null;
 
 if (accessToken) {
   client = new MercadoPagoConfig({
@@ -23,9 +24,10 @@ if (accessToken) {
   
   preference = new Preference(client);
   payment = new Payment(client);
+  preApproval = new PreApproval(client);
 }
 
-export { preference, payment };
+export { preference, payment, preApproval };
 
 // Configurações para o Brasil
 export const MERCADOPAGO_CONFIG = {
@@ -55,29 +57,24 @@ export async function createPaymentPreference(
   }
 
   try {
-    // Determinar URL base correta para produção
-    let baseUrl = process.env.NEXTAUTH_URL;
+    // Determinar URL base: NEXTAUTH_URL é a fonte de verdade (definida no .env de cada ambiente)
+    // Jamais usar URL hardcoded — o domínio muda entre dev/staging/prod
+    let baseUrl = (process.env.NEXTAUTH_URL || process.env.APP_URL || '').trim();
     
-    // Verificar se estamos em produção no Vercel
-    const isProduction = process.env.NODE_ENV === 'production';
-    const isVercel = process.env.VERCEL === '1';
-    
-    if (isProduction && isVercel) {
-      // Em produção no Vercel, sempre usar a URL de produção
-      baseUrl = 'https://financas-neon.vercel.app';
-    } else if (!baseUrl || baseUrl.includes('localhost')) {
-      // Fallback para desenvolvimento ou se NEXTAUTH_URL não estiver definida
-      baseUrl = isProduction ? 'https://financas-neon.vercel.app' : 'http://localhost:3003';
+    if (!baseUrl) {
+      // Último recurso apenas para desenvolvimento local
+      baseUrl = process.env.NODE_ENV === 'production'
+        ? (() => { throw new Error('NEXTAUTH_URL não definida em produção'); })()
+        : 'http://localhost:3000';
     }
     
-    // Limpar quebras de linha e espaços extras
-    baseUrl = baseUrl.trim();
+    // Remover barra final para evitar double-slash nas URLs construídas
+    baseUrl = baseUrl.replace(/\/$/, '');
     
-    console.log('[MP] Ambiente:', { NODE_ENV: process.env.NODE_ENV, VERCEL: process.env.VERCEL });
+    console.log('[MP] Ambiente:', { NODE_ENV: process.env.NODE_ENV });
     console.log('[MP] Base URL determinada:', baseUrl);
-    console.log('[MP] NEXTAUTH_URL original:', process.env.NEXTAUTH_URL);
     
-    // Validar se a URL base está no formato correto
+    // Validar formato
     if (!baseUrl.startsWith('http://') && !baseUrl.startsWith('https://')) {
       throw new Error(`URL base inválida: ${baseUrl}. Deve começar com http:// ou https://`);
     }
@@ -341,4 +338,97 @@ export interface PaymentStatus {
   payment_method_id: string;
   payment_type_id: string;
   metadata?: Record<string, any>;
+}
+
+// ─── Subscription / PreApproval ───────────────────────────────────────────────
+
+/**
+ * Cria uma assinatura (PreApproval) com período de trial gratuito de 7 dias.
+ * O cartão é vinculado no ato do cadastro e a primeira cobrança ocorre
+ * somente após o trial expirar.
+ *
+ * Ref: https://www.mercadopago.com.br/developers/pt/reference/subscriptions/_preapproval/post
+ */
+export async function createTrialSubscription(params: {
+  planId: string;
+  planTitle: string;
+  amount: number;       // valor cobrado APÓS o trial (por mês)
+  userId: string;
+  userEmail: string;
+  userName?: string;
+  trialDays?: number;   // padrão: 7
+  orderId: string;
+}) {
+  if (!preApproval) {
+    throw new Error('Mercado Pago não configurado — preApproval client indisponível');
+  }
+  if (!client) {
+    throw new Error('Mercado Pago não configurado — client indisponível');
+  }
+
+  const trialDays = params.trialDays ?? 7;
+
+  const baseUrl = (process.env.NEXTAUTH_URL || process.env.APP_URL || '').trim().replace(/\/$/, '');
+  if (!baseUrl) throw new Error('NEXTAUTH_URL não definida');
+
+  const backUrl      = `${baseUrl}/checkout-result/subscription`;
+  const notifyUrl    = `${baseUrl}/api/webhooks/mercadopago-subscription`;
+
+  // Datas ISO para o trial
+  const now          = new Date();
+  const trialEnd     = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
+
+  const body: any = {
+    back_url:              backUrl,
+    reason:                `${params.planTitle} — Finanças Zen (7 dias grátis)`,
+    auto_recurring: {
+      frequency:           1,
+      frequency_type:      'months',
+      transaction_amount:  params.amount,
+      currency_id:         'BRL',
+      free_trial: {
+        frequency:         trialDays,
+        frequency_type:    'days',
+      },
+    },
+    payer_email:           params.userEmail,
+    external_reference:    params.orderId,
+    notification_url:      notifyUrl,
+    metadata: {
+      userId:    params.userId,
+      planId:    params.planId,
+      userEmail: params.userEmail,
+      orderId:   params.orderId,
+      trialDays,
+    },
+  };
+
+  console.log('[MP-TRIAL] Criando assinatura trial:', JSON.stringify(body, null, 2));
+
+  const result = await preApproval.create({ body });
+
+  console.log('[MP-TRIAL] Assinatura criada:', result.id, '— init_point:', result.init_point);
+  return result;
+}
+
+/**
+ * Busca informações de uma assinatura (PreApproval) pelo id.
+ */
+export async function getSubscriptionInfo(preApprovalId: string) {
+  if (!preApproval) throw new Error('Mercado Pago não configurado — preApproval client indisponível');
+  const result = await preApproval.get({ id: preApprovalId });
+  return result;
+}
+
+// Status helpers para subscriptions
+export function isSubscriptionAuthorized(status: string): boolean {
+  return status === 'authorized';
+}
+
+export function isSubscriptionPaused(status: string): boolean {
+  return status === 'paused';
+}
+
+export function isSubscriptionCancelled(status: string): boolean {
+  return ['cancelled', 'cancelled_by_collector'].includes(status);
 }

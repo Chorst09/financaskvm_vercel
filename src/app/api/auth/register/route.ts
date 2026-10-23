@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { getAdminNewUserNotificationTemplate, getWelcomeEmailTemplate, sendEmail } from '@/lib/email';
 import { prisma } from '@/lib/prisma';
 
+const TRIAL_DAYS = 7;
+
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
   email: z.string().email('Email inválido'),
@@ -17,8 +19,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
-    const planId = validatedData.planId || null;
-    const isTrial = validatedData.isTrial || false;
+
+    // TODOS os usuários começam com trial de 7 dias
+    const isTrial = true; // Sempre trial primeiro
+    const planId = validatedData.planId;
     const isPaidPlanSignup = !!planId && planId !== 'trial';
 
     const normalizedEmail = validatedData.email.trim().toLowerCase();
@@ -60,6 +64,13 @@ export async function POST(request: NextRequest) {
     const userId = crypto.randomUUID();
     const now = new Date();
 
+    // Trial: conta ativa imediatamente com expiração em 7 dias
+    // Pago: conta ativa COM trial, mas lembrete para pagar após os 7 dias
+    const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
+
+    const userStatus = 'active'; // Sempre ativo com trial
+    const licenseStatus = 'trial'; // Sempre começa com trial
+
     await prisma.$transaction(async (tx) => {
       await tx.user.create({
         data: {
@@ -67,9 +78,9 @@ export async function POST(request: NextRequest) {
           name: validatedData.name,
           email: normalizedEmail,
           password: hashedPassword,
-          status: 'pending',
-          licenseStatus: isPaidPlanSignup ? 'inactive' : 'trial',
-          trialEndsAt: null,
+          status: userStatus,
+          licenseStatus,
+          trialEndsAt,
           role: 'user',
           createdAt: now,
           updatedAt: now,
@@ -116,10 +127,13 @@ export async function POST(request: NextRequest) {
       const adminEmail = process.env.ADMIN_EMAIL || 'chorstconsult@gmail.com';
       await sendEmail({
         to: adminEmail,
-        subject: '🔔 Novo Usuário Cadastrado - Aprovação Necessária',
+        subject: isPaidPlanSignup
+          ? `🔔 Novo Cadastro com Plano — ${validatedData.name}`
+          : `🔔 Novo Trial Iniciado — ${validatedData.name}`,
         html: getAdminNewUserNotificationTemplate(validatedData.name || 'Usuário', normalizedEmail, userId, {
-          signupMode: isPaidPlanSignup ? 'paid' : 'trial',
+          signupMode: isPaidPlanSignup ? 'paid-with-trial' : 'trial',
           planName: selectedPlan?.displayName || null,
+          trialDays: TRIAL_DAYS,
         }),
       });
     } catch (emailError) {
@@ -134,13 +148,13 @@ export async function POST(request: NextRequest) {
           name: validatedData.name,
           imageUrl: null,
         },
-        requiresApproval: !isPaidPlanSignup,
+        requiresApproval: false,
         requiresPayment: isPaidPlanSignup,
+        trialEndsAt: trialEndsAt?.toISOString() || null,
+        selectedPlanId: isPaidPlanSignup ? planId : null,
         message: isPaidPlanSignup
-          ? 'Conta criada com sucesso! Finalize o pagamento para liberar seu acesso automaticamente.'
-          : isTrial
-            ? 'Conta criada com sucesso! Sua conta está aguardando aprovação do administrador para iniciar o trial.'
-            : 'Conta criada com sucesso! Sua conta está aguardando aprovação do administrador.',
+          ? `Conta criada! Você tem ${TRIAL_DAYS} dias grátis para testar. Após o período, complete o pagamento para continuar usando.`
+          : `Conta criada! Você tem ${TRIAL_DAYS} dias de acesso gratuito. Aproveite!`,
       },
       { status: 201 }
     );
@@ -149,7 +163,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }
 
-    console.error('Erro ao criar usuário (D1):', error);
+    console.error('Erro ao criar usuário:', error);
     return NextResponse.json({ error: 'Erro ao criar usuário' }, { status: 500 });
   }
 }

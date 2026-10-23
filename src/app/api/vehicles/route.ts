@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-import { getSessionUser } from '@/lib/api-session';
+import { executeD1, queryD1All } from '@/lib/d1-client';
+import { ensureSessionUserExists, getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
 const createVehicleSchema = z.object({
@@ -42,14 +42,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
-    const vehicles = await prisma.vehicle.findMany({
-      where: { userId: user.id },
-      orderBy: { name: 'asc' }
-    });
+    const vehicles = await queryD1All(
+      `SELECT id, userId, name, brand, model, year, licensePlate, plate, color,
+              purchaseOdometer, photoUrl, logoKey, createdAt, updatedAt
+       FROM vehicles
+       WHERE userId = ?
+       ORDER BY name ASC`,
+      [user.id]
+    );
 
     return NextResponse.json(vehicles.map(formatVehicle));
   } catch (error) {
-    console.error('Erro ao buscar veículos:', error);
+    console.error('Erro ao buscar veículos (D1):', error);
     return NextResponse.json(
       {
         error: 'Erro ao buscar veículos',
@@ -68,14 +72,48 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Não autenticado' }, { status: 401 });
     }
 
+    await ensureSessionUserExists(user);
+
     const body = await request.json();
     const validatedData = createVehicleSchema.parse(body);
 
-    const finalPlate = (validatedData.plate || validatedData.licensePlate || '').trim() || `TEMP-${Date.now()}`;
+    const finalPlate =
+      (validatedData.plate || validatedData.licensePlate || '').trim() ||
+      `TEMP-${Date.now()}`;
 
-    const vehicle = await prisma.vehicle.create({
-      data: {
-        userId: user.id,
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const inserted = await executeD1(
+      `INSERT INTO vehicles (
+         id, userId, name, brand, model, year, licensePlate, plate, color,
+         purchaseOdometer, photoUrl, logoKey, createdAt, updatedAt
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        user.id,
+        validatedData.name,
+        validatedData.brand,
+        validatedData.model,
+        validatedData.year,
+        finalPlate,
+        finalPlate,
+        validatedData.color || null,
+        validatedData.purchaseOdometer ?? null,
+        validatedData.photoUrl || null,
+        validatedData.logoKey || null,
+        now,
+        now,
+      ]
+    );
+
+    if (!inserted.success) {
+      throw new Error(inserted.error || 'Erro ao criar veículo');
+    }
+
+    return NextResponse.json(
+      formatVehicle({
+        id,
         name: validatedData.name,
         brand: validatedData.brand,
         model: validatedData.model,
@@ -86,10 +124,9 @@ export async function POST(request: NextRequest) {
         purchaseOdometer: validatedData.purchaseOdometer ?? null,
         photoUrl: validatedData.photoUrl || null,
         logoKey: validatedData.logoKey || null,
-      }
-    });
-
-    return NextResponse.json(formatVehicle(vehicle), { status: 201 });
+      }),
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -98,7 +135,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Erro ao criar veículo:', error);
+    console.error('Erro ao criar veículo (D1):', error);
     return NextResponse.json(
       {
         error: 'Erro ao criar veículo',

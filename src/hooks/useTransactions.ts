@@ -11,14 +11,22 @@ import {
 export function useTransactions(
   startDate?: string,
   endDate?: string,
-  categoryId?: string
+  categoryId?: string,
+  enabled: boolean = true
 ) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchTransactions = useCallback(async () => {
-    setLoading(true);
+  const fetchTransactions = useCallback(async (silent = false) => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
+
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     console.log('🔍 [useTransactions] Buscando transações...', { startDate, endDate });
 
@@ -34,10 +42,22 @@ export function useTransactions(
     }
 
     setLoading(false);
-  }, [startDate, endDate, categoryId]);
+  }, [startDate, endDate, categoryId, enabled]);
 
   useEffect(() => {
     fetchTransactions();
+  }, [fetchTransactions]);
+
+  useEffect(() => {
+    const handleTransactionsUpdated = () => {
+      fetchTransactions(true);
+    };
+
+    window.addEventListener('transactionsUpdated', handleTransactionsUpdated);
+
+    return () => {
+      window.removeEventListener('transactionsUpdated', handleTransactionsUpdated);
+    };
   }, [fetchTransactions]);
 
   const addTransaction = useCallback(

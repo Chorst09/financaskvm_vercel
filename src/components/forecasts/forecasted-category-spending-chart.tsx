@@ -1,169 +1,69 @@
-
 "use client";
 
 import * as React from 'react';
+import { BarChart3 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart";
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import type { ForecastItem } from '@/lib/types';
 import { useAllCategories } from '@/hooks/useAllCategories';
-import { BarChart3 } from 'lucide-react';
+import { forecastCurrency, forecastPercent, FORECAST_COLORS } from './forecast-chart-utils';
 
-const CHART_COLORS = [
-  'hsl(var(--chart-1))', 
-  'hsl(var(--chart-2))', 
-  'hsl(var(--chart-3))', 
-  'hsl(var(--chart-4))', 
-  'hsl(var(--chart-5))',
-  'hsl(var(--chart-6))',
-  'hsl(var(--chart-7))',
-  'hsl(var(--chart-8))',
-  'hsl(var(--chart-9))',
-  'hsl(var(--chart-10))'
-];
-
-interface ForecastedCategorySpendingChartProps {
-  forecastItems: ForecastItem[];
-}
-
-export function ForecastedCategorySpendingChart({ forecastItems }: ForecastedCategorySpendingChartProps) {
+export function ForecastedCategorySpendingChart({ forecastItems }: { forecastItems: ForecastItem[] }) {
   const { getCategoryByName } = useAllCategories();
-  
-  const forecastedSpendingData = React.useMemo(() => {
-    const expenses = forecastItems.filter(item => item.type === 'expense');
-    const spendingByCategory: { [key: string]: number } = {};
-
-    expenses.forEach(expense => {
-      const categoryKey = expense.category || 'Não Categorizado';
-      spendingByCategory[categoryKey] = (spendingByCategory[categoryKey] || 0) + Math.abs(expense.amount);
+  const [expanded, setExpanded] = React.useState(false);
+  const data = React.useMemo(() => {
+    const totals = new Map<string, number>();
+    forecastItems.filter(item => item.type === 'expense').forEach(item => {
+      const value = Math.abs(Number(item.amount));
+      if (!Number.isFinite(value) || value === 0) return;
+      const name = item.category || 'Sem categoria';
+      totals.set(name, (totals.get(name) || 0) + value);
     });
-    
-    return Object.entries(spendingByCategory)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a,b) => b.value - a.value);
+    return Array.from(totals, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   }, [forecastItems]);
-
-  const chartConfig = React.useMemo(() => {
-    const config: any = {};
-    forecastedSpendingData.forEach((item, index) => {
-        const categoryDetails = getCategoryByName(item.name);
-        const formattedValue = item.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-      config[item.name] = {
-        label: (
-          <div className="flex items-center gap-2">
-            <span>{item.name}</span>
-            <span className="font-normal text-muted-foreground">{formattedValue}</span>
-          </div>
-        ),
-        color: CHART_COLORS[index % CHART_COLORS.length],
-        icon: categoryDetails?.icon
-      };
-    });
-    return config;
-  }, [forecastedSpendingData, getCategoryByName]);
-
-  if (forecastedSpendingData.length === 0) {
-    return (
-      <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-        <CardHeader>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-2 rounded-full bg-emerald-500">
-              <BarChart3 className="h-5 w-5 text-white" />
-            </div>
-            <CardTitle className="font-headline text-emerald-800 dark:text-emerald-200">Previsão de Gastos por Categoria</CardTitle>
-          </div>
-          <CardDescription className="text-emerald-600 dark:text-emerald-400">Distribuição das suas despesas previstas por categoria.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center justify-center h-64">
-          <p className="text-emerald-600 dark:text-emerald-400">Nenhuma previsão de despesa para visualizar.</p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const total = data.reduce((sum, item) => sum + item.value, 0);
+  const visibleData = expanded ? data : data.slice(0, 5);
   
   return (
-    <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-      <CardHeader>
-        <div className="flex items-center gap-2 mb-2">
-          <div className="p-2 rounded-full bg-emerald-500">
-            <BarChart3 className="h-5 w-5 text-white" />
-          </div>
-          <CardTitle className="font-headline text-emerald-800 dark:text-emerald-200">Previsão de Gastos por Categoria</CardTitle>
-        </div>
-        <CardDescription className="text-emerald-600 dark:text-emerald-400">Distribuição das suas despesas previstas por categoria.</CardDescription>
+    <Card className="min-w-0 rounded-2xl border-border/60 shadow-sm">
+      <CardHeader className="pb-4">
+        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-400"><BarChart3 className="h-4 w-4" /> ONDE VOCÊ VAI GASTAR</div>
+        <CardTitle className="text-lg">Despesas por categoria</CardTitle>
+        <CardDescription>Da maior para a menor participação no mês selecionado.</CardDescription>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px] sm:max-h-[350px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <ChartTooltip
-                cursor={false}
-                content={<ChartTooltipContent 
-                    hideLabel 
-                    nameKey="name"
-                    formatter={(value, name) => {
-                        const numValue = Number(value);
-                        const formattedValue = isNaN(numValue) ? '0.00' : numValue.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                        return (
-                             <div className="flex items-center gap-2">
-                                <div
-                                    className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
-                                    style={{ backgroundColor: chartConfig[name as string]?.color }}
-                                />
-                                <div className="flex flex-1 justify-between">
-                                    <span className="text-muted-foreground">{name}</span>
-                                    <span className="font-bold">{formattedValue}</span>
-                                </div>
-                            </div>
-                        )
-                    }}
-                />}
-              />
-              <Pie
-                data={forecastedSpendingData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="50%"
-                outerRadius="80%"
-                labelLine={false}
-                label={({ cx, cy, midAngle, innerRadius, outerRadius, value, percent }) => {
-                    if (percent < 0.05) return null; // Don't render labels for small slices
-                  
-                    const RADIAN = Math.PI / 180;
-                    const radius = innerRadius + (outerRadius - innerRadius) * 0.6;
-                    const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                    const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                  
-                    return (
-                      <text
-                        x={x}
-                        y={y}
-                        fill="hsl(var(--primary-foreground))"
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        className="text-xs font-bold"
-                        style={{ textShadow: '0px 0px 4px rgba(0,0,0,0.6)' }}
-                      >
-                        {`R$${Math.round(Number(value))}`}
-                      </text>
-                    );
-                  }}
-              >
-                {forecastedSpendingData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={chartConfig[entry.name]?.color || CHART_COLORS[0]} />
-                ))}
-              </Pie>
-               <ChartLegend content={<ChartLegendContent nameKey="name" className="flex-wrap justify-center lg:justify-start" />} />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartContainer>
+        {data.length === 0 ? (
+          <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted/20 p-6 text-center">
+            <BarChart3 className="h-8 w-8 text-muted-foreground/50" />
+            <p className="font-medium">Nenhuma despesa prevista</p>
+            <p className="text-sm text-muted-foreground">Adicione uma previsão ou selecione outro mês para ver a distribuição.</p>
+          </div>
+        ) : (
+          <>
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b pb-4">
+              <span className="text-sm text-muted-foreground">Total previsto</span>
+              <span className="text-2xl font-semibold tracking-tight tabular-nums">{forecastCurrency(total)}</span>
+            </div>
+            <ul className="space-y-5" aria-label="Despesas previstas por categoria">
+              {visibleData.map((item, index) => {
+                const Icon = getCategoryByName(item.name)?.icon;
+                const share = item.value / total * 100;
+                return (
+                  <li key={item.name}>
+                    <div className="mb-2 flex items-start justify-between gap-3 text-sm">
+                      <span className="flex min-w-0 items-start gap-2 font-medium">{Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}<span className="break-words">{item.name}</span></span>
+                      <span className="shrink-0 text-right tabular-nums"><span className="font-semibold">{forecastCurrency(item.value)}</span><span className="ml-2 text-xs text-muted-foreground">{forecastPercent(share)}</span></span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: FORECAST_COLORS[index % FORECAST_COLORS.length] }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {data.length > 5 && <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="mt-5 w-full rounded-lg border py-2 text-sm font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">{expanded ? 'Mostrar principais categorias' : `Ver todas as ${data.length} categorias`}</button>}
+            <p className="mt-5 text-xs leading-relaxed text-muted-foreground">Cada barra representa a participação da categoria no total de despesas previstas.</p>
+          </>
+        )}
       </CardContent>
     </Card>
   );

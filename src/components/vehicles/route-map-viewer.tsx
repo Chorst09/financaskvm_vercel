@@ -5,7 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { GoogleMapWrapper } from './google-map-wrapper';
+import { OsmMap, type OsmMapMarker } from '@/components/maps/osm-map';
+import { computeDrivingRoute, geocodeFirst, type LatLng } from '@/lib/osm-service';
+import { getTollPlazaCoordinates } from '@/lib/toll-service';
 import { 
   MapPin, 
   Navigation, 
@@ -28,24 +30,85 @@ interface RouteMapViewerProps {
     isRoundTrip: boolean;
     vehicleName: string;
     tollPlazas?: Array<{ name: string; value: number; route: string; concessionaire: string }>;
+    routePoints?: LatLng[];
   };
   onClose: () => void;
 }
 
 export function RouteMapViewer({ route, onClose }: RouteMapViewerProps) {
-  const [mapLoaded, setMapLoaded] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [showMap, setShowMap] = React.useState(true);
+  const [markers, setMarkers] = React.useState<OsmMapMarker[]>([]);
+  const [polyline, setPolyline] = React.useState<LatLng[] | undefined>(undefined);
 
-  const handleMapLoad = React.useCallback(() => {
-    setMapLoaded(true);
-    setError(null);
-  }, []);
 
-  const handleMapError = React.useCallback((errorMessage: string) => {
-    setError(errorMessage);
-    setMapLoaded(false);
-  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    const run = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        let points: LatLng[] | undefined = route.routePoints;
+
+        if (!points || points.length < 2) {
+          const originPlace = await geocodeFirst(route.origin);
+          const destinationPlace = await geocodeFirst(route.destination);
+
+          if (!originPlace || !destinationPlace) {
+            throw new Error('Não foi possível localizar a origem ou o destino informado');
+          }
+
+          const computed = await computeDrivingRoute([
+            { lat: originPlace.lat, lng: originPlace.lng },
+            { lat: destinationPlace.lat, lng: destinationPlace.lng },
+          ]);
+          points = computed.points;
+        }
+
+        if (cancelled || !points || points.length === 0) return;
+
+        const start = points[0];
+        const end = points[points.length - 1];
+
+        const builtMarkers: OsmMapMarker[] = [
+          { lat: start.lat, lng: start.lng, label: 'A', color: 'green', title: `Origem: ${route.origin}` },
+          { lat: end.lat, lng: end.lng, label: 'B', color: 'red', title: `Destino: ${route.destination}` },
+        ];
+
+        (route.tollPlazas || []).forEach((toll) => {
+          const coords = getTollPlazaCoordinates(toll.name);
+          if (coords) {
+            builtMarkers.push({
+              lat: coords.lat,
+              lng: coords.lng,
+              color: 'orange',
+              title: toll.name,
+              popupText: `${toll.name}\n${toll.route} • ${toll.concessionaire}\nR$ ${toll.value.toFixed(2)}`,
+            });
+          }
+        });
+
+        setMarkers(builtMarkers);
+        setPolyline(points);
+      } catch (err: any) {
+        if (!cancelled) {
+          setError(err?.message || 'Erro ao carregar a rota');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.origin, route.destination, route.routePoints, route.tollPlazas]);
 
   return (
     <Card className="border-2 border-primary/20">
@@ -67,36 +130,26 @@ export function RouteMapViewer({ route, onClose }: RouteMapViewerProps) {
       </CardHeader>
       <CardContent className="pt-6 space-y-4">
         {/* Mapa */}
-        <div className="w-full h-[400px] rounded-lg border-2 border-muted bg-muted overflow-hidden">
+        <div className="w-full rounded-lg border-2 border-muted bg-muted overflow-hidden">
           {error ? (
-            <div className="flex items-center justify-center h-full">
+            <div className="flex items-center justify-center h-[400px]">
               <div className="text-center space-y-2 p-4">
+                <MapPin className="h-8 w-8 text-destructive mx-auto" />
                 <p className="text-sm text-destructive font-medium">{error}</p>
                 <p className="text-xs text-muted-foreground">
-                  Verifique se a chave da API do Google Maps está configurada corretamente
+                  Verifique os endereços informados e a conexão com a internet
                 </p>
               </div>
             </div>
+          ) : loading ? (
+            <div className="flex items-center justify-center h-[400px]">
+              <div className="text-center space-y-2">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                <p className="text-sm text-muted-foreground">Carregando mapa...</p>
+              </div>
+            </div>
           ) : (
-            <>
-              {!mapLoaded && (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center space-y-2">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                    <p className="text-sm text-muted-foreground">Carregando mapa...</p>
-                  </div>
-                </div>
-              )}
-              {showMap && (
-                <GoogleMapWrapper
-                  origin={route.origin}
-                  destination={route.destination}
-                  tollPlazas={route.tollPlazas}
-                  onLoad={handleMapLoad}
-                  onError={handleMapError}
-                />
-              )}
-            </>
+            <OsmMap markers={markers} polyline={polyline} style={{ height: 400 }} />
           )}
         </div>
 

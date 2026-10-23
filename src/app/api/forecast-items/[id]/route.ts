@@ -21,15 +21,16 @@ const forecastSchema = z.object({
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
     const item = await prisma.forecastItem.findFirst({
       where: { 
-        id: params.id,
+        id: id,
         userId: user.id 
       }
     });
@@ -47,9 +48,10 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
@@ -59,7 +61,7 @@ export async function PUT(
     // Verificar se o item pertence ao usuário
     const existing = await prisma.forecastItem.findFirst({
       where: { 
-        id: params.id,
+        id: id,
         userId: user.id 
       }
     });
@@ -84,7 +86,7 @@ export async function PUT(
     if (data.totalInstallments !== undefined) updatePayload.totalInstallments = data.totalInstallments;
 
     const updated = await prisma.forecastItem.update({
-      where: { id: params.id },
+      where: { id: id },
       data: updatePayload,
     });
 
@@ -100,16 +102,17 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
 
     // Verificar se o item pertence ao usuário
     const existing = await prisma.forecastItem.findFirst({
       where: { 
-        id: params.id,
+        id: id,
         userId: user.id 
       }
     });
@@ -118,9 +121,17 @@ export async function DELETE(
       return NextResponse.json({ error: 'Item não encontrado' }, { status: 404 });
     }
 
-    await prisma.forecastItem.delete({ 
-      where: { id: params.id } 
-    });
+    if (request.nextUrl.searchParams.get('deleteAllRelated') === 'true' && existing.installmentId) {
+      await prisma.forecastItem.deleteMany({
+        where: {
+          userId: user.id,
+          installmentId: existing.installmentId,
+          currentInstallment: { gte: existing.currentInstallment ?? 0 },
+        },
+      });
+    } else {
+      await prisma.forecastItem.delete({ where: { id } });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

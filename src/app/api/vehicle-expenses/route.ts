@@ -3,33 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 
-const vehicleExpenseCreateSchema = z.object({
-  vehicleId: z.string().min(1, 'Veículo é obrigatório'),
-  description: z.string().min(1, 'Descrição é obrigatória'),
-  amount: z.number().positive('Valor deve ser positivo'),
-  expenseType: z.enum(['fuel', 'maintenance', 'documents', 'insurance', 'other']),
-  date: z.string(),
-  odometer: z.number().int().min(0).optional(),
-  fuelType: z
-    .enum([
-      'gasoline',
-      'ethanol',
-      'diesel',
-      'alcohol',
-      'common_gasoline',
-      'additive_gasoline',
-      'premium_gasoline',
-    ])
-    .optional(),
-  quantity: z.number().positive().optional(),
-  pricePerLiter: z.number().positive().optional(),
-  liters: z.number().positive().optional(),
-  station: z.string().optional(),
-  maintenanceType: z.string().optional(),
-  fileDataUri: z.string().max(1500000).optional(),
-  fileName: z.string().max(255).optional(),
-  fileType: z.string().max(150).optional(),
-});
+import { vehicleExpenseCreateSchema, resolveVehicleExpenseValues } from '@/lib/vehicle-expense-validation';
 
 function formatExpense(row: any) {
   return {
@@ -41,7 +15,7 @@ function formatExpense(row: any) {
     date: row.date instanceof Date ? row.date.toISOString() : row.date,
     odometer: row.odometer ?? undefined,
     fuelType: row.fuelType || undefined,
-    liters: row.quantity ?? undefined,
+    liters: row.type === 'fuel' ? row.quantity ?? undefined : undefined,
     pricePerLiter: row.pricePerLiter ?? undefined,
     station: row.station || undefined,
     maintenanceType: row.maintenanceType || undefined,
@@ -115,12 +89,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = vehicleExpenseCreateSchema.parse(body);
 
-    let pricePerLiter = validatedData.pricePerLiter;
-    const quantity = validatedData.quantity || validatedData.liters;
-
-    if (validatedData.expenseType === 'fuel' && !pricePerLiter && quantity && quantity > 0) {
-      pricePerLiter = validatedData.amount / quantity;
-    }
+    const { quantity, pricePerLiter } = resolveVehicleExpenseValues(validatedData);
 
     const vehicle = await prisma.vehicle.findFirst({ where: { id: validatedData.vehicleId, userId: user.id } });
     if (!vehicle) return NextResponse.json({ error: 'Veículo não encontrado' }, { status: 404 });

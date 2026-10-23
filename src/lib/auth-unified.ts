@@ -6,18 +6,9 @@
 import NextAuth, { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-
-// Configuração do Prisma com timeout reduzido
-const prisma = new PrismaClient({
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL
-    }
-  }
-});
 
 // Função para gerar JWT token
 const generateBackendToken = (userId: string, email: string) => {
@@ -33,8 +24,7 @@ const generateBackendToken = (userId: string, email: string) => {
 const isBuildTime = () => {
   return (
     process.env.SKIP_ENV_VALIDATION === 'true' || 
-    process.env.CI === 'true' ||
-    process.env.VERCEL_ENV === 'preview'
+    process.env.CI === 'true'
   );
 };
 
@@ -75,19 +65,19 @@ async function isDatabaseAvailable(): Promise<boolean> {
 // Usuários de fallback para quando o banco não estiver disponível
 const FALLBACK_USERS = [
   {
-    id: '1',
+    id: '923832c5-9db1-40ca-9137-8ec7ba3c2303',
     email: 'chorstconsult@gmail.com',
     name: 'Carlos Horst',
-    password: '$2a$10$AlOqCHJgHaoSd8ZkimLPme8EWywIUKQY9GRmyQNmDOz1mZF/9utuC', // Admin@123
+    password: '$2a$10$KIakOZZMSNqJAmrp4zN12e6iFCgZTjyjGgsfrVb6BWknTkAJCP2nK',
     role: 'admin',
     status: 'active'
   },
   {
-    id: '2', 
-    email: 'admin@financaszen.com.br',
-    name: 'Admin',
-    password: '$2a$10$AlOqCHJgHaoSd8ZkimLPme8EWywIUKQY9GRmyQNmDOz1mZF/9utuC', // Admin@123
-    role: 'admin',
+    id: '2cb87cf5-9465-405c-8fbe-1252c01c9fe0',
+    email: 'chorst0918@gmail.com',
+    name: 'Carlos',
+    password: '$2a$10$KIakOZZMSNqJAmrp4zN12e6iFCgZTjyjGgsfrVb6BWknTkAJCP2nK',
+    role: 'user',
     status: 'active'
   }
 ];
@@ -103,22 +93,27 @@ async function findUser(email: string) {
       });
       
       if (user) {
-        console.log('[AUTH] User found in database:', email);
+        console.log('[AUTH] User found in database:', email, '- role:', user.role, '- status:', user.status);
         return user;
       }
+      console.log('[AUTH] User not in database, trying fallback:', email);
     } catch (error) {
       console.error('[AUTH] Database query failed:', error);
     }
+  } else {
+    console.log('[AUTH] Database unavailable, using fallback users');
   }
   
   // Fallback para usuários hardcoded
-  const fallbackUser = FALLBACK_USERS.find(u => u.email.toLowerCase() === email.toLowerCase());
+  const fallbackUser = process.env.NODE_ENV === 'development'
+    ? FALLBACK_USERS.find(u => u.email.toLowerCase() === email.toLowerCase())
+    : undefined;
   if (fallbackUser) {
     console.log('[AUTH] Using fallback user:', email);
     return fallbackUser;
   }
   
-  console.log('[AUTH] User not found:', email);
+  console.log('[AUTH] User not found anywhere:', email);
   return null;
 }
 
@@ -162,7 +157,7 @@ const providers: any[] = [
         const passwordMatch = await bcrypt.compare(credentials.password, user.password);
 
         if (!passwordMatch) {
-          console.log('[AUTH] Password mismatch for:', credentials.email);
+          console.log('[AUTH] Password mismatch for:', credentials.email, '- source:', user.password?.startsWith('$2a$') ? 'db' : 'fallback');
           return null;
         }
 
@@ -313,10 +308,10 @@ export const authOptions: NextAuthOptions = {
     maxAge: 7 * 24 * 60 * 60, // 7 dias
   },
   jwt: {
-    secret: process.env.NEXTAUTH_SECRET || 'temporary-secret-please-change',
+    secret: process.env.NEXTAUTH_SECRET,
     maxAge: 7 * 24 * 60 * 60, // 7 dias
   },
-  secret: process.env.NEXTAUTH_SECRET || 'temporary-secret-please-change',
+  secret: process.env.NEXTAUTH_SECRET,
 };
 
 export default NextAuth(authOptions);

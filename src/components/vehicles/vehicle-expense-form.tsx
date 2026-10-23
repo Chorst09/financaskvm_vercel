@@ -38,6 +38,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Vehicle, VehicleExpense, VehicleExpenseFormData, FuelType } from '@/lib/types';
 import { Textarea } from '../ui/textarea';
 import { DatePicker } from '@/components/ui/date-picker';
+import { isPositiveFinite } from '@/lib/fuel-calculations';
 
 const expenseTypeOptions = [
   { value: 'fuel', label: 'Combustível' },
@@ -70,10 +71,10 @@ const formSchema = z.object({
   vehicleId: z.string().min(1, { message: 'É obrigatório selecionar um veículo.' }),
   date: z.date({ required_error: 'Data é obrigatória.' }),
   description: z.string().min(2, { message: 'Descrição deve ter pelo menos 2 caracteres.' }).max(100, { message: 'Descrição não pode ter mais de 100 caracteres.' }),
-  amount: z.coerce.number().positive({ message: 'Valor deve ser um número positivo.' }),
+  amount: z.coerce.number().finite().positive({ message: 'Valor deve ser um número positivo.' }),
   expenseType: z.enum(['fuel', 'maintenance', 'documents', 'insurance', 'other'], { required_error: 'Tipo de despesa é obrigatório.' }),
-  odometer: z.coerce.number().int().nonnegative({ message: 'Quilometragem deve ser um número positivo.' }),
-  liters: z.coerce.number().positive({ message: 'Litros deve ser um número positivo.' }).optional(),
+  odometer: z.preprocess(value => value === '' || value == null ? undefined : Number(value), z.number({ required_error: 'Informe a quilometragem.' }).finite().int().min(0).max(Number.MAX_SAFE_INTEGER)),
+  liters: z.preprocess(value => value === '' || value == null ? undefined : Number(value), z.number().finite().positive({ message: 'Litros deve ser um número positivo.' }).optional()),
   station: z.string().max(50, { message: 'Nome do posto não pode ter mais de 50 caracteres.' }).optional(),
   fuelType: z.enum(['alcohol', 'common_gasoline', 'additive_gasoline', 'premium_gasoline']).optional(),
   maintenanceType: z.string().optional(),
@@ -123,7 +124,7 @@ export function VehicleExpenseForm({
           description: '',
           amount: 0,
           expenseType: defaultType || 'fuel',
-          odometer: 0,
+          odometer: undefined,
           liters: undefined,
           station: '',
           fuelType: undefined,
@@ -137,12 +138,15 @@ export function VehicleExpenseForm({
 
   const expenseType = form.watch('expenseType');
   const fileName = form.watch('fileName');
+  const amount = Number(form.watch('amount'));
+  const liters = Number(form.watch('liters'));
+  const pricePerLiter = isPositiveFinite(amount) && isPositiveFinite(liters) ? amount / liters : null;
   
   React.useEffect(() => {
     if (expenseType === 'maintenance') {
         if (!form.getValues('description')) form.setValue('description', 'Manutenção');
-    } else if(expenseType === 'fuel' && !form.getValues('description')) {
-        form.setValue('description', 'Abastecimento');
+    } else if (expenseType === 'fuel') {
+        if (!form.getValues('description')) form.setValue('description', 'Abastecimento');
     } else if (form.getValues('description') === 'Abastecimento') {
         form.setValue('description', '');
     } else if (form.getValues('description') === 'Manutenção') {
@@ -193,7 +197,8 @@ export function VehicleExpenseForm({
       amount: values.amount,
       expenseType: values.expenseType,
       odometer: values.odometer,
-      liters: values.liters,
+      liters: values.expenseType === 'fuel' ? values.liters : undefined,
+      station: values.expenseType === 'fuel' ? values.station : undefined,
       date: values.date.toISOString(),
       fuelType: values.expenseType === 'fuel' ? values.fuelType : undefined,
       maintenanceType: values.expenseType === 'maintenance' ? values.maintenanceType : undefined,
@@ -349,7 +354,7 @@ export function VehicleExpenseForm({
                     <FormItem>
                     <FormLabel>KM do Veículo</FormLabel>
                     <FormControl>
-                        <Input type="number" placeholder="50000" {...field} />
+                        <Input type="number" min="0" step="1" placeholder="50000" {...field} value={field.value ?? ''} />
                     </FormControl>
                     <FormMessage />
                     </FormItem>
@@ -359,6 +364,10 @@ export function VehicleExpenseForm({
 
         {expenseType === 'fuel' && (
              <>
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  Preço por litro: {pricePerLiter !== null ? `R$ ${pricePerLiter.toFixed(3)}/L` : 'informe o valor e os litros'}.
+                  {' '}Para estimar o consumo, registre a quilometragem e complete o tanque em cada abastecimento.
+                </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <FormField
                         control={form.control}
@@ -367,7 +376,7 @@ export function VehicleExpenseForm({
                             <FormItem>
                             <FormLabel>Litros</FormLabel>
                             <FormControl>
-                                <Input type="number" step="0.01" placeholder="30.5" {...field} />
+                                <Input type="number" min="0.001" step="0.001" placeholder="30.500" {...field} value={field.value ?? ''} />
                             </FormControl>
                             <FormMessage />
                             </FormItem>

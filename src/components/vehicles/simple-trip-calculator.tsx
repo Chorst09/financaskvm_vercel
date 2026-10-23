@@ -15,14 +15,16 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Calculator, MapPin, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Vehicle } from '@/lib/types';
+import type { Vehicle, VehicleExpense } from '@/lib/types';
+import { getVehicleFuelEstimate, isPositiveFinite, calculateTripFuel } from '@/lib/fuel-calculations';
 
 interface SimpleTripCalculatorProps {
   vehicles: Vehicle[];
+  expenses: VehicleExpense[];
   onSimulate: (result: any) => void;
 }
 
-export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalculatorProps) {
+export function SimpleTripCalculator({ vehicles, expenses, onSimulate }: SimpleTripCalculatorProps) {
   const { toast } = useToast();
   const [selectedVehicle, setSelectedVehicle] = React.useState<string>('');
   const [fuelConsumption, setFuelConsumption] = React.useState<string>('');
@@ -33,78 +35,18 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
   const [isRoundTrip, setIsRoundTrip] = React.useState(false);
   const [autoFuelData, setAutoFuelData] = React.useState<{ avgConsumption: number; lastPrice: number } | null>(null);
 
-  // Buscar dados do veículo quando selecionado
   React.useEffect(() => {
-    if (!selectedVehicle) {
-      setAutoFuelData(null);
-      return;
+    setAutoFuelData(null);
+    setFuelConsumption('');
+    setFuelPrice('');
+    if (!selectedVehicle) return;
+    const { avgConsumption, lastPrice } = getVehicleFuelEstimate(expenses, selectedVehicle);
+    if (avgConsumption !== null) setFuelConsumption(avgConsumption.toFixed(4));
+    if (lastPrice !== null) setFuelPrice(lastPrice.toFixed(3));
+    if (avgConsumption !== null && lastPrice !== null) {
+      setAutoFuelData({ avgConsumption, lastPrice });
     }
-
-    // Buscar dados do localStorage
-    const vehicleExpensesKey = 'financasZenVehicleExpenses';
-    const storedExpenses = localStorage.getItem(vehicleExpensesKey);
-    
-    if (storedExpenses) {
-      try {
-        const expenses = JSON.parse(storedExpenses);
-        const vehicleExpenses = expenses.filter((exp: any) => 
-          exp.vehicleId === selectedVehicle && exp.expenseType === 'fuel'
-        );
-
-        if (vehicleExpenses.length > 0) {
-          // Ordenar por data (mais recente primeiro)
-          vehicleExpenses.sort((a: any, b: any) => 
-            new Date(b.date).getTime() - new Date(a.date).getTime()
-          );
-
-          // Calcular média de consumo (Km/L)
-          const expensesWithConsumption = vehicleExpenses.filter((exp: any) => 
-            exp.liters && exp.liters > 0
-          );
-
-          let avgConsumption = 0;
-          if (expensesWithConsumption.length >= 2) {
-            // Calcular diferença de km entre abastecimentos
-            const consumptions: number[] = [];
-            for (let i = 0; i < expensesWithConsumption.length - 1; i++) {
-              const current = expensesWithConsumption[i];
-              const previous = expensesWithConsumption[i + 1];
-              const kmDiff = current.odometer - previous.odometer;
-              const liters = current.liters;
-              if (kmDiff > 0 && liters > 0) {
-                consumptions.push(kmDiff / liters);
-              }
-            }
-            if (consumptions.length > 0) {
-              avgConsumption = consumptions.reduce((a, b) => a + b, 0) / consumptions.length;
-            }
-          }
-
-          // Último preço por litro
-          const lastExpense = vehicleExpenses[0];
-          const lastPrice = lastExpense.liters > 0 
-            ? lastExpense.amount / lastExpense.liters 
-            : 0;
-
-          if (avgConsumption > 0 && lastPrice > 0) {
-            setAutoFuelData({
-              avgConsumption: parseFloat(avgConsumption.toFixed(2)),
-              lastPrice: parseFloat(lastPrice.toFixed(2))
-            });
-            setFuelConsumption(avgConsumption.toFixed(2));
-            setFuelPrice(lastPrice.toFixed(2));
-            
-            toast({
-              title: "Dados carregados!",
-              description: `Consumo médio: ${avgConsumption.toFixed(1)} Km/L • Último preço: R$ ${lastPrice.toFixed(2)}/L`,
-            });
-          }
-        }
-      } catch (error) {
-        console.error('Erro ao buscar dados do veículo:', error);
-      }
-    }
-  }, [selectedVehicle, toast]);
+  }, [selectedVehicle, expenses]);
 
   const calculateTrip = () => {
     if (!selectedVehicle || !fuelConsumption || !fuelPrice || !distance) {
@@ -116,11 +58,11 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
       return;
     }
 
-    const distanceKm = parseFloat(distance);
-    const consumption = parseFloat(fuelConsumption);
-    const price = parseFloat(fuelPrice);
+    const distanceKm = Number(distance);
+    const consumption = Number(fuelConsumption);
+    const price = Number(fuelPrice);
 
-    if (distanceKm <= 0 || consumption <= 0 || price <= 0) {
+    if (![distanceKm, consumption, price].every(isPositiveFinite)) {
       toast({
         variant: "destructive",
         title: "Valores inválidos",
@@ -133,8 +75,13 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
     const totalDistance = isRoundTrip ? distanceKm * 2 : distanceKm;
 
     // Calcular combustível
-    const litersNeeded = totalDistance / consumption;
-    const fuelCost = litersNeeded * price;
+    let litersNeeded: number, fuelCost: number;
+    try {
+      ({ litersNeeded, fuelCost } = calculateTripFuel(totalDistance, consumption, price));
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Valores inválidos', description: (error as Error).message });
+      return;
+    }
 
     // Estimativa de pedágios (R$ 0,15 por km em média)
     const tollCost = totalDistance * 0.15;
@@ -217,7 +164,8 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
             </Label>
             <Input
               type="number"
-              step="0.1"
+              step="0.0001"
+              min="0.0001"
               placeholder="12.5"
               value={fuelConsumption}
               onChange={(e) => setFuelConsumption(e.target.value)}
@@ -225,7 +173,7 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
             />
             {autoFuelData && (
               <p className="text-xs text-muted-foreground">
-                Baseado em {autoFuelData.avgConsumption} Km/L. Ajuste para consumo em estrada.
+                Baseado em {autoFuelData.avgConsumption.toFixed(2)} Km/L. Estimativa que pressupõe tanque completo; ajuste para a viagem.
               </p>
             )}
           </div>
@@ -241,7 +189,8 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
             </Label>
             <Input
               type="number"
-              step="0.01"
+              step="0.001"
+              min="0.001"
               placeholder="5.50"
               value={fuelPrice}
               onChange={(e) => setFuelPrice(e.target.value)}
@@ -249,7 +198,7 @@ export function SimpleTripCalculator({ vehicles, onSimulate }: SimpleTripCalcula
             />
             {autoFuelData && (
               <p className="text-xs text-muted-foreground">
-                Último preço pago: R$ {autoFuelData.lastPrice}/L
+                Último preço pago: R$ {autoFuelData.lastPrice.toFixed(3)}/L
               </p>
             )}
           </div>

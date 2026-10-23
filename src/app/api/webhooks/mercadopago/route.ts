@@ -327,6 +327,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: 'ignored', reason: 'plan-not-found', paymentId });
     }
 
+    // ── Idempotência forte: verificar antes de qualquer escrita ──────────────
+    // Checa tanto pela licenseKey quanto por notes para cobrir re-entregas
+    // e re-tentativas do Mercado Pago (race-condition safe via UNIQUE no D1)
     const alreadyProcessed = await queryD1One(
       `SELECT id FROM licenses
        WHERE licenseKey = ? OR notes = ?
@@ -347,12 +350,32 @@ export async function POST(request: NextRequest) {
         },
       });
 
+      // Responder 200 para o Mercado Pago não re-enviar
       return NextResponse.json({
         status: 'already_processed',
         paymentId,
         licenseId: alreadyProcessed.id,
       });
     }
+
+    // Segundo bloqueio: se event_status já é 'processed' no log, licença pode
+    // ter sido criada mas o INSERT na tabela licenses ainda não foi commitado
+    // (janela de race condition muito estreita — cobertura defensiva)
+    if (initialEvent?.event_status === 'processing') {
+      return NextResponse.json({
+        status: 'processing',
+        paymentId,
+        message: 'Pagamento em processamento — aguarde',
+      });
+    }
+
+    // Marcar como 'processing' para bloquear re-entregas concorrentes
+    await updateWebhookEventStatus({
+      paymentId,
+      userId,
+      planId,
+      eventStatus: 'processing',
+    });
 
     const paidAmount = Number(paymentInfo.transaction_amount || 0);
     const expectedAmount = Number(plan.price || 0);

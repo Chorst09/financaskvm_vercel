@@ -8,7 +8,6 @@ import { useBankAccounts } from '@/hooks/useBankAccounts';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ModernCard, ModernCardContent, ModernCardDescription, ModernCardHeader, ModernCardTitle } from '@/components/ui/modern-card';
-import { StatCard } from '@/components/ui/stat-card';
 import {
   Table,
   TableBody,
@@ -44,14 +43,9 @@ import { PlusCircle, Edit, Trash2, Scale, Landmark, DollarSign, CreditCard as Cr
 import { getCategoryIcon, getCategoryByName, TRANSACTION_CATEGORIES } from '@/components/transactions/categories';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-} from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { ForecastOverviewChart } from '@/components/forecasts/forecast-overview-chart';
+import { forecastMonthKey, forecastMagnitude, isCardForecast } from '@/lib/forecast-analysis';
+import { forecastCurrency } from '@/components/forecasts/forecast-chart-utils';
 import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
 import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
 import { PredictionsSummaryCard } from '@/components/forecasts/predictions-summary-card';
@@ -68,6 +62,8 @@ export default function ForecastsPage() {
     addForecastItem,
     updateForecastItem,
     deleteForecastItem,
+    syncFromDatabase,
+    loading,
   } = useForecasts();
   const { cards: creditCards = [], getCreditCardById } = useCreditCards();
   const { accounts: bankAccounts = [] } = useBankAccounts();
@@ -102,7 +98,7 @@ export default function ForecastsPage() {
     });
   };
 
-  const setDatePreset = (preset: 'this_month' | 'last_month' | 'this_year') => {
+  const setDatePreset = (preset: 'this_month' | 'last_month') => {
     const now = new Date();
     if (preset === 'this_month') {
       setSelectedMonth(startOfMonth(now));
@@ -114,34 +110,13 @@ export default function ForecastsPage() {
 
   const creditCardCategoryName = TRANSACTION_CATEGORIES.find(c => c.isCreditCard && c.type === 'expense')?.name || 'Cartão de Crédito';
   const date = dateRangeForFilter; // Using the computed date range for clarity in subsequent logic
-  const hasFilters = !!date?.from || selectedCategories.size > 0;
+  const hasFilters = format(selectedMonth, 'yyyy-MM') !== format(new Date(), 'yyyy-MM') || selectedCategories.size > 0;
 
   const filteredForecastItems = React.useMemo(() => {
     let filtered = forecastItems;
 
-    console.log('🔍 [forecasts] forecastItems total:', forecastItems.length, '| selectedMonth:', selectedMonth?.toISOString());
-
-    // Date filter - comparar por ano e mês para evitar problemas de timezone
-    if (date?.from) {
-      const targetYear = date.from.getFullYear();
-      const targetMonth = date.from.getMonth();
-      
-      filtered = filtered.filter(item => {
-        try {
-          const forecastDate = new Date(item.date);
-          const itemYearUTC = forecastDate.getUTCFullYear();
-          const itemMonthUTC = forecastDate.getUTCMonth();
-          const itemYearLocal = forecastDate.getFullYear();
-          const itemMonthLocal = forecastDate.getMonth();
-          
-          return (itemYearUTC === targetYear && itemMonthUTC === targetMonth) ||
-                 (itemYearLocal === targetYear && itemMonthLocal === targetMonth);
-        } catch {
-          return false;
-        }
-      });
-      console.log('📅 [forecasts] Filtrado para', targetYear, '/', targetMonth + 1, ':', filtered.length, 'itens');
-    }
+    const monthKey = format(selectedMonth, 'yyyy-MM');
+    filtered = filtered.filter(item => forecastMonthKey(item.date) === monthKey);
 
     // Category filter
     if (selectedCategories.size > 0) {
@@ -151,8 +126,8 @@ export default function ForecastsPage() {
     // Filter for credit card installments
     // Moved filtering for credit card installments to a separate memo
 
-    return filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [date, selectedCategories, forecastItems]); // Dependency on 'date' which is derived from 'selectedMonth'
+    return [...filtered].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [selectedMonth, selectedCategories, forecastItems]); // Dependency on 'date' which is derived from 'selectedMonth'
 
   // Calculate totals for ALL forecast items (without filters)
   const { totalIncome, totalExpenses, totalBalance } = React.useMemo(() => {
@@ -163,7 +138,7 @@ export default function ForecastsPage() {
       if (item.type === 'income') {
         totalIncome += Number(item.amount) || 0;
       } else {
-        totalExpenses += Math.abs(Number(item.amount) || 0);
+        totalExpenses += forecastMagnitude(item.amount);
       }
     });
 
@@ -175,7 +150,7 @@ export default function ForecastsPage() {
     const isCreditCardInstallment = (item: ForecastItem) => {
       if (item.type !== 'expense') return false;
       if (item.installmentId === undefined || item.installmentId === null) return false;
-      if (!getCategoryByName(item.category)?.isCreditCard) return false;
+      if (!isCardForecast(item, getCategoryByName(item.category)?.isCreditCard)) return false;
       
       // Filtro por cartão de crédito
       if (selectedCreditCard !== 'all' && item.creditCardId !== selectedCreditCard) {
@@ -193,7 +168,7 @@ export default function ForecastsPage() {
       // Excluir compras parceladas no cartão
       const categoryConfig = getCategoryByName(item.category);
       const isInstallment = item.installmentId !== undefined && item.installmentId !== null;
-      if (categoryConfig?.isCreditCard && isInstallment) return false;
+      if (isCardForecast(item, categoryConfig?.isCreditCard) && isInstallment) return false;
       return true;
     };
     return filteredForecastItems.filter(isOtherExpense);
@@ -211,11 +186,11 @@ export default function ForecastsPage() {
 
     filteredForecastItems.forEach(item => {
       if (item.type === 'income') {
-        income += item.amount;
+        income += forecastMagnitude(item.amount);
       } else {
-        expenses += Math.abs(item.amount);
-        if (item.category === creditCardCategoryName) {
-          cardExpenses += Math.abs(item.amount);
+        expenses += forecastMagnitude(item.amount);
+        if (isCardForecast(item, getCategoryByName(item.category)?.isCreditCard)) {
+          cardExpenses += forecastMagnitude(item.amount);
         }
       }
     });
@@ -284,25 +259,6 @@ export default function ForecastsPage() {
     })).sort((a, b) => b.total - a.total);
   }, [creditCardInstallmentItems, getCreditCardById]);
 
-  const chartData = React.useMemo(() => [{
-    name: hasFilters ? 'Período/Filtros' : 'Previsões Gerais',
-    receitas: income,
-    despesas: expenses,
-  },
-  ], [income, expenses, hasFilters]);
-
-  const chartConfig = React.useMemo(() => ({
-    receitas: {
-      label: 'Receitas Previstas',
-      color: 'hsl(var(--accent))',
-    },
-    despesas: {
-      label: 'Despesas Previstas',
-      color: 'hsl(var(--destructive))',
-    },
-  }), []);
-
-
   const handleOpenFormForEdit = (item: ForecastItem) => {
     setEditingForecastItem(item);
     setIsFormOpen(true);
@@ -315,15 +271,14 @@ export default function ForecastsPage() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    // Simular um pequeno delay para feedback visual
-    await new Promise(resolve => setTimeout(resolve, 500));
-    // Forçar re-render dos dados
-    setSelectedMonth(prev => new Date(prev.getTime()));
-    setIsRefreshing(false);
-    toast({
-      title: "Dados atualizados",
-      description: "As previsões foram atualizadas com sucesso."
-    });
+    try {
+      await syncFromDatabase();
+      toast({ title: "Dados atualizados", description: "As previsões foram recarregadas do banco de dados." });
+    } catch {
+      toast({ variant: 'destructive', title: 'Falha ao atualizar', description: 'Não foi possível recarregar as previsões. Tente novamente.' });
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const handleFormSubmitSuccess = () => {
@@ -347,11 +302,15 @@ export default function ForecastsPage() {
     setDeleteTarget(item);
   };
 
-  const executeDelete = (deleteAllRelated: boolean) => {
+  const executeDelete = async (deleteAllRelated: boolean) => {
     if (!deleteTarget) return;
-    deleteForecastItem(deleteTarget.id, deleteAllRelated);
-    toast({ title: "Previsão excluída", description: "O item de previsão foi removido com sucesso." });
-    setDeleteTarget(null);
+    try {
+      await deleteForecastItem(deleteTarget.id, deleteAllRelated);
+      toast({ title: "Previsão excluída", description: "O item de previsão foi removido com sucesso." });
+      setDeleteTarget(null);
+    } catch {
+      toast({ variant: 'destructive', title: 'Falha ao excluir', description: 'Não foi possível excluir a previsão. Tente novamente.' });
+    }
   };
 
   // Função auxiliar para renderizar tabela de previsões
@@ -517,10 +476,13 @@ export default function ForecastsPage() {
   };
 
   return (
-    <div className="w-full p-8 space-y-8">
+    <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 space-y-8">
       <div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6 animate-fade-in">
-          <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight gradient-text">Dashboard de Previsões</h1>
+          <div className="space-y-1.5">
+            <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight">Previsões financeiras</h1>
+            <p className="text-sm text-muted-foreground">Entenda o que entra, o que sai e quanto pode sobrar no mês.</p>
+          </div>
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <div className="flex items-center gap-2 bg-muted rounded-lg p-1">
               <Button
@@ -583,112 +545,35 @@ export default function ForecastsPage() {
             </Button>
           </div>
         </div>
-        <div className="w-full grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-4 sm:mb-6">
-          <StatCard
-            title={`Receitas Previstas ${hasFilters ? '(Período)' : '(Geral)'}`}
-            value={`R$ ${income.toFixed(2)}`}
-            description={hasFilters ? 'Soma das previsões no período/filtros.' : 'Soma de todas as previsões de receita.'}
-            icon={TrendingUp}
-            variant="success"
-            className="animate-scale-in"
-            style={{ animationDelay: '0.1s' }}
-          />
-          
-          <StatCard
-            title={`Despesas Previstas ${hasFilters ? '(Período)' : '(Geral)'}`}
-            value={`R$ ${expenses.toFixed(2)}`}
-            description={hasFilters ? 'Soma das previsões no período/filtros.' : 'Soma de todas as previsões de despesa.'}
-            icon={DollarSign}
-            variant="error"
-            className="animate-scale-in"
-            style={{ animationDelay: '0.2s' }}
-          />
-          
-          <StatCard
-            title={`Saldo Previsto ${hasFilters ? '(Período)' : '(Geral)'}`}
-            value={`R$ ${balance.toFixed(2)}`}
-            description="Diferença entre receitas e despesas previstas."
-            icon={Scale}
-            variant={balance >= 0 ? "info" : "warning"}
-            className="animate-scale-in"
-            style={{ animationDelay: '0.3s' }}
-          />
-          
-          <StatCard
-            title={`Despesas de Cartão ${hasFilters ? '(Período)' : '(Geral)'}`}
-            value={`R$ ${cardExpenses.toFixed(2)}`}
-            description={`Soma das previsões na categoria '${creditCardCategoryName}'.`}
-            icon={CreditCardIconLucide}
-            variant="error"
-            className="animate-scale-in"
-            style={{ animationDelay: '0.4s' }}
-          />
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { title: 'Receitas previstas', value: income, description: 'Entradas planejadas para o mês.', icon: TrendingUp, color: 'text-emerald-600 dark:text-emerald-400', background: 'bg-emerald-500/10' },
+            { title: 'Despesas previstas', value: expenses, description: 'Saídas planejadas para o mês.', icon: DollarSign, color: 'text-rose-600 dark:text-rose-400', background: 'bg-rose-500/10' },
+            { title: 'Saldo previsto', value: balance, description: 'Receitas menos despesas do mês.', icon: Scale, color: balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400', background: balance >= 0 ? 'bg-blue-500/10' : 'bg-rose-500/10' },
+            { title: 'Despesas de cartão', value: cardExpenses, description: 'Já incluídas nas despesas previstas.', icon: CreditCardIconLucide, color: 'text-violet-600 dark:text-violet-400', background: 'bg-violet-500/10' },
+          ].map(item => (
+            <Card key={item.title} className="min-w-0 rounded-2xl border-border/60 shadow-sm">
+              <CardContent className="p-5">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-muted-foreground">{item.title}</span>
+                  <div className={`rounded-xl p-2.5 ${item.background} ${item.color}`}><item.icon className="h-4 w-4" /></div>
+                </div>
+                <p className={`break-words text-2xl font-semibold tracking-tight tabular-nums ${item.color}`}>{forecastCurrency(item.value)}</p>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
 
-        <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2">
-          <Card className="lg:col-span-2 border-l-4 border-l-slate-500 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900/20 dark:to-slate-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardHeader>
-              <div className="flex items-center gap-2 mb-2">
-                <div className="p-2 rounded-full bg-slate-500">
-                  <Scale className="h-5 w-5 text-white" />
-                </div>
-                <CardTitle className="font-headline text-lg sm:text-xl text-slate-800 dark:text-slate-200">Comparativo: Receitas vs. Despesas</CardTitle>
-              </div>
-              <CardDescription className="text-sm text-slate-600 dark:text-slate-400">
-                {hasFilters ? `Visualização das previsões para o período/filtros selecionados.` : 'Visualização geral das suas previsões.'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pl-2">
-              {(income > 0 || expenses > 0) ? (
-                <ChartContainer config={chartConfig} className="h-[200px] sm:h-[250px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart accessibilityLayer data={chartData} margin={{ top: 5, right: 20, left: -20, bottom: 5 }}>
-                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                      <XAxis
-                        dataKey="name"
-                        tickLine={false}
-                        tickMargin={10}
-                        axisLine={false}
-                      />
-                      <YAxis
-                        tickFormatter={(value) => {
-                          const numValue = Number(value);
-                          if (isNaN(numValue)) return 'R$ 0k';
-                          return `R$ ${(numValue || 0) / 1000}k`;
-                        }}
-                        tickLine={false}
-                        axisLine={false}
-                        tickMargin={10}
-                        domain={[0, (dataMax: number) => Math.max(Number(dataMax) || 0, income, expenses) + 100]}
-                      />
-                      <ChartTooltip
-                        cursor={false}
-                        content={<ChartTooltipContent
-                          formatter={(value, name) => {
-                            const numValue = Number(value);
-                            const formattedValue = isNaN(numValue) ? '0.00' : (numValue || 0).toFixed(2);
-                            return (
-                              <div className="flex flex-col">
-                                <span className="capitalize text-sm font-medium">{name === 'receitas' ? 'Receitas Previstas' : 'Despesas Previstas'}</span>
-                                <span className="text-sm text-muted-foreground">R$ {formattedValue}</span>
-                              </div>
-                            );
-                          }}
-                        />}
-                      />
-                      <ChartLegend content={<ChartLegendContent />} />
-                      <Bar dataKey="receitas" fill="var(--color-receitas)" radius={4} />
-                      <Bar dataKey="despesas" fill="var(--color-despesas)" radius={4} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartContainer>
-              ) : (
-                <p className="text-center text-slate-600 dark:text-slate-400 py-8">
-                  {hasFilters ? 'Nenhuma previsão no período/filtros para exibir gráfico.' : 'Nenhuma previsão registrada para exibir o gráfico.'}
-                </p>
-              )}
-            </CardContent>
-          </Card>
+        {loading && <p role="status" className="mb-4 text-sm text-muted-foreground">Carregando previsões...</p>}
+        <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2" aria-busy={loading}>
+          <div className="lg:col-span-2">
+            <ForecastOverviewChart
+              forecastItems={filteredForecastItems}
+              timelineItems={forecastItems.filter(item => selectedCategories.size === 0 || selectedCategories.has(item.category))}
+              month={selectedMonth}
+            />
+          </div>
 
           <ForecastedCardSpendingChart forecastItems={filteredForecastItems} />
           <ForecastedCategorySpendingChart forecastItems={filteredForecastItems} />
@@ -789,7 +674,6 @@ export default function ForecastsPage() {
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setDatePreset('this_month')}>Este Mês</Button>
                   <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setDatePreset('last_month')}>Mês Passado</Button>
-                  <Button variant="outline" size="sm" className="h-8 text-xs hidden sm:inline-flex" onClick={() => setDatePreset('this_year')}>Este Ano</Button>
                 </div>
 
                 <DropdownMenu>

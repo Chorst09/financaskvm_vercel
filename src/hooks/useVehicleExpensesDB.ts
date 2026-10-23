@@ -32,13 +32,14 @@ export function useVehicleExpensesDB() {
     id: apiExpense.id,
     vehicleId: apiExpense.vehicleId,
     description: apiExpense.description,
-    amount: apiExpense.amount,
+    amount: Number(apiExpense.amount ?? 0),
     expenseType: apiExpense.expenseType || apiExpense.type, // Map 'type' to 'expenseType'
     date: apiExpense.date,
-    odometer: apiExpense.odometer ?? 0,
+    odometer: apiExpense.odometer,
     fuelType: apiExpense.fuelType,
     pricePerLiter: apiExpense.pricePerLiter,
-    liters: apiExpense.liters ?? apiExpense.quantity,
+    liters: (apiExpense.expenseType || apiExpense.type) === 'fuel' ? apiExpense.liters ?? apiExpense.quantity : undefined,
+    quantity: (apiExpense.expenseType || apiExpense.type) === 'maintenance' ? apiExpense.quantity : undefined,
     station: apiExpense.station,
     maintenanceType: apiExpense.maintenanceType,
     fileDataUri: apiExpense.fileDataUri,
@@ -47,10 +48,13 @@ export function useVehicleExpensesDB() {
     vehicle: apiExpense.vehicle,
   });
 
-  const fetchVehicleExpenses = useCallback(async (vehicleId?: string, startDate?: string, endDate?: string) => {
-    if (!session?.user) return;
+  const fetchVehicleExpenses = useCallback(async (vehicleId?: string, startDate?: string, endDate?: string, silent = false) => {
+    if (!session?.user) {
+      if (!silent) setLoading(false);
+      return;
+    }
 
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
 
     try {
@@ -81,12 +85,24 @@ export function useVehicleExpensesDB() {
       setError('Erro ao carregar despesas de veículos');
       console.error('Erro ao buscar despesas:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [session]);
 
   useEffect(() => {
     fetchVehicleExpenses();
+  }, [fetchVehicleExpenses]);
+
+  useEffect(() => {
+    const handleVehicleExpensesUpdated = () => {
+      fetchVehicleExpenses(undefined, undefined, undefined, true);
+    };
+
+    window.addEventListener('vehicleExpensesUpdated', handleVehicleExpensesUpdated);
+
+    return () => {
+      window.removeEventListener('vehicleExpensesUpdated', handleVehicleExpensesUpdated);
+    };
   }, [fetchVehicleExpenses]);
 
   const addVehicleExpense = useCallback(async (data: VehicleExpenseFormDataDB) => {
@@ -103,6 +119,7 @@ export function useVehicleExpensesDB() {
       if (response.ok) {
         const newExpense = await response.json();
         setVehicleExpenses(prev => [mapExpenseFromAPI(newExpense), ...prev]);
+        window.dispatchEvent(new CustomEvent('vehicleExpensesUpdated'));
         return true;
       } else {
         const errorData = await response.text();
@@ -133,6 +150,7 @@ export function useVehicleExpensesDB() {
         setVehicleExpenses(prev => 
           prev.map(expense => expense.id === id ? mapExpenseFromAPI(updatedExpense) : expense)
         );
+        window.dispatchEvent(new CustomEvent('vehicleExpensesUpdated'));
         return true;
       } else {
         const errorData = await response.text();
@@ -158,6 +176,7 @@ export function useVehicleExpensesDB() {
 
       if (response.ok) {
         setVehicleExpenses(prev => prev.filter(expense => expense.id !== id));
+        window.dispatchEvent(new CustomEvent('vehicleExpensesUpdated'));
         return true;
       } else {
         const errorData = await response.text();
@@ -188,6 +207,7 @@ export function useVehicleExpensesDB() {
         return false;
       }
       setVehicleExpenses(prev => prev.filter(expense => expense.vehicleId !== vehicleId));
+      window.dispatchEvent(new CustomEvent('vehicleExpensesUpdated'));
       return true;
     } catch (err) {
       setError('Erro ao deletar despesas do veículo');

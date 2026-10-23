@@ -100,6 +100,8 @@ model User {
   sharedAccessesOwned SharedAccess[] @relation("AccessOwner")
   sharedAccessesGranted SharedAccess[] @relation("AccessGrantee")
 
+  pluggyItems PluggyItem[]
+
   @@map("users")
   @@schema("public")
 }
@@ -232,7 +234,25 @@ model Category {
   @@schema("public")
 }
 
+model PluggyItem {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  itemId    String   @unique @map("item_id")
+  status    String   @default("connected")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("pluggy_items")
+  @@schema("public")
+}
+
 model Transaction {
+  pluggyTransactionId String? @unique @map("pluggy_transaction_id")
+  pluggyItemId        String? @map("pluggy_item_id")
+  pluggyAccountId     String? @map("pluggy_account_id")
+
   id          String   @id @default(cuid())
   userId      String
   description String
@@ -255,6 +275,7 @@ model Transaction {
   creditCard  CreditCard?  @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
 
   @@index([userId, date])
+  @@index([pluggyItemId])
   @@map("transactions")
   @@schema("public")
 }

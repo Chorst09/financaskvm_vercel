@@ -3,34 +3,7 @@ import { getSessionUser } from '@/lib/api-session';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 
-const vehicleExpenseUpdateSchema = z.object({
-  vehicleId: z.string().min(1).optional(),
-  description: z.string().min(1).optional(),
-  amount: z.number().positive().optional(),
-  type: z.enum(['fuel', 'maintenance', 'documents', 'insurance', 'other']).optional(),
-  expenseType: z.enum(['fuel', 'maintenance', 'documents', 'insurance', 'other']).optional(),
-  date: z.string().optional(),
-  odometer: z.number().int().min(0).optional(),
-  fuelType: z
-    .enum([
-      'gasoline',
-      'ethanol',
-      'diesel',
-      'alcohol',
-      'common_gasoline',
-      'additive_gasoline',
-      'premium_gasoline',
-    ])
-    .optional(),
-  quantity: z.number().positive().optional(),
-  liters: z.number().positive().optional(),
-  pricePerLiter: z.number().positive().optional(),
-  station: z.string().optional(),
-  maintenanceType: z.string().optional(),
-  fileDataUri: z.string().max(1500000).optional(),
-  fileName: z.string().max(255).optional(),
-  fileType: z.string().max(150).optional(),
-});
+import { vehicleExpenseUpdateSchema, resolveVehicleExpenseValues } from '@/lib/vehicle-expense-validation';
 
 async function findExpense(id: string, userId: string) {
   const row = await prisma.vehicleExpense.findFirst({
@@ -50,7 +23,7 @@ async function findExpense(id: string, userId: string) {
     odometer: row.odometer ?? undefined,
     fuelType: row.fuelType || undefined,
     quantity: row.quantity ?? undefined,
-    liters: row.quantity ?? undefined,
+    liters: row.type === 'fuel' ? row.quantity ?? undefined : undefined,
     pricePerLiter: row.pricePerLiter ?? undefined,
     station: row.station || undefined,
     maintenanceType: row.maintenanceType || undefined,
@@ -109,7 +82,7 @@ export async function PUT(
     const body = await request.json();
     const validatedData = vehicleExpenseUpdateSchema.parse(body);
 
-    const existingExpense = await prisma.vehicleExpense.findFirst({ where: { id, userId: user.id }, select: { id: true, vehicleId: true } });
+    const existingExpense = await prisma.vehicleExpense.findFirst({ where: { id, userId: user.id }, select: { id: true, vehicleId: true, type: true, amount: true, quantity: true, odometer: true } });
     if (!existingExpense) return NextResponse.json({ error: 'Despesa não encontrada' }, { status: 404 });
 
     if (validatedData.vehicleId) {
@@ -121,18 +94,13 @@ export async function PUT(
     if (validatedData.vehicleId !== undefined) dataToUpdate.vehicleId = validatedData.vehicleId;
     if (validatedData.description !== undefined) dataToUpdate.description = validatedData.description;
     if (validatedData.amount !== undefined) dataToUpdate.amount = validatedData.amount;
-    const expenseType = validatedData.expenseType ?? validatedData.type;
-    const quantity = validatedData.quantity ?? validatedData.liters;
+    const { type: expenseType, quantity, pricePerLiter } = resolveVehicleExpenseValues(validatedData, existingExpense);
     if (expenseType !== undefined) dataToUpdate.type = expenseType;
     if (validatedData.date !== undefined) dataToUpdate.date = new Date(validatedData.date);
     if (validatedData.odometer !== undefined) dataToUpdate.odometer = validatedData.odometer;
     if (validatedData.fuelType !== undefined) dataToUpdate.fuelType = validatedData.fuelType;
     if (quantity !== undefined) dataToUpdate.quantity = quantity;
-    if (validatedData.pricePerLiter !== undefined) {
-      dataToUpdate.pricePerLiter = validatedData.pricePerLiter;
-    } else if (expenseType === 'fuel' && quantity && validatedData.amount) {
-      dataToUpdate.pricePerLiter = validatedData.amount / quantity;
-    }
+    dataToUpdate.pricePerLiter = pricePerLiter;
     if (validatedData.station !== undefined) dataToUpdate.station = validatedData.station || null;
     if (validatedData.maintenanceType !== undefined) {
       dataToUpdate.maintenanceType = validatedData.maintenanceType || null;
