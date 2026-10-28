@@ -4,6 +4,7 @@ import { addDays, differenceInDays, endOfDay, isToday, startOfDay, subDays } fro
 
 import { authOptions } from '@/lib/auth-unified';
 import { queryD1All } from '@/lib/d1-client';
+import { getOverdueDueDates } from '@/lib/due-date-alerts';
 
 export async function GET(request: NextRequest) {
   try {
@@ -172,10 +173,7 @@ export async function GET(request: NextRequest) {
       return !item.paidAt && !matched;
     });
 
-    const overdueDueDates = openDueDates
-      .filter((item) => item.dueDate && new Date(item.dueDate) < today)
-      .sort((a, b) => new Date(b.dueDate!).getTime() - new Date(a.dueDate!).getTime())
-      .slice(0, 10);
+    const overdueDueDates = getOverdueDueDates(openDueDates, today);
 
     const upcomingDueDates = openDueDates
       .filter((item) => item.dueDate && new Date(item.dueDate) >= today)

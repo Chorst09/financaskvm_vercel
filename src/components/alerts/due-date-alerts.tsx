@@ -16,8 +16,6 @@ import {
   Check,
   Loader2
 } from 'lucide-react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -122,7 +120,10 @@ export function DueDateAlerts() {
       });
       if (!response.ok) throw new Error('Não foi possível salvar o pagamento. Tente novamente.');
       setDismissed(prev => new Set(prev).add(alert.id));
-      toast({ title: alert.type === 'income' ? 'Recebimento confirmado!' : 'Pagamento confirmado!' });
+      toast({
+        title: alert.type === 'income' ? 'Recebimento confirmado!' : 'Pagamento confirmado!',
+        description: `${alert.description} — vencimento ${new Date(alert.dueDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}. Alerta removido.`,
+      });
       window.dispatchEvent(new Event('forecastsUpdated'));
     } catch (error) {
       toast({ variant: 'destructive', title: 'Erro ao confirmar pagamento',
@@ -288,7 +289,7 @@ export function DueDateAlerts() {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <CalendarIcon className="h-3 w-3" />
             <span>
-              {format(new Date(alert.dueDate), "dd/MM/yyyy", { locale: ptBR })}
+              {new Date(alert.dueDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
             </span>
             {alert.daysOverdue !== undefined && (
               <Badge variant="destructive" className="text-xs">
