@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
          type,
          category,
          dueDate,
+         paidAt,
          bankAccountId,
          creditCardId
        FROM forecast_items
@@ -124,7 +125,10 @@ export async function GET(request: NextRequest) {
       grouped.set(key, bucket);
     }
 
-    const uniqueDueDates = Array.from(grouped.values()).map((items) => items[0]);
+    const uniqueDueDates = Array.from(grouped.values()).map((items) => ({
+      ...items[0],
+      paidAt: items.find((item) => item.paidAt)?.paidAt ?? null,
+    }));
 
     const consumeMatch = (item: (typeof uniqueDueDates)[number]) => {
       if (!item.dueDate) return false;
@@ -163,7 +167,10 @@ export async function GET(request: NextRequest) {
       return true;
     };
 
-    const openDueDates = uniqueDueDates.filter((item) => !consumeMatch(item));
+    const openDueDates = uniqueDueDates.filter((item) => {
+      const matched = consumeMatch(item);
+      return !item.paidAt && !matched;
+    });
 
     const overdueDueDates = openDueDates
       .filter((item) => item.dueDate && new Date(item.dueDate) < today)

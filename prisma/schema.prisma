@@ -517,6 +517,7 @@ model ForecastItem {
   category           String
   date               DateTime
   dueDate            DateTime?
+  paidAt             DateTime?
   creditCardId       String?
   explicitBankName   String?
   bankAccountId      String?

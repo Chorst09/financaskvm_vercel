@@ -200,22 +200,22 @@ export default function Dashboard() {
         <StaggerContainer>
           <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <StaggerItem>
-              <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-xl">
+              <ModernCard hover="none" className="finance-glass finance-glass--income">
                 <ModernCardHeader className="pb-2">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm animate-float">
+                    <div className="finance-glass__icon">
                       <TrendingUp className="h-6 w-6" />
                     </div>
-                    <ModernCardTitle className="text-sm font-medium text-white/90">
+                    <ModernCardTitle className="finance-glass__label">
                       Receita do Mês
                     </ModernCardTitle>
                   </div>
                 </ModernCardHeader>
                 <ModernCardContent>
-                  <div className="text-3xl font-bold">
+                  <div className="finance-glass__value">
                     R$ {monthlyIncome.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </div>
-                  <p className="text-xs text-white/80 mt-2">
+                  <p className="finance-glass__caption mt-2">
                     Total em {format(currentMonth, 'MMMM', { locale: ptBR })}
                   </p>
                 </ModernCardContent>
@@ -223,22 +223,22 @@ export default function Dashboard() {
             </StaggerItem>
 
             <StaggerItem>
-              <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-xl">
+              <ModernCard hover="none" className="finance-glass finance-glass--expense">
                 <ModernCardHeader className="pb-2">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm animate-float" style={{ animationDelay: '0.5s' }}>
+                    <div className="finance-glass__icon">
                       <TrendingDown className="h-6 w-6" />
                     </div>
-                    <ModernCardTitle className="text-sm font-medium text-white/90">
+                    <ModernCardTitle className="finance-glass__label">
                       Despesa do Mês
                     </ModernCardTitle>
                   </div>
                 </ModernCardHeader>
                 <ModernCardContent>
-                  <div className="text-3xl font-bold">
+                  <div className="finance-glass__value">
                     R$ {monthlyExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </div>
-                  <p className="text-xs text-white/80 mt-2">
+                  <p className="finance-glass__caption mt-2">
                     Total em {format(currentMonth, 'MMMM', { locale: ptBR })}
                   </p>
                 </ModernCardContent>
@@ -246,43 +246,43 @@ export default function Dashboard() {
             </StaggerItem>
 
             <StaggerItem>
-              <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-500 to-cyan-600 text-white shadow-xl">
+              <ModernCard hover="none" className="finance-glass finance-glass--balance">
                 <ModernCardHeader className="pb-2">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm animate-float" style={{ animationDelay: '1s' }}>
+                    <div className="finance-glass__icon">
                       <Scale className="h-6 w-6" />
                     </div>
-                    <ModernCardTitle className="text-sm font-medium text-white/90">
+                    <ModernCardTitle className="finance-glass__label">
                       Balanço do Mês
                     </ModernCardTitle>
                   </div>
                 </ModernCardHeader>
                 <ModernCardContent>
-                  <div className="text-3xl font-bold">
+                  <div className="finance-glass__value">
                     R$ {monthlyBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </div>
-                  <p className="text-xs text-white/80 mt-2">Receitas - Despesas no período</p>
+                  <p className="finance-glass__caption mt-2">Receitas - Despesas no período</p>
                 </ModernCardContent>
               </ModernCard>
             </StaggerItem>
 
             <StaggerItem>
-              <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-500 to-sky-600 text-white shadow-xl">
+              <ModernCard hover="none" className="finance-glass finance-glass--wallet">
                 <ModernCardHeader className="pb-2">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm animate-float" style={{ animationDelay: '1.5s' }}>
+                    <div className="finance-glass__icon">
                       <Wallet className="h-6 w-6" />
                     </div>
-                    <ModernCardTitle className="text-sm font-medium text-white/90">
+                    <ModernCardTitle className="finance-glass__label">
                       Saldo Acumulado
                     </ModernCardTitle>
                   </div>
                 </ModernCardHeader>
                 <ModernCardContent>
-                  <div className="text-3xl font-bold">
+                  <div className="finance-glass__value">
                     R$ {accumulatedBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                   </div>
-                  <p className="text-xs text-white/80 mt-2">
+                  <p className="finance-glass__caption mt-2">
                     Saldo anterior ({openingBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}) + balanço atual
                   </p>
                 </ModernCardContent>

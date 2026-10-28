@@ -426,10 +426,10 @@ export function PredictionsSummaryCard() {
 
                     {/* Total Mensal */}
                     <div className="p-4 bg-slate-800 dark:bg-slate-700 rounded-lg border-l-4 border-l-red-500">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-2">
                                 <Wallet className="h-5 w-5 text-white" />
-                                <span className="text-lg font-semibold text-white">Total Mensal:</span>
+                                <span className="text-lg font-semibold text-white">Subtotal das previsões personalizadas:</span>
                             </div>
                             <span className="text-xl font-bold text-red-400">
                                 R$ {(editValues.weeklyExpenses * 4 + editValues.weekendExpenses * 4 + editValues.foodExpenses + editValues.fuelExpenses).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -437,8 +437,24 @@ export function PredictionsSummaryCard() {
                         </div>
                     </div>
                 </div>
+                <div className="p-4 rounded-lg border border-red-200 dark:border-red-800 border-l-4 border-l-red-500 bg-red-50 dark:bg-red-900/20">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <div className="flex items-center gap-2 text-red-800 dark:text-red-200">
+                                <Wallet className="h-5 w-5 shrink-0" />
+                                <span className="text-lg font-semibold">Total geral previsto para o mês</span>
+                            </div>
+                            <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+                                Gastos formais + previsões personalizadas. Cartões já incluídos.
+                            </p>
+                        </div>
+                        <span className="text-2xl font-bold tabular-nums text-red-800 dark:text-red-200 sm:shrink-0">
+                            R$ {summary.totalPredictedExpenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                        </span>
+                    </div>
+                </div>
                 <div className={`p-4 rounded-lg border-l-4 ${summary.status === 'positive' ? 'bg-green-100 dark:bg-green-900/30 border-l-green-500' : 'bg-red-100 dark:bg-red-900/30 border-l-red-500'}`}>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-2">
                             <PiggyBank className={`h-5 w-5 ${summary.status === 'positive' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} />
                             <span className={`text-lg font-semibold ${summary.status === 'positive' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>

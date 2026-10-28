@@ -1,8 +1,8 @@
 name: Deploy to KVM Hostinger
 
 on:
-  push:
-    branches: [main]
+  # Legado: não executar no push. O deploy atual usa root@209.50.241.25,
+  # releases isoladas e o link /var/www/financaszen (ver AGENTS.md).
   workflow_dispatch:
 
 jobs:

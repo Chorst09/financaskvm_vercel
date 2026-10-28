@@ -13,9 +13,10 @@ import {
   TrendingDown, 
   TrendingUp,
   X,
-  ExternalLink
+  Check,
+  Loader2
 } from 'lucide-react';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -54,6 +55,8 @@ interface AlertsData {
 export function DueDateAlerts() {
   const [alertsData, setAlertsData] = React.useState<AlertsData | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const paymentInFlight = React.useRef(new Set<string>());
+  const [paying, setPaying] = React.useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = React.useState<Set<string>>(new Set());
   const [error, setError] = React.useState<string | null>(null);
   const { toast } = useToast();
@@ -109,6 +112,27 @@ export function DueDateAlerts() {
     setDismissed(prev => new Set(prev).add(alertId));
   };
 
+  const handlePaid = async (alert: DueDateAlert) => {
+    if (paymentInFlight.current.has(alert.id)) return;
+    paymentInFlight.current.add(alert.id);
+    setPaying(new Set(paymentInFlight.current));
+    try {
+      const response = await fetch(`/api/alerts/due-dates/${encodeURIComponent(alert.id)}/paid`, {
+        method: 'POST',
+      });
+      if (!response.ok) throw new Error('Não foi possível salvar o pagamento. Tente novamente.');
+      setDismissed(prev => new Set(prev).add(alert.id));
+      toast({ title: alert.type === 'income' ? 'Recebimento confirmado!' : 'Pagamento confirmado!' });
+      window.dispatchEvent(new Event('forecastsUpdated'));
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Erro ao confirmar pagamento',
+        description: error instanceof Error ? error.message : 'Tente novamente.' });
+    } finally {
+      paymentInFlight.current.delete(alert.id);
+      setPaying(new Set(paymentInFlight.current));
+    }
+  };
+
   const handleSyncToCalendar = async (alertIds: string[]) => {
     try {
       const response = await fetch('/api/calendar/sync', {
@@ -139,6 +163,14 @@ export function DueDateAlerts() {
       });
     }
   };
+
+  const visibleAlerts = {
+    overdue: (alertsData?.alerts.overdue ?? []).filter(a => !dismissed.has(a.id)),
+    today: (alertsData?.alerts.today ?? []).filter(a => !dismissed.has(a.id)),
+    upcoming: (alertsData?.alerts.upcoming ?? []).filter(a => !dismissed.has(a.id)),
+  };
+  const visibleTotal = visibleAlerts.overdue.length + visibleAlerts.today.length + visibleAlerts.upcoming.length;
+  const totalAmount = (items: DueDateAlert[]) => items.reduce((sum, item) => sum + Math.abs(item.amount), 0);
 
   if (loading) {
     return (
@@ -182,7 +214,7 @@ export function DueDateAlerts() {
     );
   }
 
-  if (!alertsData || alertsData.summary.total === 0) {
+  if (!alertsData || visibleTotal === 0) {
     return (
       <Card className="border-green-200 bg-green-50 dark:bg-green-950/20">
         <CardHeader>
@@ -199,12 +231,6 @@ export function DueDateAlerts() {
       </Card>
     );
   }
-
-  const visibleAlerts = {
-    overdue: alertsData.alerts.overdue.filter(a => !dismissed.has(a.id)),
-    today: alertsData.alerts.today.filter(a => !dismissed.has(a.id)),
-    upcoming: alertsData.alerts.upcoming.filter(a => !dismissed.has(a.id)),
-  };
 
   const renderAlert = (alert: DueDateAlert) => {
     const isIncome = alert.type === 'income';
@@ -239,6 +265,7 @@ export function DueDateAlerts() {
           variant="ghost"
           size="sm"
           className="absolute top-2 right-2 h-6 w-6 p-0"
+          aria-label={`Ocultar alerta de ${alert.description}`}
           onClick={() => handleDismiss(alert.id)}
         >
           <X className="h-4 w-4" />
@@ -258,7 +285,7 @@ export function DueDateAlerts() {
             </Badge>
           </div>
           
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <CalendarIcon className="h-3 w-3" />
             <span>
               {format(new Date(alert.dueDate), "dd/MM/yyyy", { locale: ptBR })}
@@ -274,6 +301,16 @@ export function DueDateAlerts() {
               </Badge>
             )}
           </div>
+          <Button
+            size="sm"
+            className="gap-2 bg-green-700 text-white hover:bg-green-800"
+            disabled={paying.has(alert.id)}
+            onClick={() => handlePaid(alert)}
+            aria-label={`Confirmar ${isIncome ? 'recebimento' : 'pagamento'} de ${alert.description}`}
+          >
+            {paying.has(alert.id) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+            {paying.has(alert.id) ? 'Salvando...' : isIncome ? 'RECEBIDO' : 'PAGO'}
+          </Button>
         </AlertDescription>
       </Alert>
     );
@@ -287,8 +324,8 @@ export function DueDateAlerts() {
             <CardTitle className="flex items-center gap-2">
               <Bell className="h-5 w-5" />
               Alertas de Vencimento
-              {alertsData.summary.total > 0 && (
-                <Badge variant="destructive">{alertsData.summary.total}</Badge>
+              {visibleTotal > 0 && (
+                <Badge variant="destructive">{visibleTotal}</Badge>
               )}
             </CardTitle>
             <CardDescription>
@@ -296,7 +333,7 @@ export function DueDateAlerts() {
             </CardDescription>
           </div>
           
-          {alertsData.summary.total > 0 && (
+          {visibleTotal > 0 && (
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -339,7 +376,7 @@ export function DueDateAlerts() {
                 Vencidos ({visibleAlerts.overdue.length})
               </h3>
               <span className="text-sm text-muted-foreground">
-                Total: R$ {alertsData.summary.totalAmount.overdue.toFixed(2)}
+                Total: R$ {totalAmount(visibleAlerts.overdue).toFixed(2)}
               </span>
             </div>
             {visibleAlerts.overdue.map(renderAlert)}
@@ -355,7 +392,7 @@ export function DueDateAlerts() {
                 Vence Hoje ({visibleAlerts.today.length})
               </h3>
               <span className="text-sm text-muted-foreground">
-                Total: R$ {alertsData.summary.totalAmount.today.toFixed(2)}
+                Total: R$ {totalAmount(visibleAlerts.today).toFixed(2)}
               </span>
             </div>
             {visibleAlerts.today.map(renderAlert)}
@@ -371,7 +408,7 @@ export function DueDateAlerts() {
                 Próximos 7 dias ({visibleAlerts.upcoming.length})
               </h3>
               <span className="text-sm text-muted-foreground">
-                Total: R$ {alertsData.summary.totalAmount.upcoming.toFixed(2)}
+                Total: R$ {totalAmount(visibleAlerts.upcoming).toFixed(2)}
               </span>
             </div>
             {visibleAlerts.upcoming.slice(0, 5).map(renderAlert)}
