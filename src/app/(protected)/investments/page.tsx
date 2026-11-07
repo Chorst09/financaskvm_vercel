@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { FixedIncomeForm } from '@/components/investments/fixed-income-form';
 import { VariableIncomeForm } from '@/components/investments/variable-income-form';
 import { cn } from '@/lib/utils';
+import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 
 
 const fixedIncomeTypeLabels: Record<FixedIncomeAsset['type'], string> = {
@@ -72,8 +73,25 @@ export default function InvestmentsPage() {
     return { totalInvested, totalCurrentValue, totalProfitLoss };
   }, [fixedIncomeAssets, variableIncomeAssets]);
 
+  const portfolioData = React.useMemo(() => {
+    const allocation = new Map<string, number>();
+    fixedIncomeAssets.forEach(asset => {
+      const name = fixedIncomeTypeLabels[asset.type] || asset.type;
+      allocation.set(name, (allocation.get(name) || 0) + asset.currentValue);
+    });
+    variableIncomeAssets.forEach(asset => {
+      const name = variableIncomeTypeLabels[asset.type] || asset.type;
+      allocation.set(name, (allocation.get(name) || 0) + asset.currentPrice * asset.quantity);
+    });
+    return Array.from(allocation, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  }, [fixedIncomeAssets, variableIncomeAssets]);
+  const assetResults = [
+    ...fixedIncomeAssets.map(asset => ({ name: asset.name, value: asset.currentValue - asset.investedAmount })),
+    ...variableIncomeAssets.map(asset => ({ name: asset.ticker.toUpperCase(), value: (asset.currentPrice - asset.averagePrice) * asset.quantity })),
+  ].map(row => ({ ...row, color: row.value < 0 ? '#f43f5e' : '#14b8a6' }));
+
   return (
-    <div className="w-full p-8 space-y-6">
+    <div className="w-full p-3 sm:p-6 lg:p-8 space-y-6">
       <Dialog open={isFixedFormOpen} onOpenChange={setFixedFormOpen}>
         <DialogContent className="sm:max-w-[425px]"><DialogHeader><DialogTitle>{editingFixedAsset ? 'Editar' : 'Adicionar'} Ativo de Renda Fixa</DialogTitle></DialogHeader><FixedIncomeForm onSubmitSuccess={() => setFixedFormOpen(false)} initialData={editingFixedAsset} onAddAsset={addFixedIncomeAsset} onUpdateAsset={updateFixedIncomeAsset} /></DialogContent>
       </Dialog>
@@ -137,6 +155,11 @@ export default function InvestmentsPage() {
         </Card>
       </div>
       
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <ChartPanel3D title="Composição da carteira" description="Distribuição do valor atual dos ativos por tipo de investimento." defaultView="pie" data={portfolioData} />
+        <ChartPanel3D title="Resultado por ativo" description="Diferença entre posição atual e capital investido. Valores negativos representam prejuízo." allowPie={false} data={assetResults} />
+      </div>
+
       <Tabs defaultValue="fixed-income">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="fixed-income">Renda Fixa</TabsTrigger>

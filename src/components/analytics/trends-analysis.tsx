@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -459,7 +461,7 @@ export function TrendsAnalysis({
                                     />
                                     <Tooltip content={<CustomTooltip />} />
                                     <Legend />
-                                    <Bar
+                                    <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                                         dataKey={selectedCategory}
                                         fill="#3b82f6"
                                         name={selectedCategory.charAt(0).toUpperCase() + selectedCategory.slice(1)}

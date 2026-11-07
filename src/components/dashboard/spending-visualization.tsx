@@ -1,6 +1,8 @@
 
 "use client";
 
+import { Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -141,7 +143,7 @@ export function SpendingVisualization({ transactions }: SpendingVisualizationPro
                         cursor={false}
                         content={<ChartTooltipContent hideLabel />}
                     />
-                    <Pie
+                    <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                         data={spendingData}
                         dataKey="value"
                         nameKey="name"

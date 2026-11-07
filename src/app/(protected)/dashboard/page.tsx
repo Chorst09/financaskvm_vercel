@@ -20,12 +20,11 @@ import { PageSkeleton } from '@/components/ui/loading-states';
 
 // Importar componentes de dashboard
 import { AiTips } from '@/components/dashboard/ai-tips';
-import { SpendingVisualization } from '@/components/dashboard/spending-visualization';
+import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { CreditCardLimitsOverview } from '@/components/dashboard/credit-card-limits-overview';
 import { UpcomingCreditCardBills } from '@/components/dashboard/upcoming-credit-card-bills';
 import { CreditCardForecastChart } from '@/components/dashboard/credit-card-forecast-chart';
 import { CreditCardSpendingComparison } from '@/components/dashboard/credit-card-spending-comparison';
-import { CurrentBalanceChart } from '@/components/dashboard/current-balance-chart';
 import { DueDateAlerts } from '@/components/alerts/due-date-alerts';
 import { AnalyticsSummary } from '@/components/analytics/analytics-summary';
 import { useVehicleExpensesDB } from '@/hooks/useVehicleExpensesDB';
@@ -144,6 +143,23 @@ export default function Dashboard() {
       totals[label] = (totals[label] || 0) + Math.abs(expense.amount);
       return totals;
     }, {});
+
+  const categoryTotals = monthCompletedTransactions
+    .filter(transaction => transaction.type === 'expense')
+    .reduce<Record<string, number>>((totals, transaction) => {
+      const name = transaction.category?.name || 'Sem categoria';
+      totals[name] = (totals[name] || 0) + Math.abs(transaction.amount);
+      return totals;
+    }, {});
+  const monthlyResults = Array.from({ length: 6 }, (_, index) => {
+    const month = subMonths(currentMonth, 5 - index);
+    const start = startOfMonth(month);
+    const end = startOfMonth(addMonths(month, 1));
+    const value = completedTransactions
+      .filter(transaction => { const date = new Date(transaction.date); return date >= start && date < end; })
+      .reduce((sum, transaction) => sum + getSignedAmount(transaction), 0);
+    return { name: format(month, 'MMM/yy', { locale: ptBR }), value, color: value < 0 ? '#f43f5e' : '#0ea5e9' };
+  });
 
   return (
     <PageTransition>
@@ -308,6 +324,11 @@ export default function Dashboard() {
         {/* Resumo Analytics */}
         <AnalyticsSummary month={currentMonth} transactions={transactions} transactionsLoading={loading} />
 
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <ChartPanel3D title="Resultado dos últimos 6 meses" description="Receitas menos despesas concluídas em cada mês, até o mês selecionado. Valores negativos indicam déficit." data={monthlyResults} allowPie={false} />
+          <ChartPanel3D title="Composição das despesas" description="Participação de cada categoria nas despesas concluídas do mês selecionado." data={Object.entries(categoryTotals).sort(([, a], [, b]) => b - a).map(([name, value]) => ({ name, value }))} defaultView="pie" />
+        </div>
+
         {/* Transações Recentes */}
         <ModernCard variant="glass" hover="lift" className="border-l-4 border-l-indigo-500 shadow-xl">
           <ModernCardHeader className="pb-4">
@@ -394,73 +415,9 @@ export default function Dashboard() {
         {/* Próximas Faturas */}
         <UpcomingCreditCardBills currentMonth={currentMonth} />
 
-        {/* Gráficos de Veículos */}
-        <div className="w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-green-500 shadow-xl">
-            <ModernCardHeader className="pb-4">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-3 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 text-white">
-                  <TrendingDown className="h-6 w-6" />
-                </div>
-                <ModernCardTitle className="text-xl">
-                  Despesas por Tipo
-                </ModernCardTitle>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Distribuição dos gastos com veículo • R$ {vehicleExpenseTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-              </p>
-            </ModernCardHeader>
-            <ModernCardContent>
-              {vehicleExpenseRows.length === 0 ? (
-                <p className="text-muted-foreground text-center py-12">
-                  Nenhuma despesa de veículo no mês selecionado.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {vehicleExpenseRows.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between rounded-lg border p-3">
-                      <span className="font-medium">{label}</span>
-                      <span className="font-mono">R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ModernCardContent>
-          </ModernCard>
-
-          <ModernCard variant="gradient" hover="lift" className="border-l-4 border-l-cyan-500 shadow-xl">
-            <ModernCardHeader className="pb-4">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-3 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white">
-                  <Scale className="h-6 w-6" />
-                </div>
-                <ModernCardTitle className="text-xl">
-                  Manutenção por Categoria
-                </ModernCardTitle>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Detalhamento dos custos de manutenção
-              </p>
-            </ModernCardHeader>
-            <ModernCardContent>
-              {Object.keys(maintenanceRows).length === 0 ? (
-                <p className="text-muted-foreground text-center py-12">
-                  Nenhuma manutenção registrada no mês selecionado.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {Object.entries(maintenanceRows)
-                    .sort(([, a], [, b]) => b - a)
-                    .map(([label, value]) => (
-                      <div key={label} className="flex items-center justify-between rounded-lg border p-3">
-                        <span className="font-medium">{label}</span>
-                        <span className="font-mono">R$ {value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </ModernCardContent>
-          </ModernCard>
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <ChartPanel3D title="Despesas com veículos" description={`Distribuição por tipo no mês selecionado · ${vehicleExpenseTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`} data={vehicleExpenseRows.map(([name, value]) => ({ name, value }))} defaultView="pie" />
+          <ChartPanel3D title="Manutenção por categoria" description="Compare os custos de manutenção registrados no mês selecionado." data={Object.entries(maintenanceRows).sort(([, a], [, b]) => b - a).map(([name, value]) => ({ name, value }))} />
         </div>
 
         {/* Previsões e Comparações */}

@@ -47,6 +47,7 @@ import { ForecastOverviewChart } from '@/components/forecasts/forecast-overview-
 import { forecastMonthKey, forecastMagnitude, isCardForecast } from '@/lib/forecast-analysis';
 import { forecastCurrency } from '@/components/forecasts/forecast-chart-utils';
 import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
+import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
 import { PredictionsSummaryCard } from '@/components/forecasts/predictions-summary-card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -577,6 +578,12 @@ export default function ForecastsPage() {
 
           <ForecastedCardSpendingChart forecastItems={filteredForecastItems} />
           <ForecastedCategorySpendingChart forecastItems={filteredForecastItems} />
+          <ForecastedCategorySpendingChart forecastItems={filteredForecastItems} type="income" />
+          <ChartPanel3D title="Equilíbrio do planejamento" description="Receitas, despesas e resultado previstos para o mês selecionado. Valores de cartão já estão nas despesas." allowPie={false} data={[
+            { name: 'Receitas', value: income, color: '#14b8a6' },
+            { name: 'Despesas', value: expenses, color: '#f43f5e' },
+            { name: 'Resultado', value: balance, color: balance < 0 ? '#f59e0b' : '#0ea5e9' },
+          ]} />
         </div>
       </div>
 

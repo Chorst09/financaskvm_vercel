@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -245,14 +247,14 @@ export function CreditCardSpendingComparison({ currentMonth = new Date() }: Cred
                   height={36}
                   wrapperStyle={{ paddingBottom: '20px' }}
                 />
-                <Bar
+                <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                   dataKey="forecasted"
                   name={chartConfig.forecasted.label}
                   fill={chartConfig.forecasted.color}
                   radius={[2, 2, 0, 0]}
                   opacity={0.8}
                 />
-                <Bar
+                <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                   dataKey="actual"
                   name={chartConfig.actual.label}
                   fill={chartConfig.actual.color}

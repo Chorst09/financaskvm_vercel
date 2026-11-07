@@ -1,6 +1,8 @@
 
 "use client";
 
+import { Bar3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -115,7 +117,7 @@ export function VehicleMaintenanceChart({ expenses }: VehicleMaintenanceChartPro
                 cursor={false}
                 content={<ChartTooltipContent indicator="dot" />}
               />
-              <Bar dataKey="total" layout="vertical" radius={4}>
+              <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />} dataKey="total" layout="vertical" radius={4}>
                  {maintenanceData.map((entry, index) => (
                     <Cell key={`maintenance-cell-${entry.name}-${index}`} fill={chartConfig[entry.name]?.color || CHART_COLORS[0]} />
                   ))}

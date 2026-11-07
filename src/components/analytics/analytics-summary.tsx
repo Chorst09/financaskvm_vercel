@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape, Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -504,13 +506,13 @@ export function AnalyticsSummary({
                                             tick={{ fontSize: 12 }}
                                         />
                                         <YAxis hide />
-                                        <Bar
+                                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                                             dataKey="actual"
                                             fill="#3b82f6"
                                             radius={[2, 2, 0, 0]}
                                             name="Realizado"
                                         />
-                                        <Bar
+                                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                                             dataKey="forecast"
                                             fill="#94a3b8"
                                             radius={[2, 2, 0, 0]}
@@ -536,7 +538,7 @@ export function AnalyticsSummary({
                                 <div className="h-[120px] w-[120px] sm:h-[150px] sm:w-[150px]">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
-                                            <Pie
+                                            <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                                                 data={categoryData}
                                                 cx="50%"
                                                 cy="50%"

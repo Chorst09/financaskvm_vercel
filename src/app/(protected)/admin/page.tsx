@@ -1,5 +1,7 @@
 'use client';
 
+import { Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +17,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { AdminMenu } from '@/components/admin/admin-menu';
 import {
   LineChart,
@@ -61,6 +64,11 @@ export default function AdminDashboardPage() {
   });
   const [loading, setLoading] = useState(true);
 
+  const role = (session?.user as { role?: string } | undefined)?.role;
+  useEffect(() => {
+    if (status === 'authenticated' && role === 'admin') void fetchStats();
+  }, [status, role]);
+
   // Aguardar sessão carregar
   if (status === 'loading') {
     return (
@@ -88,10 +96,6 @@ export default function AdminDashboardPage() {
       </div>
     );
   }
-
-  useEffect(() => {
-    fetchStats();
-  }, []);
 
   const fetchStats = async () => {
     try {
@@ -301,6 +305,13 @@ export default function AdminDashboardPage() {
         </Card>
       </div>
 
+      <ChartPanel3D title="Visão operacional" description="Contagens atuais de usuários e licenças. Cada coluna representa o indicador informado." unit="number" allowPie={false} data={[
+        { name: 'Usuários ativos', value: stats.activeUsers, color: '#14b8a6' },
+        { name: 'Usuários pendentes', value: stats.pendingUsers, color: '#f59e0b' },
+        { name: 'Licenças ativas', value: stats.activeLicenses, color: '#0ea5e9' },
+        { name: 'Licenças expiradas', value: stats.expiredLicenses, color: '#8b5cf6' },
+      ]} />
+
       {/* Charts */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -310,7 +321,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
-                <Pie
+                <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                   data={userStatusData}
                   cx="50%"
                   cy="50%"
@@ -337,7 +348,7 @@ export default function AdminDashboardPage() {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
-                <Pie
+                <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                   data={licenseStatusData}
                   cx="50%"
                   cy="50%"

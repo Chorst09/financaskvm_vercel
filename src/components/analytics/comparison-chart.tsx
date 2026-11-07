@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -267,13 +269,13 @@ export function ComparisonChart({
                         />
                         <Tooltip content={<CustomTooltip />} />
                         <Legend />
-                        <Bar
+                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                             dataKey="predicted"
                             fill="#3b82f6"
                             name="Previsto"
                             radius={[2, 2, 0, 0]}
                         />
-                        <Bar
+                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                             dataKey="actual"
                             fill="#10b981"
                             name="Real"

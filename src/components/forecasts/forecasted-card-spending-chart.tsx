@@ -1,5 +1,7 @@
 "use client";
 
+import { Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { CreditCard } from 'lucide-react';
@@ -49,7 +51,7 @@ export function ForecastedCardSpendingChart({ forecastItems }: { forecastItems: 
               <ChartContainer config={{ value: { label: 'Despesa prevista', color: FORECAST_COLORS[0] } }} className="h-[240px] w-full aspect-auto">
                 <PieChart accessibilityLayer>
                   <Tooltip cursor={false} content={({ active, payload }) => active && payload?.length ? <div className="max-w-[240px] rounded-xl border bg-background p-3 text-sm shadow-lg"><p className="mb-1 font-medium">{payload[0].name}</p><p className="tabular-nums">{forecastCurrency(Number(payload[0].value))} · {forecastPercent(Number(payload[0].value) / total * 100)}</p></div> : null} />
-                  <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={78} outerRadius={104} paddingAngle={data.length > 1 ? 3 : 0} cornerRadius={5} stroke="hsl(var(--card))" strokeWidth={2}>
+                  <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false} data={chartData} dataKey="value" nameKey="name" innerRadius={78} outerRadius={104} paddingAngle={data.length > 1 ? 3 : 0} cornerRadius={5} stroke="hsl(var(--card))" strokeWidth={2}>
                     {chartData.map(item => <Cell key={item.id} fill={item.fill} />)}
                   </Pie>
                 </PieChart>

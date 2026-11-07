@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape, Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -358,7 +360,7 @@ export function MonthlyReport({
                                 <div className="h-[250px]">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <PieChart>
-                                            <Pie
+                                            <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                                                 data={currentData.categories}
                                                 cx="50%"
                                                 cy="50%"
@@ -429,9 +431,9 @@ export function MonthlyReport({
                                             ]}
                                         />
                                         <Legend />
-                                        <Bar dataKey="receitas" fill="#10b981" name="Receitas" radius={[2, 2, 0, 0]} />
-                                        <Bar dataKey="gastos" fill="#ef4444" name="Gastos" radius={[2, 2, 0, 0]} />
-                                        <Bar dataKey="economia" fill="#3b82f6" name="Economia" radius={[2, 2, 0, 0]} />
+                                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />} dataKey="receitas" fill="#10b981" name="Receitas" radius={[2, 2, 0, 0]} />
+                                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />} dataKey="gastos" fill="#ef4444" name="Gastos" radius={[2, 2, 0, 0]} />
+                                        <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />} dataKey="economia" fill="#3b82f6" name="Economia" radius={[2, 2, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>

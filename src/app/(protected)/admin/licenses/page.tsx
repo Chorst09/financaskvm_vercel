@@ -1,5 +1,7 @@
 'use client';
 
+import { Bar3DShape, Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -343,7 +345,7 @@ export default function AdminLicensesPage() {
             {pieData.length > 0 ? (
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
-                  <Pie
+                  <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                     data={pieData}
                     cx="50%"
                     cy="50%"
@@ -393,7 +395,7 @@ export default function AdminLicensesPage() {
                       borderRadius: '8px'
                     }}
                   />
-                  <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                  <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />} dataKey="value" radius={[8, 8, 0, 0]}>
                     {barData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.fill} />
                     ))}

@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -234,7 +236,7 @@ export function CreditCardForecastChart({ currentMonth = new Date() }: CreditCar
                 wrapperStyle={{ paddingBottom: '20px' }}
               />
               {Object.keys(chartConfig).map((cardKey) => (
-                <Bar
+                <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                   key={cardKey}
                   dataKey={cardKey}
                   name={chartConfig[cardKey].label}

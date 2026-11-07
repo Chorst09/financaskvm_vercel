@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape, Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import {
   Bar,
   BarChart,
@@ -30,6 +32,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { analyzeComparison, currency } from "@/lib/planned-vs-actual";
+
+import { ChartPanel3D } from "@/components/ui/chart-panel-3d";
 
 type Analysis = ReturnType<typeof analyzeComparison>;
 export type ChartMetric = "Expense" | "Income" | "Balance";
@@ -101,6 +105,10 @@ export function PlannedActualCharts({
   );
   return (
     <div className="space-y-6">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <ChartPanel3D title="Resultado realizado por mês" description="Receitas menos despesas concluídas. O histórico acompanha o mesmo período da evolução mensal." allowPie={false} data={analysis.monthly.map(row => ({ name: monthLabel(row.month), value: row.realizedBalance, color: row.realizedBalance < 0 ? '#f43f5e' : '#0ea5e9' }))} />
+        <ChartPanel3D title="Taxa de economia mensal" description="Percentual das receitas realizadas que restou após as despesas. Meses sem receitas ficam sem taxa." unit="percent" allowPie={false} data={analysis.monthly.filter(row => row.realizedIncome > 0).map(row => ({ name: monthLabel(row.month), value: row.realizedBalance / row.realizedIncome * 100, color: row.realizedBalance < 0 ? '#f43f5e' : '#14b8a6' }))} />
+      </div>
       <Card className="overflow-hidden">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -256,13 +264,13 @@ export function PlannedActualCharts({
                       cursor={{ fill: "hsl(var(--muted))" }}
                     />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                    <Bar
+                    <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                       dataKey="forecasted"
                       name="Previsto"
                       fill="#818cf8"
                       radius={[0, 4, 4, 0]}
                     />
-                    <Bar
+                    <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />}
                       dataKey="realized"
                       name="Realizado"
                       fill="#14b8a6"
@@ -293,7 +301,7 @@ export function PlannedActualCharts({
                 >
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie
+                      <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                         data={distribution}
                         dataKey="value"
                         nameKey="name"

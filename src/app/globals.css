@@ -3,6 +3,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Depth without tilting axes or distorting financial scales. */
+.chart-stage-3d {
+  background: radial-gradient(ellipse at 50% 85%, hsl(var(--primary) / 0.07), transparent 65%);
+}
+.chart-prism, .chart-slice {
+  filter: drop-shadow(0 4px 3px rgb(15 23 42 / 0.12));
+}
+.recharts-line-curve, .recharts-area-curve {
+  filter: drop-shadow(0 3px 2px rgb(15 23 42 / 0.18));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.recharts-wrapper .recharts-legend-wrapper {
+  max-width: 100%;
+}
+.recharts-default-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
 /* Responsive utilities */
 @layer utilities {
   .container-responsive {

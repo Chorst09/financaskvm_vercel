@@ -1,5 +1,7 @@
 "use client";
 
+import { Bar3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { format, parseISO } from 'date-fns';
 import { calculateMonthlyFuelData } from '@/lib/fuel-calculations';
@@ -117,7 +119,7 @@ export function VehicleFuelCharts({ expenses }: VehicleFuelChartsProps) {
                     />}
                  />
                  <ChartLegend content={<ChartLegendContent />} />
-                <Bar dataKey="totalCost" fill="var(--color-totalCost)" radius={4} />
+                <Bar shape={<Bar3DShape />} isAnimationActive={false} activeBar={<Bar3DShape />} dataKey="totalCost" fill="var(--color-totalCost)" radius={4} />
               </BarChart>
             </ResponsiveContainer>
           </ChartContainer>

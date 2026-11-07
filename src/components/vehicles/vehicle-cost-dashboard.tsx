@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartPanel3D } from "@/components/ui/chart-panel-3d";
+
 import * as React from 'react';
 import { format, parseISO, getYear } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -354,6 +356,18 @@ export function VehicleCostDashboard({ vehicle, expenses }: Props) {
             <p className="text-xs text-muted-foreground mt-1">Dos lançamentos</p>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <ChartPanel3D title={`Composição dos custos · ${selectedYear}`} description="Combustível, manutenção e custos fixos do ano selecionado." defaultView="pie" data={[
+          { name: 'Combustível', value: fuelTotal }, { name: 'Manutenções', value: maintenanceTotal },
+          { name: 'IPVA', value: ipvaTotal }, { name: 'Licenciamento', value: licTotal },
+          { name: 'Financiamento', value: finTotal }, { name: 'Seguro', value: insTotal }, { name: 'Outros', value: otherFixed },
+        ]} />
+        <ChartPanel3D title="Situação dos custos fixos" description={`Valores cadastrados para ${selectedYear}, separados entre pagos e pendentes. Combustível e manutenção ficam na composição ao lado.`} data={[
+          { name: 'Pagos', value: yearCosts.filter(cost => cost.paid).reduce((sum, cost) => sum + cost.amount, 0), color: '#14b8a6' },
+          { name: 'Pendentes', value: yearCosts.filter(cost => !cost.paid).reduce((sum, cost) => sum + cost.amount, 0), color: '#f59e0b' },
+        ]} />
       </div>
 
       {/* Breakdown Table */}

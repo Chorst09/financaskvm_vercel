@@ -1,5 +1,7 @@
 "use client";
 
+import { Pie3DShape } from "@/components/ui/chart-shapes-3d";
+
 import * as React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -98,7 +100,7 @@ export function MonthlySpendingBreakdown({ transactions }: MonthlySpendingBreakd
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie
+                <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
                   data={spendingData}
                   cx="50%"
                   cy="50%"

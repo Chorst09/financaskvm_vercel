@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { VehicleExpenseExportImport } from './vehicle-expense-export-import';
 
 const otherExpenseTypeDetails: Record<string, { label: string; icon: React.ElementType }> = {
@@ -67,8 +68,15 @@ export function VehicleFuelDashboard({
   const tripCost = Number.isFinite(tripDistance) && tripDistance > 0 && averages.avgCostPerKm !== null
     ? tripDistance * averages.avgCostPerKm : null;
 
+  const costByType = expenses.filter(expense => expense.vehicleId === vehicle.id).reduce<Record<string, number>>((totals, expense) => {
+    const name = expense.expenseType === 'fuel' ? 'Combustível' : otherExpenseTypeDetails[expense.expenseType]?.label || 'Outros';
+    totals[name] = (totals[name] || 0) + Math.abs(expense.amount);
+    return totals;
+  }, {});
+
   return (
     <div className="space-y-6">
+      <ChartPanel3D title="Distribuição dos gastos do veículo" description="Todos os lançamentos deste veículo, agrupados por tipo de despesa." defaultView="pie" data={Object.entries(costByType).map(([name, value]) => ({ name, value }))} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 text-foreground dark:text-white border-0 shadow-xl">
           <CardHeader>

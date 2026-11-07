@@ -35,6 +35,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { FinancialGoalDB } from '@/hooks/useFinancialGoalsDB';
 import { GoalForm } from '@/components/financial-goals/goal-form';
 import { ContributionForm } from '@/components/financial-goals/contribution-form';
+import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { GoalProgressChart } from '@/components/financial-goals/goal-progress-chart';
 import { PlusCircle, Edit, Trash2, TrendingUp, TrendingDown, Target } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -148,6 +149,7 @@ export default function FinancialGoalsPage() {
 
   return (
     <div className="w-full p-8 space-y-6">
+      {!goalsLoading && goals.length > 0 && <ChartPanel3D title="Progresso de todas as metas" description="Percentual já acumulado em relação ao valor desejado de cada meta. Compare o avanço dos seus objetivos." unit="percent" allowPie={false} data={goals.map(goal => ({ name: goal.name, value: goal.targetAmount > 0 ? (goal.currentAmount || 0) / goal.targetAmount * 100 : 0 }))} />}
       <Dialog open={isGoalFormOpen} onOpenChange={setGoalFormOpen}>
         <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>

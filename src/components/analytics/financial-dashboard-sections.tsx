@@ -52,6 +52,7 @@ import {
   percentage,
 } from "./financial-dashboard-utils";
 import { cn } from "@/lib/utils";
+import { ChartPanel3D } from "@/components/ui/chart-panel-3d";
 
 type Performance = ReturnType<typeof financialPerformance>;
 
@@ -103,6 +104,17 @@ export function FinancialOverview({
             </CardContent>
           </Card>
         ))}
+      </div>
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <ChartPanel3D title="Receitas e despesas realizadas" description="Valores concluídos no período selecionado. A diferença compõe o resultado do período." allowPie={false} data={[
+          { name: 'Receitas', value: analysis.realizedIncome, color: '#14b8a6' },
+          { name: 'Despesas', value: analysis.realizedExpense, color: '#f43f5e' },
+          { name: 'Resultado', value: analysis.realizedBalance, color: analysis.realizedBalance < 0 ? '#f59e0b' : '#0ea5e9' },
+        ]} />
+        <ChartPanel3D title="Compromissos pendentes" description="Valores a receber e a pagar no período. Pendências não entram nos valores realizados." defaultView="pie" data={[
+          { name: 'A receber', value: analysis.pendingIncome, color: '#0ea5e9' },
+          { name: 'A pagar', value: analysis.pendingExpense, color: '#8b5cf6' },
+        ]} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
