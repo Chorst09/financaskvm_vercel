@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateTransactionMonthSummary } from './transaction-month-summary';
 
-const entry = (date: string, type: string, amount: number, status = 'completed') =>
-  ({ date, type, amount, status });
+const entry = (date: string, type: string, amount: number, status = 'completed', description?: string) =>
+  ({ date, type, amount, status, description });
 
 const transactions = [
   entry('2026-01-10', 'expense', 2164.33),
@@ -44,4 +44,49 @@ test('previous month reference crosses the year boundary and rounds cents', () =
   assert.equal(result.openingBalance, 0.3);
   assert.equal(result.monthlyNet, 0);
   assert.equal(result.balance, 0.3);
+});
+
+test('November carries October deficit and December pulls November closing balance', () => {
+  const userTxs = [
+    // Dados de teste antigos de 2025 (não devem contaminar 2026)
+    entry('2025-01-10', 'income', 58368.45),
+    entry('2025-01-10', 'expense', 2012.79),
+    // Outubro 2026 com ajuste de saldo
+    entry('2026-10-09', 'income', 5641.95, 'completed', 'Ajuste de saldo'),
+    entry('2026-10-15', 'income', 10725.16),
+    entry('2026-10-20', 'expense', 17116.85),
+    // Novembro 2026
+    entry('2026-11-04', 'income', 200),
+    entry('2026-11-08', 'income', 2200),
+    entry('2026-11-09', 'expense', 1933.92),
+  ];
+
+  // Outubro 2026
+  const oct = calculateTransactionMonthSummary(userTxs, new Date(2026, 9, 1));
+  assert.equal(oct.openingBalance, 0);
+  assert.equal(oct.totalIncome, 16367.11);
+  assert.equal(oct.totalExpenses, 17116.85);
+  assert.equal(oct.monthlyNet, -749.74);
+  assert.equal(oct.balance, -749.74);
+
+  // Novembro 2026: Saldo anterior deve ser exatamente -749.74 (não 49989.49)
+  const nov = calculateTransactionMonthSummary(userTxs, new Date(2026, 10, 1));
+  assert.equal(nov.openingBalance, -749.74);
+  assert.equal(nov.totalIncome, 2400.00);
+  assert.equal(nov.totalExpenses, 1933.92);
+  assert.equal(nov.monthlyNet, 466.08);
+  assert.equal(nov.balance, -283.66);
+
+  // Dezembro 2026: Deve puxar o saldo de Novembro (-283.66), não o resultado bruto (+466.08)
+  const dec = calculateTransactionMonthSummary(userTxs, new Date(2026, 11, 1));
+  assert.equal(dec.openingBalance, -283.66);
+  assert.equal(dec.totalIncome, 0);
+  assert.equal(dec.totalExpenses, 0);
+  assert.equal(dec.monthlyNet, 0);
+  assert.equal(dec.balance, -283.66);
+
+  // Janeiro 2027: Continua propagando o saldo de Dezembro (-283.66)
+  const jan = calculateTransactionMonthSummary(userTxs, new Date(2027, 0, 1));
+  assert.equal(jan.openingBalance, -283.66);
+  assert.equal(jan.balance, -283.66);
 });
