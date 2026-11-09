@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateTransactionMonthSummary } from './transaction-month-summary';
 
-const entry = (date: string, type: string, amount: number, status = 'completed', description?: string) =>
-  ({ date, type, amount, status, description });
+const entry = (date: string, type: string, amount: number, status = 'completed', description?: string, category?: string) =>
+  ({ date, type, amount, status, description, category });
 
 const transactions = [
   entry('2026-01-10', 'expense', 2164.33),
@@ -44,6 +44,20 @@ test('previous month reference crosses the year boundary and rounds cents', () =
   assert.equal(result.openingBalance, 0.3);
   assert.equal(result.monthlyNet, 0);
   assert.equal(result.balance, 0.3);
+});
+
+test('April sums all income correctly including Saldo em Conta to 16804.14', () => {
+  const aprilTxs = [
+    entry('2026-04-01', 'income', 255, 'completed', 'Saldo Brabesco', 'Saldo em Conta'),
+    entry('2026-04-05', 'income', 206.50, 'completed', 'Plano de Saude', 'Outras Receitas'),
+    entry('2026-04-07', 'income', 2000, 'completed', 'Ajuda de Custo', 'Outras Receitas'),
+    entry('2026-04-08', 'income', 209.64, 'completed', 'Plano de Saude e Celular', 'Outras Receitas'),
+    entry('2026-04-09', 'income', 300, 'completed', 'Venda Macbook', 'Outras Receitas'),
+    entry('2026-04-09', 'income', 200, 'completed', 'Venda Macbook', 'Outras Receitas'),
+    entry('2026-04-15', 'income', 13633, 'completed', 'Salário Double', 'Salário'),
+  ];
+  const summary = calculateTransactionMonthSummary(aprilTxs, new Date(2026, 3, 1));
+  assert.equal(summary.totalIncome, 16804.14);
 });
 
 test('November carries October deficit and December pulls November closing balance', () => {
