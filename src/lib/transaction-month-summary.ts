@@ -25,8 +25,8 @@ function isBalanceCategory(category?: string | { name?: string } | null): boolea
   return BALANCE_CATEGORIES.includes(name);
 }
 
-// Each month's result is independent: a previous shortfall already settled
-// through the user's monthly transactions must not be charged again.
+// O saldo do mês consolida o resultado mensal (receitas - despesas)
+// com o saldo anterior (openingBalance).
 export function calculateTransactionMonthSummary(
   transactions: SummaryTransaction[],
   selectedMonth: Date
@@ -61,10 +61,14 @@ export function calculateTransactionMonthSummary(
     else expenseCents += cents;
   }
 
+  const monthlyNetCents = incomeCents - expenseCents;
+  const balanceCents = monthlyNetCents + previousCents;
+
   return {
     openingBalance: previousCents / 100,
     totalIncome: incomeCents / 100,
     totalExpenses: expenseCents / 100,
-    balance: (incomeCents - expenseCents) / 100,
+    monthlyNet: monthlyNetCents / 100,
+    balance: balanceCents / 100,
   };
 }

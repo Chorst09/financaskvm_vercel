@@ -308,7 +308,17 @@ export default function Sidebar() {
                 const active = isRouteActive(pathname, item.href);
 
                 return (
-                  <Link key={item.id} href={item.href} onClick={closeMobileMenu} title={visibleLabel ? undefined : item.label}>
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => {
+                      closeMobileMenu();
+                      if (item.href === '/transactions') {
+                        window.dispatchEvent(new CustomEvent('nav-transactions'));
+                      }
+                    }}
+                    title={visibleLabel ? undefined : item.label}
+                  >
                     <span
                       className={menuItemClass(active)}
                       style={{ transitionDelay: `${Math.min(index, 6) * 30}ms` }}

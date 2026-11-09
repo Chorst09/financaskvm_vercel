@@ -15,22 +15,25 @@ const transactions = [
   entry('2026-03-15', 'expense', 1000),
 ];
 
-test('February does not charge the previously covered January deficit again', () => {
+test('February includes the previous January deficit in balance', () => {
   assert.deepEqual(calculateTransactionMonthSummary(transactions, new Date(2026, 1, 1)), {
     openingBalance: -2164.33,
     totalIncome: 16677,
     totalExpenses: 18296.28,
-    balance: -1619.28,
+    monthlyNet: -1619.28,
+    balance: -3783.61,
   });
 });
 
-test('following months reference only the previous month and keep their own result', () => {
+test('following months reference the previous month and combine with their own result', () => {
   const march = calculateTransactionMonthSummary(transactions, new Date(2026, 2, 1));
   assert.equal(march.openingBalance, -1619.28);
-  assert.equal(march.balance, 1000);
+  assert.equal(march.monthlyNet, 1000);
+  assert.equal(march.balance, -619.28);
   const april = calculateTransactionMonthSummary(transactions, new Date(2026, 3, 1));
   assert.equal(april.openingBalance, 1000);
-  assert.equal(april.balance, 0);
+  assert.equal(april.monthlyNet, 0);
+  assert.equal(april.balance, 1000);
 });
 
 test('previous month reference crosses the year boundary and rounds cents', () => {
@@ -39,5 +42,6 @@ test('previous month reference crosses the year boundary and rounds cents', () =
     entry('2025-12-31', 'income', 0.2),
   ], new Date(2026, 0, 1));
   assert.equal(result.openingBalance, 0.3);
-  assert.equal(result.balance, 0);
+  assert.equal(result.monthlyNet, 0);
+  assert.equal(result.balance, 0.3);
 });

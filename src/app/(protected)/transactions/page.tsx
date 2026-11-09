@@ -32,27 +32,16 @@ export default function Transactions() {
   const { cards } = useCreditCards();
   const [showForm, setShowForm] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<any>(null);
-  const [currentDate, setCurrentDate] = useState(() => {
-    // Iniciar em abril 2026 (mês mais recente do backup)
-    // O useEffect vai ajustar quando os dados carregarem
-    return new Date(2026, 3, 1); // abril 2026
-  });
+  const [currentDate, setCurrentDate] = useState(() => new Date());
 
-  // Quando transações carregarem, ir para o mês mais recente com dados
+  // Quando o usuário clica em Transações no menu lateral, vai para o mês atual
   useEffect(() => {
-    if (transactions.length > 0) {
-      const mostRecent = transactions.reduce((latest, t) => {
-        const d = new Date(t.date);
-        return d > latest ? d : latest;
-      }, new Date(0));
-      
-      const now = new Date();
-      // Se o mês mais recente for anterior ao mês atual, ir para ele
-      if (mostRecent < new Date(now.getFullYear(), now.getMonth(), 1)) {
-        setCurrentDate(new Date(mostRecent.getFullYear(), mostRecent.getMonth(), 1));
-      }
-    }
-  }, [transactions]);
+    const handleNavTransactions = () => {
+      setCurrentDate(new Date());
+    };
+    window.addEventListener('nav-transactions', handleNavTransactions);
+    return () => window.removeEventListener('nav-transactions', handleNavTransactions);
+  }, []);
   const [transactionTypeFilter, setTransactionTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
   const [formData, setFormData] = useState({
     description: '',
@@ -217,8 +206,14 @@ export default function Transactions() {
     }
   }
 
-  const { openingBalance, totalIncome, totalExpenses, balance } =
+  const { openingBalance, totalIncome, totalExpenses, monthlyNet, balance } =
     calculateTransactionMonthSummary(transactions, currentDate);
+
+  const now = new Date();
+  const isCurrentMonth =
+    currentDate.getMonth() === now.getMonth() &&
+    currentDate.getFullYear() === now.getFullYear();
+
   const fieldClass = 'border-border/70 bg-background/70 text-foreground placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/25 dark:bg-slate-950/60';
   const selectClass = 'w-full rounded-xl border border-border/70 bg-background/70 px-3 py-2 text-sm text-foreground shadow-sm transition focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/25 dark:bg-slate-950/60';
 
@@ -248,12 +243,13 @@ export default function Transactions() {
       </Card>
 
       <Card className="border-primary/20 bg-gradient-to-r from-cyan-50/70 to-blue-100/70 dark:from-slate-900/70 dark:to-slate-800/70">
-        <CardContent className="flex items-center justify-center gap-2 p-3 sm:gap-4 sm:p-4">
+        <CardContent className="flex flex-wrap items-center justify-center gap-2 p-3 sm:gap-4 sm:p-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={handlePreviousMonth}
             className="rounded-xl text-primary hover:bg-primary/10 hover:text-primary"
+            title="Mês anterior"
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
@@ -265,9 +261,20 @@ export default function Transactions() {
             size="icon"
             onClick={handleNextMonth}
             className="rounded-xl text-primary hover:bg-primary/10 hover:text-primary"
+            title="Próximo mês"
           >
             <ChevronRight className="h-5 w-5" />
           </Button>
+          {!isCurrentMonth && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentDate(new Date())}
+              className="ml-2 h-8 rounded-lg border-primary/30 bg-background/60 text-xs font-medium text-primary hover:bg-primary/15"
+            >
+              Ir para o mês atual
+            </Button>
+          )}
         </CardContent>
       </Card>
 
@@ -276,7 +283,7 @@ export default function Transactions() {
           <CardHeader className="pb-3">
             <div className="finance-glass__icon mb-3"><Wallet className="h-5 w-5" /></div>
             <CardTitle className="finance-glass__label">Saldo Anterior</CardTitle>
-            <CardDescription className="finance-glass__caption">Resultado do mês anterior, apenas para referência.</CardDescription>
+            <CardDescription className="finance-glass__caption">Resultado do mês anterior transferido para este mês.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="finance-glass__value">
@@ -289,6 +296,7 @@ export default function Transactions() {
           <CardHeader className="pb-3">
             <div className="finance-glass__icon mb-3"><TrendingUp className="h-5 w-5" /></div>
             <CardTitle className="finance-glass__label">Total de Receitas</CardTitle>
+            <CardDescription className="finance-glass__caption">Receitas realizadas no mês.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="finance-glass__value">R$ {totalIncome.toFixed(2)}</div>
@@ -299,6 +307,7 @@ export default function Transactions() {
           <CardHeader className="pb-3">
             <div className="finance-glass__icon mb-3"><TrendingDown className="h-5 w-5" /></div>
             <CardTitle className="finance-glass__label">Total de Despesas</CardTitle>
+            <CardDescription className="finance-glass__caption">Despesas realizadas no mês.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="finance-glass__value">R$ {totalExpenses.toFixed(2)}</div>
@@ -310,7 +319,7 @@ export default function Transactions() {
             <div className="finance-glass__icon mb-3"><Scale className="h-5 w-5" /></div>
             <CardTitle className="finance-glass__label">Saldo do Mês</CardTitle>
             <CardDescription className="finance-glass__caption">
-              Receitas menos despesas do mês, sem somar novamente o saldo anterior.
+              Saldo anterior ({openingBalance >= 0 ? `+R$ ${openingBalance.toFixed(2)}` : `-R$ ${Math.abs(openingBalance).toFixed(2)}`}) + resultado do mês ({monthlyNet >= 0 ? `+R$ ${monthlyNet.toFixed(2)}` : `-R$ ${Math.abs(monthlyNet).toFixed(2)}`})
             </CardDescription>
           </CardHeader>
           <CardContent>
