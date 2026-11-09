@@ -8,6 +8,7 @@ process.env.PLUGGY_CLIENT_SECRET = 'test-secret';
 afterEach(() => mock.restoreAll());
 
 const prisma = {
+  user: { findUnique: async (..._args: any[]): Promise<any> => ({ id: 'owner', status: 'active', familyId: null }) },
   pluggyItem: { findUnique: async (..._args: any[]): Promise<any> => null, upsert: async (..._args: any[]): Promise<any> => null },
   transaction: { findUnique: async (..._args: any[]): Promise<any> => null, upsert: async (..._args: any[]): Promise<any> => null },
 };

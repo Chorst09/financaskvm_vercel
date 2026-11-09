@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
+import { provisionFamily } from '@/lib/tenancy/provision';
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 import { getAdminNewUserNotificationTemplate, getWelcomeEmailTemplate, sendEmail } from '@/lib/email';
@@ -10,7 +11,8 @@ const TRIAL_DAYS = 7;
 const registerSchema = z.object({
   name: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres'),
   email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+  password: z.string().min(8, 'Senha deve ter no mínimo 8 caracteres').refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Senha excede 72 bytes'),
+  familyName: z.string().trim().min(2).max(100).optional(),
   isTrial: z.boolean().optional(),
   planId: z.string().optional().nullable(),
 });
@@ -20,8 +22,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = registerSchema.parse(body);
 
-    // TODOS os usuários começam com trial de 7 dias
-    const isTrial = true; // Sempre trial primeiro
     const planId = validatedData.planId;
     const isPaidPlanSignup = !!planId && planId !== 'trial';
 
@@ -60,55 +60,13 @@ export async function POST(request: NextRequest) {
       };
     }
 
-    const hashedPassword = await bcrypt.hash(validatedData.password, 10);
-    const userId = crypto.randomUUID();
-    const now = new Date();
-
-    // Trial: conta ativa imediatamente com expiração em 7 dias
-    // Pago: conta ativa COM trial, mas lembrete para pagar após os 7 dias
-    const trialEndsAt = new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000);
-
-    const userStatus = 'active'; // Sempre ativo com trial
-    const licenseStatus = 'trial'; // Sempre começa com trial
-
-    await prisma.$transaction(async (tx) => {
-      await tx.user.create({
-        data: {
-          id: userId,
-          name: validatedData.name,
-          email: normalizedEmail,
-          password: hashedPassword,
-          status: userStatus,
-          licenseStatus,
-          trialEndsAt,
-          role: 'user',
-          createdAt: now,
-          updatedAt: now,
-        },
-      });
-
-      if (selectedPlan) {
-        const expiryDate = new Date(now.getTime() + selectedPlan.durationDays * 24 * 60 * 60 * 1000);
-
-        await tx.license.create({
-          data: {
-            id: crypto.randomUUID(),
-            userId,
-            planId: selectedPlan.id,
-            licenseKey: `PENDING-${userId.slice(0, 8)}-${selectedPlan.id.slice(0, 6)}`,
-            status: 'pending',
-            startDate: now,
-            expiryDate,
-            autoRenew: false,
-            paymentStatus: 'pending',
-            paymentAmount: selectedPlan.price,
-            notes: `Aguardando pagamento do plano ${selectedPlan.displayName}`,
-            createdAt: now,
-            updatedAt: now,
-          },
-        });
-      }
+    const provisioned = await provisionFamily({
+      familyName: validatedData.familyName || `Família de ${validatedData.name}`,
+      name: validatedData.name, email: normalizedEmail,
+      password: validatedData.password, planId,
     });
+    const userId = provisioned.user.id;
+    const trialEndsAt = provisioned.trialEndsAt;
 
     try {
       await sendEmail({
@@ -148,6 +106,8 @@ export async function POST(request: NextRequest) {
           name: validatedData.name,
           imageUrl: null,
         },
+        family: provisioned.family,
+        familyRole: provisioned.user.familyRole,
         requiresApproval: false,
         requiresPayment: isPaidPlanSignup,
         trialEndsAt: trialEndsAt?.toISOString() || null,
@@ -159,6 +119,9 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json({ error: 'Email já cadastrado' }, { status: 409 });
+    }
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Dados inválidos', details: error.errors }, { status: 400 });
     }

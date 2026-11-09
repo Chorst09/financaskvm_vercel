@@ -38,7 +38,11 @@ export async function GET() {
       orderBy: { price: 'asc' },
     });
 
-    const result = plans.length > 0 ? plans : FALLBACK_PLANS;
+    // O plano Teste não faz mais parte da oferta pública.
+    // Preservar seu registro mantém o histórico das licenças existentes.
+    const result = (plans.length > 0 ? plans : FALLBACK_PLANS).filter(
+      (plan) => plan.displayName.trim().toLocaleLowerCase('pt-BR') !== 'teste'
+    );
 
     const response = NextResponse.json(result);
     response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');

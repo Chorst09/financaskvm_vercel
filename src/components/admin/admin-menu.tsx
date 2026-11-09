@@ -13,6 +13,11 @@ import { cn } from '@/lib/utils';
 
 const menuItems = [
   {
+    label: 'Gerenciar Famílias',
+    href: '/admin/families',
+    icon: Users,
+  },
+  {
     label: 'Gerenciar Usuários',
     href: '/admin/users',
     icon: Users,

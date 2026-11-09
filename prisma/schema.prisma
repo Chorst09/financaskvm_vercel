@@ -58,7 +58,11 @@ model User {
   name                       String?
   image                      String?
   password                   String?
+  // Platform role remains separate from the family role.
   role                       String                      @default("user")
+  familyId                   String?
+  familyRole                 FamilyRole?
+  family                     families?                   @relation("TenantUsers", fields: [familyId], references: [id])
   status                     String                      @default("active")
   googleDriveConnected       Boolean                     @default(false)
   licenseStatus              String                      @default("trial")
@@ -102,6 +106,7 @@ model User {
 
   pluggyItems PluggyItem[]
 
+  @@index([familyId])
   @@map("users")
   @@schema("public")
 }
@@ -748,7 +753,27 @@ model app_settings {
   @@schema("public")
 }
 
+enum FamilyRole {
+  ADMIN
+  MEMBER
+  @@schema("public")
+}
+
+enum FamilyPlanStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  @@schema("public")
+}
+
 model families {
+  schemaName                   String?                     @unique
+  provisioningStatus           String                      @default("legacy")
+  schemaVersion                Int                         @default(0)
+  planStatus                   FamilyPlanStatus            @default(TRIAL)
+  planExpiresAt                DateTime?
+  tenantUsers                  User[]                      @relation("TenantUsers")
   id                           String                      @id
   name                         String
   description                  String?

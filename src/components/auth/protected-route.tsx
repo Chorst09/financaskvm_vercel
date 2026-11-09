@@ -32,9 +32,13 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     }
 
     let cancelled = false;
+    let expiryTimer: ReturnType<typeof setTimeout> | undefined;
+    let checking = false;
     setIsCheckingAccess(true);
 
     const verifyAccess = async () => {
+      if (checking || cancelled) return;
+      checking = true;
       try {
         const response = await fetch('/api/user/check-access', {
           method: 'GET',
@@ -58,19 +62,43 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
           return;
         }
 
+        if (!response.ok || data?.access !== true) {
+          setIsCheckingAccess(true);
+          return;
+        }
+
+        clearTimeout(expiryTimer);
+        const expiresAt = data.trialEndsAt || data.licenseExpiry;
+        if (expiresAt) {
+          const remaining = new Date(expiresAt).getTime() - Date.now();
+          if (Number.isFinite(remaining)) {
+            expiryTimer = setTimeout(() => {
+              setIsCheckingAccess(true);
+              void verifyAccess();
+            }, Math.min(Math.max(remaining, 1000), 2_147_483_647));
+          }
+        }
         setIsCheckingAccess(false);
       } catch (error) {
         console.error('[ProtectedRoute] Falha ao verificar acesso:', error);
         if (!cancelled) {
-          setIsCheckingAccess(false);
+          setIsCheckingAccess(true);
         }
+      } finally {
+        checking = false;
       }
     };
 
     verifyAccess();
+    const interval = setInterval(verifyAccess, 60_000);
+    const onFocus = () => { void verifyAccess(); };
+    window.addEventListener('focus', onFocus);
 
     return () => {
       cancelled = true;
+      clearTimeout(expiryTimer);
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
     };
   }, [status, session?.user?.email, isRedirecting, router]);
 

@@ -23,6 +23,7 @@ import { SessionDebug } from '@/components/debug/session-debug';
 
 
 const navItems = [
+  { href: '/family', label: 'Minha família', icon: Users },
   { href: '/', label: 'Página Principal', icon: Home },
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/transactions', label: 'Transações', icon: List },
@@ -42,6 +43,7 @@ const navItems = [
 ];
 
 const adminItems = [
+  { href: '/admin/families', label: 'Gerenciar Famílias', icon: Home },
   { href: '/admin/users', label: 'Gerenciar Usuários', icon: Users },
   { href: '/admin/licenses', label: 'Gerenciar Licenças', icon: Key },
   { href: '/admin/plans', label: 'Gestão de Planos', icon: CreditCard },
@@ -53,12 +55,7 @@ function AdminMenu({ onLinkClick }: { onLinkClick: () => void }) {
   const pathname = usePathname();
   const { open, isMobile } = useSidebar();
   
-  console.log('🔧 AdminMenu - INICIANDO RENDER');
-  console.log('🔧 AdminMenu - Session:', session);
-  console.log('🔧 AdminMenu - User role:', (session?.user as any)?.role);
-  
-  // SEMPRE mostrar para debug - remover verificações
-  console.log('🔧 AdminMenu - FORÇANDO EXIBIÇÃO PARA DEBUG');
+  if ((session?.user as any)?.role !== 'admin') return null;
   
   return (
     <>

@@ -5,6 +5,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
+import { executeScopedSql } from '@/lib/tenancy/raw-query';
 
 interface D1QueryResult {
   success: boolean;
@@ -159,7 +160,7 @@ export async function queryD1(
   try {
     const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, coerceDateParams(params || []));
 
-    const results = await prisma.$queryRawUnsafe(pgSql, ...pgParams) as any[];
+    const results = await executeScopedSql(pgSql, pgParams) as any[];
 
     // Converter BigInt para Number (PostgreSQL COUNT retorna BigInt)
     const serialized = JSON.parse(JSON.stringify(results, (_, value) =>
@@ -218,7 +219,7 @@ export async function executeD1(
 ): Promise<D1ExecuteResult> {
   try {
     const { sql: pgSql, params: pgParams } = convertSqlToPostgres(sql, coerceDateParams(params || []));
-    await prisma.$executeRawUnsafe(pgSql, ...pgParams);
+    await executeScopedSql(pgSql, pgParams, true);
     return { success: true, changes: 1 };
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Erro desconhecido';

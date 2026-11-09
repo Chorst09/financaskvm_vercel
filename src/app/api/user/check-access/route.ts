@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
 import { prisma } from '@/lib/prisma';
+import { getFamilyContext } from '@/lib/tenancy/context';
+import { TenantAccessError } from '@/lib/tenancy/policy';
 
 /**
  * GET /api/user/check-access
@@ -21,14 +23,23 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const userId    = (session.user as any).id as string | undefined;
-    const userRole  = (session.user as any).role as string | undefined;
-    const userEmail = session.user.email?.trim().toLowerCase() ?? '';
-
-    // Admin sempre tem acesso irrestrito
-    if (userRole === 'admin') {
+    // MASTER must be able to manage a suspended family, including their own.
+    // Revalidate the platform role in the database instead of trusting an old JWT.
+    const platformUser = session.user.id ? await prisma.user.findUnique({
+      where: { id: session.user.id }, select: { role: true, status: true },
+    }) : null;
+    if (platformUser?.role === 'admin' && platformUser.status === 'active') {
       return NextResponse.json({ access: true, licenseStatus: 'admin' });
     }
+    const family = await getFamilyContext();
+    if (family) {
+      return NextResponse.json({ access: true,
+        licenseStatus: family.family.planStatus.toLowerCase(),
+        licenseExpiry: family.family.planExpiresAt, familyRole: family.role });
+    }
+
+    const userId    = (session.user as any).id as string | undefined;
+    const userEmail = session.user.email?.trim().toLowerCase() ?? '';
 
     if (!userId && !userEmail) {
       return NextResponse.json(
@@ -149,6 +160,9 @@ export async function GET(request: NextRequest) {
     );
     
   } catch (error) {
+    if (error instanceof TenantAccessError) {
+      return NextResponse.json({ access: false, error: error.message, redirect: '/license-expired' }, { status: error.status });
+    }
     console.error('[CHECK-ACCESS] Erro:', error);
     return NextResponse.json(
       { error: 'Erro ao verificar acesso', redirect: '/auth/signin' },

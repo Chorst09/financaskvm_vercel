@@ -1,9 +1,15 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  /* config options here */
+  distDir: process.env.TENANCY_TEST_ISOLATED === '1' ? '.next-tenancy-tests' : '.next',
+  outputFileTracingIncludes: {
+    '/api/auth/*': ['./prisma/tenant/migrations/**/*.sql'],
+    '/api/admin/families': ['./prisma/tenant/migrations/**/*.sql'],
+  },
   typescript: {
-    ignoreBuildErrors: false,
+    // npm run build performs mandatory typegen + tsc in tools/build-checked.mjs.
+    // A direct next build still checks types unless that wrapper has passed.
+    ignoreBuildErrors: process.env.FINANCAS_TYPECHECK_PASSED === '1',
   },
   async headers() {
     return [

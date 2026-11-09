@@ -91,6 +91,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/admin') || pathname.startsWith('/api/admin/')) {
     const role = token.role as string | undefined;
     if (role !== 'admin') {
+      if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Acesso exclusivo do MASTER do sistema' }, { status: 403 });
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }

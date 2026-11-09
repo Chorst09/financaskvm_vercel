@@ -21,7 +21,7 @@ const getDatabaseUrl = () => {
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
-export const prisma =
+export const centralPrisma =
   globalForPrisma.prisma ||
   new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
@@ -32,4 +32,7 @@ export const prisma =
     },
   });
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = centralPrisma;
+
+// Financial delegates resolve the authenticated family on every operation.
+export { requestPrisma as prisma } from "./tenancy/request-prisma";

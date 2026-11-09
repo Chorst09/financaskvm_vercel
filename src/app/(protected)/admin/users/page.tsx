@@ -3,6 +3,7 @@
 import { Bar3DShape, Pie3DShape } from "@/components/ui/chart-shapes-3d";
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,8 @@ interface User {
   licenseStatus: string;
   role: string;
   createdAt: string;
+  familyRole?: 'ADMIN' | 'MEMBER' | null;
+  family?: { id: string; name: string } | null;
 }
 
 interface UserFormData {
@@ -479,7 +482,7 @@ export default function AdminUsersPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="user">Usuário</SelectItem>
-                      <SelectItem value="admin">Administrador</SelectItem>
+                      <SelectItem value="admin">MASTER do sistema</SelectItem>
                       <SelectItem value="director">Diretor</SelectItem>
                     </SelectContent>
                   </Select>
@@ -769,10 +772,13 @@ export default function AdminUsersPage() {
                         <h3 className="font-semibold text-gray-900 dark:text-gray-100">{user.name}</h3>
                         {getStatusBadge(user.status)}
                         <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
-                          {user.role}
+                          {user.role === 'admin' ? 'MASTER' : user.role}
                         </Badge>
                       </div>
                       <p className="text-sm text-gray-600 dark:text-gray-300">{user.email}</p>
+                      {user.family ? <Link href={`/admin/families?family=${encodeURIComponent(user.family.id)}`} className="mt-1 inline-block text-sm text-blue-600 underline dark:text-blue-400">
+                        {user.family.name} · {user.familyRole === 'ADMIN' ? 'Administrador da família' : 'Membro'}
+                      </Link> : <p className="mt-1 text-xs text-muted-foreground">Sem família vinculada</p>}
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                         <span className="inline-flex items-center gap-1">
                           <span className={`w-2 h-2 rounded-full ${

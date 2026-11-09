@@ -1,3 +1,4 @@
+import { syncFamilyPlanForOwner } from '@/lib/tenancy/billing';
 import crypto from 'crypto';
 import { addDays, addMonths } from 'date-fns';
 import { NextRequest, NextResponse } from 'next/server';
@@ -184,6 +185,8 @@ export async function POST(request: NextRequest) {
           },
         });
 
+        await syncFamilyPlanForOwner(userId);
+
         // Enviar email de confirmação
         try {
           await sendEmail({
@@ -208,6 +211,8 @@ export async function POST(request: NextRequest) {
           updatedAt: now,
         },
       });
+
+      await syncFamilyPlanForOwner(userId);
 
       // Expirar a licença ativa também
       await prisma.license.updateMany({

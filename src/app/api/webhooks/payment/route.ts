@@ -1,8 +1,10 @@
+import { syncFamilyPlanForOwner } from '@/lib/tenancy/billing';
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { executeD1, queryD1One } from '@/lib/d1-client';
 import { getNewLicenseEmailTemplate, sendEmail } from '@/lib/email';
+import { requireMaster, managementError } from '@/lib/tenancy/management';
 
 function generateLicenseKey(): string {
   const prefix = 'FZ';
@@ -15,6 +17,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     if (body.action === 'test_payment') {
+      // Test payments never activate licenses in production. Real payment
+      // confirmation belongs to the provider-validated Mercado Pago handlers.
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json({ error: 'Pagamento de teste indisponível' }, { status: 403 });
+      }
+      await requireMaster();
       const { userId, planId, amount } = body;
       await createLicense(userId, planId, Number(amount || 0));
       return NextResponse.json({ success: true, message: 'Licença criada (teste)' });
@@ -22,8 +30,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ received: true });
   } catch (error) {
-    console.error('Erro no webhook payment (D1):', error);
-    return NextResponse.json({ error: 'Erro interno' }, { status: 500 });
+    return managementError(error);
   }
 }
 
@@ -81,6 +88,8 @@ async function createLicense(userId: string, planId: string, amount: number) {
   if (!userUpdated.success) {
     throw new Error(userUpdated.error || 'Falha ao atualizar usuário');
   }
+
+  await syncFamilyPlanForOwner(userId);
 
   const user = await queryD1One(
     `SELECT email, name FROM users WHERE id = ? LIMIT 1`,

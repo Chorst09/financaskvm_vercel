@@ -11,9 +11,13 @@ Não usar Vercel para esta instalação. Os scripts antigos e o workflow `deploy
 3. Criar um diretório de release separado em `/var/www`, transferir somente os arquivos necessários ao runtime e verificar os hashes. Não incluir `.env*`, exports financeiros nem `backup-recovery-*` no pacote local.
 4. Copiar as configurações de ambiente do servidor para a release com permissões restritas. Preservar também arquivos públicos e uploads existentes. Instalar dependências com `npm ci --legacy-peer-deps` dentro da release.
 5. Fazer o build no Linux e executar um smoke test em porta local alternativa antes da troca. Preservar os chunks estáticos anteriores para clientes com abas abertas.
-6. Para alterações de banco, fazer backup antes. Aplicar somente as migrations revisadas e necessárias, sem `db push` ou reset automático. A migration Pluggy deste conjunto é aditiva: cria `pluggy_items`, três colunas opcionais em `transactions` e seus índices.
-7. Manter a instalação anterior como backup, ativar a release no caminho estável `/var/www/financaszen` e reiniciar somente o processo PM2 `financaszen`.
+6. Para alterações de banco, gerar um backup consistente, restaurá-lo em um banco descartável e comparar os dados por contagem e hash. Guardar cópia fora do servidor e conferir seus hashes. Antes da migração, ativar a manutenção no proxy, pausar `financaszen-watchdog.timer` e `financaszen-watchdog.service`, parar somente `financaszen` no PM2 e confirmar que não restam conexões ao banco. O watchdog reinicia processos parados; ele precisa permanecer pausado durante a janela. Gerar e validar um novo backup final com as gravações paradas. Aplicar somente as migrations revisadas e necessárias, sem `db push` ou reset automático, preferindo uma transação que confira a preservação dos dados antes do commit. Migrações históricas parcialmente aplicadas exigem revisão específica, nunca baseline automático de todas as pendências.
+7. Manter a instalação anterior como backup, testar a nova release com o banco real em porta local alternativa enquanto a manutenção estiver ativa, ativar a release no caminho estável `/var/www/financaszen` por troca atômica do link e reiniciar somente o processo PM2 `financaszen`.
 8. Validar login, CSRF, APIs e páginas autenticadas, chunks JavaScript e o proxy HTTPS. Se falhar, restaurar o caminho anterior e reiniciar o mesmo processo.
+
+Reativar `financaszen-watchdog.timer` após os testes, salvar o estado do PM2 e conferir o resultado do watchdog. Manter o modo de manutenção até concluir a validação local da versão ativada. Uma recuperação completa de banco após reabrir o site precisa preservar e reconciliar as gravações posteriores ao backup.
+
+O deploy de famílias de 30/10/2026 e os caminhos de recuperação estão registrados em `README/DEPLOY_FAMILIAS_20261030.md`.
 
 ## Previsões
 

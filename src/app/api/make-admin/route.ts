@@ -3,9 +3,12 @@ import { getServerSession } from 'next-auth';
 
 import { authOptions } from '@/lib/auth-unified';
 import { executeD1, queryD1One } from '@/lib/d1-client';
+import { requireMaster, managementError } from '@/lib/tenancy/management';
 
 export async function POST(_request: NextRequest) {
   try {
+    // This diagnostic route must never let a family member become MASTER.
+    await requireMaster();
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
@@ -48,10 +51,6 @@ export async function POST(_request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Erro ao promover usuário (D1):', error);
-    return NextResponse.json(
-      { error: 'Erro ao promover usuário para admin' },
-      { status: 500 }
-    );
+    return managementError(error);
   }
 }

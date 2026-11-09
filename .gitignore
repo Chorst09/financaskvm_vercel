@@ -8,6 +8,7 @@ coverage/
 
 # Next.js
 .next/
+.next-tenancy-tests/
 .next_stale_*/
 out/
 
@@ -143,3 +144,6 @@ temp/
 
 # Local recovery exports contain private financial data
 backup-recovery-*/
+
+# Generated Prisma tenant client
+src/generated/tenant-client/

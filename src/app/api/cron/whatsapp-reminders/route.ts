@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays, format, startOfDay } from 'date-fns'
 import { NextResponse } from 'next/server';
 
 import { queryD1All } from '@/lib/d1-client';
+import { withUserFinancialPrisma } from '@/lib/tenancy/background';
 import {
   ensureWhatsappTable,
   markWhatsappNotified,
@@ -56,16 +57,10 @@ async function getDueAlerts(userId: string): Promise<DueAlert[]> {
   const today = startOfDay(new Date());
   const limitDate = addDays(today, HORIZON_DUE_DAYS);
 
-  const rows = await queryD1All(
-    `SELECT description, amount, category, dueDate
-     FROM forecast_items
-     WHERE userId = ?
-       AND dueDate IS NOT NULL
-       AND datetime(dueDate) <= datetime(?)
-     ORDER BY datetime(dueDate) ASC
-     LIMIT 40`,
-    [userId, limitDate.toISOString()]
-  );
+  const rows = await withUserFinancialPrisma(userId, (client, familyId) => client.forecastItem.findMany({
+    where: { ...(familyId ? {} : { userId }), dueDate: { not: null, lte: limitDate } },
+    orderBy: { dueDate: 'asc' }, take: 40,
+  }));
 
   return rows
     .filter((row: any) => row.dueDate)
@@ -84,12 +79,9 @@ async function getDueAlerts(userId: string): Promise<DueAlert[]> {
 }
 
 async function getCardAlerts(userId: string): Promise<CardAlert[]> {
-  const cards = await queryD1All(
-    `SELECT name, "limit", currentBalance, dueDay
-     FROM credit_cards
-     WHERE userId = ?`,
-    [userId]
-  );
+  const cards = await withUserFinancialPrisma(userId, (client, familyId) => client.creditCard.findMany({
+    where: familyId ? {} : { userId },
+  }));
 
   return cards
     .map((card: any) => {
@@ -111,25 +103,17 @@ async function getMaintenanceAlerts(userId: string): Promise<MaintenanceAlert[]>
   const today = startOfDay(new Date());
   const limitDate = addDays(today, HORIZON_MAINTENANCE_DAYS);
 
-  const rows = await queryD1All(
-    `SELECT sm.title, sm.date, sm.type, v.name as vehicle_name
-     FROM scheduled_maintenances sm
-     LEFT JOIN vehicles v ON v.id = sm.vehicleId
-     WHERE sm.userId = ?
-       AND sm.isCompleted = 0
-       AND datetime(sm.date) >= datetime(?)
-       AND datetime(sm.date) <= datetime(?)
-     ORDER BY datetime(sm.date) ASC
-     LIMIT 40`,
-    [userId, today.toISOString(), limitDate.toISOString()]
-  );
+  const rows = await withUserFinancialPrisma(userId, (client, familyId) => client.scheduledMaintenance.findMany({
+    where: { ...(familyId ? {} : { userId }), isCompleted: false, date: { gte: today, lte: limitDate } },
+    include: { vehicle: { select: { name: true } } }, orderBy: { date: 'asc' }, take: 40,
+  }));
 
   return rows.map((row: any) => {
     const date = new Date(row.date);
     return {
       title: row.title,
       date,
-      vehicle: row.vehicle_name || null,
+      vehicle: row.vehicle?.name || null,
       type: row.type,
       daysDiff: differenceInCalendarDays(date, today),
     };
@@ -217,11 +201,19 @@ export async function GET(request: Request) {
     };
 
     for (const subscriber of subscribers) {
-      const [dues, cards, maintenances] = await Promise.all([
-        getDueAlerts(subscriber.userId),
-        getCardAlerts(subscriber.userId),
-        getMaintenanceAlerts(subscriber.userId),
-      ]);
+      let alerts: [DueAlert[], CardAlert[], MaintenanceAlert[]];
+      try {
+        alerts = await Promise.all([
+          getDueAlerts(subscriber.userId),
+          getCardAlerts(subscriber.userId),
+          getMaintenanceAlerts(subscriber.userId),
+        ]);
+      } catch (error) {
+        summary.errors++;
+        console.error(`Consultas de avisos indisponíveis para ${subscriber.userId}`, error);
+        continue;
+      }
+      const [dues, cards, maintenances] = alerts;
 
       const message = buildMessage({
         name: subscriber.name,

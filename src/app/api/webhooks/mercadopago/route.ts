@@ -1,3 +1,4 @@
+import { syncFamilyPlanForOwner } from '@/lib/tenancy/billing';
 import crypto from 'crypto';
 import { addDays } from 'date-fns';
 import { NextRequest, NextResponse } from 'next/server';
@@ -338,6 +339,8 @@ export async function POST(request: NextRequest) {
     );
 
     if (alreadyProcessed) {
+      await syncFamilyPlanForOwner(userId);
+
       await updateWebhookEventStatus({
         paymentId,
         userId,
@@ -505,6 +508,8 @@ export async function POST(request: NextRequest) {
       if (!userUpdated.success) {
         throw new Error(userUpdated.error || 'Erro ao atualizar usuário após pagamento');
       }
+
+      await syncFamilyPlanForOwner(userId);
 
       await updateWebhookEventStatus({
         paymentId,

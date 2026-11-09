@@ -1,3 +1,5 @@
+import { assertCanManageFamilyPlan } from '@/lib/tenancy/billing';
+import { TenantAccessError } from '@/lib/tenancy/policy';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
@@ -35,6 +37,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Sessão inválida' }, { status: 401 });
     }
 
+    await assertCanManageFamilyPlan(userId);
+
     const orderId = `renewal_${userId}_${plan.id}_${Date.now()}`;
 
     const preference = await createPaymentPreference(
@@ -62,6 +66,7 @@ export async function POST(request: NextRequest) {
       isSandbox,
     });
   } catch (error) {
+    if (error instanceof TenantAccessError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('Erro ao criar checkout de renovação (D1):', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });
   }

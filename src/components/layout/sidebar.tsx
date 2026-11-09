@@ -86,12 +86,14 @@ const mainSections: MenuSection[] = [
 ];
 
 const accountItems: MenuItem[] = [
+  { id: 'my-family', label: 'Minha família', href: '/family', icon: Users },
   { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: UserRound },
   { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
   { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
 ];
 
 const adminItems: MenuItem[] = [
+  { id: 'admin-families', label: 'Gerenciar Famílias', href: '/admin/families', icon: Home },
   { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
   { id: 'admin-licenses', label: 'Gerenciar Licenças', href: '/admin/licenses', icon: Key },
   { id: 'admin-plans', label: 'Gestão de Planos', href: '/admin/plans', icon: CreditCard },

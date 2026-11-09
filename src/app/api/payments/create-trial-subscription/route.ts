@@ -1,3 +1,5 @@
+import { assertCanManageFamilyPlan } from '@/lib/tenancy/billing';
+import { TenantAccessError } from '@/lib/tenancy/policy';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-d1';
@@ -82,6 +84,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await assertCanManageFamilyPlan(user.id);
+
     const orderId = `trial_${user.id}_${Date.now()}`;
 
     const subscription = await createTrialSubscription({
@@ -118,6 +122,7 @@ export async function POST(request: NextRequest) {
       status: subscription.status,
     });
   } catch (error) {
+    if (error instanceof TenantAccessError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[TRIAL-SUB] Erro ao criar subscription trial:', error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Erro interno do servidor' },

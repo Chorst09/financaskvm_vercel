@@ -1,0 +1,495 @@
+// Financial models only. No @@schema: the connection URL selects the family schema.
+generator client {
+  provider = "prisma-client-js"
+  output = "../../src/generated/tenant-client"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+datasource db {
+  provider = "postgresql"
+  url = env("TENANT_DATABASE_URL")
+}
+
+model BankAccount {
+  id            String        @id @default(cuid())
+  userId        String
+  name          String
+  accountNumber String
+  agency        String?
+  balance       Float         @default(0)
+  accountLimit  Float?        @default(0)
+  accountType   String
+  logoKey       String?
+  photoUrl      String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  familyId      String?
+  transactions  Transaction[]
+
+  @@unique([userId, accountNumber])
+  @@index([familyId])
+  @@map("bank_accounts")
+}
+
+model CreditCard {
+  id             String        @id @default(cuid())
+  userId         String
+  name           String
+  cardNumber     String
+  limit          Float         @default(0)
+  currentBalance Float         @default(0)
+  dueDay         Int
+  closingDay     Int
+  logoKey        String?
+  photoUrl       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  familyId       String?
+  transactions   Transaction[]
+
+  @@index([familyId])
+  @@map("credit_cards")
+}
+
+model Category {
+  id                   String                @id @default(cuid())
+  userId               String
+  name                 String
+  type                 String
+  color                String?               @default("#3b82f6")
+  icon                 String?               @default("HelpCircle")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  familyId             String?
+  transactions         Transaction[]
+  financialPlanBudgets FinancialPlanBudget[]
+
+  @@unique([familyId, name])
+  @@index([familyId])
+  @@map("categories")
+}
+
+model Transaction {
+  pluggyTransactionId String? @unique @map("pluggy_transaction_id")
+  pluggyItemId        String? @map("pluggy_item_id")
+  pluggyAccountId     String? @map("pluggy_account_id")
+
+  id            String       @id @default(cuid())
+  userId        String
+  description   String
+  amount        Float
+  type          String
+  date          DateTime
+  status        String       @default("completed")
+  categoryId    String?
+  bankAccountId String?
+  creditCardId  String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  familyId      String?
+  bankAccount   BankAccount? @relation(fields: [bankAccountId], references: [id])
+  category      Category?    @relation(fields: [categoryId], references: [id])
+  creditCard    CreditCard?  @relation(fields: [creditCardId], references: [id])
+
+  @@index([familyId, date])
+  @@index([userId])
+  @@index([pluggyItemId])
+  @@map("transactions")
+}
+
+model FinancialGoal {
+  id            String                      @id @default(cuid())
+  userId        String
+  name          String
+  description   String?
+  targetAmount  Float
+  currentAmount Float                       @default(0)
+  startDate     DateTime                    @default(now())
+  deadline      DateTime
+  category      String?
+  priority      Int                         @default(3)
+  status        String                      @default("active")
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @updatedAt
+  familyId      String?
+  contributions FinancialGoalContribution[]
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("financial_goals")
+}
+
+model FinancialGoalContribution {
+  id          String        @id @default(cuid())
+  userId      String
+  goalId      String
+  date        DateTime
+  type        String        @default("contribution")
+  amount      Float
+  description String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  familyId    String?
+  goal        FinancialGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, date])
+  @@index([userId])
+  @@index([familyId])
+  @@map("financial_goal_contributions")
+}
+
+model FinancialPlan {
+  id                   String                @id @default(cuid())
+  userId               String
+  name                 String
+  startMonth           String
+  endMonth             String?
+  monthlySavingsTarget Float                 @default(0)
+  status               String                @default("active")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  familyId             String?
+  budgets              FinancialPlanBudget[]
+  actions              PlanAction[]
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("financial_plans")
+}
+
+model PlanAction {
+  id          String        @id @default(cuid())
+  planId      String
+  userId      String
+  title       String
+  description String?
+  dueDate     String?       // YYYY-MM-DD
+  status      String        @default("pending") // pending | done | skipped
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  plan        FinancialPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId])
+  @@index([userId])
+  @@map("plan_actions")
+}
+
+model FinancialPlanBudget {
+  id            String        @id @default(cuid())
+  userId        String
+  planId        String
+  month         String
+  categoryId    String
+  plannedAmount Float
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  familyId      String?
+  category      Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  plan          FinancialPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, month, categoryId])
+  @@index([planId, month])
+  @@index([familyId])
+  @@index([userId])
+  @@map("financial_plan_budgets")
+}
+
+model FamilyFinancialPlanning {
+  id                String    @id @default(cuid())
+  userId            String
+  name              String
+  monthlyNetIncome  Float
+  familyComposition String
+  fixedExpenses     Float
+  debts             String
+  objectives        String[]
+  riskProfile       String    @default("MODERADO")
+  report            Json
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  familyId          String?
+
+  @@index([userId, updatedAt])
+  @@index([familyId])
+  @@map("family_financial_plannings")
+}
+
+model Investment {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  type          String
+  initialAmount Float
+  currentAmount Float
+  purchaseDate  DateTime
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  familyId      String?
+
+  @@index([familyId])
+  @@map("investments")
+}
+
+model Vehicle {
+  id                    String                 @id @default(cuid())
+  userId                String
+  name                  String
+  brand                 String
+  model                 String
+  year                  Int
+  licensePlate          String
+  plate                 String?
+  color                 String?
+  purchaseOdometer      Int?
+  photoUrl              String?
+  logoKey               String?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  familyId              String?
+  scheduledMaintenances ScheduledMaintenance[]
+  expenses              VehicleExpense[]
+  fixedCosts            VehicleFixedCost[]
+  history               VehicleHistory[]
+
+  @@unique([familyId, licensePlate])
+  @@index([familyId])
+  @@map("vehicles")
+}
+
+model Renovation {
+  id          String              @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  budget      Float
+  spent       Float               @default(0)
+  status      String              @default("planning")
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  familyId    String?
+  expenses    RenovationExpense[]
+
+  @@index([familyId])
+  @@map("renovations")
+}
+
+model Travel {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  destination String
+  budget      Float
+  spent       Float     @default(0)
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  familyId    String?
+
+  @@index([familyId])
+  @@map("travels")
+}
+
+model ForecastItem {
+  id                 String    @id @default(cuid())
+  userId             String
+  description        String
+  amount             Float
+  type               String
+  category           String
+  date               DateTime
+  dueDate            DateTime?
+  paidAt             DateTime?
+  creditCardId       String?
+  explicitBankName   String?
+  bankAccountId      String?
+  isFixed            Boolean?  @default(false)
+  installmentId      String?
+  currentInstallment Int?
+  totalInstallments  Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  familyId           String?
+
+  @@index([familyId])
+  @@map("forecast_items")
+}
+
+model VehicleFixedCost {
+  id          String   @id @default(cuid())
+  userId      String
+  vehicleId   String
+  costType    String   // ipva | licensing | financing | insurance_annual | other
+  description String
+  amount      Float
+  referenceYear Int?   // ano de referência (IPVA, licenciamento)
+  month       String?  // YYYY-MM para parcelas de financiamento
+  dueDate     DateTime?
+  paid        Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([vehicleId])
+  @@map("vehicle_fixed_costs")
+}
+
+model VehicleExpense {
+  id              String    @id @default(cuid())
+  userId          String
+  vehicleId       String
+  description     String
+  amount          Float
+  type            String
+  date            DateTime
+  odometer        Int?
+  fuelType        String?
+  quantity        Float?
+  pricePerLiter   Float?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  maintenanceType String?
+  station         String?
+  fileDataUri     String?
+  fileName        String?
+  fileType        String?
+  familyId        String?
+  vehicle         Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@map("vehicle_expenses")
+}
+
+model VehicleHistory {
+  id          String    @id @default(cuid())
+  userId      String
+  vehicleId   String
+  eventType   String
+  title       String
+  description String?
+  eventDate   DateTime
+  odometer    Int?
+  amount      Float?
+  location    String?
+  fileDataUri String?
+  fileName    String?
+  fileType    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  familyId    String?
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, vehicleId, eventDate])
+  @@index([familyId])
+  @@map("vehicle_history")
+}
+
+model ScheduledMaintenance {
+  id          String    @id @default(cuid())
+  userId      String
+  vehicleId   String
+  title       String
+  description String?
+  date        DateTime
+  type        String
+  isCompleted Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  familyId    String?
+  vehicle     Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@map("scheduled_maintenances")
+}
+
+model Supplier {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String
+  contact   String?
+  phone     String?
+  email     String?
+  address   String?
+  category  String?
+  notes     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  familyId  String?
+
+  @@unique([familyId, name])
+  @@index([familyId])
+  @@map("suppliers")
+}
+
+model Material {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  category    String?
+  unit        String?
+  unitPrice   Float?
+  supplier    String?
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  familyId    String?
+
+  @@unique([familyId, name])
+  @@index([familyId])
+  @@map("materials")
+}
+
+model SimulatedRoute {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  origin        String
+  destination   String
+  distance      Float?
+  estimatedTime Int?
+  fuelCost      Float?
+  tollCost      Float?
+  totalCost     Float?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  familyId      String?
+
+  @@index([familyId])
+  @@map("simulated_routes")
+}
+
+model RenovationExpense {
+  id           String     @id @default(cuid())
+  userId       String
+  renovationId String
+  description  String
+  amount       Float
+  category     String?
+  date         DateTime
+  supplier     String?
+  notes        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  familyId     String?
+  renovation   Renovation @relation(fields: [renovationId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@map("renovation_expenses")
+}
+
+model CashFlowProjection {
+  id               String   @id @default(cuid())
+  userId           String
+  date             DateTime // Data da projeção (ex: final de cada mês)
+  projectedBalance Float // Saldo projetado para essa data
+  generatedAt      DateTime @default(now())
+
+  @@index([userId, date])
+  @@map("cash_flow_projections")
+}

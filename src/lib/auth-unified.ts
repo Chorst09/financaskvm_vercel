@@ -6,9 +6,11 @@
 import NextAuth, { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
-import { prisma } from '@/lib/prisma';
+import { centralPrisma as prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { provisionFamily } from './tenancy/provision';
+import { randomUUID } from 'node:crypto';
 
 // Função para gerar JWT token
 const generateBackendToken = (userId: string, email: string) => {
@@ -235,12 +237,25 @@ export const authOptions: NextAuthOptions = {
         token.provider = 'google';
       }
 
+      // Only server-side database values may populate tenant claims.
+      if (token.id) {
+        const tenantUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { familyId: true, familyRole: true, family: { select: { schemaName: true } } },
+        });
+        token.familyId = tenantUser?.familyId ?? null;
+        token.familyRole = tenantUser?.familyRole ?? null;
+        token.schemaName = tenantUser?.family?.schemaName ?? null;
+      }
       return token;
     },
 
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.id as string;
+        session.user.familyId = token.familyId as string | null;
+        session.user.familyRole = token.familyRole as 'ADMIN' | 'MEMBER' | null;
+        session.user.schemaName = token.schemaName as string | null;
         session.user.email = token.email as string;
         session.user.name = token.name as string;
         (session.user as any).role = (token.role as string) || 'user';
@@ -269,14 +284,12 @@ export const authOptions: NextAuthOptions = {
             const dbAvailable = await isDatabaseAvailable();
             if (dbAvailable) {
               try {
-                dbUser = await prisma.user.create({
-                  data: {
-                    email: profile.email || '',
-                    name: profile.name || 'User',
-                    role: 'user',
-                    status: 'active'
-                  }
+                const result = await provisionFamily({
+                  email: profile.email || '', name: profile.name || 'User',
+                  familyName: `Família de ${profile.name || 'User'}`,
+                  password: randomUUID() + randomUUID(),
                 });
+                dbUser = await prisma.user.findUnique({ where: { id: result.user.id } });
               } catch (error) {
                 console.error('[AUTH] Failed to create user:', error);
               }

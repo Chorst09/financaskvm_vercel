@@ -1,3 +1,5 @@
+import { assertCanManageFamilyPlan } from '@/lib/tenancy/billing';
+import { TenantAccessError } from '@/lib/tenancy/policy';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { createPaymentPreference } from '@/lib/mercadopago';
@@ -46,6 +48,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Conta bloqueada. Entre em contato com o suporte.' }, { status: 403 });
     }
 
+    await assertCanManageFamilyPlan(user.id);
+
     const orderId = `order_${Date.now()}_${user.id}`;
 
     const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
@@ -77,6 +81,7 @@ export async function POST(request: NextRequest) {
       isSandbox,
     });
   } catch (error) {
+    if (error instanceof TenantAccessError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[API-PAYMENT] Erro ao criar intenção de pagamento público (D1):', error);
     if (error instanceof Error) {
       return NextResponse.json({ error: `Erro interno: ${error.message}` }, { status: 500 });

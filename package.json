@@ -6,8 +6,8 @@
     "dev": "next dev -p 3003",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "vercel-build": "prisma generate && next build",
-    "build": "prisma generate && next build",
+    "vercel-build": "npm run build",
+    "build": "npm run db:generate && node tools/build-checked.mjs",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -32,7 +32,12 @@
     "check-production-schema": "tsx scripts/check-production-schema.ts",
     "create-test-admin": "tsx scripts/create-test-admin.ts",
     "check-chorst-admin": "tsx scripts/check-chorst-admin.ts",
-    "test": "node --import tsx --test src/lib/*.test.ts"
+    "test": "node --import tsx --test src/lib/*.test.ts",
+    "db:generate": "prisma generate && prisma generate --schema prisma/tenant/schema.prisma",
+    "db:tenant:validate": "prisma validate --schema prisma/tenant/schema.prisma",
+    "test:tenancy": "node --import tsx --test src/lib/tenancy/*.test.ts",
+    "test:tenancy:integration": "tsx tools/tenancy/test-family-tenancy.ts",
+    "db:tenant:migrate-legacy": "tsx tools/tenancy/migrate-family-tenancy.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

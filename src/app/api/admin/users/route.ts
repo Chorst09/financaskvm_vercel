@@ -44,7 +44,8 @@ export async function GET(request: NextRequest) {
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where,
-        select: { id: true, name: true, email: true, role: true, status: true, licenseStatus: true, createdAt: true, updatedAt: true },
+        select: { id: true, name: true, email: true, role: true, status: true, licenseStatus: true, createdAt: true, updatedAt: true,
+          familyRole: true, family: { select: { id: true, name: true } } },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit,

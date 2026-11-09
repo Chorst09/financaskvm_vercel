@@ -61,7 +61,7 @@ export default function SignUp() {
 
   const fetchPlans = async () => {
     try {
-      const response = await fetch('/api/license-plans');
+      const response = await fetch('/api/public/plans', { cache: 'no-store' });
       const data = await response.json();
       
       // Adicionar plano TRIAL gratuito no início

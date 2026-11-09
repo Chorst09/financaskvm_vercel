@@ -56,6 +56,7 @@ export function DueDateAlerts() {
   const paymentInFlight = React.useRef(new Set<string>());
   const [paying, setPaying] = React.useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = React.useState<Set<string>>(new Set());
+  const [paymentError, setPaymentError] = React.useState<{ id: string; message: string } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const { toast } = useToast();
 
@@ -112,13 +113,19 @@ export function DueDateAlerts() {
 
   const handlePaid = async (alert: DueDateAlert) => {
     if (paymentInFlight.current.has(alert.id)) return;
+    setPaymentError(null);
     paymentInFlight.current.add(alert.id);
     setPaying(new Set(paymentInFlight.current));
     try {
       const response = await fetch(`/api/alerts/due-dates/${encodeURIComponent(alert.id)}/paid`, {
         method: 'POST',
+        signal: AbortSignal.timeout(20000),
       });
-      if (!response.ok) throw new Error('Não foi possível salvar o pagamento. Tente novamente.');
+      if (response.redirected) throw new Error('Sua sessão expirou. Entre novamente para confirmar o pagamento.');
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.success !== true) {
+        throw new Error(result?.error || 'Não foi possível salvar o pagamento. Tente novamente.');
+      }
       setDismissed(prev => new Set(prev).add(alert.id));
       toast({
         title: alert.type === 'income' ? 'Recebimento confirmado!' : 'Pagamento confirmado!',
@@ -126,6 +133,7 @@ export function DueDateAlerts() {
       });
       window.dispatchEvent(new Event('forecastsUpdated'));
     } catch (error) {
+      setPaymentError({ id: alert.id, message: error instanceof Error ? error.message : 'Tente novamente.' });
       toast({ variant: 'destructive', title: 'Erro ao confirmar pagamento',
         description: error instanceof Error ? error.message : 'Tente novamente.' });
     } finally {
@@ -305,6 +313,7 @@ export function DueDateAlerts() {
           <Button
             size="sm"
             className="gap-2 bg-green-700 text-white hover:bg-green-800"
+            type="button"
             disabled={paying.has(alert.id)}
             onClick={() => handlePaid(alert)}
             aria-label={`Confirmar ${isIncome ? 'recebimento' : 'pagamento'} de ${alert.description}`}
@@ -312,6 +321,9 @@ export function DueDateAlerts() {
             {paying.has(alert.id) ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             {paying.has(alert.id) ? 'Salvando...' : isIncome ? 'RECEBIDO' : 'PAGO'}
           </Button>
+          {paymentError?.id === alert.id && (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">{paymentError.message}</p>
+          )}
         </AlertDescription>
       </Alert>
     );

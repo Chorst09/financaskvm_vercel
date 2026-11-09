@@ -1,3 +1,5 @@
+import { assertCanManageFamilyPlan } from '@/lib/tenancy/billing';
+import { TenantAccessError } from '@/lib/tenancy/policy';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
@@ -58,6 +60,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Conta bloqueada. Entre em contato com o suporte.' }, { status: 403 });
     }
 
+    await assertCanManageFamilyPlan(user.id);
+
     const orderId = `pix_${Date.now()}_${user.id}`;
 
     if (!process.env.MERCADOPAGO_ACCESS_TOKEN) {
@@ -86,6 +90,7 @@ export async function POST(request: NextRequest) {
       orderId,
     });
   } catch (error) {
+    if (error instanceof TenantAccessError) return NextResponse.json({ error: error.message }, { status: error.status });
     console.error('[API-PIX] Erro ao criar pagamento PIX (D1):', error);
     if (error instanceof Error) {
       return NextResponse.json({ error: `Erro interno: ${error.message}` }, { status: 500 });

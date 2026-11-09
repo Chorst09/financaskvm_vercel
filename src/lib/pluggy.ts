@@ -1,3 +1,4 @@
+import { withUserFinancialPrisma } from '@/lib/tenancy/background';
 import { prisma } from '@/lib/prisma';
 
 const PLUGGY_BASE_URL = 'https://api.pluggy.ai';
@@ -208,6 +209,7 @@ export async function syncPluggyTransactions(input: SyncPluggyTransactionsInput)
     throw new Error('Conexao Pluggy pertence a outro usuario');
   }
 
+  return withUserFinancialPrisma(userId, async (prisma) => {
   const apiKey = await getPluggyApiKey();
   const accounts = await listPluggyAccounts(apiKey, input.itemId);
   if (input.accountId && !accounts.some(account => account.id === input.accountId)) {
@@ -279,4 +281,5 @@ export async function syncPluggyTransactions(input: SyncPluggyTransactionsInput)
   }
 
   return { imported, updated };
+  });
 }
