@@ -25,15 +25,15 @@ test('February includes the previous January deficit in balance', () => {
   });
 });
 
-test('following months reference the previous month and combine with their own result', () => {
+test('following months accumulate previous balance and combine with their own result', () => {
   const march = calculateTransactionMonthSummary(transactions, new Date(2026, 2, 1));
-  assert.equal(march.openingBalance, -1619.28);
+  assert.equal(march.openingBalance, -3783.61);
   assert.equal(march.monthlyNet, 1000);
-  assert.equal(march.balance, -619.28);
+  assert.equal(march.balance, -2783.61);
   const april = calculateTransactionMonthSummary(transactions, new Date(2026, 3, 1));
-  assert.equal(april.openingBalance, 1000);
+  assert.equal(april.openingBalance, -2783.61);
   assert.equal(april.monthlyNet, 0);
-  assert.equal(april.balance, 1000);
+  assert.equal(april.balance, -2783.61);
 });
 
 test('previous month reference crosses the year boundary and rounds cents', () => {

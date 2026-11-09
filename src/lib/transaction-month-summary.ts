@@ -50,7 +50,7 @@ export function calculateTransactionMonthSummary(
     // ajuste de saldo inicial, não receita/despesa real do mês.
     const isBalance = isBalanceCategory(transaction.category);
 
-    if (key === selectedKey - 1) {
+    if (key < selectedKey) {
       if (!isBalance) {
         previousCents += transaction.type === 'income' ? cents : -cents;
       }
