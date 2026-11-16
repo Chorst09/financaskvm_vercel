@@ -95,6 +95,32 @@ export function PlannerPropertiesPanel({
           </button>
         </div>
 
+        {/* Tipo de Modelagem 3D (para itens importados ou com desenho) */}
+        {item.customImageUrl && (
+          <div className="space-y-2 p-2.5 bg-slate-800/80 rounded-xl border border-sky-500/30">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-sky-400">Modelagem 3D do Desenho</span>
+              <img src={item.customImageUrl} alt="Thumb" className="w-8 h-8 rounded object-contain bg-slate-950 border border-slate-700" />
+            </div>
+            <Select
+              value={item.customDrawingType || 'sofa'}
+              onValueChange={(val: any) => updateItem({ customDrawingType: val })}
+            >
+              <SelectTrigger className="h-8 bg-slate-900 border-slate-700 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
+                <SelectItem value="sofa">🛋️ Sofá Modular Confort</SelectItem>
+                <SelectItem value="chair">🪑 Poltrona / Cadeira</SelectItem>
+                <SelectItem value="table">🪑 Mesa de Jantar / Centro</SelectItem>
+                <SelectItem value="cabinet">🚪 Armário / Marcenaria</SelectItem>
+                <SelectItem value="bed">🛏️ Cama Queen / Cabeceira</SelectItem>
+                <SelectItem value="artwork">🖼️ Quadro Decorativo</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {/* Dimensões */}
         <div className="space-y-3">
           <Label className="text-xs font-semibold text-slate-300">Dimensões (Largura x Prof. x Altura)</Label>

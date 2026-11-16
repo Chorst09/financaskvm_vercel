@@ -131,37 +131,45 @@ export function PlannerImportDrawingDialog({
   // Preset rápido de tipo
   const handleSelectType = (type: 'sofa' | 'chair' | 'table' | 'cabinet' | 'bed' | 'artwork') => {
     setDrawingType(type);
+    const isGenericName = !name || name === 'Móvel Personalizado' || name.startsWith('IMG') || name.startsWith('Foto') || name.startsWith('WhatsApp');
+
     if (type === 'sofa') {
+      if (isGenericName) setName('Sofá Personalizado');
       setCategory('living');
       setWidth(2.20);
       setDepth(0.95);
       setHeight(0.85);
       setElevation(0);
     } else if (type === 'chair') {
+      if (isGenericName) setName('Poltrona de Design');
       setCategory('living');
       setWidth(0.85);
       setDepth(0.80);
       setHeight(0.80);
       setElevation(0);
     } else if (type === 'table') {
+      if (isGenericName) setName('Mesa Sob Medida');
       setCategory('dining');
       setWidth(1.80);
       setDepth(0.90);
       setHeight(0.75);
       setElevation(0);
     } else if (type === 'cabinet') {
+      if (isGenericName) setName('Armário / Marcenaria');
       setCategory('bedroom');
       setWidth(1.60);
       setDepth(0.55);
       setHeight(2.20);
       setElevation(0);
     } else if (type === 'bed') {
+      if (isGenericName) setName('Cama Estofada');
       setCategory('bedroom');
       setWidth(1.60);
       setDepth(2.00);
       setHeight(1.10);
       setElevation(0);
     } else if (type === 'artwork') {
+      if (isGenericName) setName('Quadro Decorativo');
       setCategory('decor');
       setWidth(1.20);
       setDepth(0.05);
@@ -184,7 +192,7 @@ export function PlannerImportDrawingDialog({
     const itemToPlace: PlacedFurnitureItem = {
       id: '', // será gerado pelo canvas ao posicionar
       catalogId: `custom_import_${Date.now()}`,
-      name: name || 'Móvel Personalizado',
+      name: name.trim() || (drawingType === 'sofa' ? 'Sofá Personalizado' : 'Móvel Personalizado'),
       category,
       position: { x: 3.0, y: 2.0, z: elevation },
       rotation: 0,
@@ -194,7 +202,7 @@ export function PlannerImportDrawingDialog({
         height: Math.max(0.1, Math.round(height * 100) / 100),
       },
       color: '#CBD5E1',
-      material: drawingType === 'artwork' ? 'glass' : 'fabric',
+      material: drawingType === 'artwork' ? 'glass' : drawingType === 'table' ? 'wood' : 'fabric',
       estimatedPrice: Number(estimatedPrice) || 0,
       notes: `Desenho importado: ${imageFileName}`,
       customImageUrl: imageUrl,
