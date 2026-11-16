@@ -50,6 +50,9 @@ export function Planner2DCanvas({
   const [isDraggingItem, setIsDraggingItem] = useState<boolean>(false);
   const [dragItemOffset, setDragItemOffset] = useState<Point2D>({ x: 0, y: 0 });
 
+  // Dragging wall vertex (ponta A ou B) para redimensionar comprimento interativamente
+  const [draggingWallVertex, setDraggingWallVertex] = useState<{ wallId: string; vertex: 'start' | 'end' } | null>(null);
+
   // Convert screen coordinates to meters
   const screenToMeters = useCallback((screenX: number, screenY: number): Point2D => {
     return {
@@ -220,6 +223,36 @@ export function Planner2DCanvas({
 
           ctx.restore();
         }
+      }
+
+      // Manípulos interativos nas pontas A e B da parede selecionada
+      if (isSelected) {
+        [
+          { p: p1, label: 'A' },
+          { p: p2, label: 'B' },
+        ].forEach(({ p, label }) => {
+          // Halo de destaque
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
+          ctx.fill();
+
+          // Círculo principal do manípulo
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#0284C7';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+
+          // Letra identificadora (A ou B)
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, p.x, p.y);
+        });
       }
     });
 
@@ -584,6 +617,25 @@ export function Planner2DCanvas({
     }
 
     // Default: Selection mode
+    // 0. Intercepta clique nos manípulos A ou B da parede selecionada
+    if (selectedId && toolMode === 'select') {
+      const activeWall = project.walls.find(w => w.id === selectedId);
+      if (activeWall) {
+        const p1 = metersToScreen(activeWall.start.x, activeWall.start.y);
+        const p2 = metersToScreen(activeWall.end.x, activeWall.end.y);
+        const distA = Math.hypot(clientX - p1.x, clientY - p1.y);
+        const distB = Math.hypot(clientX - p2.x, clientY - p2.y);
+        if (distA <= 15) {
+          setDraggingWallVertex({ wallId: activeWall.id, vertex: 'start' });
+          return;
+        }
+        if (distB <= 15) {
+          setDraggingWallVertex({ wallId: activeWall.id, vertex: 'end' });
+          return;
+        }
+      }
+    }
+
     // 1. Check furniture items
     for (const item of [...project.items].reverse()) {
       const halfW = item.dimensions.width / 2;
@@ -651,6 +703,63 @@ export function Planner2DCanvas({
     const snapped = { x: snap(mPos.x), y: snap(mPos.y) };
     setCursorMeters(snapped);
 
+    // Dragging wall vertex (redimensionamento interativo de parede via Ponta A ou B)
+    if (draggingWallVertex) {
+      const activeWall = project.walls.find(w => w.id === draggingWallVertex.wallId);
+      if (activeWall) {
+        let snappedX = snap(mPos.x, 0.05);
+        let snappedY = snap(mPos.y, 0.05);
+
+        const otherVertex = draggingWallVertex.vertex === 'start' ? activeWall.end : activeWall.start;
+        // Guia ortogonal automática (alinhamento preciso em 0° ou 90°)
+        if (Math.abs(snappedX - otherVertex.x) < 0.12) {
+          snappedX = otherVertex.x;
+        }
+        if (Math.abs(snappedY - otherVertex.y) < 0.12) {
+          snappedY = otherVertex.y;
+        }
+
+        // Impede parede com comprimento zero
+        if (Math.hypot(snappedX - otherVertex.x, snappedY - otherVertex.y) >= 0.20) {
+          const newPos = { x: Number(snappedX.toFixed(3)), y: Number(snappedY.toFixed(3)) };
+          const oldPos = draggingWallVertex.vertex === 'start' ? activeWall.start : activeWall.end;
+
+          const updatedWalls = project.walls.map(w => {
+            if (w.id === activeWall.id) {
+              return draggingWallVertex.vertex === 'start'
+                ? { ...w, start: newPos }
+                : { ...w, end: newPos };
+            }
+            // Manter junções com outras paredes conectadas
+            let wStart = { ...w.start };
+            let wEnd = { ...w.end };
+            if (Math.hypot(w.start.x - oldPos.x, w.start.y - oldPos.y) < 0.08) {
+              wStart = { ...newPos };
+            }
+            if (Math.hypot(w.end.x - oldPos.x, w.end.y - oldPos.y) < 0.08) {
+              wEnd = { ...newPos };
+            }
+            return { ...w, start: wStart, end: wEnd };
+          });
+
+          // Atualizar polígonos de cômodos conectados
+          const updatedRooms = project.rooms.map(room => ({
+            ...room,
+            polygon: room.polygon.map(pt => 
+              Math.hypot(pt.x - oldPos.x, pt.y - oldPos.y) < 0.08 ? { ...newPos } : pt
+            ),
+          }));
+
+          onUpdateProject({
+            ...project,
+            walls: updatedWalls,
+            rooms: updatedRooms,
+          });
+        }
+      }
+      return;
+    }
+
     // Dragging selected furniture item
     if (isDraggingItem && selectedId) {
       const newX = snap(mPos.x - dragItemOffset.x);
@@ -669,6 +778,7 @@ export function Planner2DCanvas({
   const handleMouseUp = () => {
     setIsPanning(false);
     setIsDraggingItem(false);
+    setDraggingWallVertex(null);
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {

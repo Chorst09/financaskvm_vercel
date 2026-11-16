@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { 
   Renovation3DProject, 
   Wall, 
@@ -26,8 +26,14 @@ import {
   Layers, 
   Maximize, 
   DollarSign, 
-  X 
+  X,
+  Ruler,
+  ArrowUpDown,
+  CheckCheck,
+  Check,
+  Sparkles
 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
 
 interface PlannerPropertiesPanelProps {
@@ -45,6 +51,24 @@ export function PlannerPropertiesPanel({
   onUpdateProject,
   onClose,
 }: PlannerPropertiesPanelProps) {
+  const { toast } = useToast();
+  const [anchorMode, setAnchorMode] = useState<'end' | 'start' | 'center'>('end');
+  const [maintainJoints, setMaintainJoints] = useState<boolean>(true);
+  const [wallLengthInput, setWallLengthInput] = useState<string>('');
+  const [wallHeightInput, setWallHeightInput] = useState<string>('');
+
+  // Sincronizar inputs quando uma parede é selecionada
+  useEffect(() => {
+    if (selectedType === 'wall' && selectedId) {
+      const w = project.walls.find(item => item.id === selectedId);
+      if (w) {
+        const len = Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y);
+        setWallLengthInput(len.toFixed(2));
+        setWallHeightInput(String(w.height || project.settings?.wallDefaultHeight || 2.80));
+      }
+    }
+  }, [selectedId, selectedType, project.walls, project.settings?.wallDefaultHeight]);
+
   if (!selectedType || !selectedId) return null;
 
   // 1. PROPRIEDADES DE MÓVEL
@@ -302,12 +326,133 @@ export function PlannerPropertiesPanel({
 
     const dx = wall.end.x - wall.start.x;
     const dy = wall.end.y - wall.start.y;
-    const lengthM = Math.sqrt(dx * dx + dy * dy);
+    const lengthM = Math.hypot(dx, dy);
 
     const updateWall = (partial: Partial<Wall>) => {
       onUpdateProject({
         ...project,
         walls: project.walls.map(w => w.id === selectedId ? { ...w, ...partial } : w),
+      });
+    };
+
+    const handleUpdateWallLength = (newLengthM: number, overrideAnchor?: 'end' | 'start' | 'center') => {
+      if (lengthM < 0.001) return;
+      const validLen = Math.max(0.20, Math.min(newLengthM, 60));
+      setWallLengthInput(validLen.toFixed(2));
+
+      const ux = dx / lengthM;
+      const uy = dy / lengthM;
+      const effectiveAnchor = overrideAnchor || anchorMode;
+
+      let newStart = { ...wall.start };
+      let newEnd = { ...wall.end };
+      const oldStart = { ...wall.start };
+      const oldEnd = { ...wall.end };
+
+      if (effectiveAnchor === 'end') {
+        newEnd = {
+          x: Number((wall.start.x + ux * validLen).toFixed(3)),
+          y: Number((wall.start.y + uy * validLen).toFixed(3)),
+        };
+      } else if (effectiveAnchor === 'start') {
+        newStart = {
+          x: Number((wall.end.x - ux * validLen).toFixed(3)),
+          y: Number((wall.end.y - uy * validLen).toFixed(3)),
+        };
+      } else {
+        const midX = (wall.start.x + wall.end.x) / 2;
+        const midY = (wall.start.y + wall.end.y) / 2;
+        const half = validLen / 2;
+        newStart = {
+          x: Number((midX - ux * half).toFixed(3)),
+          y: Number((midY - uy * half).toFixed(3)),
+        };
+        newEnd = {
+          x: Number((midX + ux * half).toFixed(3)),
+          y: Number((midY + uy * half).toFixed(3)),
+        };
+      }
+
+      const snapThreshold = 0.08;
+      const updatedWalls = project.walls.map(w => {
+        if (w.id === wall.id) {
+          return { ...w, start: newStart, end: newEnd };
+        }
+        if (!maintainJoints) return w;
+
+        let wStart = { ...w.start };
+        let wEnd = { ...w.end };
+
+        if (effectiveAnchor === 'end' || effectiveAnchor === 'center') {
+          if (Math.hypot(w.start.x - oldEnd.x, w.start.y - oldEnd.y) < snapThreshold) {
+            wStart = { ...newEnd };
+          }
+          if (Math.hypot(w.end.x - oldEnd.x, w.end.y - oldEnd.y) < snapThreshold) {
+            wEnd = { ...newEnd };
+          }
+        }
+        if (effectiveAnchor === 'start' || effectiveAnchor === 'center') {
+          if (Math.hypot(w.start.x - oldStart.x, w.start.y - oldStart.y) < snapThreshold) {
+            wStart = { ...newStart };
+          }
+          if (Math.hypot(w.end.x - oldStart.x, w.end.y - oldStart.y) < snapThreshold) {
+            wEnd = { ...newStart };
+          }
+        }
+        return { ...w, start: wStart, end: wEnd };
+      });
+
+      const updatedOpenings = project.openings.map(op => {
+        if (op.wallId !== wall.id) return op;
+        if (op.position > validLen - 0.20) {
+          return { ...op, position: Math.max(0.30, validLen - 0.40) };
+        }
+        return op;
+      });
+
+      let updatedRooms = project.rooms;
+      if (maintainJoints) {
+        updatedRooms = project.rooms.map(room => ({
+          ...room,
+          polygon: room.polygon.map(pt => {
+            if (effectiveAnchor === 'end' || effectiveAnchor === 'center') {
+              if (Math.hypot(pt.x - oldEnd.x, pt.y - oldEnd.y) < snapThreshold) return { ...newEnd };
+            }
+            if (effectiveAnchor === 'start' || effectiveAnchor === 'center') {
+              if (Math.hypot(pt.x - oldStart.x, pt.y - oldStart.y) < snapThreshold) return { ...newStart };
+            }
+            return pt;
+          }),
+        }));
+      }
+
+      onUpdateProject({
+        ...project,
+        walls: updatedWalls,
+        openings: updatedOpenings,
+        rooms: updatedRooms,
+      });
+    };
+
+    const handleUpdateHeight = (h: number) => {
+      const validH = Math.max(0.5, Math.min(h, 12));
+      setWallHeightInput(validH.toFixed(2));
+      updateWall({ height: validH });
+    };
+
+    const handleApplyHeightToAll = (h: number) => {
+      const validH = Math.max(0.5, Math.min(h, 12));
+      onUpdateProject({
+        ...project,
+        settings: {
+          ...project.settings,
+          wallDefaultHeight: validH,
+        },
+        walls: project.walls.map(w => ({ ...w, height: validH })),
+      });
+      toast({
+        title: 'Pé-direito Atualizado',
+        description: `Altura de ${validH.toFixed(2)} m aplicada a todas as ${project.walls.length} paredes do projeto.`,
       });
     };
 
@@ -319,6 +464,8 @@ export function PlannerPropertiesPanel({
       });
       onClose();
     };
+
+    const currentWallHeight = wall.height || project.settings?.wallDefaultHeight || 2.80;
 
     return (
       <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
@@ -332,45 +479,269 @@ export function PlannerPropertiesPanel({
           </button>
         </div>
 
-        {/* Medidas da Parede */}
-        <div className="space-y-3">
-          <div className="flex justify-between items-center text-xs">
-            <span className="text-slate-400">Comprimento:</span>
-            <span className="text-sky-400 font-bold font-mono text-sm">{lengthM.toFixed(2)} m</span>
+        {/* 1. COMPRIMENTO DA PAREDE EDITÁVEL */}
+        <div className="space-y-2 p-3 bg-slate-800/60 rounded-xl border border-slate-700/60">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+              <Ruler className="h-3.5 w-3.5 text-sky-400" />
+              <span>Comprimento da Parede</span>
+            </div>
+            <span className="text-sky-400 font-bold font-mono text-xs">{lengthM.toFixed(2)} m</span>
           </div>
 
-          <div>
-            <Label className="text-xs font-semibold text-slate-300">Espessura (m)</Label>
-            <Select 
-              value={String(wall.thickness || 0.15)} 
-              onValueChange={val => updateWall({ thickness: parseFloat(val) })}
-            >
-              <SelectTrigger className="h-8 bg-slate-800 border-slate-700 text-xs mt-1">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-slate-800 text-slate-200">
-                <SelectItem value="0.10">10 cm (Drywall / Divisória leve)</SelectItem>
-                <SelectItem value="0.15">15 cm (Alvenaria padrão)</SelectItem>
-                <SelectItem value="0.20">20 cm (Parede estrutural)</SelectItem>
-                <SelectItem value="0.25">25 cm (Alvenaria dupla)</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Input
+                type="number"
+                step="0.05"
+                min="0.2"
+                max="50"
+                className="h-8 bg-slate-900 border-slate-700 text-xs font-mono font-bold text-white pr-7"
+                value={wallLengthInput}
+                onChange={e => {
+                  setWallLengthInput(e.target.value);
+                  const parsed = parseFloat(e.target.value);
+                  if (!isNaN(parsed) && parsed >= 0.2) {
+                    handleUpdateWallLength(parsed);
+                  }
+                }}
+              />
+              <span className="absolute right-2 top-2 text-[10px] text-slate-400 font-mono">m</span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                onClick={() => handleUpdateWallLength(Math.max(0.2, lengthM - 0.10))}
+                title="Reduzir 10 cm"
+              >
+                -0.1
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                onClick={() => handleUpdateWallLength(lengthM + 0.10)}
+                title="Aumentar 10 cm"
+              >
+                +0.1
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                onClick={() => handleUpdateWallLength(lengthM + 0.50)}
+                title="Aumentar 50 cm"
+              >
+                +0.5
+              </Button>
+            </div>
           </div>
 
-          <div>
-            <Label className="text-xs font-semibold text-slate-300">Pé-direito / Altura (m)</Label>
-            <Input
-              type="number"
-              step="0.10"
-              className="h-8 bg-slate-800 border-slate-700 text-xs mt-1"
-              value={wall.height || 2.80}
-              onChange={e => updateWall({ height: parseFloat(e.target.value) || 2.80 })}
-            />
+          {/* Atalhos rápidos de comprimento */}
+          <div className="flex items-center gap-1.5 pt-1">
+            {[2.5, 3.0, 4.0, 5.0, 6.0].map(preset => (
+              <button
+                key={preset}
+                onClick={() => handleUpdateWallLength(preset)}
+                className={`flex-1 py-1 rounded text-[10px] font-mono border transition ${
+                  Math.abs(lengthM - preset) < 0.05
+                    ? 'bg-sky-600 text-white border-sky-500 font-bold'
+                    : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                {preset.toFixed(1)}m
+              </button>
+            ))}
+          </div>
+
+          {/* Configuração de Ponto de Ajuste e Junções */}
+          <div className="pt-2 border-t border-slate-700/60 space-y-1.5 text-[11px]">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 text-[10px]">Extremidade a mover:</span>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => setAnchorMode('end')}
+                  className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                    anchorMode === 'end'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500 font-bold'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                  title="Ponta A fica fixa, ponta B se estende"
+                >
+                  Ponta B
+                </button>
+                <button
+                  onClick={() => setAnchorMode('start')}
+                  className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                    anchorMode === 'start'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500 font-bold'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                  title="Ponta B fica fixa, ponta A se estende"
+                >
+                  Ponta A
+                </button>
+                <button
+                  onClick={() => setAnchorMode('center')}
+                  className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                    anchorMode === 'center'
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500 font-bold'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                  title="Expande proporcionalmente para os dois lados"
+                >
+                  Centro
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-center gap-1.5 text-slate-400 cursor-pointer pt-0.5">
+              <input
+                type="checkbox"
+                checked={maintainJoints}
+                onChange={e => setMaintainJoints(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-900 text-sky-500 focus:ring-0 w-3 h-3"
+              />
+              <span className="text-[10px]">Manter cantos conectados unidos</span>
+            </label>
           </div>
         </div>
 
-        {/* Acabamento da Parede */}
-        <div className="space-y-2 pt-2 border-t border-slate-800">
+        {/* 2. PÉ-DIREITO / ALTURA DA PAREDE */}
+        <div className="space-y-2 p-3 bg-slate-800/60 rounded-xl border border-slate-700/60">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+              <ArrowUpDown className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Pé-direito / Altura da Parede</span>
+            </div>
+            <span className="text-emerald-400 font-bold font-mono text-xs">{currentWallHeight.toFixed(2)} m</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Input
+                type="number"
+                step="0.10"
+                min="0.5"
+                max="12"
+                className="h-8 bg-slate-900 border-slate-700 text-xs font-mono font-bold text-white pr-7"
+                value={wallHeightInput}
+                onChange={e => {
+                  setWallHeightInput(e.target.value);
+                  const parsed = parseFloat(e.target.value);
+                  if (!isNaN(parsed) && parsed >= 0.5) {
+                    handleUpdateHeight(parsed);
+                  }
+                }}
+              />
+              <span className="absolute right-2 top-2 text-[10px] text-slate-400 font-mono">m</span>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                onClick={() => handleUpdateHeight(Math.max(0.5, currentWallHeight - 0.20))}
+                title="Reduzir 20 cm"
+              >
+                -0.2
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                onClick={() => handleUpdateHeight(currentWallHeight + 0.20)}
+                title="Aumentar 20 cm"
+              >
+                +0.2
+              </Button>
+            </div>
+          </div>
+
+          {/* Atalhos arquitetônicos de altura */}
+          <div className="grid grid-cols-4 gap-1 pt-1">
+            <button
+              onClick={() => handleUpdateHeight(1.10)}
+              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
+                Math.abs(currentWallHeight - 1.10) < 0.05
+                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+              title="Mureta / Balcão divisor"
+            >
+              1.10m
+            </button>
+            <button
+              onClick={() => handleUpdateHeight(2.60)}
+              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
+                Math.abs(currentWallHeight - 2.60) < 0.05
+                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+              title="Apartamento padrão"
+            >
+              2.60m
+            </button>
+            <button
+              onClick={() => handleUpdateHeight(2.80)}
+              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
+                Math.abs(currentWallHeight - 2.80) < 0.05
+                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+              title="Residencial padrão"
+            >
+              2.80m
+            </button>
+            <button
+              onClick={() => handleUpdateHeight(3.20)}
+              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
+                Math.abs(currentWallHeight - 3.20) < 0.05
+                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+              title="Pé-direito alto"
+            >
+              3.20m
+            </button>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => handleApplyHeightToAll(currentWallHeight)}
+            className="w-full h-7 text-[11px] border-emerald-600/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 font-semibold mt-1"
+          >
+            <CheckCheck className="h-3 w-3 mr-1" />
+            Aplicar esta altura a todas as paredes
+          </Button>
+        </div>
+
+        {/* 3. ESPESSURA */}
+        <div className="space-y-1">
+          <Label className="text-xs font-semibold text-slate-300">Espessura (m)</Label>
+          <Select 
+            value={String(wall.thickness || 0.15)} 
+            onValueChange={val => updateWall({ thickness: parseFloat(val) })}
+          >
+            <SelectTrigger className="h-8 bg-slate-800 border-slate-700 text-xs mt-1">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-slate-900 border-slate-800 text-slate-200">
+              <SelectItem value="0.10">10 cm (Drywall / Divisória leve)</SelectItem>
+              <SelectItem value="0.15">15 cm (Alvenaria padrão)</SelectItem>
+              <SelectItem value="0.20">20 cm (Parede estrutural)</SelectItem>
+              <SelectItem value="0.25">25 cm (Alvenaria dupla)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* 4. REVESTIMENTO */}
+        <div className="space-y-1 pt-1 border-t border-slate-800">
           <Label className="text-xs font-semibold text-slate-300">Tipo de Revestimento</Label>
           <Select 
             value={wall.finishId || 'paint_white'} 
@@ -387,7 +758,7 @@ export function PlannerPropertiesPanel({
           </Select>
         </div>
 
-        {/* Cor da Parede */}
+        {/* 5. COR DA PAREDE */}
         <div className="space-y-2">
           <Label className="text-xs font-semibold text-slate-300">Cor de Pintura</Label>
           <div className="flex items-center gap-2">

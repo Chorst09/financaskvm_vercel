@@ -444,6 +444,10 @@ export function buildSceneFromProject(
     const thickness = wall.thickness || 0.15;
     const baseboardThick = thickness + 0.024; // Saliente 1.2cm para cada lado
 
+    // Altura específica da parede (pé-direito personalizado) ou padrão do projeto
+    const effectiveWallHeight = wall.height || wallHeight;
+    const renderedWallHeight = isCutaway ? Math.min(effectiveWallHeight, 1.80) : effectiveWallHeight;
+
     const wallOpenings = project.openings.filter(op => op.wallId === wall.id);
     const wallFinish = WALL_FINISHES_CATALOG.find(w => w.id === wall.finishId);
     const wallColorHex = wall.color || wallFinish?.color || '#F8FAFC';
@@ -579,6 +583,18 @@ export function buildSceneFromProject(
           splitMesh.position.set(opMid, breastHeight + op.height / 2, 0);
           wallGroup.add(splitMesh);
 
+          // Verga de alvenaria superior da janela (se a parede for mais alta que a janela)
+          const windowTop = breastHeight + op.height;
+          const lintelH = renderedWallHeight - windowTop;
+          if (lintelH > 0.02) {
+            const lintelGeom = new THREE.BoxGeometry(op.width, lintelH, thickness);
+            const lintelMesh = new THREE.Mesh(lintelGeom, wallMaterial);
+            lintelMesh.position.set(opMid, windowTop + lintelH / 2, 0);
+            lintelMesh.castShadow = true;
+            lintelMesh.receiveShadow = true;
+            wallGroup.add(lintelMesh);
+          }
+
         } else {
           // --- PORTA MODERNA COM GUANICÃO E MAÇANETA ---
           // Alisares / Guarnição ao redor da porta
@@ -589,12 +605,24 @@ export function buildSceneFromProject(
           wallGroup.add(trimTop);
 
           // Folha da porta frisada
-          const doorGeom = new THREE.BoxGeometry(op.width * 0.94, Math.min(op.height, renderedWallHeight) * 0.98, 0.038);
+          const doorHeight = Math.min(op.height, renderedWallHeight);
+          const doorGeom = new THREE.BoxGeometry(op.width * 0.94, doorHeight * 0.98, 0.038);
           const doorMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.6 });
           const doorMesh = new THREE.Mesh(doorGeom, doorMat);
-          doorMesh.position.set(opMid, Math.min(op.height, renderedWallHeight) / 2, 0.02);
+          doorMesh.position.set(opMid, doorHeight / 2, 0.02);
           doorMesh.castShadow = true;
           wallGroup.add(doorMesh);
+
+          // Verga de alvenaria superior da porta (acima do vão até o teto)
+          const doorLintelH = renderedWallHeight - doorHeight;
+          if (doorLintelH > 0.02) {
+            const dLintelGeom = new THREE.BoxGeometry(op.width, doorLintelH, thickness);
+            const dLintelMesh = new THREE.Mesh(dLintelGeom, wallMaterial);
+            dLintelMesh.position.set(opMid, doorHeight + doorLintelH / 2, 0);
+            dLintelMesh.castShadow = true;
+            dLintelMesh.receiveShadow = true;
+            wallGroup.add(dLintelMesh);
+          }
 
           // Maçaneta tipo alavanca moderna inox
           const handleMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.9, roughness: 0.2 });
