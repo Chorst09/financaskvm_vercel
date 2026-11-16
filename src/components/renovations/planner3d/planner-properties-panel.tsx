@@ -95,8 +95,26 @@ export function PlannerPropertiesPanel({
           </button>
         </div>
 
+        {/* Informações do Modelo 3D Real (Meshy.ai ou Blender) */}
+        {item.modelUrl && (
+          <div className="p-3 bg-gradient-to-r from-purple-950/40 to-sky-950/40 rounded-xl border border-purple-500/30 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="text-xl">{item.modelSource === 'meshy_ai' ? '✨' : '🧊'}</span>
+              <div>
+                <span className="text-xs font-bold text-white block">
+                  {item.modelSource === 'meshy_ai' ? 'Modelo 3D Meshy.ai' : 'Modelo 3D Blender'}
+                </span>
+                <span className="text-[10px] text-purple-300">Malha 3D com Texturas PBR</span>
+              </div>
+            </div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-900/60 text-purple-300 border border-purple-500/40 uppercase">
+              {item.modelFormat || 'GLB'}
+            </span>
+          </div>
+        )}
+
         {/* Tipo de Modelagem 3D (para itens importados ou com desenho) */}
-        {item.customImageUrl && (
+        {!item.modelUrl && item.customImageUrl && (
           <div className="space-y-2 p-2.5 bg-slate-800/80 rounded-xl border border-sky-500/30">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-sky-400">Modelagem 3D do Desenho</span>

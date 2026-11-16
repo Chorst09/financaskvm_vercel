@@ -11,6 +11,38 @@ import { FLOOR_FINISHES_CATALOG, WALL_FINISHES_CATALOG } from '@/lib/materials-f
 // Cache de texturas procedurais via HTML5 Canvas e texturas importadas
 const textureCache = new Map<string, THREE.Texture>();
 
+// Cache para instâncias de modelos 3D carregados (Meshy.ai GLB ou Blender .glb/.gltf/.obj)
+const gltfModelCache = new Map<string, THREE.Group>();
+
+/**
+ * Ajusta a escala e centraliza qualquer modelo 3D importado (Meshy.ai / Blender)
+ * nas dimensões métricas exatas especificadas para o ambiente.
+ */
+function fitModelToDimensions(model: THREE.Object3D, targetW: number, targetH: number, targetD: number) {
+  model.scale.set(1, 1, 1);
+  model.position.set(0, 0, 0);
+
+  const bbox = new THREE.Box3().setFromObject(model);
+  const size = new THREE.Vector3();
+  bbox.getSize(size);
+
+  const sx = targetW / Math.max(0.01, size.x);
+  const sy = targetH / Math.max(0.01, size.y);
+  const sz = targetD / Math.max(0.01, size.z);
+
+  model.scale.set(sx, sy, sz);
+
+  // Recalcular bounding box com a escala aplicada
+  const scaledBbox = new THREE.Box3().setFromObject(model);
+  const scaledCenter = new THREE.Vector3();
+  scaledBbox.getCenter(scaledCenter);
+
+  // Centralizar na base (x = 0, z = 0, y = 0 no piso)
+  model.position.x = -scaledCenter.x;
+  model.position.z = -scaledCenter.z;
+  model.position.y = -scaledBbox.min.y;
+}
+
 /**
  * Gerador de texturas arquitetônicas ultra-realistas procedurais
  */
@@ -705,6 +737,69 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
   group.position.set(item.position.x, item.position.z || 0, item.position.y);
   group.rotation.y = THREE.MathUtils.degToRad(-item.rotation || 0);
 
+  // =================== MODELO 3D REAL (MESHY.AI / BLENDER .GLB / .GLTF / .OBJ) ===================
+  if (item.modelUrl && typeof window !== 'undefined') {
+    const modelUrl = item.modelUrl;
+    const targetW = width;
+    const targetH = height;
+    const targetD = depth;
+
+    if (gltfModelCache.has(modelUrl)) {
+      const cached = gltfModelCache.get(modelUrl)!;
+      const modelClone = cached.clone(true);
+      fitModelToDimensions(modelClone, targetW, targetH, targetD);
+      group.add(modelClone);
+    } else {
+      const placeholderGeom = new THREE.BoxGeometry(targetW, targetH, targetD);
+      const placeholderMat = new THREE.MeshStandardMaterial({
+        color: 0x38BDF8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.35,
+      });
+      const placeholder = new THREE.Mesh(placeholderGeom, placeholderMat);
+      placeholder.position.y = targetH * 0.5;
+      placeholder.name = 'loading_placeholder';
+      group.add(placeholder);
+
+      import('three/examples/jsm/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+        const loader = new GLTFLoader();
+        loader.load(
+          modelUrl,
+          (gltf) => {
+            const loadedModel = gltf.scene;
+            loadedModel.traverse((child) => {
+              if ((child as THREE.Mesh).isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+              }
+            });
+
+            gltfModelCache.set(modelUrl, loadedModel);
+
+            const ph = group.getObjectByName('loading_placeholder');
+            if (ph) group.remove(ph);
+
+            const modelClone = loadedModel.clone(true);
+            fitModelToDimensions(modelClone, targetW, targetH, targetD);
+            group.add(modelClone);
+          },
+          undefined,
+          (err) => {
+            console.warn('GLTFLoader não pôde carregar modelo 3D:', err);
+          }
+        );
+      }).catch((e) => {
+        console.error('Erro ao importar GLTFLoader:', e);
+      });
+    }
+
+    if (isSelected) {
+      group.add(new THREE.BoxHelper(group, 0x38BDF8));
+    }
+    return group;
+  }
+
   // =================== DESENHO IMPORTADO: QUADRO / ARTE ===================
   if (isArtwork) {
     const frameDepth = 0.04;
@@ -795,8 +890,9 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
     const armH = height * 0.58;
     const seatingW = Math.max(0.4, width - armW * 2);
 
-    // 4 Pés afilados de aço carbono preto
-    const legGeom = new THREE.CylinderGeometry(0.015, 0.01, legH, 12);
+    // 4 Pés afilados de aço carbono preto com ponteiras de latão (Estilo Blender)
+    const legGeom = new THREE.CylinderGeometry(0.015, 0.01, legH, 14);
+    const brassCapGeom = new THREE.CylinderGeometry(0.017, 0.012, 0.025, 14);
     const lx = width * 0.44;
     const lz = depth * 0.42;
     [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
@@ -804,6 +900,10 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
       leg.position.set(x, legH / 2, z);
       leg.castShadow = true;
       group.add(leg);
+
+      const cap = new THREE.Mesh(brassCapGeom, goldBrassMat);
+      cap.position.set(x, 0.0125, z);
+      group.add(cap);
     });
 
     if (width > 2.2) {

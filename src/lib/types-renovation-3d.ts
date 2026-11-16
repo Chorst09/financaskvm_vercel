@@ -105,6 +105,11 @@ export interface PlacedFurnitureItem {
   customImageUrl?: string; // Data URL Base64 da imagem/desenho importado
   customDrawingType?: 'sofa' | 'chair' | 'table' | 'cabinet' | 'bed' | 'decor' | 'artwork';
   customTextureFit?: 'cover' | 'repeat' | 'front_facade';
+  modelUrl?: string; // URL pública ou Data URL do modelo 3D (Meshy.ai ou Blender .glb/.gltf/.obj)
+  modelFormat?: 'glb' | 'gltf' | 'obj' | 'procedural';
+  modelSource?: 'meshy_ai' | 'blender' | 'procedural' | 'catalog';
+  meshyTaskId?: string;
+  meshyStatus?: 'PENDING' | 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED';
 }
 
 export interface PanoramaPoint {
