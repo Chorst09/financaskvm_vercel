@@ -5,14 +5,19 @@ import { FURNITURE_CATALOG, CATEGORY_LABELS } from '@/lib/furniture-catalog';
 import type { FurnitureCatalogItem, PlacedFurnitureItem, FurnitureCategory } from '@/lib/types-renovation-3d';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, Plus, Sparkles, X } from 'lucide-react';
+import { Search, Plus, Sparkles, X, Upload } from 'lucide-react';
 
 interface PlannerCatalogPanelProps {
   onSelectItemToPlace: (item: PlacedFurnitureItem) => void;
+  onOpenImportDrawing?: () => void;
   onClose: () => void;
 }
 
-export function PlannerCatalogPanel({ onSelectItemToPlace, onClose }: PlannerCatalogPanelProps) {
+export function PlannerCatalogPanel({ 
+  onSelectItemToPlace, 
+  onOpenImportDrawing, 
+  onClose 
+}: PlannerCatalogPanelProps) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
@@ -54,6 +59,19 @@ export function PlannerCatalogPanel({ onSelectItemToPlace, onClose }: PlannerCat
           <X className="h-4 w-4" />
         </button>
       </div>
+
+      {/* Import Custom Drawing Button */}
+      {onOpenImportDrawing && (
+        <div className="p-3 border-b border-slate-800">
+          <Button
+            onClick={onOpenImportDrawing}
+            className="w-full h-9 bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-600 hover:from-sky-500 hover:to-indigo-500 text-white font-semibold text-xs shadow-lg flex items-center justify-center gap-2"
+          >
+            <Sparkles className="h-4 w-4 text-amber-300" />
+            Importar Desenho de Móvel
+          </Button>
+        </div>
+      )}
 
       {/* Search Input */}
       <div className="p-3 border-b border-slate-800">

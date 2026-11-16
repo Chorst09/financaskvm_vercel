@@ -8,8 +8,8 @@ import type {
 } from '@/lib/types-renovation-3d';
 import { FLOOR_FINISHES_CATALOG, WALL_FINISHES_CATALOG } from '@/lib/materials-finishes-catalog';
 
-// Cache de texturas procedurais via HTML5 Canvas
-const textureCache = new Map<string, THREE.CanvasTexture>();
+// Cache de texturas procedurais via HTML5 Canvas e texturas importadas
+const textureCache = new Map<string, THREE.Texture>();
 
 /**
  * Gerador de texturas arquitetônicas ultra-realistas procedurais
@@ -17,7 +17,7 @@ const textureCache = new Map<string, THREE.CanvasTexture>();
 export function getProceduralTexture(type: string, colorHex: string): THREE.CanvasTexture {
   const cacheKey = `${type}_${colorHex}`;
   if (textureCache.has(cacheKey)) {
-    return textureCache.get(cacheKey)!;
+    return textureCache.get(cacheKey)! as THREE.CanvasTexture;
   }
 
   const canvas = document.createElement('canvas');
@@ -624,12 +624,34 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
   const name = item.name.toLowerCase();
   const color = isSelected ? 0x38BDF8 : new THREE.Color(item.color || '#64748B');
 
+  // Textura customizada caso seja um desenho/foto importado
+  let customTexture: THREE.Texture | null = null;
+  if (item.customImageUrl && typeof window !== 'undefined') {
+    try {
+      if (textureCache.has(item.customImageUrl)) {
+        customTexture = textureCache.get(item.customImageUrl)!;
+      } else {
+        const loader = new THREE.TextureLoader();
+        customTexture = loader.load(item.customImageUrl);
+        customTexture.wrapS = THREE.ClampToEdgeWrapping;
+        customTexture.wrapT = THREE.ClampToEdgeWrapping;
+        textureCache.set(item.customImageUrl, customTexture);
+      }
+    } catch (e) {}
+  }
+
   // Materiais refinados
-  const mainMat = new THREE.MeshStandardMaterial({
-    color,
-    roughness: item.material === 'leather' ? 0.35 : item.material === 'wood' ? 0.55 : 0.85,
-    metalness: item.material === 'metal' ? 0.85 : 0.05,
-  });
+  const mainMat = customTexture 
+    ? new THREE.MeshStandardMaterial({
+        map: customTexture,
+        roughness: 0.65,
+        metalness: 0.05,
+      })
+    : new THREE.MeshStandardMaterial({
+        color,
+        roughness: item.material === 'leather' ? 0.35 : item.material === 'wood' ? 0.55 : 0.85,
+        metalness: item.material === 'metal' ? 0.85 : 0.05,
+      });
 
   const blackSteelMat = new THREE.MeshStandardMaterial({
     color: 0x0F172A,
@@ -657,6 +679,71 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
   // Posição base e rotação
   group.position.set(item.position.x, item.position.z || 0, item.position.y);
   group.rotation.y = THREE.MathUtils.degToRad(-item.rotation || 0);
+
+  // =================== DESENHO IMPORTADO: QUADRO / ARTE ===================
+  if (item.customDrawingType === 'artwork' || name.includes('quadro')) {
+    const frameDepth = 0.04;
+    const frameBorder = 0.04;
+
+    // Moldura chanfrada de luxo
+    const frameGeom = new THREE.BoxGeometry(width, height, frameDepth);
+    const frame = new THREE.Mesh(frameGeom, blackSteelMat);
+    frame.position.y = height * 0.5;
+    frame.castShadow = true;
+    group.add(frame);
+
+    // Arte impressa em alta resolução
+    const artGeom = new THREE.PlaneGeometry(width - frameBorder * 2, height - frameBorder * 2);
+    const artMat = customTexture 
+      ? new THREE.MeshBasicMaterial({ map: customTexture }) 
+      : new THREE.MeshStandardMaterial({ color: 0xF8FAFC });
+    const artMesh = new THREE.Mesh(artGeom, artMat);
+    artMesh.position.set(0, height * 0.5, frameDepth / 2 + 0.002);
+    group.add(artMesh);
+
+    // Vidro protetor translúcido
+    const glassGeom = new THREE.PlaneGeometry(width - frameBorder * 2, height - frameBorder * 2);
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xFFFFFF,
+      transparent: true,
+      opacity: 0.2,
+      roughness: 0.05,
+      transmission: 0.88,
+    });
+    const glass = new THREE.Mesh(glassGeom, glassMat);
+    glass.position.set(0, height * 0.5, frameDepth / 2 + 0.004);
+    group.add(glass);
+
+    if (isSelected) {
+      group.add(new THREE.BoxHelper(group, 0x38BDF8));
+    }
+    return group;
+  }
+
+  // =================== DESENHO IMPORTADO: ARMÁRIO / MARCENARIA SOB MEDIDA ===================
+  if (item.customDrawingType === 'cabinet') {
+    // Corpo do armário em madeira Freijó
+    const bodyGeom = new THREE.BoxGeometry(width, height, depth);
+    const body = new THREE.Mesh(bodyGeom, freijoWoodMat);
+    body.position.y = height * 0.5;
+    body.castShadow = true;
+    body.receiveShadow = true;
+    group.add(body);
+
+    // Fachada frontal com o desenho importado projetado
+    if (customTexture) {
+      const facadeGeom = new THREE.PlaneGeometry(width * 0.98, height * 0.96);
+      const facadeMat = new THREE.MeshStandardMaterial({ map: customTexture, roughness: 0.5 });
+      const facade = new THREE.Mesh(facadeGeom, facadeMat);
+      facade.position.set(0, height * 0.5, depth / 2 + 0.003);
+      group.add(facade);
+    }
+
+    if (isSelected) {
+      group.add(new THREE.BoxHelper(group, 0x38BDF8));
+    }
+    return group;
+  }
 
   // =================== SOFÁ MODULAR CONFORT / LIVING ===================
   if (item.category === 'living' && name.includes('sofá')) {

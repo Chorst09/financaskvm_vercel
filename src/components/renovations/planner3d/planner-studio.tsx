@@ -17,6 +17,7 @@ import { PlannerCatalogPanel } from './planner-catalog-panel';
 import { PlannerFinishesPanel } from './planner-finishes-panel';
 import { PlannerBudgetPanel } from './planner-budget-panel';
 import { PlannerTemplatesDialog } from './planner-templates-dialog';
+import { PlannerImportDrawingDialog } from './planner-import-drawing-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +39,9 @@ import {
   Redo2, 
   Check, 
   HelpCircle,
-  FolderOpen
+  FolderOpen,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -78,6 +81,9 @@ export function PlannerStudio({
 
   // Templates Dialog
   const [templatesOpen, setTemplatesOpen] = useState(false);
+
+  // Import Custom Drawing / Furniture Dialog
+  const [importDrawingOpen, setImportDrawingOpen] = useState(false);
 
   // Undo / Redo history
   const [history, setHistory] = useState<Renovation3DProject[]>([initialProject]);
@@ -380,6 +386,16 @@ export function PlannerStudio({
           </button>
 
           <button
+            onClick={() => setImportDrawingOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-lg border border-purple-500/40 bg-purple-950/40 hover:bg-purple-900/50 text-purple-200 hover:text-white transition shadow-sm"
+            title="Importar foto ou desenho de sofá, armário ou objeto e adequar ao ambiente"
+          >
+            <Upload className="h-3.5 w-3.5 text-purple-400" />
+            <span>Importar Desenho</span>
+            <span className="text-[9px] uppercase tracking-wider bg-purple-500/30 text-purple-300 px-1 py-0.2 rounded font-semibold">Novo</span>
+          </button>
+
+          <button
             onClick={() => setActiveDrawer(activeDrawer === 'finishes' ? null : 'finishes')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition ${
               activeDrawer === 'finishes'
@@ -424,6 +440,7 @@ export function PlannerStudio({
         {activeDrawer === 'catalog' && (
           <PlannerCatalogPanel
             onSelectItemToPlace={handleSelectItemToPlace}
+            onOpenImportDrawing={() => setImportDrawingOpen(true)}
             onClose={() => setActiveDrawer(null)}
           />
         )}
@@ -509,6 +526,13 @@ export function PlannerStudio({
             description: 'O layout foi gerado com paredes, pisos e móveis.',
           });
         }}
+      />
+
+      {/* Import Custom Drawing / Furniture Dialog */}
+      <PlannerImportDrawingDialog
+        open={importDrawingOpen}
+        onOpenChange={setImportDrawingOpen}
+        onConfirmPlaceItem={handleSelectItemToPlace}
       />
     </div>
   );

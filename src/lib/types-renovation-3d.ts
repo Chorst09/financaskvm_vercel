@@ -102,6 +102,9 @@ export interface PlacedFurnitureItem {
   material: string;
   estimatedPrice: number;
   notes?: string;
+  customImageUrl?: string; // Data URL Base64 da imagem/desenho importado
+  customDrawingType?: 'sofa' | 'chair' | 'table' | 'cabinet' | 'bed' | 'decor' | 'artwork';
+  customTextureFit?: 'cover' | 'repeat' | 'front_facade';
 }
 
 export interface PanoramaPoint {
