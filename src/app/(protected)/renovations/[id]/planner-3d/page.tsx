@@ -29,6 +29,13 @@ function Planner3DContent() {
 
   const [isInitializing, setIsInitializing] = useState(false);
 
+  // Se a rota for acessada como 'standalone', redirecionar para a central de Projetos 3D
+  useEffect(() => {
+    if (renovationId === 'standalone') {
+      router.replace('/projetos-3d');
+    }
+  }, [renovationId, router]);
+
   // Find targeted project from query param or fallback to first available
   const activeProject = useMemo(() => {
     if (!isReady) return null;

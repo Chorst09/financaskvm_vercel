@@ -145,9 +145,18 @@ export interface ProjectMetrics {
   totalEstimatedBudget: number;
 }
 
+export type Project3DType = 
+  | 'interior_design' 
+  | 'architecture' 
+  | 'construction' 
+  | 'commercial' 
+  | 'renovation' 
+  | 'standalone';
+
 export interface Renovation3DProject {
   id: string;
-  renovationId: string;
+  renovationId?: string; // Opcional: projeto pode ser 100% independente ou vinculado a reforma
+  projectType?: Project3DType; // Tipo do projeto (interiores, arquitetura, construção, etc.)
   name: string;
   description?: string;
   walls: Wall[];
@@ -169,3 +178,5 @@ export interface Renovation3DProject {
   createdAt: string;
   updatedAt: string;
 }
+
+export type Project3D = Renovation3DProject;

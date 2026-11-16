@@ -81,8 +81,8 @@ const mainSections: MenuSection[] = [
     title: 'Projetos',
     items: [
       { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
+      { id: 'projetos-3d', label: 'Projetos 3D / 360°', href: '/projetos-3d', icon: Box },
       { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
-      { id: 'renovations-planner-3d', label: 'Projetos 3D / 360°', href: '/renovations/planner-3d', icon: Box },
     ],
   },
 ];

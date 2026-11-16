@@ -115,7 +115,7 @@ export default function RenovationsPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <Button 
             variant="outline" 
-            onClick={() => router.push('/renovations/planner-3d')}
+            onClick={() => router.push('/projetos-3d')}
             className="border-sky-500/40 text-sky-400 hover:bg-sky-950/20"
           >
             <Box className="mr-2 h-4 w-4" /> Projetos 3D / 360°
@@ -143,7 +143,7 @@ export default function RenovationsPage() {
           </p>
         </div>
         <Button
-          onClick={() => router.push('/renovations/planner-3d')}
+          onClick={() => router.push('/projetos-3d')}
           className="bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md shrink-0 h-9"
         >
           <Box className="mr-1.5 h-4 w-4" />
@@ -166,7 +166,7 @@ export default function RenovationsPage() {
               <Button 
                 variant="outline"
                 className="border-sky-500/50 text-sky-400 hover:bg-sky-950/30"
-                onClick={() => router.push('/renovations/planner-3d')}
+                onClick={() => router.push('/projetos-3d')}
               >
                 <Box className="mr-2 h-4 w-4" /> Abrir Módulo Projetos 3D
               </Button>

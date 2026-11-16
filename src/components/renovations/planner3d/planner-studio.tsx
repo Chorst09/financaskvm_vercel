@@ -48,14 +48,16 @@ import { useToast } from '@/hooks/use-toast';
 
 interface PlannerStudioProps {
   initialProject: Renovation3DProject;
-  renovationId: string;
+  renovationId?: string;
   renovationName?: string;
+  backHref?: string;
 }
 
 export function PlannerStudio({
   initialProject,
   renovationId,
   renovationName,
+  backHref = '/projetos-3d',
 }: PlannerStudioProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -315,7 +317,7 @@ export function PlannerStudio({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push('/renovations/planner-3d')}
+            onClick={() => router.push(backHref)}
             className="text-slate-400 hover:text-white h-8 px-2"
             title="Voltar para a Lista de Projetos 3D"
           >

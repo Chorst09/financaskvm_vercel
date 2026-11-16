@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { 
   Renovation3DProject, 
   ProjectMetrics, 
+  Project3DType,
   Wall, 
   Opening, 
   PlacedFurnitureItem,
@@ -117,15 +118,17 @@ export function useRenovation3DProjects(renovationId?: string) {
   }, [setStoredProjects]);
 
   const createProjectFromTemplate = useCallback((
-    targetRenovationId: string, 
-    templateId: string, 
-    customName?: string
+    targetRenovationId?: string, 
+    templateId: string = 'template_studio_modern', 
+    customName?: string,
+    projectType: Project3DType = 'interior_design'
   ): Renovation3DProject => {
     const template = ROOM_TEMPLATES.find(t => t.id === templateId) || ROOM_TEMPLATES[0];
     const now = new Date().toISOString();
     const newProject: Renovation3DProject = {
       id: uuidv4(),
-      renovationId: targetRenovationId,
+      renovationId: targetRenovationId || undefined,
+      projectType,
       name: customName || template.name,
       description: template.description,
       walls: JSON.parse(JSON.stringify(template.projectData.walls)),
@@ -143,15 +146,17 @@ export function useRenovation3DProjects(renovationId?: string) {
   }, [setStoredProjects]);
 
   const createEmptyProject = useCallback((
-    targetRenovationId: string, 
-    name: string = 'Novo Projeto 3D'
+    targetRenovationId?: string, 
+    name: string = 'Novo Projeto 3D',
+    projectType: Project3DType = 'interior_design'
   ): Renovation3DProject => {
     const now = new Date().toISOString();
     const newProject: Renovation3DProject = {
       id: uuidv4(),
-      renovationId: targetRenovationId,
+      renovationId: targetRenovationId || undefined,
+      projectType,
       name,
-      description: 'Projeto de ambientes 3D e 360°',
+      description: 'Projeto arquitetônico de interiores 3D e 360°',
       walls: [
         { id: uuidv4(), start: { x: 0, y: 0 }, end: { x: 6.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
         { id: uuidv4(), start: { x: 6.0, y: 0 }, end: { x: 6.0, y: 4.5 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
