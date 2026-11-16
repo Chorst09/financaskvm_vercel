@@ -14,6 +14,7 @@ import {
   CreditCard,
   GitCompare,
   Hammer,
+  Box,
   Home,
   Key,
   Landmark,
@@ -81,6 +82,7 @@ const mainSections: MenuSection[] = [
     items: [
       { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: TrendingUp },
       { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
+      { id: 'renovations-planner-3d', label: 'Projetos 3D / 360°', href: '/renovations/planner-3d', icon: Box },
     ],
   },
 ];

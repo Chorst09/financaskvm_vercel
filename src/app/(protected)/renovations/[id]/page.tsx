@@ -25,7 +25,10 @@ import {
   Users,
   Package,
   Shield,
-  Search
+  Search,
+  Box,
+  Compass,
+  Sparkles
 } from 'lucide-react';
 import { BudgetProgressBar } from '@/components/renovations/budget-progress-bar';
 import { format, parseISO, differenceInDays } from 'date-fns';
@@ -123,7 +126,14 @@ export default function RenovationDetailPage() {
             <p className="text-muted-foreground mt-2">{renovation.description}</p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button 
+            onClick={() => router.push(`/renovations/${renovationId}/planner-3d`)}
+            className="bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-semibold shadow-md"
+          >
+            <Box className="mr-2 h-4 w-4" />
+            Projeto 3D / 360°
+          </Button>
           <Button onClick={() => router.push(`/renovations/${renovationId}/price-search`)} variant="outline">
             <Search className="mr-2 h-4 w-4" />
             Pesquisa de Preços
@@ -283,8 +293,46 @@ export default function RenovationDetailPage() {
         </CardContent>
       </Card>
 
+      {/* Projeto 3D / 360° Banner */}
+      <Card className="bg-gradient-to-r from-slate-900 via-sky-950/40 to-slate-900 border-sky-500/30 overflow-hidden shadow-lg">
+        <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Badge className="bg-sky-500/20 text-sky-400 border-sky-500/30 flex items-center gap-1">
+                <Sparkles className="h-3 w-3" />
+                Módulo 3D & 360°
+              </Badge>
+              <span className="text-xs text-slate-400">Planta 2D • Render 3D • Tour 360°</span>
+            </div>
+            <h3 className="text-xl font-bold text-slate-100 font-headline">Projeto 3D & 360° da Reforma</h3>
+            <p className="text-sm text-slate-300 max-w-2xl">
+              Desenhe paredes com medidas milimétricas, aplique porcelanatos ou vinílicos, teste cores de tintas, decore com mais de 30 móveis e faça um tour virtual 360° em primeira pessoa com cálculo automático para materiais da obra.
+            </p>
+          </div>
+          <Button 
+            size="lg"
+            className="bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold shadow-xl whitespace-nowrap"
+            onClick={() => router.push(`/renovations/${renovationId}/planner-3d`)}
+          >
+            <Box className="mr-2 h-5 w-5" />
+            Abrir Estúdio 3D / 360°
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Ações Rápidas */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Button 
+          variant="outline" 
+          className="h-20 border-sky-500/30 hover:bg-sky-950/20"
+          onClick={() => router.push(`/renovations/${renovationId}/planner-3d`)}
+        >
+          <div className="flex flex-col items-center gap-2 text-sky-400">
+            <Box className="h-6 w-6" />
+            <span className="text-slate-200">Projeto 3D / 360°</span>
+          </div>
+        </Button>
+
         <Button 
           variant="outline" 
           className="h-20"

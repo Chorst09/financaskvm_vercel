@@ -1,0 +1,278 @@
+"use client";
+
+import React, { useRef, useEffect, useState, useCallback } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { Renovation3DProject } from '@/lib/types-renovation-3d';
+import { buildSceneFromProject } from './planner-three-builder';
+import { Button } from '@/components/ui/button';
+import { 
+  Camera, 
+  RotateCcw, 
+  Layers, 
+  Maximize2, 
+  Sun, 
+  Eye 
+} from 'lucide-react';
+
+interface Planner3DCanvasProps {
+  project: Renovation3DProject;
+  selectedId: string | null;
+  onSelect: (type: 'wall' | 'furniture' | 'room' | 'opening' | null, id: string | null) => void;
+  onUpdateProject: (updated: Renovation3DProject) => void;
+}
+
+export function Planner3DCanvas({
+  project,
+  selectedId,
+  onSelect,
+  onUpdateProject,
+}: Planner3DCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const interactiveObjectsRef = useRef<THREE.Object3D[]>([]);
+
+  const [isReady, setIsReady] = useState(false);
+
+  // Initialize Three.js scene
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
+
+    // 1. Scene
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0B0F19'); // Elegant dark architectural studio background
+    scene.fog = new THREE.FogExp2('#0B0F19', 0.025);
+    sceneRef.current = scene;
+
+    // 2. Camera
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+    camera.position.set(10, 8, 12);
+    cameraRef.current = camera;
+
+    // 3. Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    container.appendChild(renderer.domElement);
+    rendererRef.current = renderer;
+
+    // 4. Orbit Controls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02; // Don't go below floor
+    controls.minDistance = 1;
+    controls.maxDistance = 40;
+    controls.target.set(3.5, 0.5, 2.5);
+    controlsRef.current = controls;
+
+    // 5. Lighting
+    const ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.7);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xFFFBEB, 1.3);
+    sunLight.position.set(12, 16, 8);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 0.5;
+    sunLight.shadow.camera.far = 40;
+    sunLight.shadow.camera.left = -12;
+    sunLight.shadow.camera.right = 12;
+    sunLight.shadow.camera.top = 12;
+    sunLight.shadow.camera.bottom = -12;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93C5FD, 0.5);
+    fillLight.position.set(-10, 8, -10);
+    scene.add(fillLight);
+
+    // 6. Architectural Ground Grid
+    const gridHelper = new THREE.GridHelper(30, 30, 0x334155, 0x1E293B);
+    gridHelper.position.y = -0.01;
+    scene.add(gridHelper);
+
+    // Render loop
+    let animationFrameId: number;
+    const animate = () => {
+      animationFrameId = requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    animate();
+    setIsReady(true);
+
+    // Resize handler
+    const handleResize = () => {
+      if (!container || !renderer || !camera) return;
+      const newW = container.clientWidth;
+      const newH = container.clientHeight;
+      camera.aspect = newW / newH;
+      camera.updateProjectionMatrix();
+      renderer.setSize(newW, newH);
+    };
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', handleResize);
+      renderer.dispose();
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
+      }
+    };
+  }, []);
+
+  // Rebuild scene when project data changes
+  useEffect(() => {
+    if (!sceneRef.current || !isReady) return;
+    const { interactiveObjects } = buildSceneFromProject(sceneRef.current, project, selectedId);
+    interactiveObjectsRef.current = interactiveObjects;
+  }, [project, selectedId, isReady]);
+
+  // Handle Raycasting click for selection
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const container = containerRef.current;
+    const camera = cameraRef.current;
+    if (!container || !camera) return;
+
+    const rect = container.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(mouse, camera);
+
+    const intersects = raycaster.intersectObjects(interactiveObjectsRef.current, true);
+    if (intersects.length > 0) {
+      // Find top object with userData
+      let target: THREE.Object3D | null = intersects[0].object;
+      while (target && (!target.userData || !target.userData.id)) {
+        target = target.parent;
+      }
+      if (target && target.userData && target.userData.id) {
+        onSelect(target.userData.type, target.userData.id);
+        return;
+      }
+    }
+    // Clicked background
+    onSelect(null, null);
+  };
+
+  // Reset view to isometric
+  const handleResetCamera = () => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    cameraRef.current.position.set(10, 8, 12);
+    controlsRef.current.target.set(3.5, 0.5, 2.5);
+    controlsRef.current.update();
+  };
+
+  // Top view
+  const handleTopView = () => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    cameraRef.current.position.set(3.5, 15, 2.5);
+    controlsRef.current.target.set(3.5, 0, 2.5);
+    controlsRef.current.update();
+  };
+
+  // Toggle dollhouse cutaway
+  const handleToggleCutaway = () => {
+    onUpdateProject({
+      ...project,
+      settings: {
+        ...project.settings,
+        ceilingCutout: !project.settings?.ceilingCutout,
+      },
+    });
+  };
+
+  // Take HD Snapshot
+  const handleTakeSnapshot = () => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const dataUrl = renderer.domElement.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = `${project.name.toLowerCase().replace(/\s+/g, '-')}-3d-render.png`;
+    link.href = dataUrl;
+    link.click();
+  };
+
+  return (
+    <div className="relative w-full h-full select-none overflow-hidden bg-slate-950">
+      <div 
+        ref={containerRef} 
+        className="w-full h-full cursor-grab active:cursor-grabbing"
+        onPointerDown={handlePointerDown}
+      />
+
+      {/* Floating 3D Toolbar */}
+      <div className="absolute top-4 right-4 flex items-center gap-2 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg p-1.5 shadow-xl">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 text-xs text-slate-300 hover:text-white"
+          onClick={handleResetCamera}
+          title="Visão Isométrica 3D"
+        >
+          <RotateCcw className="h-3.5 w-3.5 mr-1" />
+          Isométrica
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 text-xs text-slate-300 hover:text-white"
+          onClick={handleTopView}
+          title="Vista Superior 3D"
+        >
+          <Eye className="h-3.5 w-3.5 mr-1" />
+          Vista Superior
+        </Button>
+
+        <Button
+          variant={project.settings?.ceilingCutout ? 'secondary' : 'ghost'}
+          size="sm"
+          className="h-8 text-xs"
+          onClick={handleToggleCutaway}
+          title="Alternar Modo Corte / Dollhouse"
+        >
+          <Layers className="h-3.5 w-3.5 mr-1" />
+          {project.settings?.ceilingCutout ? 'Corte Dollhouse: Ativo' : 'Paredes Altas'}
+        </Button>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-xs border-slate-700 bg-slate-800/80 text-white hover:bg-slate-700"
+          onClick={handleTakeSnapshot}
+          title="Capturar Render em Alta Resolução"
+        >
+          <Camera className="h-3.5 w-3.5 mr-1" />
+          Foto 3D
+        </Button>
+      </div>
+
+      {/* Instructions HUD */}
+      <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-4">
+        <span>🖱️ Botão Esquerdo: Girar 360°</span>
+        <span>🖱️ Botão Direito: Transladar (Pan)</span>
+        <span>🔍 Scroll: Zoom In/Out</span>
+        <span>👆 Clique em móveis ou paredes para editar</span>
+      </div>
+    </div>
+  );
+}

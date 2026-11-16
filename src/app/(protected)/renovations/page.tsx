@@ -39,7 +39,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
-  Shield
+  Shield,
+  Box
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -111,7 +112,14 @@ export default function RenovationsPage() {
           </p>
         </div>
         
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <Button 
+            variant="outline" 
+            onClick={() => router.push('/renovations/planner-3d')}
+            className="border-sky-500/40 text-sky-400 hover:bg-sky-950/20"
+          >
+            <Box className="mr-2 h-4 w-4" /> Projetos 3D / 360°
+          </Button>
           <Button onClick={() => router.push('/renovations/new')}>
             <PlusCircle className="mr-2 h-4 w-4" /> Nova Reforma
           </Button>
@@ -164,6 +172,16 @@ export default function RenovationsPage() {
                       )}
                     </div>
                     <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="border-sky-500/40 text-sky-400 hover:bg-sky-950/20"
+                        onClick={() => router.push(`/renovations/${renovation.id}/planner-3d`)}
+                        title="Abrir Projeto 3D / 360°"
+                      >
+                        <Box className="h-4 w-4 mr-1" />
+                        3D / 360°
+                      </Button>
                       <Button 
                         variant="outline" 
                         size="sm" 

@@ -1,0 +1,165 @@
+export type ViewMode = '2d' | '3d' | '360';
+
+export type ToolMode = 
+  | 'select' 
+  | 'wall' 
+  | 'room_rect' 
+  | 'door' 
+  | 'window' 
+  | 'furniture' 
+  | 'measure';
+
+export interface Point2D {
+  x: number; // In meters
+  y: number; // In meters
+}
+
+export interface Wall {
+  id: string;
+  start: Point2D;
+  end: Point2D;
+  thickness: number; // In meters (default 0.15)
+  height: number;    // In meters (default 2.80)
+  color: string;     // Hex color (default #F1F5F9)
+  finishId: string;  // Finish texture/type ID (e.g. 'paint_matte', 'brick_white')
+}
+
+export type OpeningType = 
+  | 'door_single' 
+  | 'door_double' 
+  | 'door_sliding' 
+  | 'window_standard' 
+  | 'window_large' 
+  | 'window_bathroom';
+
+export interface Opening {
+  id: string;
+  wallId: string;
+  type: OpeningType;
+  position: number;  // Distance along wall from start (in meters)
+  width: number;     // In meters
+  height: number;    // In meters
+  elevation: number; // Height from floor in meters (0 for doors, ~1.0 for windows)
+}
+
+export interface RoomZone {
+  id: string;
+  name: string;
+  polygon: Point2D[];
+  floorFinishId: string;
+  wallFinishId: string;
+  wallColor: string;
+  areaM2: number;
+  perimeterM: number;
+}
+
+export type FurnitureCategory = 
+  | 'living' 
+  | 'bedroom' 
+  | 'kitchen' 
+  | 'bathroom' 
+  | 'office' 
+  | 'dining'
+  | 'decor' 
+  | 'lighting'
+  | 'appliances';
+
+export interface FurnitureCatalogItem {
+  id: string;
+  name: string;
+  category: FurnitureCategory;
+  defaultDimensions: {
+    width: number;  // X (meters)
+    depth: number;  // Y (meters)
+    height: number; // Z (meters)
+  };
+  defaultElevation: number; // Elevation from floor (meters)
+  defaultColor: string;
+  material: string;
+  estimatedPrice: number; // BRL
+  modelType: string;      // Procedural 3D mesh identifier
+  iconSvg?: string;
+  description: string;
+}
+
+export interface PlacedFurnitureItem {
+  id: string;
+  catalogId: string;
+  name: string;
+  category: FurnitureCategory;
+  position: {
+    x: number;
+    y: number;
+    z: number;
+  };
+  rotation: number; // In degrees (0 - 360)
+  dimensions: {
+    width: number;
+    depth: number;
+    height: number;
+  };
+  color: string;
+  material: string;
+  estimatedPrice: number;
+  notes?: string;
+}
+
+export interface PanoramaPoint {
+  id: string;
+  name: string;
+  position: Point2D;
+  height: number; // Eye level in meters (default 1.60)
+}
+
+export interface FloorFinish {
+  id: string;
+  name: string;
+  category: 'porcelain' | 'vinyl' | 'laminate' | 'wood' | 'marble' | 'tile' | 'concrete';
+  color: string;
+  texturePattern: 'grid' | 'plank' | 'chevron' | 'marble' | 'smooth' | 'pattern';
+  estimatedCostPerM2: number; // BRL
+  description: string;
+}
+
+export interface WallFinish {
+  id: string;
+  name: string;
+  category: 'paint' | 'brick' | 'slats' | 'marble' | 'tile' | 'concrete';
+  color: string;
+  texturePattern: 'smooth' | 'brick' | 'slats' | 'marble' | 'subway';
+  estimatedCostPerM2: number; // BRL
+  description: string;
+}
+
+export interface ProjectMetrics {
+  totalFloorAreaM2: number;
+  totalWallAreaM2: number;
+  totalPerimeterM: number;
+  furnitureCount: number;
+  furnitureTotalCost: number;
+  flooringTotalCost: number;
+  wallFinishTotalCost: number;
+  totalEstimatedBudget: number;
+}
+
+export interface Renovation3DProject {
+  id: string;
+  renovationId: string;
+  name: string;
+  description?: string;
+  walls: Wall[];
+  openings: Opening[];
+  rooms: RoomZone[];
+  items: PlacedFurnitureItem[];
+  panoramaPoints: PanoramaPoint[];
+  settings: {
+    wallDefaultHeight: number;
+    wallDefaultThickness: number;
+    gridSize: number;       // Grid cell in meters (default 0.50)
+    snapToGrid: boolean;
+    showDimensions: boolean;
+    ceilingCutout: boolean; // Dollhouse cutaway view in 3D
+  };
+  createdAt: string;
+  updatedAt: string;
+}

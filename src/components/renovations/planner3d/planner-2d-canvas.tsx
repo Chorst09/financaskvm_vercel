@@ -1,0 +1,675 @@
+"use client";
+
+import React, { useRef, useEffect, useState, useCallback } from 'react';
+import type { 
+  Renovation3DProject, 
+  Wall, 
+  PlacedFurnitureItem, 
+  Opening, 
+  RoomZone, 
+  Point2D, 
+  ToolMode 
+} from '@/lib/types-renovation-3d';
+import { v4 as uuidv4 } from 'uuid';
+
+interface Planner2DCanvasProps {
+  project: Renovation3DProject;
+  toolMode: ToolMode;
+  selectedId: string | null;
+  onSelect: (type: 'wall' | 'furniture' | 'room' | 'opening' | null, id: string | null) => void;
+  onUpdateProject: (updated: Renovation3DProject) => void;
+  activeItemToPlace?: PlacedFurnitureItem | null;
+  onItemPlaced?: () => void;
+}
+
+export function Planner2DCanvas({
+  project,
+  toolMode,
+  selectedId,
+  onSelect,
+  onUpdateProject,
+  activeItemToPlace,
+  onItemPlaced,
+}: Planner2DCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Pan and Zoom
+  const [zoom, setZoom] = useState<number>(65); // Pixels per meter
+  const [offset, setOffset] = useState<Point2D>({ x: 120, y: 120 });
+  const [isPanning, setIsPanning] = useState<boolean>(false);
+  const [panStart, setPanStart] = useState<Point2D>({ x: 0, y: 0 });
+
+  // Wall drawing state
+  const [wallStartPoint, setWallStartPoint] = useState<Point2D | null>(null);
+  const [cursorMeters, setCursorMeters] = useState<Point2D>({ x: 0, y: 0 });
+
+  // Rect room drawing state
+  const [rectStartPoint, setRectStartPoint] = useState<Point2D | null>(null);
+
+  // Dragging placed item
+  const [isDraggingItem, setIsDraggingItem] = useState<boolean>(false);
+  const [dragItemOffset, setDragItemOffset] = useState<Point2D>({ x: 0, y: 0 });
+
+  // Convert screen coordinates to meters
+  const screenToMeters = useCallback((screenX: number, screenY: number): Point2D => {
+    return {
+      x: (screenX - offset.x) / zoom,
+      y: (screenY - offset.y) / zoom,
+    };
+  }, [offset, zoom]);
+
+  // Convert meters to screen coordinates
+  const metersToScreen = useCallback((mx: number, my: number): Point2D => {
+    return {
+      x: mx * zoom + offset.x,
+      y: my * zoom + offset.y,
+    };
+  }, [offset, zoom]);
+
+  // Snap to grid
+  const snap = useCallback((val: number, step: number = 0.10): number => {
+    if (!project.settings?.snapToGrid) return val;
+    return Math.round(val / step) * step;
+  }, [project.settings?.snapToGrid]);
+
+  // Redraw canvas
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Handle high DPI
+    const width = canvas.parentElement?.clientWidth || 800;
+    const height = canvas.parentElement?.clientHeight || 600;
+    canvas.width = width;
+    canvas.height = height;
+
+    // Clear background
+    ctx.fillStyle = '#0F172A'; // Dark slate background matching FinancasZen
+    ctx.fillRect(0, 0, width, height);
+
+    // 1. Draw Architectural Grid
+    const gridSizeMeters = project.settings?.gridSize || 0.50;
+    const gridPixels = gridSizeMeters * zoom;
+
+    ctx.lineWidth = 1;
+    // Sub-grid (0.5m)
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.4)';
+    const startX = offset.x % gridPixels;
+    const startY = offset.y % gridPixels;
+
+    ctx.beginPath();
+    for (let x = startX; x < width; x += gridPixels) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = startY; y < height; y += gridPixels) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+
+    // Major grid (1m)
+    const majorGridPixels = 1.0 * zoom;
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.6)';
+    ctx.beginPath();
+    const startMajorX = offset.x % majorGridPixels;
+    const startMajorY = offset.y % majorGridPixels;
+    for (let x = startMajorX; x < width; x += majorGridPixels) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = startMajorY; y < height; y += majorGridPixels) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+
+    // Origin crosshair (0,0)
+    const origin = metersToScreen(0, 0);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(origin.x - 12, origin.y);
+    ctx.lineTo(origin.x + 12, origin.y);
+    ctx.moveTo(origin.x, origin.y - 12);
+    ctx.lineTo(origin.x, origin.y + 12);
+    ctx.stroke();
+
+    // 2. Draw Rooms (Polygons & Labels)
+    project.rooms.forEach(room => {
+      if (!room.polygon || room.polygon.length < 3) return;
+
+      ctx.beginPath();
+      const first = metersToScreen(room.polygon[0].x, room.polygon[0].y);
+      ctx.moveTo(first.x, first.y);
+      for (let i = 1; i < room.polygon.length; i++) {
+        const p = metersToScreen(room.polygon[i].x, room.polygon[i].y);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+
+      // Floor tint
+      ctx.fillStyle = room.id === selectedId ? 'rgba(56, 189, 248, 0.25)' : 'rgba(30, 41, 59, 0.55)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Room Center Label
+      let cx = 0;
+      let cy = 0;
+      room.polygon.forEach(p => { cx += p.x; cy += p.y; });
+      cx /= room.polygon.length;
+      cy /= room.polygon.length;
+      const screenCenter = metersToScreen(cx, cy);
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(room.name, screenCenter.x, screenCenter.y - 4);
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(`${(room.areaM2 || 0).toFixed(1)} m²`, screenCenter.x, screenCenter.y + 14);
+    });
+
+    // 3. Draw Walls
+    project.walls.forEach(wall => {
+      const p1 = metersToScreen(wall.start.x, wall.start.y);
+      const p2 = metersToScreen(wall.end.x, wall.end.y);
+      const thicknessPx = (wall.thickness || 0.15) * zoom;
+      const isSelected = wall.id === selectedId;
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineWidth = thicknessPx;
+      ctx.lineCap = 'square';
+      ctx.strokeStyle = isSelected ? '#38BDF8' : '#CBD5E1';
+      ctx.stroke();
+
+      // Dimension text (medida cotada)
+      if (project.settings?.showDimensions) {
+        const dx = wall.end.x - wall.start.x;
+        const dy = wall.end.y - wall.start.y;
+        const lengthM = Math.sqrt(dx * dx + dy * dy);
+
+        if (lengthM > 0.4) {
+          const midX = (p1.x + p2.x) / 2;
+          const midY = (p1.y + p2.y) / 2;
+          const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+          ctx.save();
+          ctx.translate(midX, midY);
+          // Keep text readable right side up
+          const rot = angle > Math.PI / 2 || angle < -Math.PI / 2 ? angle + Math.PI : angle;
+          ctx.rotate(rot);
+
+          // Dimension badge
+          const label = `${lengthM.toFixed(2)} m`;
+          ctx.font = 'bold 11px system-ui, sans-serif';
+          const textWidth = ctx.measureText(label).width;
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(-textWidth / 2 - 4, -thicknessPx / 2 - 14, textWidth + 8, 16);
+          ctx.fillStyle = isSelected ? '#38BDF8' : '#F8FAFC';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, 0, -thicknessPx / 2 - 2);
+
+          ctx.restore();
+        }
+      }
+    });
+
+    // 4. Draw Openings (Doors & Windows)
+    project.openings.forEach(op => {
+      const wall = project.walls.find(w => w.id === op.wallId);
+      if (!wall) return;
+
+      const dx = wall.end.x - wall.start.x;
+      const dy = wall.end.y - wall.start.y;
+      const wallLength = Math.sqrt(dx * dx + dy * dy);
+      if (wallLength < 0.1) return;
+
+      const t = op.position / wallLength;
+      const opCenterX = wall.start.x + dx * t;
+      const opCenterY = wall.start.y + dy * t;
+      const screenPos = metersToScreen(opCenterX, opCenterY);
+      const angle = Math.atan2(dy, dx);
+      const widthPx = op.width * zoom;
+
+      ctx.save();
+      ctx.translate(screenPos.x, screenPos.y);
+      ctx.rotate(angle);
+
+      if (op.type.startsWith('window')) {
+        // Window symbol: blue double lines
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(-widthPx / 2, -4, widthPx, 8);
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -2);
+        ctx.lineTo(widthPx / 2, -2);
+        ctx.moveTo(-widthPx / 2, 2);
+        ctx.lineTo(widthPx / 2, 2);
+        ctx.stroke();
+      } else {
+        // Door symbol: opening + swing arc
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(-widthPx / 2, -5, widthPx, 10);
+
+        // Door leaf & arc
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, 0);
+        ctx.lineTo(-widthPx / 2, -widthPx);
+        ctx.stroke();
+
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(-widthPx / 2, 0, widthPx, -Math.PI / 2, 0, false);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    });
+
+    // 5. Draw Furniture Items (Top-down plan view)
+    project.items.forEach(item => {
+      const screenPos = metersToScreen(item.position.x, item.position.y);
+      const wPx = item.dimensions.width * zoom;
+      const dPx = item.dimensions.depth * zoom;
+      const isSelected = item.id === selectedId;
+
+      ctx.save();
+      ctx.translate(screenPos.x, screenPos.y);
+      ctx.rotate((item.rotation * Math.PI) / 180);
+
+      // Body box
+      ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#475569');
+      ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+      ctx.lineWidth = isSelected ? 2 : 1;
+
+      // Rounded rectangle
+      ctx.beginPath();
+      ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Orientation marker (top edge highlight)
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath();
+      ctx.arc(0, -dPx / 2 + 6, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Label text
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.name.slice(0, 16), 0, 3);
+
+      // Selection rotation handle
+      if (isSelected) {
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -dPx / 2);
+        ctx.lineTo(0, -dPx / 2 - 18);
+        ctx.stroke();
+
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(0, -dPx / 2 - 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    });
+
+    // 6. Draw Active Wall Preview
+    if (toolMode === 'wall' && wallStartPoint) {
+      const p1 = metersToScreen(wallStartPoint.x, wallStartPoint.y);
+      const p2 = metersToScreen(cursorMeters.x, cursorMeters.y);
+      const dx = cursorMeters.x - wallStartPoint.x;
+      const dy = cursorMeters.y - wallStartPoint.y;
+      const lengthM = Math.sqrt(dx * dx + dy * dy);
+
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineWidth = (project.settings?.wallDefaultThickness || 0.15) * zoom;
+      ctx.strokeStyle = '#22C55E'; // Green preview
+      ctx.stroke();
+
+      // Length tooltip
+      ctx.fillStyle = '#22C55E';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillText(`${lengthM.toFixed(2)} m`, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 - 12);
+    }
+
+    // 7. Draw Rect Room Preview
+    if (toolMode === 'room_rect' && rectStartPoint) {
+      const p1 = metersToScreen(rectStartPoint.x, rectStartPoint.y);
+      const p2 = metersToScreen(cursorMeters.x, cursorMeters.y);
+      const rx = Math.min(p1.x, p2.x);
+      const ry = Math.min(p1.y, p2.y);
+      const rw = Math.abs(p2.x - p1.x);
+      const rh = Math.abs(p2.y - p1.y);
+
+      ctx.strokeStyle = '#22C55E';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+
+      const area = Math.abs(cursorMeters.x - rectStartPoint.x) * Math.abs(cursorMeters.y - rectStartPoint.y);
+      ctx.fillStyle = '#22C55E';
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.fillText(`${area.toFixed(1)} m²`, rx + rw / 2, ry + rh / 2);
+    }
+
+    // 8. Draw Active Furniture Placement Preview
+    if (activeItemToPlace) {
+      const screenPos = metersToScreen(cursorMeters.x, cursorMeters.y);
+      const wPx = activeItemToPlace.dimensions.width * zoom;
+      const dPx = activeItemToPlace.dimensions.depth * zoom;
+
+      ctx.save();
+      ctx.translate(screenPos.x, screenPos.y);
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
+      ctx.strokeStyle = '#22C55E';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-wPx / 2, -dPx / 2, wPx, dPx);
+      ctx.fillRect(-wPx / 2, -dPx / 2, wPx, dPx);
+      ctx.restore();
+    }
+  }, [project, toolMode, selectedId, zoom, offset, wallStartPoint, rectStartPoint, cursorMeters, activeItemToPlace, metersToScreen]);
+
+  // Handle Mouse Events
+  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const clientX = e.clientX - rect.left;
+    const clientY = e.clientY - rect.top;
+    const mPos = screenToMeters(clientX, clientY);
+    const snappedPos = { x: snap(mPos.x), y: snap(mPos.y) };
+
+    // Middle click or Alt/Space -> Pan
+    if (e.button === 1 || e.altKey || e.shiftKey) {
+      setIsPanning(true);
+      setPanStart({ x: clientX - offset.x, y: clientY - offset.y });
+      return;
+    }
+
+    if (activeItemToPlace) {
+      // Place furniture item
+      const newItem: PlacedFurnitureItem = {
+        ...activeItemToPlace,
+        id: uuidv4(),
+        position: { x: snappedPos.x, y: snappedPos.y, z: activeItemToPlace.position?.z || 0 },
+      };
+      onUpdateProject({
+        ...project,
+        items: [...project.items, newItem],
+      });
+      onSelect('furniture', newItem.id);
+      if (onItemPlaced) onItemPlaced();
+      return;
+    }
+
+    if (toolMode === 'wall') {
+      if (!wallStartPoint) {
+        setWallStartPoint(snappedPos);
+      } else {
+        // Finish wall
+        const newWall: Wall = {
+          id: uuidv4(),
+          start: wallStartPoint,
+          end: snappedPos,
+          thickness: project.settings?.wallDefaultThickness || 0.15,
+          height: project.settings?.wallDefaultHeight || 2.80,
+          color: '#F1F5F9',
+          finishId: 'paint_white',
+        };
+        onUpdateProject({
+          ...project,
+          walls: [...project.walls, newWall],
+        });
+        setWallStartPoint(snappedPos); // Continue chaining walls
+      }
+      return;
+    }
+
+    if (toolMode === 'room_rect') {
+      if (!rectStartPoint) {
+        setRectStartPoint(snappedPos);
+      } else {
+        // Create 4 walls and 1 room
+        const x1 = Math.min(rectStartPoint.x, snappedPos.x);
+        const y1 = Math.min(rectStartPoint.y, snappedPos.y);
+        const x2 = Math.max(rectStartPoint.x, snappedPos.x);
+        const y2 = Math.max(rectStartPoint.y, snappedPos.y);
+        const thick = project.settings?.wallDefaultThickness || 0.15;
+        const h = project.settings?.wallDefaultHeight || 2.80;
+
+        const w1: Wall = { id: uuidv4(), start: { x: x1, y: y1 }, end: { x: x2, y: y1 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
+        const w2: Wall = { id: uuidv4(), start: { x: x2, y: y1 }, end: { x: x2, y: y2 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
+        const w3: Wall = { id: uuidv4(), start: { x: x2, y: y2 }, end: { x: x1, y: y2 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
+        const w4: Wall = { id: uuidv4(), start: { x: x1, y: y2 }, end: { x: x1, y: y1 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
+
+        const area = (x2 - x1) * (y2 - y1);
+        const perimeter = 2 * ((x2 - x1) + (y2 - y1));
+        const newRoom: RoomZone = {
+          id: uuidv4(),
+          name: 'Novo Cômodo',
+          polygon: [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: y2 }, { x: x1, y: y2 }],
+          floorFinishId: 'floor_porcelain_white',
+          wallFinishId: 'paint_white',
+          wallColor: '#F8FAFC',
+          areaM2: area,
+          perimeterM: perimeter,
+        };
+
+        onUpdateProject({
+          ...project,
+          walls: [...project.walls, w1, w2, w3, w4],
+          rooms: [...project.rooms, newRoom],
+        });
+        setRectStartPoint(null);
+      }
+      return;
+    }
+
+    if (toolMode === 'door' || toolMode === 'window') {
+      // Find nearest wall
+      let closestWall: Wall | null = null;
+      let minDistance = 0.5; // meters
+      let bestPosition = 0;
+
+      project.walls.forEach(wall => {
+        const dx = wall.end.x - wall.start.x;
+        const dy = wall.end.y - wall.start.y;
+        const length = Math.sqrt(dx * dx + dy * dy);
+        if (length < 0.1) return;
+
+        // Project point onto line
+        const u = ((mPos.x - wall.start.x) * dx + (mPos.y - wall.start.y) * dy) / (length * length);
+        if (u >= 0 && u <= 1) {
+          const projX = wall.start.x + u * dx;
+          const projY = wall.start.y + u * dy;
+          const dist = Math.sqrt((mPos.x - projX) ** 2 + (mPos.y - projY) ** 2);
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestWall = wall;
+            bestPosition = u * length;
+          }
+        }
+      });
+
+      if (closestWall) {
+        const wallObj: Wall = closestWall;
+        const newOpening: Opening = {
+          id: uuidv4(),
+          wallId: wallObj.id,
+          type: toolMode === 'door' ? 'door_single' : 'window_standard',
+          position: snap(bestPosition, 0.10),
+          width: toolMode === 'door' ? 0.80 : 1.40,
+          height: toolMode === 'door' ? 2.10 : 1.20,
+          elevation: toolMode === 'door' ? 0 : 1.00,
+        };
+        onUpdateProject({
+          ...project,
+          openings: [...project.openings, newOpening],
+        });
+        onSelect('opening', newOpening.id);
+      }
+      return;
+    }
+
+    // Default: Selection mode
+    // 1. Check furniture items
+    for (const item of [...project.items].reverse()) {
+      const halfW = item.dimensions.width / 2;
+      const halfD = item.dimensions.depth / 2;
+      if (
+        mPos.x >= item.position.x - halfW &&
+        mPos.x <= item.position.x + halfW &&
+        mPos.y >= item.position.y - halfD &&
+        mPos.y <= item.position.y + halfD
+      ) {
+        onSelect('furniture', item.id);
+        setIsDraggingItem(true);
+        setDragItemOffset({
+          x: mPos.x - item.position.x,
+          y: mPos.y - item.position.y,
+        });
+        return;
+      }
+    }
+
+    // 2. Check walls
+    for (const wall of project.walls) {
+      const dx = wall.end.x - wall.start.x;
+      const dy = wall.end.y - wall.start.y;
+      const length = Math.sqrt(dx * dx + dy * dy);
+      const u = ((mPos.x - wall.start.x) * dx + (mPos.y - wall.start.y) * dy) / (length * length);
+      if (u >= 0 && u <= 1) {
+        const projX = wall.start.x + u * dx;
+        const projY = wall.start.y + u * dy;
+        const dist = Math.sqrt((mPos.x - projX) ** 2 + (mPos.y - projY) ** 2);
+        if (dist <= (wall.thickness || 0.15) * 1.5) {
+          onSelect('wall', wall.id);
+          return;
+        }
+      }
+    }
+
+    // 3. Check rooms
+    for (const room of project.rooms) {
+      if (isPointInsidePolygon(mPos, room.polygon)) {
+        onSelect('room', room.id);
+        return;
+      }
+    }
+
+    // Clicked empty space
+    onSelect(null, null);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const clientX = e.clientX - rect.left;
+    const clientY = e.clientY - rect.top;
+
+    if (isPanning) {
+      setOffset({
+        x: clientX - panStart.x,
+        y: clientY - panStart.y,
+      });
+      return;
+    }
+
+    const mPos = screenToMeters(clientX, clientY);
+    const snapped = { x: snap(mPos.x), y: snap(mPos.y) };
+    setCursorMeters(snapped);
+
+    // Dragging selected furniture item
+    if (isDraggingItem && selectedId) {
+      const newX = snap(mPos.x - dragItemOffset.x);
+      const newY = snap(mPos.y - dragItemOffset.y);
+      onUpdateProject({
+        ...project,
+        items: project.items.map(it => 
+          it.id === selectedId 
+            ? { ...it, position: { ...it.position, x: newX, y: newY } } 
+            : it
+        ),
+      });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsPanning(false);
+    setIsDraggingItem(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+    const newZoom = Math.min(Math.max(zoom * zoomFactor, 20), 220);
+
+    // Zoom towards mouse cursor
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    setOffset({
+      x: mouseX - (mouseX - offset.x) * (newZoom / zoom),
+      y: mouseY - (mouseY - offset.y) * (newZoom / zoom),
+    });
+    setZoom(newZoom);
+  };
+
+  return (
+    <div className="relative w-full h-full overflow-hidden select-none bg-slate-950">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full cursor-crosshair"
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+        onWheel={handleWheel}
+      />
+
+      {/* Floating HUD info */}
+      <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-4">
+        <span>X: {cursorMeters.x.toFixed(2)} m</span>
+        <span>Y: {cursorMeters.y.toFixed(2)} m</span>
+        <span>Zoom: {Math.round((zoom / 65) * 100)}%</span>
+        <span className="text-slate-500">| Shift + Arrastar para mover visão</span>
+      </div>
+    </div>
+  );
+}
+
+// Point-in-polygon algorithm
+function isPointInsidePolygon(point: Point2D, polygon: Point2D[]): boolean {
+  if (!polygon || polygon.length < 3) return false;
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const xi = polygon[i].x, yi = polygon[i].y;
+    const xj = polygon[j].x, yj = polygon[j].y;
+    const intersect = ((yi > point.y) !== (yj > point.y))
+      && (point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
