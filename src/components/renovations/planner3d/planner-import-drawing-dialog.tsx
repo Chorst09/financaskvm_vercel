@@ -27,7 +27,9 @@ import {
   ExternalLink,
   Loader2,
   FileCode,
-  Image as ImageIcon
+  Image as ImageIcon,
+  AlertCircle,
+  ArrowRight
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -37,7 +39,7 @@ interface PlannerImportDrawingDialogProps {
   onConfirmPlaceItem: (item: PlacedFurnitureItem) => void;
 }
 
-type ImportMode = 'meshy' | 'blender' | 'procedural';
+type ImportMode = 'blender' | 'meshy';
 
 export function PlannerImportDrawingDialog({
   open,
@@ -45,11 +47,11 @@ export function PlannerImportDrawingDialog({
   onConfirmPlaceItem,
 }: PlannerImportDrawingDialogProps) {
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const modelFileInputRef = useRef<HTMLInputElement | null>(null);
+  const blenderFileInputRef = useRef<HTMLInputElement | null>(null);
+  const meshyFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Modo ativo: Meshy.ai (IA), Blender (Arquivo 3D) ou Procedural
-  const [activeMode, setActiveMode] = useState<ImportMode>('meshy');
+  // Modo ativo: Blender (Padrão, aceita imagens e .glb/.obj) ou Meshy.ai (Nuvem com IA)
+  const [activeMode, setActiveMode] = useState<ImportMode>('blender');
 
   // Meshy.ai API State
   const [meshyApiKey, setMeshyApiKey] = useState<string>('');
@@ -58,6 +60,7 @@ export function PlannerImportDrawingDialog({
   const [meshyProgress, setMeshyProgress] = useState<number>(0);
   const [meshyStatusText, setMeshyStatusText] = useState<string>('');
   const [meshyTaskId, setMeshyTaskId] = useState<string | null>(null);
+  const [showKeyRequiredAlert, setShowKeyRequiredAlert] = useState<boolean>(false);
 
   // 3D Model State (GLB / GLTF / OBJ de Meshy ou Blender)
   const [modelUrl, setModelUrl] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function PlannerImportDrawingDialog({
   const [modelFileName, setModelFileName] = useState<string>('');
   const [modelFileSize, setModelFileSize] = useState<string>('');
 
-  // Imagem 2D / Desenho
+  // Imagem 2D / Desenho / Foto
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageFileName, setImageFileName] = useState<string>('');
   const [name, setName] = useState<string>('Sofá Sob Medida');
@@ -99,10 +102,111 @@ export function PlannerImportDrawingDialog({
       description: 'Chave da Meshy.ai configurada no seu navegador.',
     });
     setShowKeyInput(false);
+    setShowKeyRequiredAlert(false);
   };
 
-  // Upload de Imagem (para Meshy.ai ou Procedural)
-  const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Upload no Modo Blender: Aceita Imagens (PNG, JPG, WebP) OU Arquivos 3D (.glb, .gltf, .obj)
+  const handleBlenderFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    const is3D = ext === 'glb' || ext === 'gltf' || ext === 'obj';
+    const isImg = file.type.startsWith('image/') || ext === 'png' || ext === 'jpg' || ext === 'jpeg' || ext === 'webp' || ext === 'svg';
+
+    if (!is3D && !isImg) {
+      toast({
+        variant: 'destructive',
+        title: 'Formato não suportado',
+        description: 'Selecione uma imagem (PNG, JPG, WebP) ou arquivo 3D (.glb, .gltf, .obj).',
+      });
+      return;
+    }
+
+    if (is3D) {
+      // Arquivo 3D (.glb / .gltf / .obj)
+      setModelFileName(file.name);
+      setModelFormat(ext === 'obj' ? 'obj' : 'glb');
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+      setModelFileSize(`${sizeMb} MB`);
+
+      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      setName(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string;
+        setModelUrl(dataUrl);
+        setImageUrl(null);
+
+        toast({
+          title: 'Arquivo 3D Blender Carregado',
+          description: `${file.name} pronto para inserção no ambiente.`,
+        });
+      };
+      reader.readAsDataURL(file);
+    } else {
+      // Imagem de Móvel (PNG, JPG, WebP) para Modelagem 3D Blender
+      setImageFileName(file.name);
+      setModelUrl(null);
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string;
+        setImageUrl(dataUrl);
+
+        const img = new Image();
+        img.onload = () => {
+          const ratio = img.width / img.height;
+          const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+
+          if (ratio >= 1.4) {
+            setDrawingType('sofa');
+            setName(cleanName.toLowerCase().includes('sofa') ? cleanName : `Sofá ${cleanName}`);
+            setCategory('living');
+            setWidth(2.20);
+            setDepth(0.95);
+            setHeight(0.85);
+            setEstimatedPrice(3500);
+          } else if (ratio >= 1.05) {
+            setDrawingType('table');
+            setName(cleanName.toLowerCase().includes('mesa') ? cleanName : `Mesa ${cleanName}`);
+            setCategory('dining');
+            setWidth(1.80);
+            setDepth(0.90);
+            setHeight(0.75);
+            setEstimatedPrice(2800);
+          } else if (ratio <= 0.7) {
+            setDrawingType('cabinet');
+            setName(cleanName.toLowerCase().includes('armario') ? cleanName : `Armário ${cleanName}`);
+            setCategory('bedroom');
+            setWidth(1.20);
+            setDepth(0.55);
+            setHeight(2.10);
+            setEstimatedPrice(2400);
+          } else {
+            setDrawingType('chair');
+            setName(cleanName.toLowerCase().includes('poltrona') ? cleanName : `Poltrona ${cleanName}`);
+            setCategory('living');
+            setWidth(0.85);
+            setDepth(0.80);
+            setHeight(0.80);
+            setEstimatedPrice(1600);
+          }
+
+          toast({
+            title: 'Imagem Carregada para o Blender',
+            description: 'Modelagem 3D volumétrica ativada com proporções reais.',
+          });
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Upload no Modo Meshy.ai (apenas imagens)
+  const handleMeshyImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -110,13 +214,12 @@ export function PlannerImportDrawingDialog({
       toast({
         variant: 'destructive',
         title: 'Formato inválido',
-        description: 'Selecione uma imagem PNG, JPG ou WebP.',
+        description: 'Selecione uma imagem PNG, JPG ou WebP para a IA.',
       });
       return;
     }
 
     setImageFileName(file.name);
-    // Limpar modelo anterior ao trocar imagem
     setModelUrl(null);
     setMeshyProgress(0);
 
@@ -125,87 +228,13 @@ export function PlannerImportDrawingDialog({
       const dataUrl = event.target?.result as string;
       setImageUrl(dataUrl);
 
-      const img = new Image();
-      img.onload = () => {
-        const ratio = img.width / img.height;
-        const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-
-        if (ratio >= 1.4) {
-          setDrawingType('sofa');
-          setName(cleanName.toLowerCase().includes('sofa') ? cleanName : `Sofá ${cleanName}`);
-          setCategory('living');
-          setWidth(2.20);
-          setDepth(0.95);
-          setHeight(0.85);
-          setEstimatedPrice(3500);
-        } else if (ratio >= 1.05) {
-          setDrawingType('table');
-          setName(cleanName.toLowerCase().includes('mesa') ? cleanName : `Mesa ${cleanName}`);
-          setCategory('dining');
-          setWidth(1.80);
-          setDepth(0.90);
-          setHeight(0.75);
-          setEstimatedPrice(2800);
-        } else if (ratio <= 0.7) {
-          setDrawingType('cabinet');
-          setName(cleanName.toLowerCase().includes('armario') ? cleanName : `Armário ${cleanName}`);
-          setCategory('bedroom');
-          setWidth(1.20);
-          setDepth(0.55);
-          setHeight(2.10);
-          setEstimatedPrice(2400);
-        } else {
-          setDrawingType('chair');
-          setName(cleanName.toLowerCase().includes('poltrona') ? cleanName : `Poltrona ${cleanName}`);
-          setCategory('living');
-          setWidth(0.85);
-          setDepth(0.80);
-          setHeight(0.80);
-          setEstimatedPrice(1600);
-        }
-      };
-      img.src = dataUrl;
+      const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      setName(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
     };
     reader.readAsDataURL(file);
   };
 
-  // Upload de Arquivo 3D (Blender .glb, .gltf, .obj)
-  const handleModelFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const ext = file.name.split('.').pop()?.toLowerCase();
-    if (ext !== 'glb' && ext !== 'gltf' && ext !== 'obj') {
-      toast({
-        variant: 'destructive',
-        title: 'Formato 3D não suportado',
-        description: 'Selecione um arquivo 3D exportado do Blender (.glb, .gltf ou .obj).',
-      });
-      return;
-    }
-
-    setModelFileName(file.name);
-    setModelFormat(ext === 'obj' ? 'obj' : 'glb');
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-    setModelFileSize(`${sizeMb} MB`);
-
-    const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-    setName(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      setModelUrl(dataUrl);
-
-      toast({
-        title: 'Modelo 3D Carregado',
-        description: `Arquivo ${file.name} pronto para posicionar no ambiente.`,
-      });
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Geração 3D com IA (Meshy.ai)
+  // Disparo da IA Meshy.ai
   const handleGenerateWithMeshy = async () => {
     if (!imageUrl) {
       toast({
@@ -216,9 +245,17 @@ export function PlannerImportDrawingDialog({
       return;
     }
 
+    // Se o usuário não tem chave da Meshy e quer gerar na nuvem
+    if (!meshyApiKey.trim()) {
+      setShowKeyRequiredAlert(true);
+      setShowKeyInput(true);
+      return;
+    }
+
     setMeshyLoading(true);
     setMeshyProgress(8);
     setMeshyStatusText('Iniciando pipeline de IA na Meshy.ai...');
+    setShowKeyRequiredAlert(false);
 
     try {
       const createRes = await fetch('/api/3d-ai/meshy/create', {
@@ -242,7 +279,6 @@ export function PlannerImportDrawingDialog({
       setMeshyProgress(20);
       setMeshyStatusText('Analisando geometria da imagem...');
 
-      // Polling de status a cada 3.5 segundos
       let attempts = 0;
       const interval = setInterval(async () => {
         attempts++;
@@ -284,7 +320,7 @@ export function PlannerImportDrawingDialog({
             });
           }
 
-          if (attempts > 80) { // Timeout de ~4.5 min
+          if (attempts > 80) {
             clearInterval(interval);
             setMeshyLoading(false);
             toast({
@@ -302,55 +338,65 @@ export function PlannerImportDrawingDialog({
       setMeshyLoading(false);
       toast({
         variant: 'destructive',
-        title: 'Erro ao gerar modelo 3D',
-        description: err.message || 'Verifique sua chave da Meshy.ai ou tente novamente.',
+        title: 'Erro na API Meshy.ai',
+        description: err.message || 'Verifique sua chave da Meshy.ai ou use o Motor Blender.',
       });
       setShowKeyInput(true);
     }
   };
 
-  // Preset rápido de tipo para procedural
+  // Alternar rapidamente para o Blender com a imagem já carregada
+  const handleSwitchToBlender = () => {
+    setActiveMode('blender');
+    setShowKeyRequiredAlert(false);
+    toast({
+      title: 'Modo Blender Ativado',
+      description: 'Sua imagem será modelada em 3D diretamente pelo motor Blender sem exigir chave de API.',
+    });
+  };
+
+  // Presets de tipo
   const handleSelectType = (type: 'sofa' | 'chair' | 'table' | 'cabinet' | 'bed' | 'artwork') => {
     setDrawingType(type);
-    const isGenericName = !name || name.includes('Móvel') || name.startsWith('IMG') || name.startsWith('Foto');
+    const isGeneric = !name || name.includes('Móvel') || name.startsWith('IMG') || name.startsWith('Foto');
 
     if (type === 'sofa') {
-      if (isGenericName) setName('Sofá Modular Confort');
+      if (isGeneric) setName('Sofá Modular Confort');
       setCategory('living');
       setWidth(2.20);
       setDepth(0.95);
       setHeight(0.85);
       setElevation(0);
     } else if (type === 'chair') {
-      if (isGenericName) setName('Poltrona de Design');
+      if (isGeneric) setName('Poltrona de Design');
       setCategory('living');
       setWidth(0.85);
       setDepth(0.80);
       setHeight(0.80);
       setElevation(0);
     } else if (type === 'table') {
-      if (isGenericName) setName('Mesa de Jantar');
+      if (isGeneric) setName('Mesa de Jantar');
       setCategory('dining');
       setWidth(1.80);
       setDepth(0.90);
       setHeight(0.75);
       setElevation(0);
     } else if (type === 'cabinet') {
-      if (isGenericName) setName('Armário / Marcenaria');
+      if (isGeneric) setName('Armário / Marcenaria');
       setCategory('bedroom');
       setWidth(1.60);
       setDepth(0.55);
       setHeight(2.20);
       setElevation(0);
     } else if (type === 'bed') {
-      if (isGenericName) setName('Cama Queen Estofada');
+      if (isGeneric) setName('Cama Queen Estofada');
       setCategory('bedroom');
       setWidth(1.60);
       setDepth(2.00);
       setHeight(1.10);
       setElevation(0);
     } else if (type === 'artwork') {
-      if (isGenericName) setName('Quadro Decorativo');
+      if (isGeneric) setName('Quadro Decorativo');
       setCategory('decor');
       setWidth(1.20);
       setDepth(0.05);
@@ -359,13 +405,13 @@ export function PlannerImportDrawingDialog({
     }
   };
 
-  // Confirmar e iniciar posicionamento no ambiente
+  // Confirmar e posicionar no ambiente
   const handleConfirm = () => {
     if (!modelUrl && !imageUrl) {
       toast({
         variant: 'destructive',
         title: 'Nenhum móvel selecionado',
-        description: 'Faça upload de uma imagem ou de um arquivo 3D antes de prosseguir.',
+        description: 'Faça upload de uma imagem ou arquivo 3D antes de prosseguir.',
       });
       return;
     }
@@ -385,17 +431,17 @@ export function PlannerImportDrawingDialog({
       color: '#CBD5E1',
       material: drawingType === 'artwork' ? 'glass' : drawingType === 'table' ? 'wood' : 'fabric',
       estimatedPrice: Number(estimatedPrice) || 0,
-      notes: activeMode === 'meshy' 
-        ? 'Modelo 3D gerado com IA (Meshy.ai)' 
-        : activeMode === 'blender' 
-        ? `Modelo 3D exportado do Blender: ${modelFileName}` 
-        : `Desenho procedural: ${imageFileName}`,
+      notes: activeMode === 'meshy' && modelUrl
+        ? 'Modelo 3D gerado com IA (Meshy.ai)'
+        : modelUrl
+        ? `Modelo 3D Blender (.glb/.obj): ${modelFileName}`
+        : `Modelagem 3D Blender a partir de imagem: ${imageFileName}`,
       customImageUrl: imageUrl || undefined,
       customDrawingType: drawingType,
       customTextureFit: drawingType === 'artwork' ? 'front_facade' : 'cover',
       modelUrl: modelUrl || undefined,
       modelFormat: modelFormat || (modelUrl ? 'glb' : 'procedural'),
-      modelSource: activeMode === 'meshy' ? 'meshy_ai' : activeMode === 'blender' ? 'blender' : 'procedural',
+      modelSource: activeMode === 'meshy' ? 'meshy_ai' : 'blender',
       meshyTaskId: meshyTaskId || undefined,
     };
 
@@ -404,7 +450,7 @@ export function PlannerImportDrawingDialog({
 
     toast({
       title: 'Móvel Pronto para Inserção',
-      description: 'Clique na planta baixa ou no ambiente 3D para posicioná-lo no local desejado.',
+      description: 'Clique no ambiente ou na planta baixa para posicionar o móvel.',
     });
   };
 
@@ -412,68 +458,202 @@ export function PlannerImportDrawingDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl bg-slate-900 border-slate-800 text-slate-100 max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex items-center gap-2 text-sky-400 text-xs font-semibold uppercase tracking-wider">
-            <Sparkles className="h-4 w-4" />
-            Modelagem 3D Avançada (Blender & Meshy.ai)
+          <div className="flex items-center gap-2 text-orange-400 text-xs font-semibold uppercase tracking-wider">
+            <Box className="h-4 w-4" />
+            Modelador 3D de Móveis (Blender & Meshy.ai)
           </div>
           <DialogTitle className="text-xl font-bold">Importar & Modelar Móveis em 3D</DialogTitle>
           <DialogDescription className="text-xs text-slate-400">
-            Crie modelos 3D volumétricos a partir de imagens via IA (Meshy.ai), importe arquivos (.glb/.obj) do Blender ou utilize o modelador arquitetônico.
+            Use o motor Blender (aceita fotos, desenhos e arquivos .glb/.obj) ou a IA generativa Meshy.ai para renderizar em 3D no ambiente.
           </DialogDescription>
         </DialogHeader>
 
-        {/* SELETOR DE MODO */}
-        <div className="grid grid-cols-3 gap-2 p-1.5 bg-slate-950/80 rounded-xl border border-slate-800">
-          <button
-            type="button"
-            onClick={() => setActiveMode('meshy')}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition ${
-              activeMode === 'meshy'
-                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/20'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>IA Meshy.ai</span>
-          </button>
-
+        {/* SELETOR DE MODO: BLENDER (PRINCIPAL) vs MESHY.AI */}
+        <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-950/80 rounded-xl border border-slate-800">
           <button
             type="button"
             onClick={() => setActiveMode('blender')}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition ${
               activeMode === 'blender'
                 ? 'bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-lg shadow-orange-500/20'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
             }`}
           >
-            <Box className="h-3.5 w-3.5" />
-            <span>Blender (.glb/.obj)</span>
+            <Box className="h-4 w-4" />
+            <span>Motor Blender (Imagens & Arquivos .glb)</span>
+            <Badge className="bg-orange-950/60 text-orange-200 text-[9px] border-orange-500/40 ml-1">
+              Grátis / Direto
+            </Badge>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveMode('procedural')}
-            className={`flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition ${
-              activeMode === 'procedural'
-                ? 'bg-gradient-to-r from-sky-600 to-cyan-600 text-white shadow-lg shadow-sky-500/20'
+            onClick={() => setActiveMode('meshy')}
+            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition ${
+              activeMode === 'meshy'
+                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/20'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
             }`}
           >
-            <Layers className="h-3.5 w-3.5" />
-            <span>Modelador Procedural</span>
+            <Sparkles className="h-4 w-4" />
+            <span>IA Meshy.ai (Nuvem)</span>
           </button>
         </div>
 
-        <div className="space-y-5 pt-1">
-          {/* ======================= MODO 1: MESHY.AI ======================= */}
+        <div className="space-y-4 pt-1">
+          {/* ======================= MODO BLENDER: ACEITA IMAGEM E ARQUIVO 3D ======================= */}
+          {activeMode === 'blender' && (
+            <div className="space-y-4">
+              <input
+                type="file"
+                ref={blenderFileInputRef}
+                onChange={handleBlenderFileChange}
+                accept="image/*,.glb,.gltf,.obj"
+                className="hidden"
+              />
+
+              {!imageUrl && !modelUrl ? (
+                <div
+                  onClick={() => blenderFileInputRef.current?.click()}
+                  className="border-2 border-dashed border-orange-500/50 hover:border-orange-400 rounded-2xl p-7 flex flex-col items-center justify-center cursor-pointer transition bg-orange-950/15 hover:bg-orange-950/30 text-center group"
+                >
+                  <div className="w-14 h-14 rounded-full bg-orange-500/10 text-orange-400 flex items-center justify-center mb-3 group-hover:scale-110 transition border border-orange-500/20">
+                    <Box className="h-7 w-7" />
+                  </div>
+                  <h4 className="font-bold text-sm text-slate-100">
+                    Clique ou arraste a FOTO / DESENHO do móvel ou Arquivo 3D (.glb/.obj)
+                  </h4>
+                  <p className="text-xs text-slate-300 max-w-md mt-1.5 leading-relaxed">
+                    Aceita <strong>fotos de sofás, croquis, desenhos (PNG, JPG, WebP)</strong> ou arquivos 3D exportados do Blender (<strong>.glb, .gltf, .obj</strong>).
+                  </p>
+                  <div className="flex items-center gap-2 mt-3">
+                    <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">PNG / JPG</span>
+                    <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">WebP / SVG</span>
+                    <span className="text-[10px] bg-orange-900/60 text-orange-200 px-2 py-0.5 rounded border border-orange-700/50">.GLB / .GLTF</span>
+                    <span className="text-[10px] bg-orange-900/60 text-orange-200 px-2 py-0.5 rounded border border-orange-700/50">.OBJ</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 bg-slate-800/80 border border-slate-700 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 overflow-hidden">
+                      {imageUrl ? (
+                        <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-600 shrink-0 bg-slate-950 flex items-center justify-center">
+                          <img src={imageUrl} alt="Desenho" className="object-contain w-full h-full" />
+                        </div>
+                      ) : (
+                        <div className="w-16 h-16 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0 border border-orange-500/30">
+                          <FileCode className="h-8 w-8" />
+                        </div>
+                      )}
+
+                      <div className="truncate">
+                        <span className="text-xs font-bold text-white block truncate">
+                          {modelFileName || imageFileName}
+                        </span>
+                        <div className="flex items-center gap-2 mt-1">
+                          {modelUrl ? (
+                            <Badge className="bg-orange-600 text-white text-[10px] uppercase font-mono">
+                              Arquivo 3D {modelFormat} ({modelFileSize})
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-emerald-600/90 text-white text-[10px]">
+                              <Check className="h-3 w-3 mr-1" /> Imagem no Motor 3D Blender
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => blenderFileInputRef.current?.click()}
+                      className="h-8 text-xs border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
+                    >
+                      Trocar Imagem / Arquivo
+                    </Button>
+                  </div>
+
+                  {/* Se for imagem, exibe seletor de tipo de geometria 3D Blender */}
+                  {imageUrl && (
+                    <div className="space-y-2 pt-2 border-t border-slate-700/60">
+                      <Label className="text-xs font-semibold text-slate-300">
+                        Estrutura 3D do Móvel (Motor Blender):
+                      </Label>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {[
+                          { id: 'sofa', label: 'Sofá', icon: '🛋️' },
+                          { id: 'chair', label: 'Poltrona', icon: '🪑' },
+                          { id: 'table', label: 'Mesa', icon: '🪑' },
+                          { id: 'cabinet', label: 'Armário', icon: '🚪' },
+                          { id: 'bed', label: 'Cama', icon: '🛏️' },
+                          { id: 'artwork', label: 'Quadro', icon: '🖼️' },
+                        ].map(t => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => handleSelectType(t.id as any)}
+                            className={`p-2 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
+                              drawingType === t.id
+                                ? 'bg-orange-600 border-orange-400 text-white shadow-lg'
+                                : 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            <span className="text-base">{t.icon}</span>
+                            <span className="text-[11px] font-semibold">{t.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ======================= MODO MESHY.AI ======================= */}
           {activeMode === 'meshy' && (
             <div className="space-y-4">
-              {/* Configuração da Chave da Meshy */}
+              {/* Aviso caso não tenha chave */}
+              {showKeyRequiredAlert && (
+                <div className="p-3 bg-amber-950/40 border border-amber-500/40 rounded-xl space-y-2">
+                  <div className="flex items-start gap-2 text-xs text-amber-200">
+                    <AlertCircle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold">Chave de API da Meshy.ai não configurada</p>
+                      <p className="text-slate-300 text-[11px] mt-0.5">
+                        A Meshy.ai é um serviço de nuvem que exige chave de API. Se você não tem chave agora, pode modelar <strong>instantaneamente e de graça com o Motor Blender</strong>!
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      onClick={handleSwitchToBlender}
+                      className="h-7 text-xs bg-orange-600 hover:bg-orange-500 text-white font-semibold"
+                    >
+                      <Box className="h-3.5 w-3.5 mr-1" />
+                      Usar Motor Blender Agora (Grátis)
+                    </Button>
+                    <a
+                      href="https://www.meshy.ai"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-slate-400 hover:text-white flex items-center gap-1 px-2"
+                    >
+                      Criar conta na Meshy.ai <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* Barra de Status da Chave */}
               <div className="p-3 bg-purple-950/30 border border-purple-800/40 rounded-xl flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 overflow-hidden text-xs">
                   <Key className="h-4 w-4 text-purple-400 shrink-0" />
                   <span className="text-slate-300">
-                    Chave Meshy.ai: {meshyApiKey ? '••••••••' + meshyApiKey.slice(-4) : 'Não configurada (opcional se houver no servidor)'}
+                    Chave Meshy.ai: {meshyApiKey ? '••••••••' + meshyApiKey.slice(-4) : 'Não informada'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -515,28 +695,27 @@ export function PlannerImportDrawingDialog({
                 </div>
               )}
 
-              {/* Upload da Imagem para a IA */}
               <input
                 type="file"
-                ref={fileInputRef}
-                onChange={handleImageFileChange}
+                ref={meshyFileInputRef}
+                onChange={handleMeshyImageChange}
                 accept="image/*"
                 className="hidden"
               />
 
               {!imageUrl ? (
                 <div
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => meshyFileInputRef.current?.click()}
                   className="border-2 border-dashed border-purple-500/40 hover:border-purple-400 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition bg-purple-950/10 hover:bg-purple-950/25 text-center group"
                 >
                   <div className="w-12 h-12 rounded-full bg-purple-500/10 text-purple-400 flex items-center justify-center mb-2 group-hover:scale-110 transition">
                     <Sparkles className="h-6 w-6" />
                   </div>
                   <h4 className="font-bold text-sm text-slate-200">
-                    Selecione a foto ou desenho do móvel
+                    Selecione a foto ou desenho para a IA
                   </h4>
                   <p className="text-xs text-slate-400 max-w-sm mt-1">
-                    Aceita fotos de sofás, poltronas, mesas ou desenhos (PNG, JPG, WebP). A IA gerará a malha 3D completa com texturas PBR.
+                    A IA Meshy.ai converterá a imagem em um modelo 3D GLB completo com texturas PBR.
                   </p>
                 </div>
               ) : (
@@ -549,7 +728,7 @@ export function PlannerImportDrawingDialog({
                       <div>
                         <span className="text-xs font-semibold text-white block truncate max-w-xs">{imageFileName}</span>
                         <Badge variant="outline" className="text-[10px] border-purple-500/40 text-purple-300 mt-1">
-                          Imagem Carregada
+                          Imagem Pronta para IA
                         </Badge>
                       </div>
                     </div>
@@ -557,14 +736,13 @@ export function PlannerImportDrawingDialog({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => meshyFileInputRef.current?.click()}
                       className="h-8 text-xs border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"
                     >
                       Trocar Foto
                     </Button>
                   </div>
 
-                  {/* Estado de Geração da IA */}
                   {modelUrl ? (
                     <div className="p-3 bg-green-950/40 border border-green-500/40 rounded-xl flex items-center justify-between">
                       <div className="flex items-center gap-2 text-xs text-green-300 font-semibold">
@@ -590,163 +768,34 @@ export function PlannerImportDrawingDialog({
                       </div>
                     </div>
                   ) : (
-                    <Button
-                      onClick={handleGenerateWithMeshy}
-                      className="w-full h-10 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-500/20"
-                    >
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Gerar Modelo 3D com IA (Meshy.ai)
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleGenerateWithMeshy}
+                        className="flex-1 h-10 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-500/20"
+                      >
+                        <Sparkles className="h-4 w-4 mr-2" />
+                        Gerar Modelo 3D com IA (Meshy.ai)
+                      </Button>
+
+                      <Button
+                        onClick={handleSwitchToBlender}
+                        variant="outline"
+                        className="h-10 text-xs border-orange-500/40 text-orange-300 bg-orange-950/20 hover:bg-orange-950/40"
+                      >
+                        <Box className="h-4 w-4 mr-1.5" />
+                        Usar Blender (Sem Chave)
+                      </Button>
+                    </div>
                   )}
                 </div>
               )}
             </div>
           )}
 
-          {/* ======================= MODO 2: BLENDER (.GLB/.OBJ) ======================= */}
-          {activeMode === 'blender' && (
-            <div className="space-y-4">
-              <input
-                type="file"
-                ref={modelFileInputRef}
-                onChange={handleModelFileChange}
-                accept=".glb,.gltf,.obj"
-                className="hidden"
-              />
-
-              {!modelUrl ? (
-                <div
-                  onClick={() => modelFileInputRef.current?.click()}
-                  className="border-2 border-dashed border-orange-500/40 hover:border-orange-400 rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition bg-orange-950/10 hover:bg-orange-950/25 text-center group"
-                >
-                  <div className="w-12 h-12 rounded-full bg-orange-500/10 text-orange-400 flex items-center justify-center mb-3 group-hover:scale-110 transition">
-                    <Box className="h-6 w-6" />
-                  </div>
-                  <h4 className="font-bold text-sm text-slate-200">
-                    Clique ou arraste um arquivo 3D exportado do Blender
-                  </h4>
-                  <p className="text-xs text-slate-400 max-w-sm mt-1">
-                    Formatos aceitos: <strong>.glb</strong> (recomendado), <strong>.gltf</strong> ou <strong>.obj</strong>. O modelo será escalado automaticamente em escala métrica 1:1.
-                  </p>
-                </div>
-              ) : (
-                <div className="p-4 bg-slate-800/80 border border-slate-700 rounded-xl flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0 border border-orange-500/30">
-                      <FileCode className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-white block truncate max-w-sm">{modelFileName}</span>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge className="bg-orange-600 text-white text-[10px] uppercase font-mono">
-                          {modelFormat}
-                        </Badge>
-                        {modelFileSize && (
-                          <span className="text-[11px] text-slate-400">{modelFileSize}</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => modelFileInputRef.current?.click()}
-                    className="h-8 text-xs border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"
-                  >
-                    Trocar Arquivo 3D
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ======================= MODO 3: MODELADOR PROCEDURAL ======================= */}
-          {activeMode === 'procedural' && (
-            <div className="space-y-4">
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={handleImageFileChange}
-                accept="image/*"
-                className="hidden"
-              />
-
-              {!imageUrl ? (
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-sky-500/40 hover:border-sky-400 rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition bg-sky-950/10 hover:bg-sky-950/25 text-center group"
-                >
-                  <div className="w-12 h-12 rounded-full bg-sky-500/10 text-sky-400 flex items-center justify-center mb-2 group-hover:scale-110 transition">
-                    <Upload className="h-6 w-6" />
-                  </div>
-                  <h4 className="font-bold text-sm text-slate-200">
-                    Selecione o desenho ou foto do móvel
-                  </h4>
-                  <p className="text-xs text-slate-400 max-w-sm mt-1">
-                    Gera a geometria volumétrica arquitetônica paramétrica com pernas cônicas, almofadas macias e projeção frontal.
-                  </p>
-                </div>
-              ) : (
-                <div className="p-3 bg-slate-800/80 border border-slate-700 rounded-xl flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-slate-600 shrink-0 bg-slate-950 flex items-center justify-center">
-                      <img src={imageUrl} alt="Desenho" className="object-contain w-full h-full" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-semibold text-white block truncate max-w-xs">{imageFileName}</span>
-                      <Badge variant="outline" className="text-[10px] border-sky-500/40 text-sky-300 mt-1">
-                        Desenho Carregado
-                      </Badge>
-                    </div>
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="h-8 text-xs border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300"
-                  >
-                    Trocar Imagem
-                  </Button>
-                </div>
-              )}
-
-              {/* Tipo de móvel procedural */}
-              <div className="space-y-2">
-                <Label className="text-xs font-semibold text-slate-300">Tipo de Estrutura Arquitetônica:</Label>
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                  {[
-                    { id: 'sofa', label: 'Sofá', icon: '🛋️' },
-                    { id: 'chair', label: 'Poltrona', icon: '🪑' },
-                    { id: 'table', label: 'Mesa', icon: '🪑' },
-                    { id: 'cabinet', label: 'Armário', icon: '🚪' },
-                    { id: 'bed', label: 'Cama', icon: '🛏️' },
-                    { id: 'artwork', label: 'Quadro', icon: '🖼️' },
-                  ].map(t => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => handleSelectType(t.id as any)}
-                      className={`p-2 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
-                        drawingType === t.id
-                          ? 'bg-sky-600 border-sky-400 text-white shadow-lg'
-                          : 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="text-base">{t.icon}</span>
-                      <span className="text-[11px] font-semibold">{t.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* DADOS GERAIS DO MÓVEL (NOME E PREÇO) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-800/80">
             <div className="space-y-1">
-              <Label className="text-xs font-semibold text-slate-300">Nome do Móvel:</Label>
+              <Label className="text-xs font-semibold text-slate-300">Identificação do Móvel:</Label>
               <Input
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -771,7 +820,7 @@ export function PlannerImportDrawingDialog({
           <div className="p-4 bg-slate-800/50 border border-slate-700/80 rounded-2xl space-y-4">
             <div className="flex items-center justify-between pb-1 border-b border-slate-700/60">
               <div className="flex items-center gap-2">
-                <Ruler className="h-4 w-4 text-sky-400" />
+                <Ruler className="h-4 w-4 text-orange-400" />
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider">
                   Escala Métrica Real no Ambiente 3D
                 </h4>
@@ -784,7 +833,7 @@ export function PlannerImportDrawingDialog({
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-400">Largura (X):</span>
-                  <span className="font-bold font-mono text-sky-400">{width.toFixed(2)} m</span>
+                  <span className="font-bold font-mono text-orange-400">{width.toFixed(2)} m</span>
                 </div>
                 <Slider
                   min={0.30}
@@ -799,7 +848,7 @@ export function PlannerImportDrawingDialog({
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-400">Profundidade (Y):</span>
-                  <span className="font-bold font-mono text-sky-400">{depth.toFixed(2)} m</span>
+                  <span className="font-bold font-mono text-orange-400">{depth.toFixed(2)} m</span>
                 </div>
                 <Slider
                   min={0.30}
@@ -814,7 +863,7 @@ export function PlannerImportDrawingDialog({
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-400">Altura (Z):</span>
-                  <span className="font-bold font-mono text-sky-400">{height.toFixed(2)} m</span>
+                  <span className="font-bold font-mono text-orange-400">{height.toFixed(2)} m</span>
                 </div>
                 <Slider
                   min={0.20}
@@ -840,9 +889,9 @@ export function PlannerImportDrawingDialog({
             <Button
               onClick={handleConfirm}
               disabled={meshyLoading || (!imageUrl && !modelUrl)}
-              className="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-xs h-9 px-5 shadow-lg shadow-sky-500/20"
+              className="bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-400 hover:to-amber-500 text-white font-bold text-xs h-9 px-5 shadow-lg shadow-orange-500/20"
             >
-              {modelUrl ? 'Posicionar Modelo 3D no Ambiente' : 'Posicionar Móvel no Ambiente'}
+              {modelUrl ? 'Posicionar Modelo 3D no Ambiente' : 'Posicionar Móvel 3D no Ambiente'}
             </Button>
           </div>
         </div>
