@@ -1,0 +1,91 @@
+name: Deploy Produção (FinancasZen)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: "Domínio de destino (opcional)"
+        required: false
+        default: "https://www.financaszen.com.br"
+
+env:
+  HOST: ${{ secrets.DEPLOY_HOST }}
+  USER: ${{ secrets.DEPLOY_USER }}
+  APP_DIR: /var/www/financaszen
+  RELEASES_DIR: /var/www/releases
+  PM2_APP: financaszen
+  DEFAULT_DOMAIN: https://www.financaszen.com.br
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Definir domínio
+        run: |
+          DOMAIN="${{ github.event.inputs.domain }}"
+          [ -z "$DOMAIN" ] && DOMAIN="$DEFAULT_DOMAIN"
+          echo "DOMAIN=$DOMAIN" >> "$GITHUB_ENV"
+
+      - name: Criar nova release no servidor
+        run: |
+          RELEASE="${RELEASES_DIR}/$(date +%Y%m%d%H%M%S)-${GITHUB_SHA::8}"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          ssh -i ~/.ssh/deploy_key "${USER}@${HOST}" "mkdir -p ${RELEASE}"
+          rsync -az --delete \
+            --exclude '.git' --exclude 'node_modules' --exclude '.next' \
+            --exclude '.env*' --exclude '.env.local*' \
+            ./ "${USER}@${HOST}:${RELEASE}/"
+
+      - name: Build e troca de versão
+        run: |
+          ssh -i ~/.ssh/deploy_key "${USER}@${HOST}" bash -s "${RELEASE}" "${APP_DIR}" "${RELEASES_DIR}" "${PM2_APP}" "${DOMAIN}" << 'EOF'
+          set -euo pipefail
+          RELEASE="$1"; APP_DIR="$2"; RELEASES_DIR="$3"; PM2_APP="$4"; DOMAIN="$5"
+          cd "$RELEASE"
+
+          # Reaproveitar .env.production da versão ativa
+          [ -f "$APP_DIR/.env.production" ] && cp -f "$APP_DIR/.env.production" .env.production
+          [ -f "$APP_DIR/.env" ] && cp -f "$APP_DIR/.env" .env
+          echo "$DOMAIN" > .deploy-domain
+          export DEPLOY_DOMAIN="$DOMAIN"
+          npm ci
+          npm run build
+
+          # Atualizar symlink e reiniciar PM2
+          ln -sfn "$RELEASE" "$APP_DIR"
+          pm2 restart "$PM2_APP" --update-env
+
+          # Health check com rollback automático
+          sleep 5
+          if curl -fsS -o /dev/null http://127.0.0.1:3005; then
+            echo "Health check OK"
+          else
+            echo "Health check falhou. Revertendo..."
+            PREV=$(ls -1dt "$RELEASES_DIR"/*/ | grep -v "^$RELEASE/" | head -1)
+            ln -sfn "${PREV%/}" "$APP_DIR"
+            pm2 restart "$PM2_APP" --update-env
+            exit 1
+          fi
+
+          # Manter apenas as 5 versões mais recentes
+          ls -1dt "$RELEASES_DIR"/*/ | tail -n +6 | xargs rm -rf
+          EOF
+
+      - name: Resumo
+        if: always()
+        run: |
+          echo "Domínio: $DOMAIN"
+          echo "Release: ${{ env.RELEASE }}"
