@@ -116,7 +116,7 @@ export interface FloorFinish {
   name: string;
   category: 'porcelain' | 'vinyl' | 'laminate' | 'wood' | 'marble' | 'tile' | 'concrete';
   color: string;
-  texturePattern: 'grid' | 'plank' | 'chevron' | 'marble' | 'smooth' | 'pattern';
+  texturePattern: 'grid' | 'plank' | 'chevron' | 'marble' | 'smooth' | 'pattern' | 'carrara' | 'terrazzo' | 'herringbone' | 'concrete';
   estimatedCostPerM2: number; // BRL
   description: string;
 }
@@ -126,7 +126,7 @@ export interface WallFinish {
   name: string;
   category: 'paint' | 'brick' | 'slats' | 'marble' | 'tile' | 'concrete';
   color: string;
-  texturePattern: 'smooth' | 'brick' | 'slats' | 'marble' | 'subway';
+  texturePattern: 'smooth' | 'brick' | 'slats' | 'marble' | 'subway' | 'boiserie' | 'concrete';
   estimatedCostPerM2: number; // BRL
   description: string;
 }
@@ -159,6 +159,9 @@ export interface Renovation3DProject {
     snapToGrid: boolean;
     showDimensions: boolean;
     ceilingCutout: boolean; // Dollhouse cutaway view in 3D
+    showBaseboards?: boolean;
+    baseboardHeight?: number;
+    lightingMode?: 'day' | 'night' | 'warm';
   };
   createdAt: string;
   updatedAt: string;

@@ -12,7 +12,9 @@ import {
   Layers, 
   Maximize2, 
   Sun, 
-  Eye 
+  Moon, 
+  Eye,
+  Sparkles
 } from 'lucide-react';
 
 interface Planner3DCanvasProps {
@@ -36,6 +38,10 @@ export function Planner3DCanvas({
   const interactiveObjectsRef = useRef<THREE.Object3D[]>([]);
 
   const [isReady, setIsReady] = useState(false);
+  const [isNightMode, setIsNightMode] = useState(project.settings?.lightingMode === 'night');
+  const ambientLightRef = useRef<THREE.AmbientLight | null>(null);
+  const sunLightRef = useRef<THREE.DirectionalLight | null>(null);
+  const nightLightsGroupRef = useRef<THREE.Group | null>(null);
 
   // Initialize Three.js scene
   useEffect(() => {
@@ -47,8 +53,8 @@ export function Planner3DCanvas({
 
     // 1. Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0B0F19'); // Elegant dark architectural studio background
-    scene.fog = new THREE.FogExp2('#0B0F19', 0.025);
+    scene.background = new THREE.Color(isNightMode ? '#050811' : '#0B0F19');
+    scene.fog = new THREE.FogExp2(isNightMode ? '#050811' : '#0B0F19', 0.025);
     sceneRef.current = scene;
 
     // 2. Camera
@@ -63,7 +69,7 @@ export function Planner3DCanvas({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
@@ -77,11 +83,12 @@ export function Planner3DCanvas({
     controls.target.set(3.5, 0.5, 2.5);
     controlsRef.current = controls;
 
-    // 5. Lighting
-    const ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.7);
+    // 5. Lighting System (Day / Night)
+    const ambientLight = new THREE.AmbientLight(isNightMode ? 0x1E293B : 0xFFFFFF, isNightMode ? 0.35 : 0.75);
     scene.add(ambientLight);
+    ambientLightRef.current = ambientLight;
 
-    const sunLight = new THREE.DirectionalLight(0xFFFBEB, 1.3);
+    const sunLight = new THREE.DirectionalLight(0xFFFBEB, isNightMode ? 0.15 : 1.4);
     sunLight.position.set(12, 16, 8);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
@@ -94,10 +101,24 @@ export function Planner3DCanvas({
     sunLight.shadow.camera.bottom = -12;
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
+    sunLightRef.current = sunLight;
 
-    const fillLight = new THREE.DirectionalLight(0x93C5FD, 0.5);
+    const fillLight = new THREE.DirectionalLight(0x93C5FD, isNightMode ? 0.1 : 0.5);
     fillLight.position.set(-10, 8, -10);
     scene.add(fillLight);
+
+    // Warm Interior Spots for Cozy Ambiance
+    const nightGroup = new THREE.Group();
+    const warmSpot1 = new THREE.PointLight(0xFDE68A, isNightMode ? 1.8 : 0.5, 10);
+    warmSpot1.position.set(3.5, 2.7, 2.5);
+    nightGroup.add(warmSpot1);
+
+    const warmSpot2 = new THREE.PointLight(0xFDE68A, isNightMode ? 1.4 : 0.4, 8);
+    warmSpot2.position.set(1.5, 2.7, 1.2);
+    nightGroup.add(warmSpot2);
+
+    scene.add(nightGroup);
+    nightLightsGroupRef.current = nightGroup;
 
     // 6. Architectural Ground Grid
     const gridHelper = new THREE.GridHelper(30, 30, 0x334155, 0x1E293B);
@@ -200,6 +221,41 @@ export function Planner3DCanvas({
     });
   };
 
+  // Toggle Day / Night Lighting Mode
+  const handleToggleLighting = () => {
+    const nextMode = !isNightMode;
+    setIsNightMode(nextMode);
+
+    if (sceneRef.current) {
+      sceneRef.current.background = new THREE.Color(nextMode ? '#050811' : '#0B0F19');
+      if (sceneRef.current.fog) {
+        sceneRef.current.fog.color = new THREE.Color(nextMode ? '#050811' : '#0B0F19');
+      }
+    }
+    if (ambientLightRef.current) {
+      ambientLightRef.current.color = new THREE.Color(nextMode ? 0x1E293B : 0xFFFFFF);
+      ambientLightRef.current.intensity = nextMode ? 0.35 : 0.75;
+    }
+    if (sunLightRef.current) {
+      sunLightRef.current.intensity = nextMode ? 0.15 : 1.4;
+    }
+    if (nightLightsGroupRef.current) {
+      nightLightsGroupRef.current.traverse(child => {
+        if ((child as any).isPointLight) {
+          (child as any).intensity = nextMode ? 1.8 : 0.4;
+        }
+      });
+    }
+
+    onUpdateProject({
+      ...project,
+      settings: {
+        ...project.settings,
+        lightingMode: nextMode ? 'night' : 'day',
+      },
+    });
+  };
+
   // Take HD Snapshot
   const handleTakeSnapshot = () => {
     const renderer = rendererRef.current;
@@ -252,6 +308,17 @@ export function Planner3DCanvas({
         >
           <Layers className="h-3.5 w-3.5 mr-1" />
           {project.settings?.ceilingCutout ? 'Corte Dollhouse: Ativo' : 'Paredes Altas'}
+        </Button>
+
+        <Button
+          variant={isNightMode ? 'secondary' : 'ghost'}
+          size="sm"
+          className="h-8 text-xs text-amber-300 hover:text-amber-200"
+          onClick={handleToggleLighting}
+          title="Alternar Iluminação Dia / Noite Acolhedora"
+        >
+          {isNightMode ? <Moon className="h-3.5 w-3.5 mr-1 text-sky-400" /> : <Sun className="h-3.5 w-3.5 mr-1 text-amber-400" />}
+          {isNightMode ? 'Modo Noite' : 'Modo Dia'}
         </Button>
 
         <Button
