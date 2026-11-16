@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useRenovations } from '@/hooks/useRenovations';
 import { useRenovation3DProjects, calculateProjectMetrics } from '@/hooks/useRenovation3DProjects';
 import { ROOM_TEMPLATES, RoomTemplate } from '@/lib/room-templates';
+import type { Renovation3DProject } from '@/lib/types-renovation-3d';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { 
   ArrowLeft, 
   Box, 
@@ -16,9 +18,14 @@ import {
   Plus, 
   Sparkles, 
   Trash2, 
+  Copy,
+  Edit2,
   ExternalLink, 
   Hammer,
-  DollarSign
+  Search,
+  Check,
+  Square,
+  Clock
 } from 'lucide-react';
 import {
   Dialog,
@@ -37,27 +44,71 @@ export default function StandalonePlanner3DHubPage() {
     isReady, 
     allProjects, 
     createProjectFromTemplate, 
-    deleteProject 
+    createEmptyProject,
+    deleteProject,
+    duplicateProject,
+    saveProject
   } = useRenovation3DProjects();
 
   const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
   const [selectedRenovationId, setSelectedRenovationId] = useState<string>(
-    renovations[0]?.id || ''
+    renovations[0]?.id || 'standalone'
   );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+
+  const filteredProjects = allProjects.filter(p => 
+    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleCreateEmpty = () => {
+    const targetRenovationId = selectedRenovationId || (renovations[0]?.id || 'standalone');
+    const name = newProjectName.trim() || `Novo Projeto 3D ${allProjects.length + 1}`;
+    const created = createEmptyProject(targetRenovationId, name);
+    setNewProjectOpen(false);
+    setNewProjectName('');
+    toast({
+      title: 'Projeto em Branco Criado',
+      description: 'Abrindo o estúdio na Planta 2D para desenhar as paredes...',
+    });
+    router.push(`/renovations/${targetRenovationId}/planner-3d?projectId=${created.id}`);
+  };
 
   const handleCreateFromTemplate = (template: RoomTemplate) => {
     const targetRenovationId = selectedRenovationId || (renovations[0]?.id || 'standalone');
-    const created = createProjectFromTemplate(
-      targetRenovationId,
-      template.id,
-      `${template.name} - ${new Date().toLocaleDateString('pt-BR')}`
-    );
+    const name = newProjectName.trim() || `${template.name} - ${new Date().toLocaleDateString('pt-BR')}`;
+    const created = createProjectFromTemplate(targetRenovationId, template.id, name);
     setNewProjectOpen(false);
+    setNewProjectName('');
     toast({
       title: 'Projeto 3D Criado',
-      description: 'Redirecionando para o estúdio de modelagem 3D...',
+      description: 'Redirecionando para o estúdio de modelagem...',
     });
-    router.push(`/renovations/${targetRenovationId}/planner-3d`);
+    router.push(`/renovations/${targetRenovationId}/planner-3d?projectId=${created.id}`);
+  };
+
+  const handleDuplicate = (proj: Renovation3DProject) => {
+    const cloned = duplicateProject(proj);
+    toast({
+      title: 'Projeto Duplicado',
+      description: `Cópia "${cloned.name}" criada com sucesso.`,
+    });
+  };
+
+  const handleSaveRename = (proj: Renovation3DProject) => {
+    if (editingName.trim()) {
+      saveProject({
+        ...proj,
+        name: editingName.trim(),
+      });
+      toast({
+        title: 'Projeto Renomeado',
+        description: `Novo nome: ${editingName.trim()}`,
+      });
+    }
+    setEditingId(null);
   };
 
   return (
@@ -81,14 +132,14 @@ export default function StandalonePlanner3DHubPage() {
           </div>
           <h1 className="text-3xl font-bold font-headline">Projetos 3D / 360°</h1>
           <p className="text-muted-foreground text-sm">
-            Planejamento de interiores com planta baixa 2D, visualização 3D em tempo real e tour 360°.
+            Planejamento arquitetônico completo: desenhe paredes com medidas reais, portas, janelas, pisos, móveis e faça tour 360°.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Button
             onClick={() => setNewProjectOpen(true)}
-            className="bg-sky-600 hover:bg-sky-500 text-white"
+            className="bg-sky-600 hover:bg-sky-500 text-white shadow"
           >
             <Plus className="h-4 w-4 mr-2" />
             Novo Projeto 3D
@@ -100,18 +151,18 @@ export default function StandalonePlanner3DHubPage() {
       <div className="p-6 rounded-2xl bg-gradient-to-r from-sky-950/60 via-indigo-950/40 to-slate-900 border border-sky-500/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sky-400 text-xs font-semibold uppercase tracking-wider">
-            <Sparkles className="h-4 w-4" />
-            Recursos Inspirados nos Melhores Softwares de Arquitetura
+            <Sparkles className="h-4 w-4 text-amber-300" />
+            Ferramentas Arquitetônicas & Realismo 3D
           </div>
           <h3 className="text-xl font-bold text-white">Estúdio de Design de Interiores Completo</h3>
           <p className="text-sm text-slate-300 max-w-xl">
-            Crie paredes com medidas milimétricas, insira portas e janelas com vãos automáticos, personalize pisos (porcelanato, vinílico, madeira) e cores de tintas, decore com mais de 30 móveis e exporte o quantitativo direto para o orçamento da sua reforma!
+            Desenhe paredes com cotas e medidas milimétricas em tempo real, insira portas e janelas com vãos automáticos, importe fotos/desenhos de móveis e personalize pisos (porcelanato, mármore, vinílico) com orçamento integrado!
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline" className="border-sky-500/40 text-sky-300 py-1.5 px-3 text-xs flex items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5" /> Planta 2D com Cotas
+            <Layers className="h-3.5 w-3.5" /> Planta 2D com Medidas
           </Badge>
           <Badge variant="outline" className="border-indigo-500/40 text-indigo-300 py-1.5 px-3 text-xs flex items-center gap-1.5">
             <Box className="h-3.5 w-3.5" /> Render 3D WebGL
@@ -122,67 +173,147 @@ export default function StandalonePlanner3DHubPage() {
         </div>
       </div>
 
-      {/* Project Grid */}
+      {/* Search & Project Grid Header */}
       <div className="space-y-4">
-        <h2 className="text-lg font-bold">Seus Projetos 3D</h2>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <h2 className="text-lg font-bold flex items-center gap-2">
+            <span>Seus Projetos 3D Salvos</span>
+            <Badge variant="secondary" className="text-xs">
+              {allProjects.length}
+            </Badge>
+          </h2>
+
+          {allProjects.length > 0 && (
+            <div className="relative w-full sm:w-64">
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Buscar projeto..."
+                className="pl-8 h-8 text-xs bg-slate-900 border-slate-800"
+              />
+            </div>
+          )}
+        </div>
 
         {allProjects.length === 0 ? (
-          <Card className="border-dashed border-2 p-12 text-center">
+          <Card className="border-dashed border-2 p-12 text-center bg-slate-950/40">
             <div className="mx-auto w-12 h-12 rounded-full bg-sky-500/10 text-sky-400 flex items-center justify-center mb-4">
               <Box className="h-6 w-6" />
             </div>
             <h3 className="text-base font-bold mb-1">Nenhum projeto 3D criado ainda</h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
-              Crie seu primeiro projeto de ambientes 3D a partir de um modelo pronto ou acesse uma reforma existente.
+              Crie seu primeiro projeto 3D em branco para desenhar paredes e cômodos, ou comece com um de nossos modelos arquitetônicos prontos.
             </p>
-            <Button onClick={() => setNewProjectOpen(true)}>
-              <Sparkles className="h-4 w-4 mr-2" />
-              Explorar Modelos Prontos
-            </Button>
+            <div className="flex items-center justify-center gap-3">
+              <Button onClick={() => setNewProjectOpen(true)} className="bg-sky-600 hover:bg-sky-500 text-white">
+                <Plus className="h-4 w-4 mr-2" />
+                Criar Novo Projeto 3D
+              </Button>
+            </div>
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {allProjects.map(proj => {
+            {filteredProjects.map(proj => {
               const metrics = calculateProjectMetrics(proj);
               const linkedRenovation = renovations.find(r => r.id === proj.renovationId);
+              const isEditing = editingId === proj.id;
+              const targetRenovationId = proj.renovationId || (renovations[0]?.id || 'standalone');
 
               return (
                 <Card 
                   key={proj.id} 
-                  className="hover:border-sky-500/60 transition group flex flex-col justify-between"
+                  className="hover:border-sky-500/60 transition group flex flex-col justify-between bg-slate-900/80 border-slate-800"
                 >
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="text-base group-hover:text-sky-400 transition truncate">
-                        {proj.name}
-                      </CardTitle>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-slate-400 hover:text-destructive"
-                        onClick={() => deleteProject(proj.id)}
-                        title="Excluir Projeto"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      {isEditing ? (
+                        <div className="flex items-center gap-1.5 flex-1">
+                          <Input
+                            value={editingName}
+                            onChange={e => setEditingName(e.target.value)}
+                            autoFocus
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') handleSaveRename(proj);
+                              if (e.key === 'Escape') setEditingId(null);
+                            }}
+                            className="h-7 text-xs bg-slate-950 border-slate-700"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => handleSaveRename(proj)}
+                            className="h-7 w-7 p-0 bg-green-600 hover:bg-green-500 text-white"
+                          >
+                            <Check className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                          <CardTitle className="text-base group-hover:text-sky-400 transition truncate">
+                            {proj.name}
+                          </CardTitle>
+                          <button
+                            onClick={() => {
+                              setEditingId(proj.id);
+                              setEditingName(proj.name);
+                            }}
+                            className="text-slate-400 hover:text-slate-200 transition p-0.5"
+                            title="Renomear Projeto"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 text-slate-400 hover:text-white"
+                          onClick={() => handleDuplicate(proj)}
+                          title="Duplicar Projeto"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 text-slate-400 hover:text-destructive"
+                          onClick={() => deleteProject(proj.id)}
+                          title="Excluir Projeto"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
-                    {linkedRenovation && (
-                      <CardDescription className="flex items-center gap-1 text-xs">
-                        <Hammer className="h-3 w-3 text-muted-foreground" />
-                        {linkedRenovation.name}
-                      </CardDescription>
-                    )}
+
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+                      {linkedRenovation ? (
+                        <CardDescription className="flex items-center gap-1 text-xs">
+                          <Hammer className="h-3 w-3 text-muted-foreground" />
+                          {linkedRenovation.name}
+                        </CardDescription>
+                      ) : (
+                        <span className="text-[11px] text-slate-500">Projeto Avulso</span>
+                      )}
+                      {proj.updatedAt && (
+                        <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                          • <Clock className="h-2.5 w-2.5" />
+                          {new Date(proj.updatedAt).toLocaleDateString('pt-BR')}
+                        </span>
+                      )}
+                    </div>
                   </CardHeader>
 
                   <CardContent className="space-y-4 pt-0">
-                    <div className="grid grid-cols-3 gap-2 p-2.5 bg-muted/50 rounded-xl text-center text-xs">
+                    <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-950/60 rounded-xl text-center text-xs border border-slate-800/80">
                       <div>
                         <span className="text-[10px] text-muted-foreground block">Paredes</span>
-                        <span className="font-bold font-mono">{proj.walls.length}</span>
+                        <span className="font-bold font-mono text-slate-200">{proj.walls.length}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block">Móveis</span>
-                        <span className="font-bold font-mono">{proj.items.length}</span>
+                        <span className="font-bold font-mono text-slate-200">{proj.items.length}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-muted-foreground block">Área Útil</span>
@@ -192,16 +323,16 @@ export default function StandalonePlanner3DHubPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs pt-1 border-t">
+                    <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800">
                       <span className="text-muted-foreground">Orçamento Estimado:</span>
-                      <span className="font-mono font-bold text-green-500">
+                      <span className="font-mono font-bold text-green-400">
                         R$ {metrics.totalEstimatedBudget.toLocaleString('pt-BR')}
                       </span>
                     </div>
 
                     <Button
-                      className="w-full h-9 bg-sky-600 hover:bg-sky-500 text-white text-xs"
-                      onClick={() => router.push(`/renovations/${proj.renovationId || renovations[0]?.id || 'standalone'}/planner-3d`)}
+                      className="w-full h-9 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow"
+                      onClick={() => router.push(`/renovations/${targetRenovationId}/planner-3d?projectId=${proj.id}`)}
                     >
                       <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
                       Abrir no Estúdio 3D
@@ -218,21 +349,36 @@ export default function StandalonePlanner3DHubPage() {
       <Dialog open={newProjectOpen} onOpenChange={setNewProjectOpen}>
         <DialogContent className="max-w-2xl bg-slate-900 border-slate-800 text-slate-100">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold">Criar Novo Projeto 3D</DialogTitle>
+            <DialogTitle className="text-lg font-bold flex items-center gap-2">
+              <Plus className="h-5 w-5 text-sky-400" />
+              Criar Novo Projeto 3D
+            </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
-              Vincule a uma reforma e escolha um modelo arquitetônico para iniciar.
+              Escolha entre começar uma planta em branco para desenhar paredes ou usar um modelo arquitetônico pronto.
             </DialogDescription>
           </DialogHeader>
+
+          {/* Project Name */}
+          <div className="space-y-1.5 pt-2">
+            <label className="text-xs font-semibold text-slate-300">Nome do Projeto:</label>
+            <Input
+              value={newProjectName}
+              onChange={e => setNewProjectName(e.target.value)}
+              placeholder="Ex: Reforma da Sala, Suíte Master, Cozinha Americana..."
+              className="bg-slate-800 border-slate-700 text-xs h-9 text-slate-100"
+            />
+          </div>
 
           {/* Select renovation if multiple exist */}
           {renovations.length > 0 && (
             <div className="space-y-1.5 pt-2">
-              <label className="text-xs font-semibold text-slate-300">Vincular à Reforma:</label>
+              <label className="text-xs font-semibold text-slate-300">Vincular à Reforma (Opcional):</label>
               <select
                 value={selectedRenovationId}
                 onChange={e => setSelectedRenovationId(e.target.value)}
                 className="w-full h-9 bg-slate-800 border border-slate-700 rounded-lg px-3 text-xs text-slate-200"
               >
+                <option value="standalone">Projeto Independente (Avulso)</option>
                 {renovations.map(r => (
                   <option key={r.id} value={r.id}>{r.name}</option>
                 ))}
@@ -240,10 +386,32 @@ export default function StandalonePlanner3DHubPage() {
             </div>
           )}
 
-          {/* Template choices */}
-          <div className="space-y-3 pt-3">
-            <span className="text-xs font-semibold text-slate-300">Escolha o Ponto de Partida:</span>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Option 1: Start Blank */}
+          <div className="p-3.5 rounded-xl border border-sky-500/40 bg-gradient-to-r from-sky-950/40 to-slate-900 flex items-center justify-between gap-4 mt-2">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <Square className="h-4 w-4 text-sky-400" />
+                <h4 className="font-bold text-xs text-white">Começar em Branco (Desenhar Paredes)</h4>
+              </div>
+              <p className="text-[11px] text-slate-300">
+                Abre a planta baixa com grid para você traçar paredes com medidas reais, portas e janelas.
+              </p>
+            </div>
+            <Button
+              onClick={handleCreateEmpty}
+              className="bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs h-8 shrink-0"
+            >
+              Criar em Branco
+            </Button>
+          </div>
+
+          {/* Option 2: Architectural Templates */}
+          <div className="space-y-2.5 pt-2">
+            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+              Ou Escolha um Ponto de Partida Pronto:
+            </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
               {ROOM_TEMPLATES.map(tpl => (
                 <div
                   key={tpl.id}

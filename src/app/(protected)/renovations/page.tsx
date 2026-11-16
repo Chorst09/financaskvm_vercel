@@ -126,17 +126,51 @@ export default function RenovationsPage() {
         </div>
       </div>
 
+      {/* Featured 3D Planner Card */}
+      <div className="p-6 rounded-2xl bg-gradient-to-r from-sky-950/70 via-indigo-950/50 to-slate-900 border border-sky-500/40 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="bg-sky-500/20 text-sky-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-sky-500/30 uppercase tracking-wider">
+              Novo Módulo
+            </span>
+            <h3 className="text-base font-bold text-white flex items-center gap-1.5">
+              <Box className="h-4 w-4 text-sky-400" />
+              Projetos 3D, Planta Baixa e Tour 360°
+            </h3>
+          </div>
+          <p className="text-xs text-slate-300 max-w-2xl">
+            Crie novos projetos de ambientes 3D, desenhe paredes com medidas reais, adicione portas, janelas e móveis, importe fotos de referências e calcule o orçamento da sua reforma.
+          </p>
+        </div>
+        <Button
+          onClick={() => router.push('/renovations/planner-3d')}
+          className="bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs shadow-md shrink-0 h-9"
+        >
+          <Box className="mr-1.5 h-4 w-4" />
+          Acessar Projetos 3D
+        </Button>
+      </div>
+
       {renovations.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16">
             <Hammer className="h-16 w-16 text-muted-foreground mb-4" />
             <h3 className="text-xl font-semibold mb-2">Nenhuma reforma cadastrada</h3>
             <p className="text-muted-foreground text-center mb-6">
-              Comece criando seu primeiro projeto de reforma para controlar custos e progresso
+              Comece criando seu primeiro projeto de reforma ou utilize diretamente o módulo de Projetos 3D para planejar ambientes.
             </p>
-            <Button onClick={() => router.push('/renovations/new')}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Criar Primeira Reforma
-            </Button>
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <Button onClick={() => router.push('/renovations/new')}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Criar Primeira Reforma
+              </Button>
+              <Button 
+                variant="outline"
+                className="border-sky-500/50 text-sky-400 hover:bg-sky-950/30"
+                onClick={() => router.push('/renovations/planner-3d')}
+              >
+                <Box className="mr-2 h-4 w-4" /> Abrir Módulo Projetos 3D
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ) : (

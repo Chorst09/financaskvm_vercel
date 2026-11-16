@@ -388,6 +388,58 @@ export function Planner2DCanvas({
       ctx.fillRect(-wPx / 2, -dPx / 2, wPx, dPx);
       ctx.restore();
     }
+
+    // 9. Draw Door / Window Snapping Cursor Preview
+    if ((toolMode === 'door' || toolMode === 'window') && project.walls.length > 0) {
+      let closestWall: Wall | null = null;
+      let minDistance = 1.2;
+      let bestX = 0;
+      let bestY = 0;
+      let wallAngle = 0;
+
+      for (const wall of project.walls) {
+        const dx = wall.end.x - wall.start.x;
+        const dy = wall.end.y - wall.start.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len < 0.1) continue;
+
+        const u = ((cursorMeters.x - wall.start.x) * dx + (cursorMeters.y - wall.start.y) * dy) / (len * len);
+        if (u >= 0 && u <= 1) {
+          const px = wall.start.x + u * dx;
+          const py = wall.start.y + u * dy;
+          const dist = Math.sqrt((cursorMeters.x - px) ** 2 + (cursorMeters.y - py) ** 2);
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestWall = wall;
+            bestX = px;
+            bestY = py;
+            wallAngle = Math.atan2(dy, dx);
+          }
+        }
+      }
+
+      if (closestWall) {
+        const screenP = metersToScreen(bestX, bestY);
+        const opWidth = toolMode === 'door' ? 0.80 : 1.40;
+        const opWidthPx = opWidth * zoom;
+
+        ctx.save();
+        ctx.translate(screenP.x, screenP.y);
+        ctx.rotate(wallAngle);
+
+        ctx.fillStyle = toolMode === 'door' ? 'rgba(245, 158, 11, 0.4)' : 'rgba(16, 185, 129, 0.4)';
+        ctx.strokeStyle = toolMode === 'door' ? '#F59E0B' : '#10B981';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-opWidthPx / 2, -6, opWidthPx, 12);
+        ctx.strokeRect(-opWidthPx / 2, -6, opWidthPx, 12);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.fillText(`${toolMode === 'door' ? 'Porta' : 'Janela'} (${opWidth.toFixed(2)}m)`, -opWidthPx / 2, -12);
+
+        ctx.restore();
+      }
+    }
   }, [project, toolMode, selectedId, zoom, offset, wallStartPoint, rectStartPoint, cursorMeters, activeItemToPlace, metersToScreen]);
 
   // Handle Mouse Events
@@ -486,9 +538,9 @@ export function Planner2DCanvas({
     }
 
     if (toolMode === 'door' || toolMode === 'window') {
-      // Find nearest wall
+      // Find nearest wall with comfortable snap threshold
       let closestWall: Wall | null = null;
-      let minDistance = 0.5; // meters
+      let minDistance = 1.2; // 1.2 meters snap radius
       let bestPosition = 0;
 
       project.walls.forEach(wall => {

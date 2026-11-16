@@ -18,6 +18,7 @@ import { PlannerFinishesPanel } from './planner-finishes-panel';
 import { PlannerBudgetPanel } from './planner-budget-panel';
 import { PlannerTemplatesDialog } from './planner-templates-dialog';
 import { PlannerImportDrawingDialog } from './planner-import-drawing-dialog';
+import { PlannerProjectsDialog } from './planner-projects-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -38,10 +39,10 @@ import {
   Undo2, 
   Redo2, 
   Check, 
-  HelpCircle,
   FolderOpen,
+  Plus,
   Upload,
-  Image as ImageIcon
+  X
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -59,14 +60,19 @@ export function PlannerStudio({
   const router = useRouter();
   const { toast } = useToast();
   const { 
+    projects,
+    allProjects,
     saveProject, 
     exportProjectToRenovationMaterials,
-    createProjectFromTemplate 
+    createProjectFromTemplate,
+    createEmptyProject,
+    deleteProject,
+    duplicateProject,
   } = useRenovation3DProjects(renovationId);
 
-  // Studio State
+  // Studio State - Start in 2D so user immediately sees architectural tools, walls and measurements
   const [project, setProject] = useState<Renovation3DProject>(initialProject);
-  const [viewMode, setViewMode] = useState<ViewMode>('3d'); // Start in 3D for WOW factor
+  const [viewMode, setViewMode] = useState<ViewMode>('2d');
   const [toolMode, setToolMode] = useState<ToolMode>('select');
 
   // Left Drawer (catalog, finishes, budget)
@@ -79,16 +85,25 @@ export function PlannerStudio({
   // Active item from catalog waiting to be placed
   const [activeItemToPlace, setActiveItemToPlace] = useState<PlacedFurnitureItem | null>(null);
 
-  // Templates Dialog
+  // Dialogs
   const [templatesOpen, setTemplatesOpen] = useState(false);
-
-  // Import Custom Drawing / Furniture Dialog
   const [importDrawingOpen, setImportDrawingOpen] = useState(false);
+  const [projectsDialogOpen, setProjectsDialogOpen] = useState(false);
 
   // Undo / Redo history
   const [history, setHistory] = useState<Renovation3DProject[]>([initialProject]);
   const [historyIndex, setHistoryIndex] = useState(0);
   const [isSaved, setIsSaved] = useState(true);
+
+  // If initialProject changes from outside, sync it
+  useEffect(() => {
+    if (initialProject && initialProject.id !== project.id) {
+      setProject(initialProject);
+      setHistory([initialProject]);
+      setHistoryIndex(0);
+      setIsSaved(true);
+    }
+  }, [initialProject?.id]);
 
   // Update project with undo history
   const handleUpdateProject = useCallback((updated: Renovation3DProject) => {
@@ -128,7 +143,104 @@ export function PlannerStudio({
     setIsSaved(true);
     toast({
       title: 'Projeto 3D Salvo',
-      description: 'Todas as paredes, medidas, acabamentos e móveis foram salvos.',
+      description: `Projeto "${project.name}" foi salvo com sucesso.`,
+    });
+  };
+
+  // Switch to tool and ensure we are in 2D for drawing
+  const handleActivateTool = (tool: ToolMode) => {
+    if (viewMode !== '2d') {
+      setViewMode('2d');
+    }
+    setToolMode(tool);
+    setActiveDrawer(null);
+  };
+
+  // Switch active project from Projects Dialog
+  const handleSelectProjectFromDialog = (projectId: string) => {
+    const found = allProjects.find(p => p.id === projectId) || projects.find(p => p.id === projectId);
+    if (found) {
+      setProject(found);
+      setHistory([found]);
+      setHistoryIndex(0);
+      setIsSaved(true);
+      setSelectedType(null);
+      setSelectedId(null);
+      toast({
+        title: `Projeto Carregado: ${found.name}`,
+        description: 'Plantas, paredes e móveis foram carregados no estúdio.',
+      });
+    }
+  };
+
+  // Create new project
+  const handleCreateNewProject = (type: 'blank' | 'template', templateId?: string, name?: string) => {
+    let created: Renovation3DProject;
+    if (type === 'blank') {
+      created = createEmptyProject(renovationId, name || 'Novo Projeto 3D');
+    } else {
+      created = createProjectFromTemplate(renovationId, templateId || 'template_studio_modern', name);
+    }
+    setProject(created);
+    setHistory([created]);
+    setHistoryIndex(0);
+    setIsSaved(true);
+    setViewMode('2d');
+    setToolMode('select');
+    setSelectedType(null);
+    setSelectedId(null);
+    toast({
+      title: `Novo Projeto Criado: ${created.name}`,
+      description: 'Você pode começar a desenhar as paredes ou mobiliar.',
+    });
+  };
+
+  // Duplicate project
+  const handleDuplicateProject = (projectId: string) => {
+    const target = allProjects.find(p => p.id === projectId) || (project.id === projectId ? project : undefined);
+    if (target) {
+      const cloned = duplicateProject(target);
+      setProject(cloned);
+      setHistory([cloned]);
+      setHistoryIndex(0);
+      setIsSaved(true);
+      toast({
+        title: 'Projeto Duplicado',
+        description: `Cópia "${cloned.name}" aberta no estúdio.`,
+      });
+    }
+  };
+
+  // Delete project
+  const handleDeleteProject = (projectId: string) => {
+    deleteProject(projectId);
+    toast({
+      title: 'Projeto Removido',
+      description: 'O projeto foi excluído com sucesso.',
+    });
+    const remaining = allProjects.filter(p => p.id !== projectId);
+    if (remaining.length > 0) {
+      setProject(remaining[0]);
+      setHistory([remaining[0]]);
+      setHistoryIndex(0);
+    }
+  };
+
+  // Rename project
+  const handleRenameProject = (projectId: string, newName: string) => {
+    if (project.id === projectId) {
+      const updated = { ...project, name: newName };
+      handleUpdateProject(updated);
+      saveProject(updated);
+    } else {
+      const target = allProjects.find(p => p.id === projectId);
+      if (target) {
+        saveProject({ ...target, name: newName });
+      }
+    }
+    toast({
+      title: 'Projeto Renomeado',
+      description: `Nome alterado para "${newName}".`,
     });
   };
 
@@ -198,20 +310,46 @@ export function PlannerStudio({
     <div className="flex flex-col h-[calc(100vh-4rem)] w-full bg-slate-950 text-slate-100 overflow-hidden">
       {/* 1. TOP HEADER BAR */}
       <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 flex items-center justify-between z-20">
-        {/* Left: Back & Title */}
-        <div className="flex items-center gap-3">
+        {/* Left: Back & Projects Management */}
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push(`/renovations/${renovationId}`)}
+            onClick={() => router.push('/renovations/planner-3d')}
             className="text-slate-400 hover:text-white h-8 px-2"
+            title="Voltar para a Lista de Projetos 3D"
           >
             <ArrowLeft className="h-4 w-4 mr-1.5" />
-            Reforma
+            <span className="hidden sm:inline">Projetos</span>
           </Button>
 
-          <div className="h-4 w-px bg-slate-800" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setProjectsDialogOpen(true)}
+            className="h-8 border-slate-700 bg-slate-800 hover:bg-slate-700 text-sky-400 font-semibold text-xs flex items-center gap-1.5 shadow-sm"
+            title="Ver lista de projetos salvos, trocar ou criar novo"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            <span>Projetos Salvos</span>
+            <Badge className="bg-sky-500/20 text-sky-300 border-none text-[10px] px-1.5 py-0 h-4">
+              {allProjects.length || 1}
+            </Badge>
+          </Button>
 
+          <Button
+            size="sm"
+            onClick={() => setProjectsDialogOpen(true)}
+            className="h-8 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-2.5 hidden sm:flex items-center gap-1"
+            title="Criar Novo Projeto 3D"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Novo Projeto</span>
+          </Button>
+
+          <div className="h-4 w-px bg-slate-800 mx-1 hidden sm:block" />
+
+          {/* Project Name editable */}
           <div className="flex items-center gap-2">
             <Input
               value={project.name}
@@ -219,10 +357,11 @@ export function PlannerStudio({
                 setProject({ ...project, name: e.target.value });
                 setIsSaved(false);
               }}
-              className="h-8 bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 border-transparent hover:border-slate-700 font-bold text-sm w-56 text-slate-100"
+              className="h-8 bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 border-transparent hover:border-slate-700 font-bold text-sm w-44 sm:w-60 text-slate-100"
+              title="Clique para renomear este projeto"
             />
             {renovationName && (
-              <Badge variant="outline" className="text-[10px] text-slate-400 border-slate-700">
+              <Badge variant="outline" className="text-[10px] text-slate-400 border-slate-700 hidden lg:inline-flex">
                 {renovationName}
               </Badge>
             )}
@@ -307,82 +446,86 @@ export function PlannerStudio({
         </div>
       </header>
 
-      {/* 2. SUB-TOOLBAR (Tools & Panels) */}
-      <div className="h-11 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur px-4 flex items-center justify-between text-xs z-10">
-        {/* Left: Tools (in 2D mode) */}
-        <div className="flex items-center gap-1">
-          {viewMode === '2d' && (
-            <>
-              <button
-                onClick={() => setToolMode('select')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
-                  toolMode === 'select' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Selecionar / Mover"
-              >
-                <MousePointer className="h-3.5 w-3.5" />
-                Selecionar
-              </button>
+      {/* 2. SUB-TOOLBAR (Architectural Tools ALWAYS VISIBLE) */}
+      <div className="h-11 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur px-4 flex items-center justify-between text-xs z-10 overflow-x-auto gap-2">
+        {/* Left: Architectural Tools (Always Visible!) */}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            onClick={() => handleActivateTool('select')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'select' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Selecionar / Mover elemento"
+          >
+            <MousePointer className="h-3.5 w-3.5" />
+            <span>Selecionar</span>
+          </button>
 
-              <button
-                onClick={() => setToolMode('wall')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
-                  toolMode === 'wall' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Desenhar Parede"
-              >
-                <Layers className="h-3.5 w-3.5" />
-                Parede
-              </button>
+          <button
+            onClick={() => handleActivateTool('wall')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'wall' 
+                ? 'bg-sky-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-sky-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Desenhar parede reta com medidas e cotas em tempo real"
+          >
+            <Layers className="h-3.5 w-3.5 text-sky-400" />
+            <span>Desenhar Parede</span>
+          </button>
 
-              <button
-                onClick={() => setToolMode('room_rect')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
-                  toolMode === 'room_rect' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Criar Cômodo Retangular"
-              >
-                <Square className="h-3.5 w-3.5" />
-                Criar Cômodo
-              </button>
+          <button
+            onClick={() => handleActivateTool('room_rect')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'room_rect' 
+                ? 'bg-sky-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-sky-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Criar 4 paredes e piso de cômodo com 2 cliques"
+          >
+            <Square className="h-3.5 w-3.5 text-sky-400" />
+            <span>Criar Cômodo</span>
+          </button>
 
-              <button
-                onClick={() => setToolMode('door')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
-                  toolMode === 'door' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Inserir Porta na Parede"
-              >
-                <DoorOpen className="h-3.5 w-3.5" />
-                Porta
-              </button>
+          <button
+            onClick={() => handleActivateTool('door')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'door' 
+                ? 'bg-amber-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-amber-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Inserir porta na parede com vão automático"
+          >
+            <DoorOpen className="h-3.5 w-3.5 text-amber-400" />
+            <span>Inserir Porta</span>
+          </button>
 
-              <button
-                onClick={() => setToolMode('window')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
-                  toolMode === 'window' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Inserir Janela na Parede"
-              >
-                <AppWindow className="h-3.5 w-3.5" />
-                Janela
-              </button>
+          <button
+            onClick={() => handleActivateTool('window')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'window' 
+                ? 'bg-emerald-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-emerald-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Inserir janela na parede com esquadria e peitoril"
+          >
+            <AppWindow className="h-3.5 w-3.5 text-emerald-400" />
+            <span>Inserir Janela</span>
+          </button>
 
-              <div className="h-4 w-px bg-slate-800 mx-1" />
-            </>
-          )}
+          <div className="h-4 w-px bg-slate-800 mx-1.5" />
 
           {/* Module Side Panels */}
           <button
             onClick={() => setActiveDrawer(activeDrawer === 'catalog' ? null : 'catalog')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition ${
               activeDrawer === 'catalog'
-                ? 'bg-sky-600 border-sky-500 text-white'
+                ? 'bg-sky-600 border-sky-500 text-white font-semibold'
                 : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
             }`}
           >
             <Sofa className="h-3.5 w-3.5" />
-            Móveis
+            <span>Móveis</span>
           </button>
 
           <button
@@ -399,29 +542,29 @@ export function PlannerStudio({
             onClick={() => setActiveDrawer(activeDrawer === 'finishes' ? null : 'finishes')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition ${
               activeDrawer === 'finishes'
-                ? 'bg-sky-600 border-sky-500 text-white'
+                ? 'bg-sky-600 border-sky-500 text-white font-semibold'
                 : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
             }`}
           >
             <Paintbrush className="h-3.5 w-3.5" />
-            Pisos e Cores
+            <span>Pisos e Cores</span>
           </button>
 
           <button
             onClick={() => setActiveDrawer(activeDrawer === 'budget' ? null : 'budget')}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition ${
               activeDrawer === 'budget'
-                ? 'bg-green-600 border-green-500 text-white'
+                ? 'bg-green-600 border-green-500 text-white font-semibold'
                 : 'bg-slate-800/80 border-slate-700 text-green-400 hover:bg-slate-700'
             }`}
           >
             <DollarSign className="h-3.5 w-3.5" />
-            Orçamento 3D
+            <span>Orçamento 3D</span>
           </button>
         </div>
 
         {/* Right: Templates Button */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
@@ -434,7 +577,43 @@ export function PlannerStudio({
         </div>
       </div>
 
-      {/* 3. MAIN WORKSPACE AREA */}
+      {/* 3. INTERACTIVE INSTRUCTION BANNER (When a tool is active) */}
+      {toolMode !== 'select' && (
+        <div className="bg-sky-950/90 border-b border-sky-800 px-4 py-1.5 flex items-center justify-between text-xs text-sky-200 z-10 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2">
+            <span className="flex h-2 w-2 rounded-full bg-sky-400 animate-pulse" />
+            {toolMode === 'wall' && (
+              <span><strong>✏️ Desenhar Parede:</strong> Clique no ponto inicial da parede e depois clique no ponto final. As medidas em metros aparecem em tempo real!</span>
+            )}
+            {toolMode === 'room_rect' && (
+              <span><strong>🔲 Criar Cômodo:</strong> Clique no primeiro canto e depois no canto oposto. O sistema gera as 4 paredes e o piso automaticamente!</span>
+            )}
+            {toolMode === 'door' && (
+              <span><strong>🚪 Inserir Porta:</strong> Passe o cursor e clique sobre qualquer parede da planta baixa para posicionar a porta com vão de passagem.</span>
+            )}
+            {toolMode === 'window' && (
+              <span><strong>🪟 Inserir Janela:</strong> Passe o cursor e clique sobre qualquer parede da planta baixa para posicionar a esquadria e vidro.</span>
+            )}
+            {toolMode === 'furniture' && activeItemToPlace && (
+              <span><strong>🛋️ Posicionando {activeItemToPlace.name}:</strong> Clique na planta baixa no local exato onde deseja colocar o móvel.</span>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setToolMode('select');
+              setActiveItemToPlace(null);
+            }}
+            className="h-6 text-[11px] px-2 text-sky-300 hover:text-white hover:bg-sky-900"
+          >
+            <X className="h-3 w-3 mr-1" />
+            Cancelar (ESC)
+          </Button>
+        </div>
+      )}
+
+      {/* 4. MAIN WORKSPACE AREA */}
       <div className="relative flex-1 flex w-full overflow-hidden">
         {/* Left Side Drawer */}
         {activeDrawer === 'catalog' && (
@@ -533,6 +712,19 @@ export function PlannerStudio({
         open={importDrawingOpen}
         onOpenChange={setImportDrawingOpen}
         onConfirmPlaceItem={handleSelectItemToPlace}
+      />
+
+      {/* Projects Management Dialog (List saved projects, New project, Duplicate, Delete, Rename) */}
+      <PlannerProjectsDialog
+        open={projectsDialogOpen}
+        onOpenChange={setProjectsDialogOpen}
+        projects={allProjects.length > 0 ? allProjects : projects}
+        activeProjectId={project.id}
+        onSelectProject={handleSelectProjectFromDialog}
+        onCreateNewProject={handleCreateNewProject}
+        onDuplicateProject={handleDuplicateProject}
+        onDeleteProject={handleDeleteProject}
+        onRenameProject={handleRenameProject}
       />
     </div>
   );

@@ -1,61 +1,73 @@
 "use client";
 
-import React, { useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useRenovations } from '@/hooks/useRenovations';
 import { useRenovation3DProjects } from '@/hooks/useRenovation3DProjects';
 import { PlannerStudio } from '@/components/renovations/planner3d/planner-studio';
-import { Button } from '@/components/ui/button';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
-export default function RenovationPlanner3DPage() {
+function Planner3DContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const router = useRouter();
-  const renovationId = params.id as string;
+
+  const renovationId = (params?.id as string) || 'standalone';
+  const queryProjectId = searchParams?.get('projectId');
 
   const { getRenovationById } = useRenovations();
   const { 
     isReady, 
     projects, 
+    allProjects,
     createProjectFromTemplate, 
     createEmptyProject 
   } = useRenovation3DProjects(renovationId);
 
   const renovation = getRenovationById(renovationId);
-  const [isInitializing, setIsInitializing] = React.useState(false);
+  const renovationName = renovation?.name || (renovationId === 'standalone' ? 'Projeto 3D Independente' : 'Reforma');
 
-  // Auto-create from Studio Template if none exists yet, safely inside useEffect
-  React.useEffect(() => {
-    if (!isReady || !renovation || isInitializing) return;
-    if (projects.length === 0) {
+  const [isInitializing, setIsInitializing] = useState(false);
+
+  // Find targeted project from query param or fallback to first available
+  const activeProject = useMemo(() => {
+    if (!isReady) return null;
+    if (queryProjectId) {
+      const match = allProjects.find(p => p.id === queryProjectId);
+      if (match) return match;
+    }
+    if (projects.length > 0) return projects[0];
+    if (allProjects.length > 0) return allProjects[0];
+    return null;
+  }, [isReady, queryProjectId, projects, allProjects]);
+
+  // If no projects exist anywhere, auto-create initial Studio template safely
+  useEffect(() => {
+    if (!isReady || isInitializing) return;
+    if (projects.length === 0 && allProjects.length === 0) {
       setIsInitializing(true);
       createProjectFromTemplate(
-        renovationId, 
-        'template_studio_modern', 
-        `Projeto 3D - ${renovation.name || 'Reforma'}`
+        renovationId,
+        'template_studio_modern',
+        `Projeto 3D - ${renovationName}`
       );
     }
-  }, [isReady, renovation, projects.length, isInitializing, createProjectFromTemplate, renovationId]);
+  }, [isReady, isInitializing, projects.length, allProjects.length, createProjectFromTemplate, renovationId, renovationName]);
 
-  const activeProject = projects.length > 0 ? projects[0] : null;
-
-  if (!renovation) {
+  if (!isReady || (!activeProject && !isInitializing)) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <h2 className="text-2xl font-bold mb-4">Reforma não encontrada</h2>
-        <Button onClick={() => router.push('/renovations')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Voltar para Reformas
-        </Button>
+      <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3 bg-slate-950">
+        <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
+        <p className="text-sm">Carregando Estúdio 3D / 360°...</p>
       </div>
     );
   }
 
-  if (!isReady || !activeProject) {
+  if (!activeProject) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3">
+      <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3 bg-slate-950">
         <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
-        <p className="text-sm">Carregando Estúdio 3D / 360°...</p>
+        <p className="text-sm">Criando seu primeiro ambiente 3D...</p>
       </div>
     );
   }
@@ -64,7 +76,22 @@ export default function RenovationPlanner3DPage() {
     <PlannerStudio
       initialProject={activeProject}
       renovationId={renovationId}
-      renovationName={renovation.name}
+      renovationName={renovationName}
     />
+  );
+}
+
+export default function RenovationPlanner3DPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3 bg-slate-950">
+          <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
+          <p className="text-sm">Carregando Estúdio 3D...</p>
+        </div>
+      }
+    >
+      <Planner3DContent />
+    </Suspense>
   );
 }
