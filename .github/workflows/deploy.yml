@@ -69,7 +69,18 @@ jobs:
           [ -f "$APP_DIR/.env" ] && cp -f "$APP_DIR/.env" .env
           echo "$DOMAIN" > .deploy-domain
           export DEPLOY_DOMAIN="$DOMAIN"
-          npm ci || npm install
+
+          # Reaproveitar node_modules e cache da versão ativa para build rápido e seguro
+          if [ -d "$APP_DIR/node_modules" ]; then
+            rsync -a "$APP_DIR/node_modules/" node_modules/
+          fi
+          if [ -d "$APP_DIR/.next/cache" ]; then
+            mkdir -p .next
+            cp -a "$APP_DIR/.next/cache" .next/ 2>/dev/null || true
+          fi
+
+          export NODE_OPTIONS="--max-old-space-size=3072"
+          npm install --prefer-offline || npm install
           npm run build
 
           # Preservar chunks estáticos da versão anterior para abas abertas

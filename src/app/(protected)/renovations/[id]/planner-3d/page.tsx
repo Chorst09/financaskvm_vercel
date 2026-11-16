@@ -22,20 +22,22 @@ export default function RenovationPlanner3DPage() {
   } = useRenovation3DProjects(renovationId);
 
   const renovation = getRenovationById(renovationId);
+  const [isInitializing, setIsInitializing] = React.useState(false);
 
-  // Get active project or create one automatically from default template
-  const activeProject = useMemo(() => {
-    if (!isReady) return null;
-    if (projects.length > 0) {
-      return projects[0];
+  // Auto-create from Studio Template if none exists yet, safely inside useEffect
+  React.useEffect(() => {
+    if (!isReady || !renovation || isInitializing) return;
+    if (projects.length === 0) {
+      setIsInitializing(true);
+      createProjectFromTemplate(
+        renovationId, 
+        'template_studio_modern', 
+        `Projeto 3D - ${renovation.name || 'Reforma'}`
+      );
     }
-    // Auto-create from Studio Template if none exists yet
-    return createProjectFromTemplate(
-      renovationId, 
-      'template_studio_modern', 
-      `Projeto 3D - ${renovation?.name || 'Reforma'}`
-    );
-  }, [isReady, projects, renovationId, renovation?.name, createProjectFromTemplate]);
+  }, [isReady, renovation, projects.length, isInitializing, createProjectFromTemplate, renovationId]);
+
+  const activeProject = projects.length > 0 ? projects[0] : null;
 
   if (!renovation) {
     return (

@@ -16,6 +16,7 @@ import { useMaterials } from './useMaterials';
 import { v4 as uuidv4 } from 'uuid';
 
 const STORAGE_KEY = 'financasZenRenovation3DProjects';
+const EMPTY_PROJECTS: Renovation3DProject[] = [];
 
 export function calculateProjectMetrics(project: Renovation3DProject): ProjectMetrics {
   // 1. Área e perímetro dos cômodos
@@ -78,28 +79,23 @@ export function calculateProjectMetrics(project: Renovation3DProject): ProjectMe
 export function useRenovation3DProjects(renovationId?: string) {
   const [storedProjects, setStoredProjects, isReady] = useLocalStorage<Renovation3DProject[]>(
     STORAGE_KEY,
-    []
+    EMPTY_PROJECTS
   );
 
-  const [internalProjects, setInternalProjects] = useState<Renovation3DProject[]>([]);
   const { addMaterial } = useMaterials();
 
-  useEffect(() => {
-    if (Array.isArray(storedProjects)) {
-      setInternalProjects(storedProjects);
-    } else {
-      setInternalProjects([]);
-    }
+  const safeProjects = useMemo(() => {
+    return Array.isArray(storedProjects) ? storedProjects : EMPTY_PROJECTS;
   }, [storedProjects]);
 
   const projectsForRenovation = useMemo(() => {
-    if (!renovationId) return internalProjects;
-    return internalProjects.filter(p => p.renovationId === renovationId);
-  }, [internalProjects, renovationId]);
+    if (!renovationId) return safeProjects;
+    return safeProjects.filter(p => p.renovationId === renovationId);
+  }, [safeProjects, renovationId]);
 
   const getProjectById = useCallback((id: string): Renovation3DProject | undefined => {
-    return internalProjects.find(p => p.id === id);
-  }, [internalProjects]);
+    return safeProjects.find(p => p.id === id);
+  }, [safeProjects]);
 
   const saveProject = useCallback((project: Renovation3DProject) => {
     const now = new Date().toISOString();
@@ -109,11 +105,12 @@ export function useRenovation3DProjects(renovationId?: string) {
     };
 
     setStoredProjects(prev => {
-      const exists = prev.some(p => p.id === project.id);
+      const list = Array.isArray(prev) ? prev : [];
+      const exists = list.some(p => p.id === project.id);
       if (exists) {
-        return prev.map(p => p.id === project.id ? updated : p);
+        return list.map(p => p.id === project.id ? updated : p);
       }
-      return [...prev, updated];
+      return [...list, updated];
     });
 
     return updated;
@@ -285,7 +282,7 @@ export function useRenovation3DProjects(renovationId?: string) {
   return {
     isReady,
     projects: projectsForRenovation,
-    allProjects: internalProjects,
+    allProjects: safeProjects,
     getProjectById,
     saveProject,
     createProjectFromTemplate,
