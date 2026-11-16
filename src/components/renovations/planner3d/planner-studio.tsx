@@ -6,8 +6,13 @@ import type {
   Renovation3DProject, 
   ViewMode, 
   ToolMode, 
-  PlacedFurnitureItem 
+  PlacedFurnitureItem,
+  FloorLevel,
+  Wall,
+  RoomZone,
 } from '@/lib/types-renovation-3d';
+import { getProjectFloors, recalculateFloorElevations } from '@/lib/types-renovation-3d';
+import { v4 as uuidv4 } from 'uuid';
 import { useRenovation3DProjects } from '@/hooks/useRenovation3DProjects';
 import { Planner2DCanvas } from './planner-2d-canvas';
 import { Planner3DCanvas } from './planner-3d-canvas';
@@ -42,7 +47,14 @@ import {
   FolderOpen,
   Plus,
   Upload,
-  X
+  X,
+  Building,
+  Building2,
+  Copy,
+  Eye,
+  EyeOff,
+  ArrowUpRight,
+  Trash2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -79,6 +91,7 @@ export function PlannerStudio({
 
   // Left Drawer (catalog, finishes, budget)
   const [activeDrawer, setActiveDrawer] = useState<'catalog' | 'finishes' | 'budget' | null>(null);
+  const [catalogCategory, setCatalogCategory] = useState<string>('all');
 
   // Selection
   const [selectedType, setSelectedType] = useState<'wall' | 'furniture' | 'room' | 'opening' | null>(null);
@@ -118,6 +131,169 @@ export function PlannerStudio({
     });
     setHistoryIndex(prev => prev + 1);
   }, [historyIndex]);
+
+  // ================= GESTÃO DE PAVIMENTOS DO SOBRADO (2 ANDARES, 3 ANDARES) =================
+  const floors = recalculateFloorElevations(getProjectFloors(project));
+  const activeFloor = project.activeFloorIndex || 0;
+
+  const handleSelectFloor = (floorIdx: number) => {
+    setSelectedType(null);
+    setSelectedId(null);
+    const updated = {
+      ...project,
+      activeFloorIndex: floorIdx,
+    };
+    handleUpdateProject(updated);
+  };
+
+  const handleAddFloor = () => {
+    const currentFloors = getProjectFloors(project);
+    const nextIndex = currentFloors.length;
+    if (nextIndex >= 5) {
+      toast({
+        title: 'Limite de Pavimentos',
+        description: 'O projeto suporta até 5 pavimentos simultâneos.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const names = [
+      'Térreo (Piso 1)',
+      '1º Andar (Superior)',
+      '2º Andar (Cobertura / Terraço)',
+      '3º Andar (Ático / Mirante)',
+      '4º Andar (Rooftop)',
+    ];
+    const newFloor: FloorLevel = {
+      id: `floor-${nextIndex}`,
+      index: nextIndex,
+      name: names[nextIndex] || `${nextIndex}º Andar`,
+      height: project.settings?.wallDefaultHeight || 2.80,
+      slabThickness: 0.15,
+    };
+    const newFloors = recalculateFloorElevations([...currentFloors, newFloor]);
+    const updated: Renovation3DProject = {
+      ...project,
+      floors: newFloors,
+      activeFloorIndex: nextIndex,
+    };
+    handleUpdateProject(updated);
+    toast({
+      title: `Novo Pavimento: ${newFloor.name}`,
+      description: `Pavimento adicionado ao sobrado com cota de ${(newFloors[nextIndex].elevation || 0).toFixed(2)}m. Você pode desenhar paredes ou copiar o perímetro inferior.`,
+    });
+  };
+
+  const handleDeleteFloor = (floorIdx: number) => {
+    if (floorIdx === 0) {
+      toast({
+        title: 'Ação não permitida',
+        description: 'Não é possível remover o pavimento térreo.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const currentFloors = getProjectFloors(project);
+    const remainingFloors = currentFloors.filter(f => f.index !== floorIdx);
+    const recalculated = recalculateFloorElevations(remainingFloors);
+    const updatedWalls = project.walls.filter(w => (w.floorIndex ?? 0) !== floorIdx);
+    const updatedRooms = project.rooms.filter(r => (r.floorIndex ?? 0) !== floorIdx);
+    const updatedOpenings = project.openings.filter(op => (op.floorIndex ?? 0) !== floorIdx);
+    const updatedItems = project.items.filter(it => (it.floorIndex ?? 0) !== floorIdx);
+
+    const newActive = Math.max(0, floorIdx - 1);
+    const updated: Renovation3DProject = {
+      ...project,
+      floors: recalculated,
+      activeFloorIndex: newActive,
+      walls: updatedWalls,
+      rooms: updatedRooms,
+      openings: updatedOpenings,
+      items: updatedItems,
+    };
+    handleUpdateProject(updated);
+    setSelectedType(null);
+    setSelectedId(null);
+    toast({
+      title: 'Pavimento Removido',
+      description: 'O pavimento superior e seus elementos foram excluídos.',
+    });
+  };
+
+  const handleCopyLowerFloorWalls = () => {
+    if (activeFloor <= 0) return;
+    const lowerFloorIdx = activeFloor - 1;
+    const lowerWalls = project.walls.filter(w => (w.floorIndex ?? 0) === lowerFloorIdx);
+
+    if (lowerWalls.length === 0) {
+      toast({
+        title: 'Sem paredes no pavimento inferior',
+        description: 'Não há paredes no pavimento inferior para copiar.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const clonedWalls: Wall[] = lowerWalls.map(w => ({
+      ...w,
+      id: uuidv4(),
+      floorIndex: activeFloor,
+    }));
+
+    const thisFloorRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
+    let clonedRooms: RoomZone[] = [];
+    if (thisFloorRooms.length === 0) {
+      const lowerRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === lowerFloorIdx);
+      clonedRooms = lowerRooms.map(r => ({
+        ...r,
+        id: uuidv4(),
+        name: `${r.name} (${activeFloor}º Pav)`,
+        floorIndex: activeFloor,
+      }));
+    }
+
+    const updated: Renovation3DProject = {
+      ...project,
+      walls: [...project.walls, ...clonedWalls],
+      rooms: [...project.rooms, ...clonedRooms],
+    };
+    handleUpdateProject(updated);
+    toast({
+      title: 'Paredes Copiadas com Sucesso!',
+      description: `${clonedWalls.length} paredes do pavimento inferior foram copiadas para o andar atual com perfeito alinhamento estrutural.`,
+    });
+  };
+
+  const handleToggleViewFloorMode = () => {
+    const currentMode = project.settings?.viewFloorMode || 'all';
+    const nextMode = currentMode === 'all' ? 'active' : 'all';
+    const updated: Renovation3DProject = {
+      ...project,
+      settings: {
+        ...project.settings,
+        viewFloorMode: nextMode,
+      },
+    };
+    handleUpdateProject(updated);
+    toast({
+      title: nextMode === 'all' ? 'Modo Sobrado Completo' : 'Modo Andar Isolado',
+      description: nextMode === 'all' 
+        ? 'Todos os andares estão montados e empilhados em 3D com lajes intermediárias.' 
+        : 'Visualizando exclusivamente o pavimento selecionado no nível 0.',
+    });
+  };
+
+  const handleToggleGhostLowerFloor = () => {
+    const currentGhost = project.settings?.ghostLowerFloor !== false;
+    const updated: Renovation3DProject = {
+      ...project,
+      settings: {
+        ...project.settings,
+        ghostLowerFloor: !currentGhost,
+      },
+    };
+    handleUpdateProject(updated);
+  };
 
   // Undo
   const handleUndo = () => {
@@ -519,15 +695,35 @@ export function PlannerStudio({
 
           {/* Module Side Panels */}
           <button
-            onClick={() => setActiveDrawer(activeDrawer === 'catalog' ? null : 'catalog')}
+            onClick={() => {
+              setCatalogCategory('all');
+              setActiveDrawer(activeDrawer === 'catalog' && catalogCategory === 'all' ? null : 'catalog');
+            }}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition ${
-              activeDrawer === 'catalog'
+              activeDrawer === 'catalog' && catalogCategory === 'all'
                 ? 'bg-sky-600 border-sky-500 text-white font-semibold'
                 : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
             }`}
           >
             <Sofa className="h-3.5 w-3.5" />
             <span>Móveis</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setCatalogCategory('stairs');
+              setActiveDrawer(activeDrawer === 'catalog' && catalogCategory === 'stairs' ? null : 'catalog');
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition shadow-sm ${
+              activeDrawer === 'catalog' && catalogCategory === 'stairs'
+                ? 'bg-amber-600 border-amber-500 text-white font-semibold'
+                : 'border-amber-500/40 bg-amber-950/40 hover:bg-amber-900/50 text-amber-200 hover:text-white'
+            }`}
+            title="Inserir escada arquitetônica (reta, em L, em U, caracol ou flutuante) para conectar pavimentos do sobrado"
+          >
+            <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
+            <span>Escadas</span>
+            <span className="text-[9px] uppercase tracking-wider bg-amber-500/30 text-amber-300 px-1 py-0.2 rounded font-semibold">Sobrado</span>
           </button>
 
           <button
@@ -579,6 +775,90 @@ export function PlannerStudio({
         </div>
       </div>
 
+      {/* 2.5. BARRA DE PAVIMENTOS DO SOBRADO (TÉRREO, 1º ANDAR, 2º ANDAR, 3º ANDAR) */}
+      <div className="h-10 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between text-xs overflow-x-auto gap-2 z-10 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mr-1">
+            <Building2 className="h-3.5 w-3.5 text-sky-400" />
+            Pavimentos (Sobrado):
+          </span>
+          {floors.map((fl) => (
+            <button
+              key={fl.id}
+              onClick={() => handleSelectFloor(fl.index)}
+              className={`px-3 py-1 rounded-md font-semibold text-xs transition flex items-center gap-1.5 ${
+                activeFloor === fl.index
+                  ? 'bg-sky-500 text-white shadow ring-1 ring-sky-400'
+                  : 'bg-slate-900/90 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800'
+              }`}
+            >
+              <span>{fl.name}</span>
+              <span className="text-[10px] opacity-75 font-normal">
+                ({(fl.elevation || 0).toFixed(2)}m)
+              </span>
+            </button>
+          ))}
+          {floors.length < 5 && (
+            <button
+              onClick={handleAddFloor}
+              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-800/60 flex items-center gap-1 transition shadow-sm"
+              title="Adicionar mais um andar ao sobrado (e.g. 1º Andar, 2º Andar / Cobertura)"
+            >
+              <Plus className="h-3 w-3" />
+              <span>+ Pavimento</span>
+            </button>
+          )}
+        </div>
+
+        {/* Ações contextuais de Pavimento */}
+        <div className="flex items-center gap-2">
+          {activeFloor > 0 && (
+            <>
+              <button
+                onClick={handleCopyLowerFloorWalls}
+                className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700 flex items-center gap-1.5 transition"
+                title="Copiar paredes do pavimento inferior para alinhar o sobrado"
+              >
+                <Copy className="h-3 w-3" />
+                <span>Copiar Paredes do Andar Inferior</span>
+              </button>
+
+              <button
+                onClick={handleToggleGhostLowerFloor}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium border flex items-center gap-1.5 transition ${
+                  project.settings?.ghostLowerFloor !== false
+                    ? 'bg-sky-950/50 border-sky-800 text-sky-300'
+                    : 'bg-slate-900 border-slate-800 text-slate-400'
+                }`}
+                title="Exibir paredes do andar inferior como linha pontilhada (gabarito)"
+              >
+                {project.settings?.ghostLowerFloor !== false ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                <span>Gabarito Inferior (2D)</span>
+              </button>
+
+              <button
+                onClick={() => handleDeleteFloor(activeFloor)}
+                className="px-2 py-1 rounded-md text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-950/50 transition border border-transparent hover:border-rose-800"
+                title="Excluir este pavimento superior"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </>
+          )}
+
+          {viewMode === '3d' && (
+            <button
+              onClick={handleToggleViewFloorMode}
+              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-950/70 border border-indigo-700/60 text-indigo-200 hover:bg-indigo-900/60 flex items-center gap-1.5 transition"
+              title="Alternar entre ver o sobrado completo com todos os andares e lajes, ou apenas o andar atual"
+            >
+              <Building className="h-3 w-3 text-indigo-400" />
+              <span>{project.settings?.viewFloorMode === 'active' ? 'Ver Sobrado Completo (3D)' : 'Ver Apenas Andar Atual (3D)'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* 3. INTERACTIVE INSTRUCTION BANNER (When a tool is active) */}
       {toolMode !== 'select' && (
         <div className="bg-sky-950/90 border-b border-sky-800 px-4 py-1.5 flex items-center justify-between text-xs text-sky-200 z-10 animate-in fade-in duration-200">
@@ -597,7 +877,7 @@ export function PlannerStudio({
               <span><strong>🪟 Inserir Janela:</strong> Passe o cursor e clique sobre qualquer parede da planta baixa para posicionar a esquadria e vidro.</span>
             )}
             {toolMode === 'furniture' && activeItemToPlace && (
-              <span><strong>🛋️ Posicionando {activeItemToPlace.name}:</strong> Clique na planta baixa no local exato onde deseja colocar o móvel.</span>
+              <span><strong>🛋️ Posicionando {activeItemToPlace.name}:</strong> Clique na planta baixa no local exato onde deseja colocar o móvel ou escada.</span>
             )}
           </div>
           <Button
@@ -620,6 +900,7 @@ export function PlannerStudio({
         {/* Left Side Drawer */}
         {activeDrawer === 'catalog' && (
           <PlannerCatalogPanel
+            initialCategory={catalogCategory}
             onSelectItemToPlace={handleSelectItemToPlace}
             onOpenImportDrawing={() => setImportDrawingOpen(true)}
             onClose={() => setActiveDrawer(null)}

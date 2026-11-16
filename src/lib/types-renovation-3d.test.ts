@@ -4,7 +4,8 @@ import { calculateProjectMetrics } from '../hooks/useRenovation3DProjects';
 import { ROOM_TEMPLATES } from './room-templates';
 import { FURNITURE_CATALOG } from './furniture-catalog';
 import { FLOOR_FINISHES_CATALOG, WALL_FINISHES_CATALOG } from './materials-finishes-catalog';
-import type { Renovation3DProject } from './types-renovation-3d';
+import type { Renovation3DProject, FloorLevel } from './types-renovation-3d';
+import { getProjectFloors, recalculateFloorElevations } from './types-renovation-3d';
 
 test('FURNITURE_CATALOG contains valid items with dimensions, prices, and categories', () => {
   assert.ok(FURNITURE_CATALOG.length >= 25, 'Catalog should have at least 25 items');
@@ -89,4 +90,85 @@ test('calculateProjectMetrics computes accurate floor area, wall area, and budge
   assert.ok(metrics.flooringTotalCost > 0, 'Flooring cost should be calculated');
   assert.ok(metrics.wallFinishTotalCost > 0, 'Wall finish cost should be calculated');
   assert.ok(metrics.totalEstimatedBudget > 3000, 'Total budget should include floor, wall and furniture');
+});
+
+test('getProjectFloors and recalculateFloorElevations support 2-floor and 3-floor sobrados', () => {
+  // Projeto sem pavimentos explicitados retorna ao menos o Térreo
+  const emptyFloorsProj: Renovation3DProject = {
+    id: 'p1',
+    name: 'Casa Térrea',
+    settings: { wallDefaultHeight: 2.80, wallDefaultThickness: 0.15, gridSize: 0.5, snapToGrid: true, showDimensions: true, ceilingCutout: true },
+    walls: [],
+    openings: [],
+    rooms: [],
+    items: [],
+    panoramaPoints: [],
+    createdAt: '',
+    updatedAt: '',
+  };
+  const baseFloors = getProjectFloors(emptyFloorsProj);
+  assert.equal(baseFloors.length, 1);
+  assert.equal(baseFloors[0].name, 'Térreo (Piso 1)');
+  assert.equal(baseFloors[0].elevation, 0);
+
+  // Sobrado de 3 andares (Térreo, 1º Andar, 2º Andar / Cobertura)
+  const threeFloors: FloorLevel[] = [
+    { id: 'f0', index: 0, name: 'Térreo', height: 2.80, slabThickness: 0.15 },
+    { id: 'f1', index: 1, name: '1º Andar', height: 2.80, slabThickness: 0.15 },
+    { id: 'f2', index: 2, name: '2º Andar / Cobertura', height: 2.90, slabThickness: 0.15 },
+  ];
+  const calculated = recalculateFloorElevations(threeFloors);
+
+  assert.equal(calculated.length, 3);
+  assert.equal(calculated[0].elevation, 0);
+  // Piso 1 = Pé-direito Floor 0 (2.80) + Laje (0.15) = 2.95m
+  assert.equal(calculated[1].elevation, 2.95);
+  // Piso 2 = 2.95 + 2.80 + 0.15 = 5.90m
+  assert.equal(calculated[2].elevation, 5.90);
+});
+
+test('FURNITURE_CATALOG contains architectural stairs models for multi-story sobrados', () => {
+  const stairItems = FURNITURE_CATALOG.filter(it => it.category === 'stairs');
+  assert.ok(stairItems.length >= 5, 'Should have at least 5 architectural stair models');
+
+  const straightStair = stairItems.find(s => s.id === 'stair_straight_modern');
+  const lShapeStair = stairItems.find(s => s.id === 'stair_l_shape');
+  const uShapeStair = stairItems.find(s => s.id === 'stair_u_shape');
+  const spiralStair = stairItems.find(s => s.id === 'stair_spiral');
+  const floatingStair = stairItems.find(s => s.id === 'stair_floating');
+
+  assert.ok(straightStair, 'Should contain modern straight stair');
+  assert.ok(lShapeStair, 'Should contain L-shape stair with landing');
+  assert.ok(uShapeStair, 'Should contain U-shape double-flight stair');
+  assert.ok(spiralStair, 'Should contain spiral helical stair');
+  assert.ok(floatingStair, 'Should contain floating cantilevered stair');
+
+  // Todas as escadas devem ter altura padrão para vencer o desnível do pé-direito (~2.80m)
+  for (const stair of stairItems) {
+    assert.equal(stair.defaultDimensions.height, 2.80, `Stair ${stair.name} must have 2.80m default height`);
+    assert.ok(stair.estimatedPrice > 0, `Stair ${stair.name} must have estimated price`);
+  }
+});
+
+test('Sobrado templates exist with multi-floors, stairs, and structural slabs', () => {
+  const sobrado2 = ROOM_TEMPLATES.find(t => t.id === 'template_sobrado_2floors');
+  const sobrado3 = ROOM_TEMPLATES.find(t => t.id === 'template_sobrado_triplex');
+
+  assert.ok(sobrado2, 'Template sobrado 2 andares must exist');
+  assert.ok(sobrado3, 'Template sobrado 3 andares must exist');
+
+  // Sobrado 2 andares
+  assert.equal(sobrado2.projectData.floors?.length, 2);
+  const sobrado2Stairs = sobrado2.projectData.items.filter(it => it.category === 'stairs');
+  assert.ok(sobrado2Stairs.length >= 1, 'Sobrado 2 andares must contain stair item');
+  assert.ok(sobrado2.projectData.walls.some(w => w.floorIndex === 0), 'Must have walls on ground floor');
+  assert.ok(sobrado2.projectData.walls.some(w => w.floorIndex === 1), 'Must have walls on upper floor');
+
+  // Sobrado 3 andares (Triplex)
+  assert.equal(sobrado3.projectData.floors?.length, 3);
+  assert.ok(sobrado3.projectData.walls.some(w => w.floorIndex === 0));
+  assert.ok(sobrado3.projectData.walls.some(w => w.floorIndex === 1));
+  assert.ok(sobrado3.projectData.walls.some(w => w.floorIndex === 2));
+  const sobrado3Stairs = sobrado3.projectData.items.filter(it => it.category === 'stairs');
+  assert.ok(sobrado3Stairs.length >= 2, 'Sobrado triplex must contain stairs connecting multiple levels');
 });

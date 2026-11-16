@@ -4,8 +4,10 @@ import type {
   Wall, 
   PlacedFurnitureItem, 
   Opening,
-  RoomZone 
+  RoomZone,
+  FloorLevel
 } from '@/lib/types-renovation-3d';
+import { getProjectFloors, recalculateFloorElevations } from '@/lib/types-renovation-3d';
 import { FLOOR_FINISHES_CATALOG, WALL_FINISHES_CATALOG } from '@/lib/materials-finishes-catalog';
 
 // Cache de texturas procedurais via HTML5 Canvas e texturas importadas
@@ -379,297 +381,328 @@ export function buildSceneFromProject(
 
   const interactiveObjects: THREE.Object3D[] = [];
 
-  // ================= 1. PISOS DOS CÔMODOS =================
-  project.rooms.forEach(room => {
-    if (!room.polygon || room.polygon.length < 3) return;
+  // ================= SOBRADO: CARREGA PAVIMENTOS E COTAS =================
+  const rawFloors = getProjectFloors(project);
+  const floors = recalculateFloorElevations(rawFloors);
+  const viewFloorMode = project.settings?.viewFloorMode || 'all';
+  const activeFloorIdx = project.activeFloorIndex || 0;
 
-    const shape = new THREE.Shape();
-    shape.moveTo(room.polygon[0].x, room.polygon[0].y);
-    for (let i = 1; i < room.polygon.length; i++) {
-      shape.lineTo(room.polygon[i].x, room.polygon[i].y);
-    }
-    shape.closePath();
+  // Se 'active', renderiza somente o andar selecionado no nível 0;
+  // Se 'all', renderiza todos os andares empilhados verticalmente formando o sobrado completo.
+  const floorsToRender = viewFloorMode === 'active'
+    ? [floors.find(f => f.index === activeFloorIdx) || floors[0]]
+    : floors;
 
-    const floorGeometry = new THREE.ShapeGeometry(shape);
-    floorGeometry.rotateX(-Math.PI / 2);
+  floorsToRender.forEach(fl => {
+    const baseElev = viewFloorMode === 'active' ? 0 : (fl.elevation || 0);
+    const floorIndex = fl.index;
 
-    const floorFinish = FLOOR_FINISHES_CATALOG.find(f => f.id === room.floorFinishId);
-    const floorColor = floorFinish?.color || '#FAF9F6';
-    const pattern = floorFinish?.texturePattern || 'carrara';
+    const floorRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === floorIndex);
+    const floorWalls = project.walls.filter(w => (w.floorIndex ?? 0) === floorIndex);
+    const floorOpenings = project.openings.filter(op => (op.floorIndex ?? 0) === floorIndex);
+    const floorItems = project.items.filter(it => (it.floorIndex ?? 0) === floorIndex);
 
-    let texture: THREE.CanvasTexture | null = null;
-    if (typeof window !== 'undefined') {
-      try {
-        texture = getProceduralTexture(pattern, floorColor);
-      } catch (e) {}
-    }
-
-    const isMarble = floorFinish?.category === 'porcelain' || floorFinish?.category === 'marble';
-    const floorMaterial = new THREE.MeshStandardMaterial({
-      color: texture ? 0xffffff : new THREE.Color(floorColor),
-      map: texture || null,
-      roughness: isMarble ? 0.15 : 0.52,
-      metalness: isMarble ? 0.12 : 0.04,
-    });
-
-    const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
-    floorMesh.position.y = 0.003;
-    floorMesh.receiveShadow = true;
-    floorMesh.userData = { isProjectElement: true, type: 'room', id: room.id };
-
-    scene.add(floorMesh);
-    interactiveObjects.push(floorMesh);
-  });
-
-  // ================= 2. PAREDES, RODAPÉS E VÃOS =================
-  const wallHeight = project.settings?.wallDefaultHeight || 2.80;
-  const isCutaway = project.settings?.ceilingCutout;
-  const renderedWallHeight = isCutaway ? Math.min(wallHeight, 1.80) : wallHeight;
-  const baseboardHeight = project.settings?.baseboardHeight || 0.14; // Rodapé de 14cm
-
-  // Material do rodapé arquitetônico branco acetinado de luxo
-  const baseboardMat = new THREE.MeshStandardMaterial({
-    color: 0xF8FAFC,
-    roughness: 0.35,
-    metalness: 0.05,
-  });
-
-  project.walls.forEach(wall => {
-    const dx = wall.end.x - wall.start.x;
-    const dy = wall.end.y - wall.start.y;
-    const length = Math.sqrt(dx * dx + dy * dy);
-    if (length < 0.05) return;
-
-    const angle = Math.atan2(dy, dx);
-    const thickness = wall.thickness || 0.15;
-    const baseboardThick = thickness + 0.024; // Saliente 1.2cm para cada lado
-
-    // Altura específica da parede (pé-direito personalizado) ou padrão do projeto
-    const effectiveWallHeight = wall.height || wallHeight;
-    const renderedWallHeight = isCutaway ? Math.min(effectiveWallHeight, 1.80) : effectiveWallHeight;
-
-    const wallOpenings = project.openings.filter(op => op.wallId === wall.id);
-    const wallFinish = WALL_FINISHES_CATALOG.find(w => w.id === wall.finishId);
-    const wallColorHex = wall.color || wallFinish?.color || '#F8FAFC';
-    const isSelected = selectedId === wall.id;
-
-    let wallTexture: THREE.CanvasTexture | null = null;
-    if (typeof window !== 'undefined' && wallFinish?.texturePattern && wallFinish.texturePattern !== 'smooth') {
-      try {
-        wallTexture = getProceduralTexture(wallFinish.texturePattern, wallColorHex);
-      } catch (e) {}
-    }
-
-    const wallMaterial = new THREE.MeshStandardMaterial({
-      color: isSelected ? 0x38BDF8 : (wallTexture ? 0xffffff : new THREE.Color(wallColorHex)),
-      map: isSelected ? null : wallTexture,
-      roughness: 0.85,
-      metalness: 0.02,
-    });
-
-    if (wallOpenings.length === 0) {
-      // 2.1 Parede contínua com rodapé 3D integrado
-      const wallGroup = new THREE.Group();
-      wallGroup.userData = { isProjectElement: true, type: 'wall', id: wall.id };
-
-      // Corpo da parede
-      const wallGeom = new THREE.BoxGeometry(length, renderedWallHeight, thickness);
-      const wallMesh = new THREE.Mesh(wallGeom, wallMaterial);
-      wallMesh.position.set(0, renderedWallHeight / 2, 0);
-      wallMesh.castShadow = true;
-      wallMesh.receiveShadow = true;
-      wallGroup.add(wallMesh);
-
-      // Rodapé arquitetônico elegante
-      const bbGeom = new THREE.BoxGeometry(length, baseboardHeight, baseboardThick);
-      const bbMesh = new THREE.Mesh(bbGeom, baseboardMat);
-      bbMesh.position.set(0, baseboardHeight / 2, 0);
-      bbMesh.castShadow = true;
-      bbMesh.receiveShadow = true;
-      wallGroup.add(bbMesh);
-
-      const midX = (wall.start.x + wall.end.x) / 2;
-      const midZ = (wall.start.y + wall.end.y) / 2;
-      wallGroup.position.set(midX, 0, midZ);
-      wallGroup.rotation.y = -angle;
-
-      scene.add(wallGroup);
-      interactiveObjects.push(wallGroup);
-
-    } else {
-      // 2.2 Parede com vãos arquitetônicos
-      const wallGroup = new THREE.Group();
-      wallGroup.userData = { isProjectElement: true, type: 'wall', id: wall.id };
-
-      const sortedOpenings = [...wallOpenings].sort((a, b) => a.position - b.position);
-      let currentPos = 0;
-
-      sortedOpenings.forEach(op => {
-        const opStart = Math.max(0, op.position - op.width / 2);
-        const opEnd = Math.min(length, op.position + op.width / 2);
-
-        // Segmento antes da abertura
-        const segLength = opStart - currentPos;
-        if (segLength > 0.02) {
-          const segGeom = new THREE.BoxGeometry(segLength, renderedWallHeight, thickness);
-          const segMesh = new THREE.Mesh(segGeom, wallMaterial);
-          const segMid = currentPos + segLength / 2 - length / 2;
-          segMesh.position.set(segMid, renderedWallHeight / 2, 0);
-          segMesh.castShadow = true;
-          segMesh.receiveShadow = true;
-          wallGroup.add(segMesh);
-
-          // Rodapé do segmento
-          const segBbGeom = new THREE.BoxGeometry(segLength, baseboardHeight, baseboardThick);
-          const segBbMesh = new THREE.Mesh(segBbGeom, baseboardMat);
-          segBbMesh.position.set(segMid, baseboardHeight / 2, 0);
-          segBbMesh.castShadow = true;
-          wallGroup.add(segBbMesh);
-        }
-
-        const opMid = op.position - length / 2;
-
-        if (op.type.startsWith('window')) {
-          // --- JANELA REALISTA ---
-          const breastHeight = op.elevation || 1.0;
-          if (breastHeight > 0.05) {
-            // Peitoril da parede
-            const breastGeom = new THREE.BoxGeometry(op.width, breastHeight, thickness);
-            const breastMesh = new THREE.Mesh(breastGeom, wallMaterial);
-            breastMesh.position.set(opMid, breastHeight / 2, 0);
-            breastMesh.castShadow = true;
-            wallGroup.add(breastMesh);
-
-            // Rodapé embaixo da janela
-            const windowBbGeom = new THREE.BoxGeometry(op.width, baseboardHeight, baseboardThick);
-            const windowBbMesh = new THREE.Mesh(windowBbGeom, baseboardMat);
-            windowBbMesh.position.set(opMid, baseboardHeight / 2, 0);
-            wallGroup.add(windowBbMesh);
-
-            // Pingadeira / Peitoril de granito saliente
-            const sillGeom = new THREE.BoxGeometry(op.width + 0.08, 0.04, thickness + 0.08);
-            const sillMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.2 });
-            const sill = new THREE.Mesh(sillGeom, sillMat);
-            sill.position.set(opMid, breastHeight + 0.02, 0);
-            sill.castShadow = true;
-            wallGroup.add(sill);
+    // ================= LAJE ESTRUTURAL ENTRE ANDARES (PARA ANDARES SUPERIORES) =================
+    if (floorIndex > 0 && viewFloorMode === 'all') {
+      floorRooms.forEach(room => {
+        if (!room.polygon || room.polygon.length < 3) return;
+        try {
+          const slabShape = new THREE.Shape();
+          slabShape.moveTo(room.polygon[0].x, room.polygon[0].y);
+          for (let i = 1; i < room.polygon.length; i++) {
+            slabShape.lineTo(room.polygon[i].x, room.polygon[i].y);
           }
+          slabShape.closePath();
 
-          // Vidro translúcido com reflexão
-          const glassGeom = new THREE.BoxGeometry(op.width * 0.96, op.height * 0.94, 0.015);
-          const glassMat = new THREE.MeshPhysicalMaterial({
-            color: 0xBAE6FD,
-            transparent: true,
-            opacity: 0.35,
-            roughness: 0.05,
-            transmission: 0.85,
-            thickness: 0.04,
+          const slabThick = fl.slabThickness || 0.15;
+          const extrudeGeom = new THREE.ExtrudeGeometry(slabShape, {
+            depth: slabThick,
+            bevelEnabled: false,
           });
-          const glassMesh = new THREE.Mesh(glassGeom, glassMat);
-          glassMesh.position.set(opMid, breastHeight + op.height / 2, 0);
-          wallGroup.add(glassMesh);
+          extrudeGeom.rotateX(Math.PI / 2);
 
-          // Esquadria de alumínio preto industrial chic
-          const frameMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.3, metalness: 0.8 });
-          const frameGeom = new THREE.BoxGeometry(op.width, op.height, thickness * 0.5);
-          const frameMesh = new THREE.Mesh(frameGeom, frameMat);
-          frameMesh.position.set(opMid, breastHeight + op.height / 2, 0);
-          frameMesh.scale.set(0.99, 0.99, 0.4);
-          wallGroup.add(frameMesh);
-
-          // Divisão central das folhas de correr
-          const splitGeom = new THREE.BoxGeometry(0.04, op.height * 0.95, thickness * 0.55);
-          const splitMesh = new THREE.Mesh(splitGeom, frameMat);
-          splitMesh.position.set(opMid, breastHeight + op.height / 2, 0);
-          wallGroup.add(splitMesh);
-
-          // Verga de alvenaria superior da janela (se a parede for mais alta que a janela)
-          const windowTop = breastHeight + op.height;
-          const lintelH = renderedWallHeight - windowTop;
-          if (lintelH > 0.02) {
-            const lintelGeom = new THREE.BoxGeometry(op.width, lintelH, thickness);
-            const lintelMesh = new THREE.Mesh(lintelGeom, wallMaterial);
-            lintelMesh.position.set(opMid, windowTop + lintelH / 2, 0);
-            lintelMesh.castShadow = true;
-            lintelMesh.receiveShadow = true;
-            wallGroup.add(lintelMesh);
-          }
-
-        } else {
-          // --- PORTA MODERNA COM GUANICÃO E MAÇANETA ---
-          // Alisares / Guarnição ao redor da porta
-          const trimMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 });
-          const trimTopGeom = new THREE.BoxGeometry(op.width + 0.14, 0.07, thickness + 0.02);
-          const trimTop = new THREE.Mesh(trimTopGeom, trimMat);
-          trimTop.position.set(opMid, Math.min(op.height, renderedWallHeight) + 0.035, 0);
-          wallGroup.add(trimTop);
-
-          // Folha da porta frisada
-          const doorHeight = Math.min(op.height, renderedWallHeight);
-          const doorGeom = new THREE.BoxGeometry(op.width * 0.94, doorHeight * 0.98, 0.038);
-          const doorMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.6 });
-          const doorMesh = new THREE.Mesh(doorGeom, doorMat);
-          doorMesh.position.set(opMid, doorHeight / 2, 0.02);
-          doorMesh.castShadow = true;
-          wallGroup.add(doorMesh);
-
-          // Verga de alvenaria superior da porta (acima do vão até o teto)
-          const doorLintelH = renderedWallHeight - doorHeight;
-          if (doorLintelH > 0.02) {
-            const dLintelGeom = new THREE.BoxGeometry(op.width, doorLintelH, thickness);
-            const dLintelMesh = new THREE.Mesh(dLintelGeom, wallMaterial);
-            dLintelMesh.position.set(opMid, doorHeight + doorLintelH / 2, 0);
-            dLintelMesh.castShadow = true;
-            dLintelMesh.receiveShadow = true;
-            wallGroup.add(dLintelMesh);
-          }
-
-          // Maçaneta tipo alavanca moderna inox
-          const handleMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.9, roughness: 0.2 });
-          const leverGeom = new THREE.BoxGeometry(0.12, 0.02, 0.05);
-          const lever = new THREE.Mesh(leverGeom, handleMat);
-          lever.position.set(opMid + (op.width * 0.38), 1.05, 0.055);
-          wallGroup.add(lever);
-        }
-
-        currentPos = opEnd;
+          const slabMat = new THREE.MeshStandardMaterial({
+            color: 0xE2E8F0,
+            roughness: 0.85,
+            metalness: 0.05,
+          });
+          const slabMesh = new THREE.Mesh(extrudeGeom, slabMat);
+          slabMesh.position.y = baseElev;
+          slabMesh.receiveShadow = true;
+          slabMesh.castShadow = true;
+          slabMesh.userData = { isProjectElement: true, type: 'slab', id: `slab-${room.id}` };
+          scene.add(slabMesh);
+          interactiveObjects.push(slabMesh);
+        } catch (e) {}
       });
+    }
 
-      // Segmento final após a última abertura
-      const remainingLength = length - currentPos;
-      if (remainingLength > 0.02) {
-        const lastGeom = new THREE.BoxGeometry(remainingLength, renderedWallHeight, thickness);
-        const lastMesh = new THREE.Mesh(lastGeom, wallMaterial);
-        const lastMid = currentPos + remainingLength / 2 - length / 2;
-        lastMesh.position.set(lastMid, renderedWallHeight / 2, 0);
-        lastMesh.castShadow = true;
-        lastMesh.receiveShadow = true;
-        wallGroup.add(lastMesh);
+    // ================= PISOS DOS CÔMODOS DESTE ANDAR =================
+    floorRooms.forEach(room => {
+      if (!room.polygon || room.polygon.length < 3) return;
 
-        // Rodapé final
-        const lastBbGeom = new THREE.BoxGeometry(remainingLength, baseboardHeight, baseboardThick);
-        const lastBbMesh = new THREE.Mesh(lastBbGeom, baseboardMat);
-        lastBbMesh.position.set(lastMid, baseboardHeight / 2, 0);
-        lastBbMesh.castShadow = true;
-        wallGroup.add(lastBbMesh);
+      const shape = new THREE.Shape();
+      shape.moveTo(room.polygon[0].x, room.polygon[0].y);
+      for (let i = 1; i < room.polygon.length; i++) {
+        shape.lineTo(room.polygon[i].x, room.polygon[i].y);
+      }
+      shape.closePath();
+
+      const floorGeometry = new THREE.ShapeGeometry(shape);
+      floorGeometry.rotateX(-Math.PI / 2);
+
+      const floorFinish = FLOOR_FINISHES_CATALOG.find(f => f.id === room.floorFinishId);
+      const floorColor = floorFinish?.color || '#FAF9F6';
+      const pattern = floorFinish?.texturePattern || 'carrara';
+
+      let texture: THREE.CanvasTexture | null = null;
+      if (typeof window !== 'undefined') {
+        try {
+          texture = getProceduralTexture(pattern, floorColor);
+        } catch (e) {}
       }
 
-      const midX = (wall.start.x + wall.end.x) / 2;
-      const midZ = (wall.start.y + wall.end.y) / 2;
-      wallGroup.position.set(midX, 0, midZ);
-      wallGroup.rotation.y = -angle;
+      const isMarble = floorFinish?.category === 'porcelain' || floorFinish?.category === 'marble';
+      const floorMaterial = new THREE.MeshStandardMaterial({
+        color: texture ? 0xffffff : new THREE.Color(floorColor),
+        map: texture || null,
+        roughness: isMarble ? 0.15 : 0.52,
+        metalness: isMarble ? 0.12 : 0.04,
+      });
 
-      scene.add(wallGroup);
-      interactiveObjects.push(wallGroup);
-    }
-  });
+      const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
+      floorMesh.position.y = baseElev + 0.003;
+      floorMesh.receiveShadow = true;
+      floorMesh.userData = { isProjectElement: true, type: 'room', id: room.id, floorIndex };
 
-  // ================= 3. MÓVEIS REALISTAS DE ALTO PADRÃO =================
-  project.items.forEach(item => {
-    const furnitureGroup = buildProceduralFurnitureMesh(item, selectedId === item.id);
-    furnitureGroup.userData = { isProjectElement: true, type: 'furniture', id: item.id };
-    scene.add(furnitureGroup);
-    interactiveObjects.push(furnitureGroup);
+      scene.add(floorMesh);
+      interactiveObjects.push(floorMesh);
+    });
+
+    // ================= PAREDES, RODAPÉS E VÃOS DESTE ANDAR =================
+    const defaultWallHeight = fl.height || project.settings?.wallDefaultHeight || 2.80;
+    const isCutaway = project.settings?.ceilingCutout;
+    const baseboardHeight = project.settings?.baseboardHeight || 0.14;
+
+    const baseboardMat = new THREE.MeshStandardMaterial({
+      color: 0xF8FAFC,
+      roughness: 0.35,
+      metalness: 0.05,
+    });
+
+    floorWalls.forEach(wall => {
+      const dx = wall.end.x - wall.start.x;
+      const dy = wall.end.y - wall.start.y;
+      const length = Math.sqrt(dx * dx + dy * dy);
+      if (length < 0.05) return;
+
+      const angle = Math.atan2(dy, dx);
+      const thickness = wall.thickness || 0.15;
+      const baseboardThick = thickness + 0.024;
+
+      const effectiveWallHeight = wall.height || defaultWallHeight;
+      const renderedWallHeight = isCutaway ? Math.min(effectiveWallHeight, 1.80) : effectiveWallHeight;
+
+      const wallOpenings = floorOpenings.filter(op => op.wallId === wall.id);
+      const wallFinish = WALL_FINISHES_CATALOG.find(w => w.id === wall.finishId);
+      const wallColorHex = wall.color || wallFinish?.color || '#F8FAFC';
+      const isSelected = selectedId === wall.id;
+
+      let wallTexture: THREE.CanvasTexture | null = null;
+      if (typeof window !== 'undefined' && wallFinish?.texturePattern && wallFinish.texturePattern !== 'smooth') {
+        try {
+          wallTexture = getProceduralTexture(wallFinish.texturePattern, wallColorHex);
+        } catch (e) {}
+      }
+
+      const wallMaterial = new THREE.MeshStandardMaterial({
+        color: isSelected ? 0x38BDF8 : (wallTexture ? 0xffffff : new THREE.Color(wallColorHex)),
+        map: isSelected ? null : wallTexture,
+        roughness: 0.85,
+        metalness: 0.02,
+      });
+
+      if (wallOpenings.length === 0) {
+        const wallGroup = new THREE.Group();
+        wallGroup.userData = { isProjectElement: true, type: 'wall', id: wall.id, floorIndex };
+
+        const wallGeom = new THREE.BoxGeometry(length, renderedWallHeight, thickness);
+        const wallMesh = new THREE.Mesh(wallGeom, wallMaterial);
+        wallMesh.position.set(0, renderedWallHeight / 2, 0);
+        wallMesh.castShadow = true;
+        wallMesh.receiveShadow = true;
+        wallGroup.add(wallMesh);
+
+        const bbGeom = new THREE.BoxGeometry(length, baseboardHeight, baseboardThick);
+        const bbMesh = new THREE.Mesh(bbGeom, baseboardMat);
+        bbMesh.position.set(0, baseboardHeight / 2, 0);
+        bbMesh.castShadow = true;
+        bbMesh.receiveShadow = true;
+        wallGroup.add(bbMesh);
+
+        const midX = (wall.start.x + wall.end.x) / 2;
+        const midZ = (wall.start.y + wall.end.y) / 2;
+        wallGroup.position.set(midX, baseElev, midZ);
+        wallGroup.rotation.y = -angle;
+
+        scene.add(wallGroup);
+        interactiveObjects.push(wallGroup);
+      } else {
+        const wallGroup = new THREE.Group();
+        wallGroup.userData = { isProjectElement: true, type: 'wall', id: wall.id, floorIndex };
+
+        const sortedOpenings = [...wallOpenings].sort((a, b) => a.position - b.position);
+        let currentPos = 0;
+
+        sortedOpenings.forEach(op => {
+          const opStart = Math.max(0, op.position - op.width / 2);
+          const opEnd = Math.min(length, op.position + op.width / 2);
+
+          const segLength = opStart - currentPos;
+          if (segLength > 0.02) {
+            const segGeom = new THREE.BoxGeometry(segLength, renderedWallHeight, thickness);
+            const segMesh = new THREE.Mesh(segGeom, wallMaterial);
+            const segMid = currentPos + segLength / 2 - length / 2;
+            segMesh.position.set(segMid, renderedWallHeight / 2, 0);
+            segMesh.castShadow = true;
+            segMesh.receiveShadow = true;
+            wallGroup.add(segMesh);
+
+            const segBbGeom = new THREE.BoxGeometry(segLength, baseboardHeight, baseboardThick);
+            const segBbMesh = new THREE.Mesh(segBbGeom, baseboardMat);
+            segBbMesh.position.set(segMid, baseboardHeight / 2, 0);
+            segBbMesh.castShadow = true;
+            wallGroup.add(segBbMesh);
+          }
+
+          const opMid = op.position - length / 2;
+
+          if (op.type.startsWith('window')) {
+            const breastHeight = op.elevation || 1.0;
+            if (breastHeight > 0.05) {
+              const breastGeom = new THREE.BoxGeometry(op.width, breastHeight, thickness);
+              const breastMesh = new THREE.Mesh(breastGeom, wallMaterial);
+              breastMesh.position.set(opMid, breastHeight / 2, 0);
+              breastMesh.castShadow = true;
+              wallGroup.add(breastMesh);
+
+              const windowBbGeom = new THREE.BoxGeometry(op.width, baseboardHeight, baseboardThick);
+              const windowBbMesh = new THREE.Mesh(windowBbGeom, baseboardMat);
+              windowBbMesh.position.set(opMid, baseboardHeight / 2, 0);
+              wallGroup.add(windowBbMesh);
+
+              const sillGeom = new THREE.BoxGeometry(op.width + 0.08, 0.04, thickness + 0.08);
+              const sillMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.2 });
+              const sill = new THREE.Mesh(sillGeom, sillMat);
+              sill.position.set(opMid, breastHeight + 0.02, 0);
+              sill.castShadow = true;
+              wallGroup.add(sill);
+            }
+
+            const glassGeom = new THREE.BoxGeometry(op.width * 0.96, op.height * 0.94, 0.015);
+            const glassMat = new THREE.MeshPhysicalMaterial({
+              color: 0xBAE6FD,
+              transparent: true,
+              opacity: 0.35,
+              roughness: 0.05,
+              transmission: 0.85,
+              thickness: 0.04,
+            });
+            const glassMesh = new THREE.Mesh(glassGeom, glassMat);
+            glassMesh.position.set(opMid, breastHeight + op.height / 2, 0);
+            wallGroup.add(glassMesh);
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.3, metalness: 0.8 });
+            const frameGeom = new THREE.BoxGeometry(op.width, op.height, thickness * 0.5);
+            const frameMesh = new THREE.Mesh(frameGeom, frameMat);
+            frameMesh.position.set(opMid, breastHeight + op.height / 2, 0);
+            frameMesh.scale.set(0.99, 0.99, 0.4);
+            wallGroup.add(frameMesh);
+
+            const splitGeom = new THREE.BoxGeometry(0.04, op.height * 0.95, thickness * 0.55);
+            const splitMesh = new THREE.Mesh(splitGeom, frameMat);
+            splitMesh.position.set(opMid, breastHeight + op.height / 2, 0);
+            wallGroup.add(splitMesh);
+
+            const windowTop = breastHeight + op.height;
+            const lintelH = renderedWallHeight - windowTop;
+            if (lintelH > 0.02) {
+              const lintelGeom = new THREE.BoxGeometry(op.width, lintelH, thickness);
+              const lintelMesh = new THREE.Mesh(lintelGeom, wallMaterial);
+              lintelMesh.position.set(opMid, windowTop + lintelH / 2, 0);
+              lintelMesh.castShadow = true;
+              lintelMesh.receiveShadow = true;
+              wallGroup.add(lintelMesh);
+            }
+          } else {
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 });
+            const trimTopGeom = new THREE.BoxGeometry(op.width + 0.14, 0.07, thickness + 0.02);
+            const trimTop = new THREE.Mesh(trimTopGeom, trimMat);
+            trimTop.position.set(opMid, Math.min(op.height, renderedWallHeight) + 0.035, 0);
+            wallGroup.add(trimTop);
+
+            const doorHeight = Math.min(op.height, renderedWallHeight);
+            const doorGeom = new THREE.BoxGeometry(op.width * 0.94, doorHeight * 0.98, 0.038);
+            const doorMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.6 });
+            const doorMesh = new THREE.Mesh(doorGeom, doorMat);
+            doorMesh.position.set(opMid, doorHeight / 2, 0.02);
+            doorMesh.castShadow = true;
+            wallGroup.add(doorMesh);
+
+            const doorLintelH = renderedWallHeight - doorHeight;
+            if (doorLintelH > 0.02) {
+              const dLintelGeom = new THREE.BoxGeometry(op.width, doorLintelH, thickness);
+              const dLintelMesh = new THREE.Mesh(dLintelGeom, wallMaterial);
+              dLintelMesh.position.set(opMid, doorHeight + doorLintelH / 2, 0);
+              dLintelMesh.castShadow = true;
+              dLintelMesh.receiveShadow = true;
+              wallGroup.add(dLintelMesh);
+            }
+
+            const handleMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, metalness: 0.9, roughness: 0.2 });
+            const leverGeom = new THREE.BoxGeometry(0.12, 0.02, 0.05);
+            const lever = new THREE.Mesh(leverGeom, handleMat);
+            lever.position.set(opMid + (op.width * 0.38), 1.05, 0.055);
+            wallGroup.add(lever);
+          }
+
+          currentPos = opEnd;
+        });
+
+        const remainingLength = length - currentPos;
+        if (remainingLength > 0.02) {
+          const lastGeom = new THREE.BoxGeometry(remainingLength, renderedWallHeight, thickness);
+          const lastMesh = new THREE.Mesh(lastGeom, wallMaterial);
+          const lastMid = currentPos + remainingLength / 2 - length / 2;
+          lastMesh.position.set(lastMid, renderedWallHeight / 2, 0);
+          lastMesh.castShadow = true;
+          lastMesh.receiveShadow = true;
+          wallGroup.add(lastMesh);
+
+          const lastBbGeom = new THREE.BoxGeometry(remainingLength, baseboardHeight, baseboardThick);
+          const lastBbMesh = new THREE.Mesh(lastBbGeom, baseboardMat);
+          lastBbMesh.position.set(lastMid, baseboardHeight / 2, 0);
+          lastBbMesh.castShadow = true;
+          wallGroup.add(lastBbMesh);
+        }
+
+        const midX = (wall.start.x + wall.end.x) / 2;
+        const midZ = (wall.start.y + wall.end.y) / 2;
+        wallGroup.position.set(midX, baseElev, midZ);
+        wallGroup.rotation.y = -angle;
+
+        scene.add(wallGroup);
+        interactiveObjects.push(wallGroup);
+      }
+    });
+
+    // ================= MÓVEIS / ESCADAS DESTE ANDAR =================
+    floorItems.forEach(item => {
+      const furnitureGroup = buildProceduralFurnitureMesh(item, selectedId === item.id, baseElev);
+      furnitureGroup.userData = { isProjectElement: true, type: 'furniture', id: item.id, floorIndex };
+      scene.add(furnitureGroup);
+      interactiveObjects.push(furnitureGroup);
+    });
   });
 
   return { interactiveObjects };
@@ -678,7 +711,7 @@ export function buildSceneFromProject(
 /**
  * Construtor procedural de mobiliário de arquitetura contemporânea
  */
-function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boolean): THREE.Group {
+function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boolean, baseY: number = 0): THREE.Group {
   const group = new THREE.Group();
   const { width, depth, height } = item.dimensions;
   const name = item.name.toLowerCase();
@@ -761,8 +794,8 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
     metalness: 0.15,
   });
 
-  // Posição base e rotação
-  group.position.set(item.position.x, item.position.z || 0, item.position.y);
+  // Posição base e rotação (considerando cota de elevação do pavimento)
+  group.position.set(item.position.x, baseY + (item.position.z || 0), item.position.y);
   group.rotation.y = THREE.MathUtils.degToRad(-item.rotation || 0);
 
   // =================== MODELO 3D REAL (MESHY.AI / BLENDER .GLB / .GLTF / .OBJ) ===================
@@ -820,6 +853,165 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
       }).catch((e) => {
         console.error('Erro ao importar GLTFLoader:', e);
       });
+    }
+
+    if (isSelected) {
+      group.add(new THREE.BoxHelper(group, 0x38BDF8));
+    }
+    return group;
+  }
+
+  // =================== ESCADAS ARQUITETÔNICAS (SOBRADOS / PAVIMENTOS) ===================
+  const isStair = normName.includes('escada') || item.category === 'stairs' || normName.includes('degrau') || item.catalogId?.startsWith('stair_');
+  if (isStair) {
+    const isSpiral = normName.includes('caracol') || normName.includes('helicoidal') || item.catalogId === 'stair_spiral';
+    const isLShape = normName.includes(' em l') || item.catalogId === 'stair_l_shape';
+    const isUShape = normName.includes(' em u') || item.catalogId === 'stair_u_shape';
+
+    const stairHeight = Math.max(1.80, height || 2.80);
+    const numSteps = Math.max(12, Math.round(stairHeight / 0.175)); // Regra de Blondel (~17.5cm por degrau)
+    const stepRiser = stairHeight / numSteps;
+
+    const treadMat = item.material === 'wood' 
+      ? freijoWoodMat 
+      : item.material === 'marble' 
+      ? calacattaMarbleMat 
+      : item.material === 'metal' 
+      ? blackSteelMat 
+      : mainMat;
+
+    const handrailMat = item.material === 'metal' || isSpiral ? blackSteelMat : goldBrassMat;
+
+    if (isSpiral) {
+      // --- ESCADA CARACOL HELICOIDAL ---
+      const radius = Math.min(width, depth) / 2;
+      const poleRadius = 0.08;
+      // Coluna central cilíndrica de aço
+      const poleGeom = new THREE.CylinderGeometry(poleRadius, poleRadius, stairHeight, 24);
+      const pole = new THREE.Mesh(poleGeom, blackSteelMat);
+      pole.position.y = stairHeight / 2;
+      pole.castShadow = true;
+      group.add(pole);
+
+      const angleStep = (Math.PI * 1.85) / numSteps;
+      for (let s = 0; s < numSteps; s++) {
+        const currentAngle = s * angleStep;
+        const currentY = s * stepRiser;
+        // Degrau radial trapezoidal
+        const stepGeom = new THREE.BoxGeometry(radius * 0.95, 0.045, 0.28);
+        const stepMesh = new THREE.Mesh(stepGeom, treadMat);
+        stepMesh.position.set(Math.cos(currentAngle) * (radius * 0.48), currentY + 0.0225, Math.sin(currentAngle) * (radius * 0.48));
+        stepMesh.rotation.y = -currentAngle;
+        stepMesh.castShadow = true;
+        group.add(stepMesh);
+
+        // Haste vertical do guarda-corpo
+        const balusterGeom = new THREE.CylinderGeometry(0.012, 0.012, 0.90, 8);
+        const baluster = new THREE.Mesh(balusterGeom, handrailMat);
+        const outerX = Math.cos(currentAngle) * (radius * 0.90);
+        const outerZ = Math.sin(currentAngle) * (radius * 0.90);
+        baluster.position.set(outerX, currentY + 0.45, outerZ);
+        baluster.castShadow = true;
+        group.add(baluster);
+      }
+    } else if (isLShape || isUShape) {
+      // --- ESCADA EM L / EM U COM PATAMAR ---
+      const halfSteps = Math.floor(numSteps / 2);
+      const flightWidth = width * 0.48;
+      const landingDepth = Math.min(1.10, depth * 0.40);
+      const stepTread = (depth - landingDepth) / halfSteps;
+
+      // Lance 1 (inferior)
+      for (let s = 0; s < halfSteps; s++) {
+        const stepY = s * stepRiser;
+        const stepZ = -depth / 2 + s * stepTread + stepTread / 2;
+        const stepGeom = new THREE.BoxGeometry(flightWidth, 0.045, stepTread * 1.05);
+        const stepMesh = new THREE.Mesh(stepGeom, treadMat);
+        stepMesh.position.set(-width / 4, stepY + 0.022, stepZ);
+        stepMesh.castShadow = true;
+        group.add(stepMesh);
+      }
+
+      // Patamar intermediário de descanso
+      const landingY = halfSteps * stepRiser;
+      const landingGeom = new THREE.BoxGeometry(width * 0.96, 0.08, landingDepth);
+      const landing = new THREE.Mesh(landingGeom, treadMat);
+      landing.position.set(0, landingY + 0.04, depth / 2 - landingDepth / 2);
+      landing.castShadow = true;
+      group.add(landing);
+
+      // Lance 2 (superior)
+      for (let s = halfSteps; s < numSteps; s++) {
+        const localS = s - halfSteps;
+        const stepY = s * stepRiser;
+        const stepZ = depth / 2 - landingDepth - (localS * stepTread + stepTread / 2);
+        const stepGeom = new THREE.BoxGeometry(flightWidth, 0.045, stepTread * 1.05);
+        const stepMesh = new THREE.Mesh(stepGeom, treadMat);
+        stepMesh.position.set(width / 4, stepY + 0.022, stepZ);
+        stepMesh.castShadow = true;
+        group.add(stepMesh);
+      }
+    } else {
+      // --- ESCADA RETA CONTEMPORÂNEA COM VIGA, DEGRAUS E VIDRO ---
+      const stepTread = depth / numSteps;
+      const stairWidth = width;
+
+      // Longarinas laterais estruturais metálicas
+      const stringerGeom = new THREE.BoxGeometry(0.04, 0.18, depth * 1.04);
+      const stringer1 = new THREE.Mesh(stringerGeom, blackSteelMat);
+      const stringer2 = new THREE.Mesh(stringerGeom, blackSteelMat);
+      const stairAngle = Math.atan2(stairHeight, depth);
+      stringer1.position.set(-stairWidth / 2 + 0.02, stairHeight / 2, 0);
+      stringer1.rotation.x = stairAngle;
+      stringer2.position.set(stairWidth / 2 - 0.02, stairHeight / 2, 0);
+      stringer2.rotation.x = stairAngle;
+      group.add(stringer1);
+      group.add(stringer2);
+
+      // Degraus
+      for (let s = 0; s < numSteps; s++) {
+        const stepY = s * stepRiser;
+        const stepZ = -depth / 2 + s * stepTread + stepTread / 2;
+
+        const stepGeom = new THREE.BoxGeometry(stairWidth * 0.96, 0.045, stepTread * 1.05);
+        const stepMesh = new THREE.Mesh(stepGeom, treadMat);
+        stepMesh.position.set(0, stepY + 0.022, stepZ);
+        stepMesh.castShadow = true;
+        stepMesh.receiveShadow = true;
+        group.add(stepMesh);
+
+        // Guarda-corpo e corrimão
+        if (s % 2 === 0) {
+          const postGeom = new THREE.CylinderGeometry(0.015, 0.015, 0.92, 8);
+          const post = new THREE.Mesh(postGeom, handrailMat);
+          post.position.set(stairWidth / 2 - 0.02, stepY + 0.46, stepZ);
+          group.add(post);
+        }
+      }
+
+      // Corrimão contínuo inclinado
+      const railLength = Math.hypot(depth, stairHeight);
+      const railGeom = new THREE.CylinderGeometry(0.025, 0.025, railLength, 12);
+      const rail = new THREE.Mesh(railGeom, handrailMat);
+      rail.position.set(stairWidth / 2 - 0.02, stairHeight / 2 + 0.92, 0);
+      rail.rotation.x = stairAngle + Math.PI / 2;
+      group.add(rail);
+
+      // Painel de vidro temperado translúcido
+      const glassGuardGeom = new THREE.PlaneGeometry(railLength * 0.98, 0.85);
+      const glassGuardMat = new THREE.MeshPhysicalMaterial({
+        color: 0xBAE6FD,
+        transparent: true,
+        opacity: 0.35,
+        roughness: 0.05,
+        transmission: 0.85,
+        side: THREE.DoubleSide,
+      });
+      const glassGuard = new THREE.Mesh(glassGuardGeom, glassGuardMat);
+      glassGuard.position.set(stairWidth / 2 - 0.02, stairHeight / 2 + 0.45, 0);
+      glassGuard.rotation.x = stairAngle;
+      glassGuard.rotation.y = Math.PI / 2;
+      group.add(glassGuard);
     }
 
     if (isSelected) {

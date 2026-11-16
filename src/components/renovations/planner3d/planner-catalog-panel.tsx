@@ -11,15 +11,23 @@ interface PlannerCatalogPanelProps {
   onSelectItemToPlace: (item: PlacedFurnitureItem) => void;
   onOpenImportDrawing?: () => void;
   onClose: () => void;
+  initialCategory?: string;
 }
 
 export function PlannerCatalogPanel({ 
   onSelectItemToPlace, 
   onOpenImportDrawing, 
-  onClose 
+  onClose,
+  initialCategory,
 }: PlannerCatalogPanelProps) {
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || 'all');
+
+  React.useEffect(() => {
+    if (initialCategory) {
+      setSelectedCategory(initialCategory);
+    }
+  }, [initialCategory]);
 
   const categories = Object.keys(CATEGORY_LABELS);
 

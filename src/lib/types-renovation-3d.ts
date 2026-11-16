@@ -14,6 +14,15 @@ export interface Point2D {
   y: number; // In meters
 }
 
+export interface FloorLevel {
+  id: string;
+  index: number;         // 0 = Térreo, 1 = 1º Pavimento (Superior), 2 = 2º Pavimento (Cobertura)
+  name: string;          // e.g. "Térreo", "1º Andar", "2º Andar / Cobertura"
+  height: number;        // Pé-direito em metros (default 2.80)
+  slabThickness?: number; // Espessura da laje entre andares (default 0.15)
+  elevation?: number;    // Altura acumulada a partir do solo (0m, 2.95m, etc.)
+}
+
 export interface Wall {
   id: string;
   start: Point2D;
@@ -22,6 +31,7 @@ export interface Wall {
   height: number;    // In meters (default 2.80)
   color: string;     // Hex color (default #F1F5F9)
   finishId: string;  // Finish texture/type ID (e.g. 'paint_matte', 'brick_white')
+  floorIndex?: number; // Índice do pavimento / andar (0 = Térreo, 1 = 1º Andar, 2 = 2º Andar)
 }
 
 export type OpeningType = 
@@ -40,6 +50,7 @@ export interface Opening {
   width: number;     // In meters
   height: number;    // In meters
   elevation: number; // Height from floor in meters (0 for doors, ~1.0 for windows)
+  floorIndex?: number;
 }
 
 export interface RoomZone {
@@ -51,6 +62,7 @@ export interface RoomZone {
   wallColor: string;
   areaM2: number;
   perimeterM: number;
+  floorIndex?: number;
 }
 
 export type FurnitureCategory = 
@@ -62,7 +74,8 @@ export type FurnitureCategory =
   | 'dining'
   | 'decor' 
   | 'lighting'
-  | 'appliances';
+  | 'appliances'
+  | 'stairs';
 
 export interface FurnitureCatalogItem {
   id: string;
@@ -110,6 +123,7 @@ export interface PlacedFurnitureItem {
   modelSource?: 'meshy_ai' | 'blender' | 'procedural' | 'catalog';
   meshyTaskId?: string;
   meshyStatus?: 'PENDING' | 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED';
+  floorIndex?: number;
 }
 
 export interface PanoramaPoint {
@@ -117,6 +131,7 @@ export interface PanoramaPoint {
   name: string;
   position: Point2D;
   height: number; // Eye level in meters (default 1.60)
+  floorIndex?: number;
 }
 
 export interface FloorFinish {
@@ -169,6 +184,8 @@ export interface Renovation3DProject {
   rooms: RoomZone[];
   items: PlacedFurnitureItem[];
   panoramaPoints: PanoramaPoint[];
+  floors?: FloorLevel[]; // Pavimentos do sobrado (Térreo, 1º Andar, 2º Andar / Cobertura)
+  activeFloorIndex?: number; // Pavimento atualmente selecionado (0, 1, 2...)
   settings: {
     wallDefaultHeight: number;
     wallDefaultThickness: number;
@@ -179,9 +196,47 @@ export interface Renovation3DProject {
     showBaseboards?: boolean;
     baseboardHeight?: number;
     lightingMode?: 'day' | 'night' | 'warm';
+    viewFloorMode?: 'all' | 'active'; // 'all' (Sobrado completo montado) ou 'active' (Apenas pavimento selecionado)
+    ghostLowerFloor?: boolean;        // Exibir pavimento inferior como gabarito semitransparente na planta 2D
   };
   createdAt: string;
   updatedAt: string;
 }
 
 export type Project3D = Renovation3DProject;
+
+/**
+ * Retorna os pavimentos do projeto garantindo ao menos o pavimento Térreo
+ */
+export function getProjectFloors(project: Renovation3DProject): FloorLevel[] {
+  if (project.floors && project.floors.length > 0) {
+    return project.floors;
+  }
+  const defaultHeight = project.settings?.wallDefaultHeight || 2.80;
+  return [
+    {
+      id: 'floor-0',
+      index: 0,
+      name: 'Térreo (Piso 1)',
+      height: defaultHeight,
+      slabThickness: 0.15,
+      elevation: 0,
+    },
+  ];
+}
+
+/**
+ * Recalcula as cotas de elevação acumuladas de cada pavimento
+ */
+export function recalculateFloorElevations(floors: FloorLevel[]): FloorLevel[] {
+  let currentElevation = 0;
+  return floors.map((f, idx) => {
+    const elev = idx === 0 ? 0 : currentElevation;
+    currentElevation += (f.height || 2.80) + (f.slabThickness || 0.15);
+    return {
+      ...f,
+      index: idx,
+      elevation: Number(elev.toFixed(3)),
+    };
+  });
+}

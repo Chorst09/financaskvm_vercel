@@ -92,6 +92,15 @@ export function Planner2DCanvas({
     ctx.fillStyle = '#0F172A'; // Dark slate background matching FinancasZen
     ctx.fillRect(0, 0, width, height);
 
+    // Contexto de Pavimento Ativo (Sobrado)
+    const activeFloor = project.activeFloorIndex || 0;
+    const ghostLowerFloor = project.settings?.ghostLowerFloor !== false;
+
+    const currentWalls = project.walls.filter(w => (w.floorIndex ?? 0) === activeFloor);
+    const currentRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
+    const currentOpenings = project.openings.filter(op => (op.floorIndex ?? 0) === activeFloor);
+    const currentItems = project.items.filter(it => (it.floorIndex ?? 0) === activeFloor);
+
     // 1. Draw Architectural Grid
     const gridSizeMeters = project.settings?.gridSize || 0.50;
     const gridPixels = gridSizeMeters * zoom;
@@ -140,8 +149,53 @@ export function Planner2DCanvas({
     ctx.lineTo(origin.x, origin.y + 12);
     ctx.stroke();
 
-    // 2. Draw Rooms (Polygons & Labels)
-    project.rooms.forEach(room => {
+    // 1.5. Draw Ghost Lower Floor (Gabarito do Pavimento Inferior / Onion Skin para Sobrado)
+    if (activeFloor > 0 && ghostLowerFloor) {
+      const lowerFloorIdx = activeFloor - 1;
+      const lowerWalls = project.walls.filter(w => (w.floorIndex ?? 0) === lowerFloorIdx);
+      const lowerRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === lowerFloorIdx);
+
+      // Silhueta translúcida dos cômodos inferiores
+      lowerRooms.forEach(room => {
+        if (!room.polygon || room.polygon.length < 3) return;
+        ctx.beginPath();
+        const first = metersToScreen(room.polygon[0].x, room.polygon[0].y);
+        ctx.moveTo(first.x, first.y);
+        for (let i = 1; i < room.polygon.length; i++) {
+          const p = metersToScreen(room.polygon[i].x, room.polygon[i].y);
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.20)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      // Linhas estruturais pontilhadas das paredes do pavimento inferior
+      lowerWalls.forEach(wall => {
+        const p1 = metersToScreen(wall.start.x, wall.start.y);
+        const p2 = metersToScreen(wall.end.x, wall.end.y);
+        const thicknessPx = Math.max(1.5, (wall.thickness || 0.15) * zoom * 0.7);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineWidth = thicknessPx;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)'; // Cyan suave
+        ctx.setLineDash([6, 6]);
+        ctx.lineCap = 'butt';
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // 2. Draw Rooms (Polygons & Labels) do Pavimento Ativo
+    currentRooms.forEach(room => {
       if (!room.polygon || room.polygon.length < 3) return;
 
       ctx.beginPath();
@@ -178,8 +232,8 @@ export function Planner2DCanvas({
       ctx.fillText(`${(room.areaM2 || 0).toFixed(1)} m²`, screenCenter.x, screenCenter.y + 14);
     });
 
-    // 3. Draw Walls
-    project.walls.forEach(wall => {
+    // 3. Draw Walls do Pavimento Ativo
+    currentWalls.forEach(wall => {
       const p1 = metersToScreen(wall.start.x, wall.start.y);
       const p2 = metersToScreen(wall.end.x, wall.end.y);
       const thicknessPx = (wall.thickness || 0.15) * zoom;
@@ -256,9 +310,9 @@ export function Planner2DCanvas({
       }
     });
 
-    // 4. Draw Openings (Doors & Windows)
-    project.openings.forEach(op => {
-      const wall = project.walls.find(w => w.id === op.wallId);
+    // 4. Draw Openings (Doors & Windows) do Pavimento Ativo
+    currentOpenings.forEach(op => {
+      const wall = currentWalls.find(w => w.id === op.wallId);
       if (!wall) return;
 
       const dx = wall.end.x - wall.start.x;
@@ -312,8 +366,8 @@ export function Planner2DCanvas({
       ctx.restore();
     });
 
-    // 5. Draw Furniture Items (Top-down plan view)
-    project.items.forEach(item => {
+    // 5. Draw Furniture Items & Escadas Arquitetônicas (Top-down plan view)
+    currentItems.forEach(item => {
       const screenPos = metersToScreen(item.position.x, item.position.y);
       const wPx = item.dimensions.width * zoom;
       const dPx = item.dimensions.depth * zoom;
@@ -323,28 +377,180 @@ export function Planner2DCanvas({
       ctx.translate(screenPos.x, screenPos.y);
       ctx.rotate((item.rotation * Math.PI) / 180);
 
-      // Body box
-      ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#475569');
-      ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
-      ctx.lineWidth = isSelected ? 2 : 1;
+      const isStair = item.category === 'stairs' || item.catalogId.startsWith('stair_') || item.name.toLowerCase().includes('escada');
 
-      // Rounded rectangle
-      ctx.beginPath();
-      ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
-      ctx.fill();
-      ctx.stroke();
+      if (isStair) {
+        // ================= REPRESENTAÇÃO ARQUITETÔNICA DE ESCADA (ABNT NBR 6492) =================
+        const isSpiral = item.catalogId === 'stair_spiral' || item.name.toLowerCase().includes('caracol') || item.name.toLowerCase().includes('helicoidal');
+        const isLOrU = item.catalogId === 'stair_l_shape' || item.catalogId === 'stair_u_shape' || item.name.toLowerCase().includes(' em l') || item.name.toLowerCase().includes(' em u');
 
-      // Orientation marker (top edge highlight)
-      ctx.fillStyle = '#F8FAFC';
-      ctx.beginPath();
-      ctx.arc(0, -dPx / 2 + 6, 3, 0, Math.PI * 2);
-      ctx.fill();
+        // Caixa externa / Vão da escada
+        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.30)' : 'rgba(30, 41, 59, 0.85)';
+        ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+        ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+        ctx.fill();
+        ctx.stroke();
 
-      // Label text
-      ctx.fillStyle = '#F8FAFC';
-      ctx.font = 'bold 10px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(item.name.slice(0, 16), 0, 3);
+        if (isSpiral) {
+          // --- ESCADA CARACOL HELICOIDAL 2D ---
+          const radius = Math.min(wPx, dPx) / 2;
+
+          // Círculo externo do vão
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.95, 0, Math.PI * 2);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Coluna central
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.16, 0, Math.PI * 2);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fill();
+          ctx.stroke();
+
+          // Raios dos degraus (pisadas angulares)
+          const numRays = 14;
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.7)';
+          ctx.lineWidth = 1;
+          for (let r = 0; r < numRays; r++) {
+            const ang = (r * Math.PI * 2) / numRays;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(ang) * radius * 0.16, Math.sin(ang) * radius * 0.16);
+            ctx.lineTo(Math.cos(ang) * radius * 0.94, Math.sin(ang) * radius * 0.94);
+            ctx.stroke();
+          }
+
+          // Seta curva indicativa de subida
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.55, -0.3, Math.PI * 1.2);
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#F59E0B';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SOBE ↗', 0, -radius * 0.22);
+        } else if (isLOrU) {
+          // --- ESCADA EM L / EM U COM PATAMAR 2D ---
+          const halfW = wPx / 2;
+          const halfD = dPx / 2;
+          const landingD = Math.min(dPx * 0.40, 1.10 * zoom);
+
+          // Patamar intermediário destacado
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+          ctx.fillRect(-halfW + 2, halfD - landingD, wPx - 4, landingD - 2);
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(-halfW + 2, halfD - landingD, wPx - 4, landingD - 2);
+
+          ctx.fillStyle = '#38BDF8';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PATAMAR', 0, halfD - landingD / 2 + 3);
+
+          // Degraus paralelos nos dois lances
+          const numStepsHalf = 7;
+          const stepDepth = (dPx - landingD) / numStepsHalf;
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+          ctx.lineWidth = 1;
+
+          for (let s = 1; s < numStepsHalf; s++) {
+            const y = -halfD + s * stepDepth;
+            // Lance 1 (lado esquerdo)
+            ctx.beginPath();
+            ctx.moveTo(-halfW + 2, y);
+            ctx.lineTo(-2, y);
+            ctx.stroke();
+
+            // Lance 2 (lado direito)
+            ctx.beginPath();
+            ctx.moveTo(2, y);
+            ctx.lineTo(halfW - 2, y);
+            ctx.stroke();
+          }
+
+          // Divisória central entre os lances
+          ctx.strokeStyle = '#94A3B8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -halfD);
+          ctx.lineTo(0, halfD - landingD);
+          ctx.stroke();
+
+          // Seta de subida
+          ctx.fillStyle = '#F59E0B';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SOBE ↵', -halfW / 2, -halfD + 14);
+        } else {
+          // --- ESCADA RETA / FLUTUANTE 2D (PADRÃO ABNT) ---
+          const numSteps = 14;
+          const stepD = dPx / numSteps;
+
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+          ctx.lineWidth = 1;
+          for (let s = 1; s < numSteps; s++) {
+            const y = -dPx / 2 + s * stepD;
+            ctx.beginPath();
+            ctx.moveTo(-wPx / 2 + 2, y);
+            ctx.lineTo(wPx / 2 - 2, y);
+            ctx.stroke();
+          }
+
+          // Linha de subida com ponto de partida e seta de chegada
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          // Círculo na base da escada (degrau 1)
+          ctx.arc(0, dPx / 2 - stepD * 0.8, 3, 0, Math.PI * 2);
+          ctx.moveTo(0, dPx / 2 - stepD * 0.8);
+          ctx.lineTo(0, -dPx / 2 + 10);
+          // Ponta de seta apontando para cima
+          ctx.lineTo(-5, -dPx / 2 + 18);
+          ctx.moveTo(0, -dPx / 2 + 10);
+          ctx.lineTo(5, -dPx / 2 + 18);
+          ctx.stroke();
+
+          // Texto SOBE
+          ctx.fillStyle = '#F59E0B';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SOBE ↑', 0, 0);
+        }
+
+        // Título da escada
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.name.slice(0, 20), 0, dPx / 2 - 6);
+      } else {
+        // Mobiliário padrão
+        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#475569');
+        ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+        ctx.lineWidth = isSelected ? 2 : 1;
+
+        // Rounded rectangle
+        ctx.beginPath();
+        ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Orientation marker (top edge highlight)
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath();
+        ctx.arc(0, -dPx / 2 + 6, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label text
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.name.slice(0, 16), 0, 3);
+      }
 
       // Selection rotation handle
       if (isSelected) {
@@ -423,14 +629,14 @@ export function Planner2DCanvas({
     }
 
     // 9. Draw Door / Window Snapping Cursor Preview
-    if ((toolMode === 'door' || toolMode === 'window') && project.walls.length > 0) {
+    if ((toolMode === 'door' || toolMode === 'window') && currentWalls.length > 0) {
       let closestWall: Wall | null = null;
       let minDistance = 1.2;
       let bestX = 0;
       let bestY = 0;
       let wallAngle = 0;
 
-      for (const wall of project.walls) {
+      for (const wall of currentWalls) {
         const dx = wall.end.x - wall.start.x;
         const dy = wall.end.y - wall.start.y;
         const len = Math.sqrt(dx * dx + dy * dy);
@@ -483,6 +689,7 @@ export function Planner2DCanvas({
     const clientY = e.clientY - rect.top;
     const mPos = screenToMeters(clientX, clientY);
     const snappedPos = { x: snap(mPos.x), y: snap(mPos.y) };
+    const activeFloor = project.activeFloorIndex || 0;
 
     // Middle click or Alt/Space -> Pan
     if (e.button === 1 || e.altKey || e.shiftKey) {
@@ -492,10 +699,11 @@ export function Planner2DCanvas({
     }
 
     if (activeItemToPlace) {
-      // Place furniture item
+      // Place furniture item ou escada no pavimento ativo
       const newItem: PlacedFurnitureItem = {
         ...activeItemToPlace,
         id: uuidv4(),
+        floorIndex: activeFloor,
         position: { x: snappedPos.x, y: snappedPos.y, z: activeItemToPlace.position?.z || 0 },
       };
       onUpdateProject({
@@ -511,11 +719,12 @@ export function Planner2DCanvas({
       if (!wallStartPoint) {
         setWallStartPoint(snappedPos);
       } else {
-        // Finish wall
+        // Finish wall no pavimento ativo
         const newWall: Wall = {
           id: uuidv4(),
           start: wallStartPoint,
           end: snappedPos,
+          floorIndex: activeFloor,
           thickness: project.settings?.wallDefaultThickness || 0.15,
           height: project.settings?.wallDefaultHeight || 2.80,
           color: '#F1F5F9',
@@ -534,7 +743,7 @@ export function Planner2DCanvas({
       if (!rectStartPoint) {
         setRectStartPoint(snappedPos);
       } else {
-        // Create 4 walls and 1 room
+        // Create 4 walls and 1 room no pavimento ativo
         const x1 = Math.min(rectStartPoint.x, snappedPos.x);
         const y1 = Math.min(rectStartPoint.y, snappedPos.y);
         const x2 = Math.max(rectStartPoint.x, snappedPos.x);
@@ -542,10 +751,10 @@ export function Planner2DCanvas({
         const thick = project.settings?.wallDefaultThickness || 0.15;
         const h = project.settings?.wallDefaultHeight || 2.80;
 
-        const w1: Wall = { id: uuidv4(), start: { x: x1, y: y1 }, end: { x: x2, y: y1 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
-        const w2: Wall = { id: uuidv4(), start: { x: x2, y: y1 }, end: { x: x2, y: y2 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
-        const w3: Wall = { id: uuidv4(), start: { x: x2, y: y2 }, end: { x: x1, y: y2 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
-        const w4: Wall = { id: uuidv4(), start: { x: x1, y: y2 }, end: { x: x1, y: y1 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white' };
+        const w1: Wall = { id: uuidv4(), start: { x: x1, y: y1 }, end: { x: x2, y: y1 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white', floorIndex: activeFloor };
+        const w2: Wall = { id: uuidv4(), start: { x: x2, y: y1 }, end: { x: x2, y: y2 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white', floorIndex: activeFloor };
+        const w3: Wall = { id: uuidv4(), start: { x: x2, y: y2 }, end: { x: x1, y: y2 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white', floorIndex: activeFloor };
+        const w4: Wall = { id: uuidv4(), start: { x: x1, y: y2 }, end: { x: x1, y: y1 }, thickness: thick, height: h, color: '#F1F5F9', finishId: 'paint_white', floorIndex: activeFloor };
 
         const area = (x2 - x1) * (y2 - y1);
         const perimeter = 2 * ((x2 - x1) + (y2 - y1));
@@ -558,6 +767,7 @@ export function Planner2DCanvas({
           wallColor: '#F8FAFC',
           areaM2: area,
           perimeterM: perimeter,
+          floorIndex: activeFloor,
         };
 
         onUpdateProject({
@@ -571,12 +781,13 @@ export function Planner2DCanvas({
     }
 
     if (toolMode === 'door' || toolMode === 'window') {
-      // Find nearest wall with comfortable snap threshold
+      // Find nearest wall no pavimento ativo
       let closestWall: Wall | null = null;
       let minDistance = 1.2; // 1.2 meters snap radius
       let bestPosition = 0;
 
-      project.walls.forEach(wall => {
+      const floorWalls = project.walls.filter(w => (w.floorIndex ?? 0) === activeFloor);
+      floorWalls.forEach(wall => {
         const dx = wall.end.x - wall.start.x;
         const dy = wall.end.y - wall.start.y;
         const length = Math.sqrt(dx * dx + dy * dy);
@@ -601,6 +812,7 @@ export function Planner2DCanvas({
         const newOpening: Opening = {
           id: uuidv4(),
           wallId: wallObj.id,
+          floorIndex: activeFloor,
           type: toolMode === 'door' ? 'door_single' : 'window_standard',
           position: snap(bestPosition, 0.10),
           width: toolMode === 'door' ? 0.80 : 1.40,
@@ -636,8 +848,9 @@ export function Planner2DCanvas({
       }
     }
 
-    // 1. Check furniture items
-    for (const item of [...project.items].reverse()) {
+    // 1. Check furniture items no pavimento ativo
+    const floorItems = project.items.filter(it => (it.floorIndex ?? 0) === activeFloor);
+    for (const item of [...floorItems].reverse()) {
       const halfW = item.dimensions.width / 2;
       const halfD = item.dimensions.depth / 2;
       if (
@@ -656,8 +869,9 @@ export function Planner2DCanvas({
       }
     }
 
-    // 2. Check walls
-    for (const wall of project.walls) {
+    // 2. Check walls no pavimento ativo
+    const floorWalls = project.walls.filter(w => (w.floorIndex ?? 0) === activeFloor);
+    for (const wall of floorWalls) {
       const dx = wall.end.x - wall.start.x;
       const dy = wall.end.y - wall.start.y;
       const length = Math.sqrt(dx * dx + dy * dy);
@@ -673,8 +887,9 @@ export function Planner2DCanvas({
       }
     }
 
-    // 3. Check rooms
-    for (const room of project.rooms) {
+    // 3. Check rooms no pavimento ativo
+    const floorRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
+    for (const room of floorRooms) {
       if (isPointInsidePolygon(mPos, room.polygon)) {
         onSelect('room', room.id);
         return;
@@ -812,11 +1027,14 @@ export function Planner2DCanvas({
       />
 
       {/* Floating HUD info */}
-      <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-4">
+      <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-3">
+        <span className="font-semibold text-sky-400 bg-sky-950/60 px-2 py-0.5 rounded border border-sky-800/60">
+          {(project.activeFloorIndex || 0) === 0 ? 'Térreo' : `${project.activeFloorIndex}º Pavimento`}
+        </span>
         <span>X: {cursorMeters.x.toFixed(2)} m</span>
         <span>Y: {cursorMeters.y.toFixed(2)} m</span>
         <span>Zoom: {Math.round((zoom / 65) * 100)}%</span>
-        <span className="text-slate-500">| Shift + Arrastar para mover visão</span>
+        <span className="text-slate-500 hidden sm:inline">| Shift + Arrastar para mover visão</span>
       </div>
     </div>
   );

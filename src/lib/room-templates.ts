@@ -4,7 +4,7 @@ export interface RoomTemplate {
   id: string;
   name: string;
   description: string;
-  category: 'apartment' | 'living' | 'bedroom' | 'kitchen' | 'empty';
+  category: 'apartment' | 'living' | 'bedroom' | 'kitchen' | 'empty' | 'sobrado';
   totalAreaM2: number;
   previewImage?: string;
   projectData: Omit<Renovation3DProject, 'id' | 'renovationId' | 'createdAt' | 'updatedAt'>;
@@ -501,6 +501,322 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       items: [],
       panoramaPoints: [
         { id: 'epano1', name: 'Centro do Cômodo', position: { x: 2.5, y: 2.0 }, height: 1.60 },
+      ],
+    },
+  },
+
+  // ================= TEMPLATE 5: Sobrado Contemporâneo (2 Pavimentos & Escada) =================
+  {
+    id: 'template_sobrado_2floors',
+    name: 'Sobrado Contemporâneo (2 Pavimentos & Escada)',
+    description: 'Sobrado moderno de 2 andares: Térreo social integrado com escada reta contemporânea; 1º Andar superior com suíte master, dormitório e laje estrutural.',
+    category: 'sobrado',
+    totalAreaM2: 112.0,
+    projectData: {
+      name: 'Sobrado Contemporâneo 2 Pavimentos',
+      description: 'Projeto residencial sobrado de 2 andares com escada de acesso e laje intermediária',
+      floors: [
+        { id: 'floor-0', index: 0, name: 'Térreo (Piso 1)', height: 2.80, slabThickness: 0.15, elevation: 0 },
+        { id: 'floor-1', index: 1, name: '1º Andar (Superior)', height: 2.80, slabThickness: 0.15, elevation: 2.95 },
+      ],
+      activeFloorIndex: 0,
+      settings: {
+        wallDefaultHeight: 2.80,
+        wallDefaultThickness: 0.15,
+        gridSize: 0.50,
+        snapToGrid: true,
+        showDimensions: true,
+        ceilingCutout: true,
+        viewFloorMode: 'all',
+        ghostLowerFloor: true,
+      },
+      walls: [
+        // ===== PAVIMENTO 0 (TÉRREO) - Perímetro 8.0m x 7.0m =====
+        { id: 'sw1', floorIndex: 0, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw2', floorIndex: 0, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw3', floorIndex: 0, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw4', floorIndex: 0, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // Lavabo térreo
+        { id: 'sw5', floorIndex: 0, start: { x: 2.2, y: 0 }, end: { x: 2.2, y: 2.0 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw6', floorIndex: 0, start: { x: 2.2, y: 2.0 }, end: { x: 0, y: 2.0 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+
+        // ===== PAVIMENTO 1 (1º ANDAR SUPERIOR) - Perímetro idêntico estrutural =====
+        { id: 'sw101', floorIndex: 1, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw102', floorIndex: 1, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw103', floorIndex: 1, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'sw104', floorIndex: 1, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // Divisória Suíte Master
+        { id: 'sw105', floorIndex: 1, start: { x: 4.2, y: 0 }, end: { x: 4.2, y: 4.5 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+      ],
+      openings: [
+        // Portas e Janelas Térreo
+        { id: 'sop1', floorIndex: 0, wallId: 'sw4', type: 'door_single', position: 5.5, width: 0.90, height: 2.10, elevation: 0 },
+        { id: 'sop2', floorIndex: 0, wallId: 'sw5', type: 'door_single', position: 1.0, width: 0.70, height: 2.10, elevation: 0 },
+        { id: 'sop3', floorIndex: 0, wallId: 'sw2', type: 'window_large', position: 3.5, width: 2.40, height: 1.50, elevation: 0.80 },
+        // Janelas 1º Andar
+        { id: 'sop101', floorIndex: 1, wallId: 'sw102', type: 'window_large', position: 2.5, width: 2.00, height: 1.40, elevation: 0.90 },
+        { id: 'sop102', floorIndex: 1, wallId: 'sw103', type: 'window_standard', position: 2.5, width: 1.60, height: 1.20, elevation: 1.00 },
+      ],
+      rooms: [
+        // Cômodos Térreo
+        {
+          id: 'sr1',
+          floorIndex: 0,
+          name: 'Living & Estar Integrado (Térreo)',
+          polygon: [{ x: 0, y: 2.0 }, { x: 2.2, y: 2.0 }, { x: 2.2, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
+          floorFinishId: 'floor_porcelain_white',
+          wallFinishId: 'paint_white',
+          wallColor: '#F8FAFC',
+          areaM2: 51.6,
+          perimeterM: 30.0,
+        },
+        {
+          id: 'sr2',
+          floorIndex: 0,
+          name: 'Lavabo Térreo',
+          polygon: [{ x: 0, y: 0 }, { x: 2.2, y: 0 }, { x: 2.2, y: 2.0 }, { x: 0, y: 2.0 }],
+          floorFinishId: 'floor_porcelain_gray',
+          wallFinishId: 'wall_subway_tile',
+          wallColor: '#FFFFFF',
+          areaM2: 4.4,
+          perimeterM: 8.4,
+        },
+        // Cômodos 1º Andar
+        {
+          id: 'sr101',
+          floorIndex: 1,
+          name: 'Suíte Master (1º Andar)',
+          polygon: [{ x: 0, y: 0 }, { x: 4.2, y: 0 }, { x: 4.2, y: 4.5 }, { x: 0, y: 4.5 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_offwhite',
+          wallColor: '#F1F0EA',
+          areaM2: 18.9,
+          perimeterM: 17.4,
+        },
+        {
+          id: 'sr102',
+          floorIndex: 1,
+          name: 'Circulação & Estar Superior',
+          polygon: [{ x: 4.2, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }, { x: 0, y: 4.5 }, { x: 4.2, y: 4.5 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 37.1,
+          perimeterM: 26.6,
+        },
+      ],
+      items: [
+        // ESCADA ARQUITETÔNICA RETA NO TÉRREO SUBINDO PARA O 1º ANDAR
+        {
+          id: 'stair-01',
+          floorIndex: 0,
+          catalogId: 'stair_straight_modern',
+          name: 'Escada Reta Contemporânea (Madeira & Vidro)',
+          category: 'stairs',
+          position: { x: 7.35, y: 3.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.00, depth: 3.20, height: 2.80 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 6800,
+          notes: 'Escada de acesso ao piso superior com pisadas de freijó e guarda-corpo de vidro.',
+        },
+        // Móveis Térreo
+        {
+          id: 'sit1',
+          floorIndex: 0,
+          catalogId: 'sofa_3_seater',
+          name: 'Sofá Retrátil 3 Lugares',
+          category: 'living',
+          position: { x: 3.8, y: 5.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 2.40, depth: 1.05, height: 0.95 },
+          color: '#334155',
+          material: 'fabric',
+          estimatedPrice: 2890,
+        },
+        {
+          id: 'sit2',
+          floorIndex: 0,
+          catalogId: 'dining_table_6',
+          name: 'Mesa de Jantar 6 Lugares',
+          category: 'dining',
+          position: { x: 4.2, y: 2.2, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.80, depth: 0.90, height: 0.78 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 3200,
+        },
+        // Móveis 1º Andar
+        {
+          id: 'sit101',
+          floorIndex: 1,
+          catalogId: 'bed_queen',
+          name: 'Cama Queen Size Cabeceira Estofada',
+          category: 'bedroom',
+          position: { x: 2.1, y: 2.0, z: 0 },
+          rotation: 180,
+          dimensions: { width: 1.60, depth: 2.05, height: 1.15 },
+          color: '#64748B',
+          material: 'fabric',
+          estimatedPrice: 2650,
+        },
+        {
+          id: 'sit102',
+          floorIndex: 1,
+          catalogId: 'wardrobe_sliding',
+          name: 'Guarda-Roupa com Espelho',
+          category: 'bedroom',
+          position: { x: 0.4, y: 3.2, z: 0 },
+          rotation: 90,
+          dimensions: { width: 2.40, depth: 0.62, height: 2.40 },
+          color: '#F8FAFC',
+          material: 'wood',
+          estimatedPrice: 4800,
+        },
+      ],
+      panoramaPoints: [
+        { id: 'spano0', floorIndex: 0, name: 'Living Térreo', position: { x: 4.0, y: 3.5 }, height: 1.60 },
+        { id: 'spano1', floorIndex: 1, name: 'Hall Superior', position: { x: 5.0, y: 3.5 }, height: 1.60 },
+      ],
+    },
+  },
+
+  // ================= TEMPLATE 6: Sobrado Triplex (3 Pavimentos) =================
+  {
+    id: 'template_sobrado_triplex',
+    name: 'Sobrado Triplex (3 Pavimentos & Rooftop)',
+    description: 'Sobrado de 3 andares: Térreo social, 1º Andar íntimo com suítes e 2º Andar cobertura com terraço lounge rooftop e escada helicoidal.',
+    category: 'sobrado',
+    totalAreaM2: 168.0,
+    projectData: {
+      name: 'Sobrado Triplex 3 Pavimentos',
+      description: 'Projeto residencial triplex de 3 andares com escadas de acesso e terraço rooftop',
+      floors: [
+        { id: 'floor-0', index: 0, name: 'Térreo (Piso 1)', height: 2.80, slabThickness: 0.15, elevation: 0 },
+        { id: 'floor-1', index: 1, name: '1º Andar (Superior)', height: 2.80, slabThickness: 0.15, elevation: 2.95 },
+        { id: 'floor-2', index: 2, name: '2º Andar (Rooftop / Cobertura)', height: 2.80, slabThickness: 0.15, elevation: 5.90 },
+      ],
+      activeFloorIndex: 0,
+      settings: {
+        wallDefaultHeight: 2.80,
+        wallDefaultThickness: 0.15,
+        gridSize: 0.50,
+        snapToGrid: true,
+        showDimensions: true,
+        ceilingCutout: true,
+        viewFloorMode: 'all',
+        ghostLowerFloor: true,
+      },
+      walls: [
+        // Pavimento 0 (Térreo)
+        { id: 'tw0_1', floorIndex: 0, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw0_2', floorIndex: 0, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw0_3', floorIndex: 0, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw0_4', floorIndex: 0, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+
+        // Pavimento 1 (1º Andar)
+        { id: 'tw1_1', floorIndex: 1, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_2', floorIndex: 1, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_3', floorIndex: 1, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_4', floorIndex: 1, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+
+        // Pavimento 2 (2º Andar / Cobertura Rooftop)
+        { id: 'tw2_1', floorIndex: 2, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw2_2', floorIndex: 2, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw2_3', floorIndex: 2, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw2_4', floorIndex: 2, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+      ],
+      openings: [
+        { id: 'top0_1', floorIndex: 0, wallId: 'tw0_4', type: 'door_single', position: 5.5, width: 0.90, height: 2.10, elevation: 0 },
+        { id: 'top0_2', floorIndex: 0, wallId: 'tw0_2', type: 'window_large', position: 3.5, width: 2.40, height: 1.50, elevation: 0.80 },
+        { id: 'top1_1', floorIndex: 1, wallId: 'tw1_2', type: 'window_large', position: 3.5, width: 2.00, height: 1.40, elevation: 0.90 },
+        { id: 'top2_1', floorIndex: 2, wallId: 'tw2_2', type: 'window_large', position: 3.5, width: 3.00, height: 2.10, elevation: 0 },
+      ],
+      rooms: [
+        {
+          id: 'tr0',
+          floorIndex: 0,
+          name: 'Estar & Jantar (Térreo)',
+          polygon: [{ x: 0, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
+          floorFinishId: 'floor_porcelain_white',
+          wallFinishId: 'paint_white',
+          wallColor: '#F8FAFC',
+          areaM2: 56.0,
+          perimeterM: 30.0,
+        },
+        {
+          id: 'tr1',
+          floorIndex: 1,
+          name: 'Dormitórios & Circulação (1º Andar)',
+          polygon: [{ x: 0, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_offwhite',
+          wallColor: '#F1F0EA',
+          areaM2: 56.0,
+          perimeterM: 30.0,
+        },
+        {
+          id: 'tr2',
+          floorIndex: 2,
+          name: 'Lounge Rooftop & Terraço (2º Andar)',
+          polygon: [{ x: 0, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
+          floorFinishId: 'floor_porcelain_gray',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 56.0,
+          perimeterM: 30.0,
+        },
+      ],
+      items: [
+        // Escada do Térreo para o 1º Andar
+        {
+          id: 'tit-stair-0',
+          floorIndex: 0,
+          catalogId: 'stair_straight_modern',
+          name: 'Escada Reta Contemporânea (Madeira & Vidro)',
+          category: 'stairs',
+          position: { x: 7.35, y: 3.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.00, depth: 3.20, height: 2.80 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 6800,
+        },
+        // Escada Caracol do 1º Andar para o Rooftop
+        {
+          id: 'tit-stair-1',
+          floorIndex: 1,
+          catalogId: 'stair_spiral',
+          name: 'Escada Caracol Helicoidal (Aço Preto Minimalista)',
+          category: 'stairs',
+          position: { x: 7.10, y: 5.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.60, depth: 1.60, height: 2.80 },
+          color: '#0F172A',
+          material: 'metal',
+          estimatedPrice: 5400,
+        },
+        // Itens Térreo
+        {
+          id: 'tit-sofa',
+          floorIndex: 0,
+          catalogId: 'sofa_3_seater',
+          name: 'Sofá Retrátil 3 Lugares',
+          category: 'living',
+          position: { x: 3.5, y: 5.0, z: 0 },
+          rotation: 0,
+          dimensions: { width: 2.40, depth: 1.05, height: 0.95 },
+          color: '#334155',
+          material: 'fabric',
+          estimatedPrice: 2890,
+        },
+      ],
+      panoramaPoints: [
+        { id: 'tpano0', floorIndex: 0, name: 'Térreo Social', position: { x: 4.0, y: 3.5 }, height: 1.60 },
+        { id: 'tpano1', floorIndex: 1, name: '1º Andar Íntimo', position: { x: 4.0, y: 3.5 }, height: 1.60 },
+        { id: 'tpano2', floorIndex: 2, name: '2º Andar Rooftop', position: { x: 4.0, y: 3.5 }, height: 1.60 },
       ],
     },
   },
