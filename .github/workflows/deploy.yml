@@ -32,6 +32,13 @@ jobs:
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+          cat << 'SSHEOF' > ~/.ssh/config
+          Host *
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking accept-new
+          SSHEOF
+          chmod 600 ~/.ssh/config
 
       - name: Definir domínio
         run: |
@@ -43,15 +50,16 @@ jobs:
         run: |
           RELEASE="${RELEASES_DIR}/$(date +%Y%m%d%H%M%S)-${GITHUB_SHA::8}"
           echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
-          ssh -i ~/.ssh/deploy_key "${USER}@${HOST}" "mkdir -p ${RELEASE}"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "${USER}@${HOST}" "mkdir -p ${RELEASES_DIR} ${RELEASE}"
           rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
             --exclude '.git' --exclude 'node_modules' --exclude '.next' \
             --exclude '.env*' --exclude '.env.local*' \
             ./ "${USER}@${HOST}:${RELEASE}/"
 
       - name: Build e troca de versão
         run: |
-          ssh -i ~/.ssh/deploy_key "${USER}@${HOST}" bash -s "${RELEASE}" "${APP_DIR}" "${RELEASES_DIR}" "${PM2_APP}" "${DOMAIN}" << 'EOF'
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "${USER}@${HOST}" bash -s "${RELEASE}" "${APP_DIR}" "${RELEASES_DIR}" "${PM2_APP}" "${DOMAIN}" << 'EOF'
           set -euo pipefail
           RELEASE="$1"; APP_DIR="$2"; RELEASES_DIR="$3"; PM2_APP="$4"; DOMAIN="$5"
           cd "$RELEASE"
@@ -61,12 +69,17 @@ jobs:
           [ -f "$APP_DIR/.env" ] && cp -f "$APP_DIR/.env" .env
           echo "$DOMAIN" > .deploy-domain
           export DEPLOY_DOMAIN="$DOMAIN"
-          npm ci
+          npm ci || npm install
           npm run build
 
+          # Preservar chunks estáticos da versão anterior para abas abertas
+          [ -d "$APP_DIR/.next/static" ] && cp -rn "$APP_DIR/.next/static/"* "$RELEASE/.next/static/" 2>/dev/null || true
+
           # Atualizar symlink e reiniciar PM2
+          systemctl stop financaszen-watchdog.timer 2>/dev/null || true
           ln -sfn "$RELEASE" "$APP_DIR"
           pm2 restart "$PM2_APP" --update-env
+          systemctl start financaszen-watchdog.timer 2>/dev/null || true
 
           # Health check com rollback automático
           sleep 5
