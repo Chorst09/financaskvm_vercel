@@ -683,20 +683,20 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     },
   },
 
-  // ================= TEMPLATE 6: Sobrado Triplex (3 Pavimentos) =================
+  // ================= TEMPLATE 6: Sobrado Triplex dos Fundos (Terreno 15x40m - Planta em L) =================
   {
     id: 'template_sobrado_triplex',
-    name: 'Sobrado Triplex (3 Pavimentos & Rooftop)',
-    description: 'Sobrado de 3 andares: Térreo social, 1º Andar íntimo com suítes e 2º Andar cobertura com terraço lounge rooftop e escada helicoidal.',
+    name: 'Sobrado Triplex dos Fundos (Terreno 15x40m - Planta em L)',
+    description: 'Projeto arquitetônico de sobrado triplex de 3 andares nos fundos de terreno 15x40m (condomínio de 3 sobrados). Planta e pátio ajardinado privativo em L: Térreo social integrado com living, cozinha e pátio privativo; 1º Andar com suíte master, dormitório e home office; 2º Andar com salão gourmet e terraço rooftop solarium. Escadas internas interligando todos os pavimentos.',
     category: 'sobrado',
-    totalAreaM2: 168.0,
+    totalAreaM2: 245.0,
     projectData: {
-      name: 'Sobrado Triplex 3 Pavimentos',
-      description: 'Projeto residencial triplex de 3 andares com escadas de acesso e terraço rooftop',
+      name: 'Sobrado Triplex dos Fundos (Terreno 15x40m - Planta em L)',
+      description: 'Sobrado triplex de 3 pavimentos nos fundos de terreno 15x40m com formato em L e escadas internas',
       floors: [
-        { id: 'floor-0', index: 0, name: 'Térreo (Piso 1)', height: 2.80, slabThickness: 0.15, elevation: 0 },
-        { id: 'floor-1', index: 1, name: '1º Andar (Superior)', height: 2.80, slabThickness: 0.15, elevation: 2.95 },
-        { id: 'floor-2', index: 2, name: '2º Andar (Rooftop / Cobertura)', height: 2.80, slabThickness: 0.15, elevation: 5.90 },
+        { id: 'floor-0', index: 0, name: 'Térreo (Piso 1 - Social & Gourmet em L)', height: 2.80, slabThickness: 0.15, elevation: 0 },
+        { id: 'floor-1', index: 1, name: '1º Andar (Superior - Área Íntima)', height: 2.80, slabThickness: 0.15, elevation: 2.95 },
+        { id: 'floor-2', index: 2, name: '2º Andar (Cobertura Rooftop & Solarium)', height: 2.80, slabThickness: 0.15, elevation: 5.90 },
       ],
       activeFloorIndex: 0,
       settings: {
@@ -710,113 +710,402 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
         ghostLowerFloor: true,
       },
       walls: [
-        // Pavimento 0 (Térreo)
-        { id: 'tw0_1', floorIndex: 0, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw0_2', floorIndex: 0, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw0_3', floorIndex: 0, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw0_4', floorIndex: 0, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // ================= PAVIMENTO 0 (TÉRREO) - EDIFICAÇÃO EM L NO FUNDO DO LOTE 15x40m =================
+        // Perímetro externo da edificação em L
+        { id: 'tw0_1', floorIndex: 0, start: { x: 1.5, y: 1.0 }, end: { x: 13.5, y: 1.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Fundos do lote (12m)
+        { id: 'tw0_2', floorIndex: 0, start: { x: 13.5, y: 1.0 }, end: { x: 13.5, y: 6.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Lateral direita (5m)
+        { id: 'tw0_3', floorIndex: 0, start: { x: 13.5, y: 6.0 }, end: { x: 6.5, y: 6.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Face voltada para o pátio em L (7m)
+        { id: 'tw0_4', floorIndex: 0, start: { x: 6.5, y: 6.0 }, end: { x: 6.5, y: 12.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Face lateral do L voltada para o pátio (6m)
+        { id: 'tw0_5', floorIndex: 0, start: { x: 6.5, y: 12.0 }, end: { x: 1.5, y: 12.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Fachada frontal de acesso (5m)
+        { id: 'tw0_6', floorIndex: 0, start: { x: 1.5, y: 12.0 }, end: { x: 1.5, y: 1.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Lateral esquerda da divisa (11m)
+        // Paredes internas do Térreo
+        { id: 'tw0_div1', floorIndex: 0, start: { x: 6.5, y: 1.0 }, end: { x: 6.5, y: 3.8 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Divisória Living / Cozinha Gourmet
+        { id: 'tw0_div2', floorIndex: 0, start: { x: 1.5, y: 9.0 }, end: { x: 6.5, y: 9.0 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Divisória Jantar / Serviços
+        { id: 'tw0_div3', floorIndex: 0, start: { x: 4.0, y: 9.0 }, end: { x: 4.0, y: 12.0 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Divisória Lavabo / Lavanderia
+        // Muro/Delimitação do pátio privativo em L
+        { id: 'tw0_muro1', floorIndex: 0, start: { x: 13.5, y: 6.0 }, end: { x: 13.5, y: 12.0 }, thickness: 0.12, height: 2.20, color: '#E2E8F0', finishId: 'paint_white' },
+        { id: 'tw0_muro2', floorIndex: 0, start: { x: 13.5, y: 12.0 }, end: { x: 6.5, y: 12.0 }, thickness: 0.12, height: 2.20, color: '#E2E8F0', finishId: 'paint_white' },
 
-        // Pavimento 1 (1º Andar)
-        { id: 'tw1_1', floorIndex: 1, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw1_2', floorIndex: 1, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw1_3', floorIndex: 1, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw1_4', floorIndex: 1, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // ================= PAVIMENTO 1 (1º ANDAR SUPERIOR) - ALINHAMENTO ESTRUTURAL DO L =================
+        { id: 'tw1_1', floorIndex: 1, start: { x: 1.5, y: 1.0 }, end: { x: 13.5, y: 1.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_2', floorIndex: 1, start: { x: 13.5, y: 1.0 }, end: { x: 13.5, y: 6.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_3', floorIndex: 1, start: { x: 13.5, y: 6.0 }, end: { x: 6.5, y: 6.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_4', floorIndex: 1, start: { x: 6.5, y: 6.0 }, end: { x: 6.5, y: 12.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_5', floorIndex: 1, start: { x: 6.5, y: 12.0 }, end: { x: 1.5, y: 12.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw1_6', floorIndex: 1, start: { x: 1.5, y: 12.0 }, end: { x: 1.5, y: 1.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // Paredes internas do 1º Andar
+        { id: 'tw1_div_suite', floorIndex: 1, start: { x: 6.5, y: 1.0 }, end: { x: 6.5, y: 6.0 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Parede da Suíte Master
+        { id: 'tw1_div_bed2', floorIndex: 1, start: { x: 1.5, y: 8.5 }, end: { x: 6.5, y: 8.5 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Divisória Dormitório 2 / Home Office
+        { id: 'tw1_div_bath', floorIndex: 1, start: { x: 1.5, y: 4.2 }, end: { x: 4.2, y: 4.2 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Banheiro social superior
+        { id: 'tw1_div_bath2', floorIndex: 1, start: { x: 4.2, y: 1.0 }, end: { x: 4.2, y: 4.2 }, thickness: 0.12, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
 
-        // Pavimento 2 (2º Andar / Cobertura Rooftop)
-        { id: 'tw2_1', floorIndex: 2, start: { x: 0, y: 0 }, end: { x: 8.0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw2_2', floorIndex: 2, start: { x: 8.0, y: 0 }, end: { x: 8.0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw2_3', floorIndex: 2, start: { x: 8.0, y: 7.0 }, end: { x: 0, y: 7.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
-        { id: 'tw2_4', floorIndex: 2, start: { x: 0, y: 7.0 }, end: { x: 0, y: 0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // ================= PAVIMENTO 2 (2º ANDAR COBERTURA) - LOUNGE COBERTO & ROOFTOP SOLARIUM =================
+        // Ala coberta (Salão Gourmet Rooftop)
+        { id: 'tw2_1', floorIndex: 2, start: { x: 1.5, y: 1.0 }, end: { x: 6.5, y: 1.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw2_2', floorIndex: 2, start: { x: 6.5, y: 1.0 }, end: { x: 6.5, y: 6.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' }, // Parede com porta para o terraço aberto
+        { id: 'tw2_3', floorIndex: 2, start: { x: 6.5, y: 6.0 }, end: { x: 1.5, y: 6.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        { id: 'tw2_4', floorIndex: 2, start: { x: 1.5, y: 6.0 }, end: { x: 1.5, y: 1.0 }, thickness: 0.15, height: 2.80, color: '#F1F5F9', finishId: 'paint_white' },
+        // Guarda-corpo perimetral do Terraço Rooftop Solarium Descoberto (Cota +5.90m)
+        { id: 'tw2_gc1', floorIndex: 2, start: { x: 6.5, y: 1.0 }, end: { x: 13.5, y: 1.0 }, thickness: 0.10, height: 1.20, color: '#94A3B8', finishId: 'paint_white' },
+        { id: 'tw2_gc2', floorIndex: 2, start: { x: 13.5, y: 1.0 }, end: { x: 13.5, y: 6.0 }, thickness: 0.10, height: 1.20, color: '#94A3B8', finishId: 'paint_white' },
+        { id: 'tw2_gc3', floorIndex: 2, start: { x: 13.5, y: 6.0 }, end: { x: 6.5, y: 6.0 }, thickness: 0.10, height: 1.20, color: '#94A3B8', finishId: 'paint_white' },
       ],
       openings: [
-        { id: 'top0_1', floorIndex: 0, wallId: 'tw0_4', type: 'door_single', position: 5.5, width: 0.90, height: 2.10, elevation: 0 },
-        { id: 'top0_2', floorIndex: 0, wallId: 'tw0_2', type: 'window_large', position: 3.5, width: 2.40, height: 1.50, elevation: 0.80 },
-        { id: 'top1_1', floorIndex: 1, wallId: 'tw1_2', type: 'window_large', position: 3.5, width: 2.00, height: 1.40, elevation: 0.90 },
-        { id: 'top2_1', floorIndex: 2, wallId: 'tw2_2', type: 'window_large', position: 3.5, width: 3.00, height: 2.10, elevation: 0 },
+        // ================= VÃOS DO TÉRREO =================
+        { id: 'top0_entry', floorIndex: 0, wallId: 'tw0_5', type: 'door_single', position: 3.5, width: 1.00, height: 2.10, elevation: 0 }, // Porta social
+        { id: 'top0_living_patio', floorIndex: 0, wallId: 'tw0_3', type: 'window_large', position: 3.5, width: 3.60, height: 2.40, elevation: 0 }, // Porta de correr para o pátio em L
+        { id: 'top0_kitchen_patio', floorIndex: 0, wallId: 'tw0_4', type: 'window_large', position: 3.0, width: 2.40, height: 2.40, elevation: 0 }, // Porta de correr gourmet
+        { id: 'top0_win_living', floorIndex: 0, wallId: 'tw0_1', type: 'window_large', position: 10.0, width: 2.40, height: 1.50, elevation: 0.80 },
+
+        // ================= VÃOS DO 1º ANDAR =================
+        { id: 'top1_suite_win', floorIndex: 1, wallId: 'tw1_3', type: 'window_large', position: 3.5, width: 2.40, height: 1.50, elevation: 0.80 }, // Janelão Suíte para o pátio em L
+        { id: 'top1_bed2_win', floorIndex: 1, wallId: 'tw1_4', type: 'window_standard', position: 2.0, width: 1.60, height: 1.20, elevation: 1.00 }, // Janela Quarto 2
+        { id: 'top1_office_win', floorIndex: 1, wallId: 'tw1_5', type: 'window_standard', position: 2.5, width: 1.80, height: 1.20, elevation: 1.00 }, // Janela Home Office
+
+        // ================= VÃOS DO 2º ANDAR (ROOFTOP) =================
+        { id: 'top2_rooftop_glass', floorIndex: 2, wallId: 'tw2_2', type: 'window_large', position: 3.0, width: 3.20, height: 2.30, elevation: 0 }, // Saída envidraçada para o Solarium
+        { id: 'top2_lounge_win', floorIndex: 2, wallId: 'tw2_1', type: 'window_large', position: 2.5, width: 2.20, height: 1.40, elevation: 0.90 },
       ],
       rooms: [
+        // ================= CÔMODOS DO TÉRREO =================
         {
-          id: 'tr0',
+          id: 'tr0_living',
           floorIndex: 0,
-          name: 'Estar & Jantar (Térreo)',
-          polygon: [{ x: 0, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
+          name: 'Living & Estar Integrado',
+          polygon: [{ x: 6.5, y: 1.0 }, { x: 13.5, y: 1.0 }, { x: 13.5, y: 6.0 }, { x: 6.5, y: 6.0 }],
           floorFinishId: 'floor_porcelain_white',
           wallFinishId: 'paint_white',
           wallColor: '#F8FAFC',
-          areaM2: 56.0,
-          perimeterM: 30.0,
+          areaM2: 35.0,
+          perimeterM: 24.0,
         },
         {
-          id: 'tr1',
-          floorIndex: 1,
-          name: 'Dormitórios & Circulação (1º Andar)',
-          polygon: [{ x: 0, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
-          floorFinishId: 'floor_vinyl_wood_light',
-          wallFinishId: 'paint_offwhite',
-          wallColor: '#F1F0EA',
-          areaM2: 56.0,
-          perimeterM: 30.0,
-        },
-        {
-          id: 'tr2',
-          floorIndex: 2,
-          name: 'Lounge Rooftop & Terraço (2º Andar)',
-          polygon: [{ x: 0, y: 0 }, { x: 8.0, y: 0 }, { x: 8.0, y: 7.0 }, { x: 0, y: 7.0 }],
+          id: 'tr0_kitchen',
+          floorIndex: 0,
+          name: 'Cozinha Gourmet & Ilha',
+          polygon: [{ x: 1.5, y: 1.0 }, { x: 6.5, y: 1.0 }, { x: 6.5, y: 6.0 }, { x: 1.5, y: 6.0 }],
           floorFinishId: 'floor_porcelain_gray',
           wallFinishId: 'paint_white',
           wallColor: '#FFFFFF',
-          areaM2: 56.0,
-          perimeterM: 30.0,
+          areaM2: 25.0,
+          perimeterM: 20.0,
+        },
+        {
+          id: 'tr0_dining',
+          floorIndex: 0,
+          name: 'Jantar & Espaço Gourmet',
+          polygon: [{ x: 1.5, y: 6.0 }, { x: 6.5, y: 6.0 }, { x: 6.5, y: 9.0 }, { x: 1.5, y: 9.0 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_offwhite',
+          wallColor: '#F1F0EA',
+          areaM2: 15.0,
+          perimeterM: 16.0,
+        },
+        {
+          id: 'tr0_services',
+          floorIndex: 0,
+          name: 'Lavabo & Serviços Térreo',
+          polygon: [{ x: 1.5, y: 9.0 }, { x: 6.5, y: 9.0 }, { x: 6.5, y: 12.0 }, { x: 1.5, y: 12.0 }],
+          floorFinishId: 'floor_porcelain_gray',
+          wallFinishId: 'wall_subway_tile',
+          wallColor: '#FFFFFF',
+          areaM2: 15.0,
+          perimeterM: 16.0,
+        },
+        {
+          id: 'tr0_patio',
+          floorIndex: 0,
+          name: 'Pátio Privativo em L (Deck & Jardim)',
+          polygon: [{ x: 6.5, y: 6.0 }, { x: 13.5, y: 6.0 }, { x: 13.5, y: 12.0 }, { x: 6.5, y: 12.0 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 42.0,
+          perimeterM: 26.0,
+        },
+
+        // ================= CÔMODOS DO 1º ANDAR =================
+        {
+          id: 'tr1_master',
+          floorIndex: 1,
+          name: 'Suíte Master com Sacada',
+          polygon: [{ x: 6.5, y: 1.0 }, { x: 13.5, y: 1.0 }, { x: 13.5, y: 6.0 }, { x: 6.5, y: 6.0 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_offwhite',
+          wallColor: '#F1F0EA',
+          areaM2: 35.0,
+          perimeterM: 24.0,
+        },
+        {
+          id: 'tr1_hall',
+          floorIndex: 1,
+          name: 'Hall Íntimo & Circulação',
+          polygon: [{ x: 1.5, y: 1.0 }, { x: 6.5, y: 1.0 }, { x: 6.5, y: 6.0 }, { x: 1.5, y: 6.0 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 25.0,
+          perimeterM: 20.0,
+        },
+        {
+          id: 'tr1_bed2',
+          floorIndex: 1,
+          name: 'Dormitório 2 (Família/Hóspedes)',
+          polygon: [{ x: 1.5, y: 6.0 }, { x: 6.5, y: 6.0 }, { x: 6.5, y: 8.5 }, { x: 1.5, y: 8.5 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 12.5,
+          perimeterM: 15.0,
+        },
+        {
+          id: 'tr1_office',
+          floorIndex: 1,
+          name: 'Home Office & Estúdio',
+          polygon: [{ x: 1.5, y: 8.5 }, { x: 6.5, y: 8.5 }, { x: 6.5, y: 12.0 }, { x: 1.5, y: 12.0 }],
+          floorFinishId: 'floor_vinyl_wood_light',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 17.5,
+          perimeterM: 17.0,
+        },
+
+        // ================= CÔMODOS DO 2º ANDAR (ROOFTOP) =================
+        {
+          id: 'tr2_lounge',
+          floorIndex: 2,
+          name: 'Salão Lounge Gourmet Coberto',
+          polygon: [{ x: 1.5, y: 1.0 }, { x: 6.5, y: 1.0 }, { x: 6.5, y: 6.0 }, { x: 1.5, y: 6.0 }],
+          floorFinishId: 'floor_porcelain_gray',
+          wallFinishId: 'paint_white',
+          wallColor: '#FFFFFF',
+          areaM2: 25.0,
+          perimeterM: 20.0,
+        },
+        {
+          id: 'tr2_solarium',
+          floorIndex: 2,
+          name: 'Terraço Rooftop Solarium & Mirante',
+          polygon: [{ x: 6.5, y: 1.0 }, { x: 13.5, y: 1.0 }, { x: 13.5, y: 6.0 }, { x: 6.5, y: 6.0 }],
+          floorFinishId: 'floor_porcelain_gray',
+          wallFinishId: 'paint_white',
+          wallColor: '#F8FAFC',
+          areaM2: 35.0,
+          perimeterM: 24.0,
         },
       ],
       items: [
-        // Escada do Térreo para o 1º Andar
+        // ================= ESCADA INTERNA 1 (TÉRREO -> 1º ANDAR) =================
         {
-          id: 'tit-stair-0',
+          id: 'stair-int-1',
           floorIndex: 0,
           catalogId: 'stair_straight_modern',
           name: 'Escada Reta Contemporânea (Madeira & Vidro)',
           category: 'stairs',
-          position: { x: 7.35, y: 3.5, z: 0 },
+          position: { x: 5.80, y: 3.50, z: 0 },
           rotation: 0,
           dimensions: { width: 1.00, depth: 3.20, height: 2.80 },
           color: '#78350F',
           material: 'wood',
           estimatedPrice: 6800,
+          notes: 'Escada interna do hall social para o 1º pavimento íntimo com pisadas de madeira nobre e vidro temperado.',
         },
-        // Escada Caracol do 1º Andar para o Rooftop
+
+        // ================= ESCADA INTERNA 2 (1º ANDAR -> 2º ANDAR ROOFTOP) =================
         {
-          id: 'tit-stair-1',
+          id: 'stair-int-2',
           floorIndex: 1,
           catalogId: 'stair_spiral',
           name: 'Escada Caracol Helicoidal (Aço Preto Minimalista)',
           category: 'stairs',
-          position: { x: 7.10, y: 5.5, z: 0 },
+          position: { x: 4.80, y: 2.60, z: 0 },
           rotation: 0,
           dimensions: { width: 1.60, depth: 1.60, height: 2.80 },
           color: '#0F172A',
           material: 'metal',
           estimatedPrice: 5400,
+          notes: 'Escada interna helicoidal de acesso direto da circulação íntima para o Lounge Rooftop e Mirante.',
         },
-        // Itens Térreo
+
+        // ================= MOBILIÁRIO DO TÉRREO =================
         {
-          id: 'tit-sofa',
+          id: 't0_sofa',
           floorIndex: 0,
           catalogId: 'sofa_3_seater',
           name: 'Sofá Retrátil 3 Lugares',
           category: 'living',
-          position: { x: 3.5, y: 5.0, z: 0 },
+          position: { x: 10.0, y: 4.8, z: 0 },
           rotation: 0,
           dimensions: { width: 2.40, depth: 1.05, height: 0.95 },
           color: '#334155',
           material: 'fabric',
           estimatedPrice: 2890,
         },
+        {
+          id: 't0_tv',
+          floorIndex: 0,
+          catalogId: 'tv_stand_wood',
+          name: 'Rack TV Painel Ripado',
+          category: 'living',
+          position: { x: 10.0, y: 1.35, z: 0 },
+          rotation: 180,
+          dimensions: { width: 2.20, depth: 0.45, height: 0.60 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 1850,
+        },
+        {
+          id: 't0_coffee',
+          floorIndex: 0,
+          catalogId: 'coffee_table',
+          name: 'Mesa de Centro Contemporânea',
+          category: 'living',
+          position: { x: 10.0, y: 3.1, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.10, depth: 0.65, height: 0.40 },
+          color: '#0F172A',
+          material: 'metal',
+          estimatedPrice: 890,
+        },
+        {
+          id: 't0_dining',
+          floorIndex: 0,
+          catalogId: 'dining_table_6',
+          name: 'Mesa de Jantar 6 Lugares',
+          category: 'dining',
+          position: { x: 4.0, y: 7.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.80, depth: 0.90, height: 0.78 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 3200,
+        },
+        {
+          id: 't0_fridge',
+          floorIndex: 0,
+          catalogId: 'refrigerator_french_door',
+          name: 'Geladeira French Door Inox',
+          category: 'kitchen',
+          position: { x: 2.0, y: 2.5, z: 0 },
+          rotation: 90,
+          dimensions: { width: 0.90, depth: 0.80, height: 1.85 },
+          color: '#CBD5E1',
+          material: 'metal',
+          estimatedPrice: 6500,
+        },
+
+        // ================= MOBILIÁRIO DO 1º ANDAR =================
+        {
+          id: 't1_bed_master',
+          floorIndex: 1,
+          catalogId: 'bed_queen',
+          name: 'Cama Queen Size Cabeceira Estofada',
+          category: 'bedroom',
+          position: { x: 9.8, y: 2.2, z: 0 },
+          rotation: 180,
+          dimensions: { width: 1.60, depth: 2.05, height: 1.15 },
+          color: '#64748B',
+          material: 'fabric',
+          estimatedPrice: 2650,
+        },
+        {
+          id: 't1_night_l',
+          floorIndex: 1,
+          catalogId: 'nightstand',
+          name: 'Mesa de Cabeceira Esquerda',
+          category: 'bedroom',
+          position: { x: 8.6, y: 1.4, z: 0 },
+          rotation: 180,
+          dimensions: { width: 0.45, depth: 0.40, height: 0.55 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 380,
+        },
+        {
+          id: 't1_night_r',
+          floorIndex: 1,
+          catalogId: 'nightstand',
+          name: 'Mesa de Cabeceira Direita',
+          category: 'bedroom',
+          position: { x: 11.0, y: 1.4, z: 0 },
+          rotation: 180,
+          dimensions: { width: 0.45, depth: 0.40, height: 0.55 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 380,
+        },
+        {
+          id: 't1_wardrobe',
+          floorIndex: 1,
+          catalogId: 'wardrobe_sliding',
+          name: 'Guarda-Roupa com Espelho',
+          category: 'bedroom',
+          position: { x: 12.8, y: 4.2, z: 0 },
+          rotation: 90,
+          dimensions: { width: 2.40, depth: 0.62, height: 2.40 },
+          color: '#F8FAFC',
+          material: 'wood',
+          estimatedPrice: 4800,
+        },
+        {
+          id: 't1_desk',
+          floorIndex: 1,
+          catalogId: 'office_desk',
+          name: 'Mesa de Escritório Home Office',
+          category: 'office',
+          position: { x: 4.0, y: 10.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.40, depth: 0.70, height: 0.75 },
+          color: '#78350F',
+          material: 'wood',
+          estimatedPrice: 1100,
+        },
+        {
+          id: 't1_chair',
+          floorIndex: 1,
+          catalogId: 'office_chair',
+          name: 'Cadeira de Escritório Ergonômica',
+          category: 'office',
+          position: { x: 4.0, y: 11.2, z: 0 },
+          rotation: 180,
+          dimensions: { width: 0.65, depth: 0.65, height: 1.10 },
+          color: '#0F172A',
+          material: 'metal',
+          estimatedPrice: 850,
+        },
+
+        // ================= MOBILIÁRIO DO 2º ANDAR (ROOFTOP) =================
+        {
+          id: 't2_sofa_lounge',
+          floorIndex: 2,
+          catalogId: 'sofa_3_seater',
+          name: 'Sofá Lounge Solarium',
+          category: 'living',
+          position: { x: 10.0, y: 4.5, z: 0 },
+          rotation: 0,
+          dimensions: { width: 2.40, depth: 1.05, height: 0.95 },
+          color: '#475569',
+          material: 'fabric',
+          estimatedPrice: 2890,
+        },
+        {
+          id: 't2_coffee',
+          floorIndex: 2,
+          catalogId: 'coffee_table',
+          name: 'Mesa de Centro Solarium',
+          category: 'living',
+          position: { x: 10.0, y: 2.8, z: 0 },
+          rotation: 0,
+          dimensions: { width: 1.10, depth: 0.65, height: 0.40 },
+          color: '#334155',
+          material: 'wood',
+          estimatedPrice: 890,
+        },
       ],
       panoramaPoints: [
-        { id: 'tpano0', floorIndex: 0, name: 'Térreo Social', position: { x: 4.0, y: 3.5 }, height: 1.60 },
-        { id: 'tpano1', floorIndex: 1, name: '1º Andar Íntimo', position: { x: 4.0, y: 3.5 }, height: 1.60 },
-        { id: 'tpano2', floorIndex: 2, name: '2º Andar Rooftop', position: { x: 4.0, y: 3.5 }, height: 1.60 },
+        { id: 'tpano0', floorIndex: 0, name: 'Living & Pátio em L (Térreo)', position: { x: 9.0, y: 4.0 }, height: 1.60 },
+        { id: 'tpano1', floorIndex: 1, name: 'Suíte Master & Hall Íntimo', position: { x: 9.0, y: 4.0 }, height: 1.60 },
+        { id: 'tpano2', floorIndex: 2, name: 'Mirante Rooftop Panorâmico', position: { x: 9.0, y: 3.5 }, height: 1.60 },
       ],
     },
   },

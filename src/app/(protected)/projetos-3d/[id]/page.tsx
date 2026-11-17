@@ -28,8 +28,8 @@ function Project3DContent() {
       setIsInitializing(true);
       const created = createProjectFromTemplate(
         undefined,
-        'template_studio_modern',
-        'Meu Projeto 3D'
+        'template_sobrado_triplex',
+        'Sobrado Triplex dos Fundos (Terreno 15x40m - Planta em L)'
       );
       router.replace(`/projetos-3d/${created.id}`);
     }

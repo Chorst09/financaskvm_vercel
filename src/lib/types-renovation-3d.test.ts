@@ -164,11 +164,17 @@ test('Sobrado templates exist with multi-floors, stairs, and structural slabs', 
   assert.ok(sobrado2.projectData.walls.some(w => w.floorIndex === 0), 'Must have walls on ground floor');
   assert.ok(sobrado2.projectData.walls.some(w => w.floorIndex === 1), 'Must have walls on upper floor');
 
-  // Sobrado 3 andares (Triplex)
+  // Sobrado 3 andares (Triplex dos Fundos em L)
   assert.equal(sobrado3.projectData.floors?.length, 3);
+  assert.ok(sobrado3.name.includes('Sobrado Triplex dos Fundos'));
+  assert.ok(sobrado3.description.includes('15x40m'));
   assert.ok(sobrado3.projectData.walls.some(w => w.floorIndex === 0));
   assert.ok(sobrado3.projectData.walls.some(w => w.floorIndex === 1));
   assert.ok(sobrado3.projectData.walls.some(w => w.floorIndex === 2));
+  // Pátio privativo em L
+  assert.ok(sobrado3.projectData.rooms.some(r => r.name.includes('Pátio Privativo em L')));
   const sobrado3Stairs = sobrado3.projectData.items.filter(it => it.category === 'stairs');
   assert.ok(sobrado3Stairs.length >= 2, 'Sobrado triplex must contain stairs connecting multiple levels');
+  assert.ok(sobrado3Stairs.some(s => s.floorIndex === 0), 'Must have stair on floor 0');
+  assert.ok(sobrado3Stairs.some(s => s.floorIndex === 1), 'Must have stair on floor 1');
 });

@@ -77,6 +77,28 @@ export function calculateProjectMetrics(project: Renovation3DProject): ProjectMe
   };
 }
 
+export function getInitialSobradoTriplexFundos(): Renovation3DProject {
+  const tpl = ROOM_TEMPLATES.find(t => t.id === 'template_sobrado_triplex') || ROOM_TEMPLATES[0];
+  const now = new Date().toISOString();
+  return {
+    id: 'proj-sobrado-triplex-fundos-15x40',
+    renovationId: undefined,
+    projectType: 'architecture',
+    name: 'Sobrado Triplex dos Fundos (Terreno 15x40m - Planta em L)',
+    description: tpl.description,
+    walls: JSON.parse(JSON.stringify(tpl.projectData.walls)),
+    openings: JSON.parse(JSON.stringify(tpl.projectData.openings)),
+    rooms: JSON.parse(JSON.stringify(tpl.projectData.rooms)),
+    items: JSON.parse(JSON.stringify(tpl.projectData.items)),
+    panoramaPoints: JSON.parse(JSON.stringify(tpl.projectData.panoramaPoints)),
+    settings: JSON.parse(JSON.stringify(tpl.projectData.settings)),
+    floors: tpl.projectData.floors ? JSON.parse(JSON.stringify(tpl.projectData.floors)) : undefined,
+    activeFloorIndex: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 export function useRenovation3DProjects(renovationId?: string) {
   const [storedProjects, setStoredProjects, isReady] = useLocalStorage<Renovation3DProject[]>(
     STORAGE_KEY,
@@ -86,7 +108,12 @@ export function useRenovation3DProjects(renovationId?: string) {
   const { addMaterial } = useMaterials();
 
   const safeProjects = useMemo(() => {
-    return Array.isArray(storedProjects) ? storedProjects : EMPTY_PROJECTS;
+    const list = Array.isArray(storedProjects) ? storedProjects : [];
+    const hasTriplex = list.some(p => p.id === 'proj-sobrado-triplex-fundos-15x40' || p.name.includes('Sobrado Triplex dos Fundos'));
+    if (!hasTriplex) {
+      return [getInitialSobradoTriplexFundos(), ...list];
+    }
+    return list;
   }, [storedProjects]);
 
   const projectsForRenovation = useMemo(() => {
@@ -137,6 +164,8 @@ export function useRenovation3DProjects(renovationId?: string) {
       items: JSON.parse(JSON.stringify(template.projectData.items)),
       panoramaPoints: JSON.parse(JSON.stringify(template.projectData.panoramaPoints)),
       settings: JSON.parse(JSON.stringify(template.projectData.settings)),
+      floors: template.projectData.floors ? JSON.parse(JSON.stringify(template.projectData.floors)) : undefined,
+      activeFloorIndex: template.projectData.activeFloorIndex ?? 0,
       createdAt: now,
       updatedAt: now,
     };
