@@ -52,8 +52,8 @@ export default function HomePage() {
             }}
           >
             <div className="flex flex-col items-center justify-center h-full text-white text-center px-4">
-              <h1 className="text-5xl md:text-6xl font-bold mb-4">{slide.title}</h1>
-              <p className="text-xl md:text-2xl max-w-2xl">{slide.subtitle}</p>
+              <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-2 sm:mb-4">{slide.title}</h1>
+              <p className="text-sm sm:text-lg md:text-xl max-w-2xl">{slide.subtitle}</p>
             </div>
           </div>
         ))}
@@ -80,7 +80,7 @@ export default function HomePage() {
         <h2 className="mb-6 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 bg-clip-text text-2xl font-bold text-transparent">
           Acessos Rápidos
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {/* Dashboard */}
           <Link href="/dashboard">
             <Card className="group hover:shadow-xl transition-all cursor-pointer overflow-hidden h-full">

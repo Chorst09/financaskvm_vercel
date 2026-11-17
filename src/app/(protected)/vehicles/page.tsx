@@ -177,7 +177,7 @@ export default function VehiclesPage() {
   };
 
   return (
-    <div className="w-full p-8 space-y-6">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
        <Dialog open={isVehicleFormOpen} onOpenChange={setVehicleFormOpen}>
         <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -220,7 +220,7 @@ export default function VehiclesPage() {
             Controle completo dos seus veículos e despesas
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           <Button
             variant="outline"
             onClick={() => router.push('/vehicles/trip-simulator')}

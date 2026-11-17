@@ -26,16 +26,16 @@ import {
 
 export default function DocumentationPage() {
   return (
-    <div className="w-full p-8 space-y-6">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
       <div>
-        <h1 className="text-3xl font-headline font-bold">📚 Documentação do Sistema</h1>
-        <p className="text-muted-foreground mt-2">
+        <h1 className="text-2xl sm:text-3xl font-headline font-bold">📚 Documentação do Sistema</h1>
+        <p className="text-muted-foreground mt-2 text-sm sm:text-base">
           Guia completo de todas as funcionalidades do Finanças Zen
         </p>
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-1 p-1">
           <TabsTrigger value="overview">Visão Geral</TabsTrigger>
           <TabsTrigger value="financial">Financeiro</TabsTrigger>
           <TabsTrigger value="planning">Planejamento</TabsTrigger>

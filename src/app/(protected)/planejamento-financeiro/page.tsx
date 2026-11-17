@@ -432,7 +432,7 @@ export default function FinancialPlanningPage() {
 
         <div className="flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
           <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
-            <div className="min-w-[260px]">
+            <div className="w-full sm:w-auto sm:min-w-[240px]">
               <label className="text-sm font-medium">Planejamento</label>
               <Select
                 value={selectedPlanId || ''}
@@ -452,7 +452,7 @@ export default function FinancialPlanningPage() {
               </Select>
             </div>
 
-            <div className="min-w-[170px]">
+            <div className="w-full sm:w-auto sm:min-w-[170px]">
               <label className="text-sm font-medium">Mês</label>
               <Input
                 className="mt-1"
@@ -462,7 +462,7 @@ export default function FinancialPlanningPage() {
               />
             </div>
 
-            <Button onClick={handleOpenNewPlan} className="gap-2">
+            <Button onClick={handleOpenNewPlan} className="gap-2 w-full sm:w-auto">
               <PlusCircle className="h-4 w-4" />
               Novo Planejamento
             </Button>

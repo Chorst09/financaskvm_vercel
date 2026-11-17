@@ -253,7 +253,7 @@ export default function Transactions() {
           >
             <ChevronLeft className="h-5 w-5" />
           </Button>
-          <span className="min-w-[210px] text-center text-base font-semibold text-foreground sm:text-lg">
+          <span className="min-w-[150px] sm:min-w-[210px] text-center text-base font-semibold text-foreground sm:text-lg">
             {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
           </span>
           <Button

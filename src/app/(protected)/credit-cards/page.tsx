@@ -130,7 +130,7 @@ export default function CreditCardsPage() {
   };
 
   return (
-    <div className="w-full px-6 py-8 space-y-8">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold font-headline">Gerenciar Cartões de Crédito</h1>
@@ -167,7 +167,7 @@ export default function CreditCardsPage() {
           <CardTitle className="text-lg sm:text-xl font-headline">Seus Cartões Cadastrados</CardTitle>
           <CardDescription className="text-sm">Visualize e gerencie seus cartões de crédito.</CardDescription>
         </CardHeader>
-        <CardContent className="p-6 w-full">
+        <CardContent className="p-3 sm:p-6 w-full">
           {creditCards.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">Nenhum cartão de crédito cadastrado ainda.</p>
           ) : (

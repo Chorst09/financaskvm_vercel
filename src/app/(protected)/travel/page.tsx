@@ -281,7 +281,7 @@ export default function TravelPage() {
   };
 
   return (
-    <div className="w-full p-8 space-y-8">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
       <TravelHero />
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

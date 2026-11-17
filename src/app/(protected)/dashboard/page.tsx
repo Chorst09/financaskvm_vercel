@@ -165,7 +165,7 @@ export default function Dashboard() {
     <PageTransition>
       <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-6">
         {/* Header com Gradiente Animado */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 p-8 text-white shadow-2xl animate-gradient-xy">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 p-4 sm:p-6 md:p-8 text-white shadow-2xl animate-gradient-xy">
           <div className="absolute inset-0 bg-black/10"></div>
           <div className="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="space-y-2">
@@ -214,7 +214,7 @@ export default function Dashboard() {
 
         {/* Cards de Resumo com Animação Stagger */}
         <StaggerContainer>
-          <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StaggerItem>
               <ModernCard hover="none" className="finance-glass finance-glass--income">
                 <ModernCardHeader className="pb-2">

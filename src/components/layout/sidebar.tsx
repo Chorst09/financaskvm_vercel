@@ -31,6 +31,7 @@ import {
   TrendingUp,
   UserRound,
   Users,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -115,7 +116,12 @@ function isRouteActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export default function Sidebar() {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onMobileClose?: () => void;
+}
+
+export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}) {
   const { data: session } = useSession();
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
@@ -139,7 +145,7 @@ export default function Sidebar() {
 
       const storedState = window.localStorage.getItem('sidebar-expanded');
       if (mobile) {
-        setIsOpen(false);
+        setIsOpen(mobileOpen ?? false);
       } else if (storedState === null) {
         setIsOpen(true);
       } else {
@@ -150,7 +156,14 @@ export default function Sidebar() {
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
-  }, []);
+  }, [mobileOpen]);
+
+  // Sincronizar estado externo do menu mobile
+  useEffect(() => {
+    if (isMobile && mobileOpen !== undefined) {
+      setIsOpen(mobileOpen);
+    }
+  }, [isMobile, mobileOpen]);
 
   useEffect(() => {
     if (!isMobile) {
@@ -195,6 +208,7 @@ export default function Sidebar() {
   const closeMobileMenu = () => {
     if (isMobile) {
       setIsOpen(false);
+      onMobileClose?.();
     }
   };
 
@@ -287,11 +301,17 @@ export default function Sidebar() {
             </Link>
 
             <button
-              aria-label="Alternar menu lateral"
-              onClick={() => setIsOpen((prev) => !prev)}
+              aria-label={isMobile ? "Fechar menu lateral" : "Alternar menu lateral"}
+              onClick={() => {
+                if (isMobile) {
+                  closeMobileMenu();
+                } else {
+                  setIsOpen((prev) => !prev);
+                }
+              }}
               className="rounded-xl border border-white/30 bg-white/50 p-2 text-foreground transition-all duration-300 hover:scale-105 hover:bg-white/70 dark:border-slate-700/80 dark:bg-slate-900/60 dark:hover:bg-slate-900"
             >
-              <Menu className="h-4 w-4" />
+              {isMobile ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>

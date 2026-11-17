@@ -148,7 +148,7 @@ export default function FinancialGoalsPage() {
   };
 
   return (
-    <div className="w-full p-8 space-y-6">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
       {!goalsLoading && goals.length > 0 && <ChartPanel3D title="Progresso de todas as metas" description="Percentual já acumulado em relação ao valor desejado de cada meta. Compare o avanço dos seus objetivos." unit="percent" allowPie={false} data={goals.map(goal => ({ name: goal.name, value: goal.targetAmount > 0 ? (goal.currentAmount || 0) / goal.targetAmount * 100 : 0 }))} />}
       <Dialog open={isGoalFormOpen} onOpenChange={setGoalFormOpen}>
         <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
@@ -185,7 +185,7 @@ export default function FinancialGoalsPage() {
       
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <h1 className="text-2xl font-headline font-semibold">Metas Financeiras</h1>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {goals.length > 0 && (
             <Select onValueChange={setSelectedGoalId} value={selectedGoalId || ''}>
               <SelectTrigger className="w-full sm:w-[250px]">

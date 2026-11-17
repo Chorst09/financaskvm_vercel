@@ -133,7 +133,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="w-full px-6 py-8 space-y-6">
+      <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
         <div className="text-center py-8">Carregando perfil...</div>
       </div>
     );
@@ -141,7 +141,7 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="w-full px-6 py-8 space-y-6">
+      <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
         <Card>
           <CardContent className="text-center py-8">
             <p className="text-red-600">Erro ao carregar perfil</p>
@@ -159,7 +159,7 @@ export default function ProfilePage() {
     : 0;
 
   return (
-    <div className="w-full px-6 py-8 space-y-6">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold">Meu Perfil</h1>
@@ -180,7 +180,7 @@ export default function ProfilePage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex items-start gap-6">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
             <div className="flex-shrink-0">
               <ProfilePhotoUpload
                 currentImage={profile.imageUrl}

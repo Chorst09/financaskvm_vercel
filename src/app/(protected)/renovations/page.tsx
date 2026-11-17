@@ -102,7 +102,7 @@ export default function RenovationsPage() {
   };
 
   return (
-    <div className="w-full p-8 space-y-8">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col gap-4">
         <div>
@@ -127,7 +127,7 @@ export default function RenovationsPage() {
       </div>
 
       {/* Featured 3D Planner Card */}
-      <div className="p-6 rounded-2xl bg-gradient-to-r from-sky-950/70 via-indigo-950/50 to-slate-900 border border-sky-500/40 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-sky-950/70 via-indigo-950/50 to-slate-900 border border-sky-500/40 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="bg-sky-500/20 text-sky-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-sky-500/30 uppercase tracking-wider">
