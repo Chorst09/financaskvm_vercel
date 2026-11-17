@@ -4,6 +4,7 @@ export type ToolMode =
   | 'select' 
   | 'pan'
   | 'wall' 
+  | 'mureta'
   | 'room_rect' 
   | 'door' 
   | 'door_glass'
@@ -36,6 +37,10 @@ export interface Wall {
   color: string;     // Hex color (default #F1F5F9)
   finishId: string;  // Finish texture/type ID (e.g. 'paint_matte', 'brick_white')
   floorIndex?: number; // Índice do pavimento / andar (0 = Térreo, 1 = 1º Andar, 2 = 2º Andar)
+  isHalfWall?: boolean; // Mureta / Meia-parede (para vãos abertos, varandas, guarda-corpos)
+  capFinishId?: string; // Pingadeira / Chapim / Acabamento do topo (mármore, granito, madeira)
+  capColor?: string;    // Cor do topo / pingadeira
+  capThickness?: number; // Espessura do topo (ex: 0.035m)
 }
 
 export type OpeningType = 
@@ -93,7 +98,8 @@ export type FurnitureCategory =
   | 'decor' 
   | 'lighting'
   | 'appliances'
-  | 'stairs';
+  | 'stairs'
+  | 'structural';
 
 export interface FurnitureCatalogItem {
   id: string;

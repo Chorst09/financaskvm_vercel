@@ -500,8 +500,9 @@ export function buildSceneFromProject(
       const thickness = wall.thickness || 0.15;
       const baseboardThick = thickness + 0.024;
 
-      const effectiveWallHeight = wall.height || defaultWallHeight;
-      const renderedWallHeight = isCutaway ? Math.min(effectiveWallHeight, 1.80) : effectiveWallHeight;
+      const isMureta = wall.isHalfWall || (wall.height !== undefined && wall.height <= 1.40);
+      const effectiveWallHeight = wall.height || (isMureta ? 1.00 : defaultWallHeight);
+      const renderedWallHeight = isMureta ? effectiveWallHeight : (isCutaway ? Math.min(effectiveWallHeight, 1.80) : effectiveWallHeight);
 
       const wallOpenings = floorOpenings.filter(op => op.wallId === wall.id);
       const wallFinish = WALL_FINISHES_CATALOG.find(w => w.id === wall.finishId);
@@ -539,6 +540,24 @@ export function buildSceneFromProject(
         bbMesh.castShadow = true;
         bbMesh.receiveShadow = true;
         wallGroup.add(bbMesh);
+
+        // Pingadeira / Chapim de pedra para Mureta / Meia-parede
+        if (isMureta) {
+          const capThick = wall.capThickness || 0.035;
+          const capOverhang = 0.04;
+          const capGeom = new THREE.BoxGeometry(length + 0.02, capThick, thickness + capOverhang);
+          const capColorHex = wall.capColor || '#1E293B';
+          const capMat = new THREE.MeshStandardMaterial({
+            color: isSelected ? 0x38BDF8 : new THREE.Color(capColorHex),
+            roughness: 0.25,
+            metalness: 0.1,
+          });
+          const capMesh = new THREE.Mesh(capGeom, capMat);
+          capMesh.position.set(0, renderedWallHeight + capThick / 2, 0);
+          capMesh.castShadow = true;
+          capMesh.receiveShadow = true;
+          wallGroup.add(capMesh);
+        }
 
         const midX = (wall.start.x + wall.end.x) / 2;
         const midZ = (wall.start.y + wall.end.y) / 2;
@@ -832,6 +851,24 @@ export function buildSceneFromProject(
           wallGroup.add(lastBbMesh);
         }
 
+        // Pingadeira / Chapim de pedra para Mureta / Meia-parede
+        if (isMureta) {
+          const capThick = wall.capThickness || 0.035;
+          const capOverhang = 0.04;
+          const capGeom = new THREE.BoxGeometry(length + 0.02, capThick, thickness + capOverhang);
+          const capColorHex = wall.capColor || '#1E293B';
+          const capMat = new THREE.MeshStandardMaterial({
+            color: isSelected ? 0x38BDF8 : new THREE.Color(capColorHex),
+            roughness: 0.25,
+            metalness: 0.1,
+          });
+          const capMesh = new THREE.Mesh(capGeom, capMat);
+          capMesh.position.set(0, renderedWallHeight + capThick / 2, 0);
+          capMesh.castShadow = true;
+          capMesh.receiveShadow = true;
+          wallGroup.add(capMesh);
+        }
+
         const midX = (wall.start.x + wall.end.x) / 2;
         const midZ = (wall.start.y + wall.end.y) / 2;
         wallGroup.position.set(midX, baseElev, midZ);
@@ -999,6 +1036,115 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
       }).catch((e) => {
         console.error('Erro ao importar GLTFLoader:', e);
       });
+    }
+
+    if (isSelected) {
+      group.add(new THREE.BoxHelper(group, 0x38BDF8));
+    }
+    return group;
+  }
+
+  // =================== PILARES E COLUNAS ESTRUTURAIS (VÃOS ABERTOS / MURETAS / SOBRADOS) ===================
+  const isColumn = item.category === 'structural' || item.catalogId?.startsWith('col_') || normName.includes('pilar') || normName.includes('coluna');
+  if (isColumn) {
+    const colHeight = Math.max(0.50, height || 2.80);
+    const isRound = item.catalogId === 'col_round_30' || normName.includes('redond') || normName.includes('cilind');
+    const isClassic = item.catalogId === 'col_classic_35' || normName.includes('classica') || normName.includes('capitel');
+
+    const colMat = item.material === 'marble' 
+      ? calacattaMarbleMat 
+      : item.material === 'wood' 
+      ? freijoWoodMat 
+      : new THREE.MeshStandardMaterial({
+          color: isSelected ? 0x38BDF8 : new THREE.Color(item.color || '#94A3B8'),
+          roughness: 0.85,
+          metalness: 0.05,
+        });
+
+    if (isClassic) {
+      // Base clássica moldada (sapata)
+      const baseGeom1 = new THREE.BoxGeometry(width + 0.08, 0.08, depth + 0.08);
+      const baseMesh1 = new THREE.Mesh(baseGeom1, colMat);
+      baseMesh1.position.y = 0.04;
+      baseMesh1.castShadow = true;
+      group.add(baseMesh1);
+
+      const baseGeom2 = new THREE.CylinderGeometry(width * 0.52, width * 0.55, 0.08, 32);
+      const baseMesh2 = new THREE.Mesh(baseGeom2, colMat);
+      baseMesh2.position.y = 0.12;
+      baseMesh2.castShadow = true;
+      group.add(baseMesh2);
+
+      // Fuste / Shaft cilíndrico
+      const shaftH = colHeight - 0.32;
+      const shaftGeom = new THREE.CylinderGeometry(width * 0.44, width * 0.48, shaftH, 32);
+      const shaftMesh = new THREE.Mesh(shaftGeom, colMat);
+      shaftMesh.position.y = 0.16 + shaftH / 2;
+      shaftMesh.castShadow = true;
+      shaftMesh.receiveShadow = true;
+      group.add(shaftMesh);
+
+      // Capitel clássico no topo (equino + ábaco)
+      const capGeom1 = new THREE.CylinderGeometry(width * 0.54, width * 0.46, 0.08, 32);
+      const capMesh1 = new THREE.Mesh(capGeom1, colMat);
+      capMesh1.position.y = colHeight - 0.12;
+      capMesh1.castShadow = true;
+      group.add(capMesh1);
+
+      const capGeom2 = new THREE.BoxGeometry(width + 0.08, 0.08, depth + 0.08);
+      const capMesh2 = new THREE.Mesh(capGeom2, colMat);
+      capMesh2.position.y = colHeight - 0.04;
+      capMesh2.castShadow = true;
+      group.add(capMesh2);
+
+    } else if (isRound) {
+      // Coluna Cilíndrica moderna
+      const radius = width / 2;
+      const shaftH = colHeight - 0.12;
+      const cylGeom = new THREE.CylinderGeometry(radius, radius, shaftH, 32);
+      const cylMesh = new THREE.Mesh(cylGeom, colMat);
+      cylMesh.position.y = 0.06 + shaftH / 2;
+      cylMesh.castShadow = true;
+      cylMesh.receiveShadow = true;
+      group.add(cylMesh);
+
+      // Anel base
+      const baseGeom = new THREE.CylinderGeometry(radius + 0.02, radius + 0.03, 0.06, 32);
+      const baseMesh = new THREE.Mesh(baseGeom, colMat);
+      baseMesh.position.y = 0.03;
+      baseMesh.castShadow = true;
+      group.add(baseMesh);
+
+      // Anel topo
+      const topGeom = new THREE.CylinderGeometry(radius + 0.03, radius + 0.02, 0.06, 32);
+      const topMesh = new THREE.Mesh(topGeom, colMat);
+      topMesh.position.y = colHeight - 0.03;
+      topMesh.castShadow = true;
+      group.add(topMesh);
+
+    } else {
+      // Pilar Quadrado / Retangular estrutural
+      const shaftH = colHeight - 0.16;
+      const boxGeom = new THREE.BoxGeometry(width, shaftH, depth);
+      const boxMesh = new THREE.Mesh(boxGeom, colMat);
+      boxMesh.position.y = 0.08 + shaftH / 2;
+      boxMesh.castShadow = true;
+      boxMesh.receiveShadow = true;
+      group.add(boxMesh);
+
+      // Rodapé / base estrutural
+      const baseGeom = new THREE.BoxGeometry(width + 0.03, 0.08, depth + 0.03);
+      const baseMesh = new THREE.Mesh(baseGeom, colMat);
+      baseMesh.position.y = 0.04;
+      baseMesh.castShadow = true;
+      group.add(baseMesh);
+
+      // Apoio de viga superior / capitel estrutural
+      const topGeom = new THREE.BoxGeometry(width + 0.04, 0.08, depth + 0.04);
+      const topMesh = new THREE.Mesh(topGeom, colMat);
+      topMesh.position.y = colHeight - 0.04;
+      topMesh.castShadow = true;
+      group.add(topMesh);
     }
 
     if (isSelected) {

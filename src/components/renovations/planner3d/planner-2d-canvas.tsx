@@ -175,6 +175,7 @@ export function Planner2DCanvas({
     if (draggingWallVertex || draggingWall || draggingRoom || isDraggingItem) return 'cursor-move';
     if (
       toolMode === 'wall' || 
+      toolMode === 'mureta' || 
       toolMode === 'room_rect' || 
       toolMode === 'door' || 
       toolMode === 'door_glass' || 
@@ -348,14 +349,42 @@ export function Planner2DCanvas({
       const p2 = metersToScreen(wall.end.x, wall.end.y);
       const thicknessPx = (wall.thickness || 0.15) * zoom;
       const isSelected = wall.id === selectedId;
+      const isMureta = wall.isHalfWall || (wall.height !== undefined && wall.height <= 1.40);
 
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.lineWidth = thicknessPx;
       ctx.lineCap = 'square';
-      ctx.strokeStyle = isSelected ? '#38BDF8' : '#CBD5E1';
+      ctx.strokeStyle = isSelected ? '#38BDF8' : (isMureta ? '#94A3B8' : '#CBD5E1');
       ctx.stroke();
+
+      // Projeção da pingadeira / chapim da mureta
+      if (isMureta) {
+        const capOverhangPx = 0.02 * zoom; // 2cm de aba de cada lado
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        if (len > 0.1) {
+          const nx = (-dy / len) * (thicknessPx / 2 + capOverhangPx);
+          const ny = (dx / len) * (thicknessPx / 2 + capOverhangPx);
+
+          ctx.save();
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#64748B';
+          ctx.lineWidth = 1;
+          // Linha externa 1
+          ctx.beginPath();
+          ctx.moveTo(p1.x + nx, p1.y + ny);
+          ctx.lineTo(p2.x + nx, p2.y + ny);
+          ctx.stroke();
+          // Linha externa 2
+          ctx.beginPath();
+          ctx.moveTo(p1.x - nx, p1.y - ny);
+          ctx.lineTo(p2.x - nx, p2.y - ny);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
 
       // Dimension text (medida cotada)
       if (project.settings?.showDimensions) {
@@ -375,13 +404,20 @@ export function Planner2DCanvas({
           ctx.rotate(rot);
 
           // Dimension badge
-          const label = `${lengthM.toFixed(2)} m`;
+          const label = isMureta 
+            ? `${lengthM.toFixed(2)} m (Mureta h: ${(wall.height || 1.00).toFixed(2)}m)` 
+            : `${lengthM.toFixed(2)} m`;
           ctx.font = 'bold 11px system-ui, sans-serif';
           const textWidth = ctx.measureText(label).width;
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillStyle = isMureta ? 'rgba(30, 41, 59, 0.92)' : 'rgba(15, 23, 42, 0.85)';
           ctx.fillRect(-textWidth / 2 - 4, -thicknessPx / 2 - 14, textWidth + 8, 16);
-          ctx.fillStyle = isSelected ? '#38BDF8' : '#F8FAFC';
+          if (isMureta) {
+            ctx.strokeStyle = isSelected ? '#38BDF8' : 'rgba(245, 158, 11, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(-textWidth / 2 - 4, -thicknessPx / 2 - 14, textWidth + 8, 16);
+          }
+          ctx.fillStyle = isSelected ? '#38BDF8' : (isMureta ? '#FDE68A' : '#F8FAFC');
           ctx.textAlign = 'center';
           ctx.fillText(label, 0, -thicknessPx / 2 - 2);
 
@@ -804,6 +840,69 @@ export function Planner2DCanvas({
         ctx.font = 'bold 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(item.name.slice(0, 20), 0, dPx / 2 - 6);
+      } else if (item.category === 'structural' || item.catalogId?.startsWith('col_') || item.name.toLowerCase().includes('pilar') || item.name.toLowerCase().includes('coluna')) {
+        // ================= PILAR OU COLUNA ESTRUTURAL (ABNT NBR 6492) =================
+        const isRound = item.catalogId === 'col_round_30' || item.name.toLowerCase().includes('redond') || item.name.toLowerCase().includes('cilind');
+
+        if (isRound) {
+          const radius = wPx / 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.40)' : '#1E293B';
+          ctx.fill();
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#CBD5E1';
+          ctx.lineWidth = isSelected ? 2.5 : 1.8;
+          ctx.stroke();
+
+          // Mira estrutural central (+)
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-radius * 0.7, 0);
+          ctx.lineTo(radius * 0.7, 0);
+          ctx.moveTo(0, -radius * 0.7);
+          ctx.lineTo(0, radius * 0.7);
+          ctx.stroke();
+
+          // Círculo central do núcleo
+          ctx.beginPath();
+          ctx.arc(0, 0, 3, 0, Math.PI * 2);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fill();
+
+          // Label
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Ø${(item.dimensions.width * 100).toFixed(0)}`, 0, radius + 11);
+        } else {
+          // Pilar Quadrado / Retangular com Hachura Estrutural X (ABNT NBR 6492)
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.40)' : '#1E293B';
+          ctx.fillRect(-wPx / 2, -dPx / 2, wPx, dPx);
+
+          // Hachura diagonal X representando concreto armado
+          ctx.strokeStyle = isSelected ? 'rgba(56, 189, 248, 0.8)' : 'rgba(203, 213, 225, 0.6)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(-wPx / 2, -dPx / 2);
+          ctx.lineTo(wPx / 2, dPx / 2);
+          ctx.moveTo(-wPx / 2, dPx / 2);
+          ctx.lineTo(wPx / 2, -dPx / 2);
+          ctx.stroke();
+
+          // Contorno estrutural sólido
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#CBD5E1';
+          ctx.lineWidth = isSelected ? 2.5 : 1.8;
+          ctx.strokeRect(-wPx / 2, -dPx / 2, wPx, dPx);
+
+          // Label
+          const wCm = (item.dimensions.width * 100).toFixed(0);
+          const dCm = (item.dimensions.depth * 100).toFixed(0);
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = 'bold 9px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Pilar ${wCm}x${dCm}`, 0, dPx / 2 + 11);
+        }
       } else {
         // Mobiliário padrão
         ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#475569');
@@ -847,25 +946,27 @@ export function Planner2DCanvas({
       ctx.restore();
     });
 
-    // 6. Draw Active Wall Preview
-    if (toolMode === 'wall' && wallStartPoint) {
+    // 6. Draw Active Wall / Mureta Preview
+    if ((toolMode === 'wall' || toolMode === 'mureta') && wallStartPoint) {
       const p1 = metersToScreen(wallStartPoint.x, wallStartPoint.y);
       const p2 = metersToScreen(cursorMeters.x, cursorMeters.y);
       const dx = cursorMeters.x - wallStartPoint.x;
       const dy = cursorMeters.y - wallStartPoint.y;
       const lengthM = Math.sqrt(dx * dx + dy * dy);
+      const isMureta = toolMode === 'mureta';
 
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.lineWidth = (project.settings?.wallDefaultThickness || 0.15) * zoom;
-      ctx.strokeStyle = '#22C55E'; // Green preview
+      ctx.strokeStyle = isMureta ? '#F59E0B' : '#22C55E';
       ctx.stroke();
 
       // Length tooltip
-      ctx.fillStyle = '#22C55E';
+      ctx.fillStyle = isMureta ? '#F59E0B' : '#22C55E';
       ctx.font = 'bold 12px system-ui, sans-serif';
-      ctx.fillText(`${lengthM.toFixed(2)} m`, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 - 12);
+      const label = isMureta ? `Mureta ${lengthM.toFixed(2)} m (h: 1.00m)` : `${lengthM.toFixed(2)} m`;
+      ctx.fillText(label, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2 - 12);
     }
 
     // 7. Draw Rect Room Preview
@@ -1020,20 +1121,25 @@ export function Planner2DCanvas({
       return;
     }
 
-    if (toolMode === 'wall') {
+    if (toolMode === 'wall' || toolMode === 'mureta') {
       if (!wallStartPoint) {
         setWallStartPoint(snappedPos);
       } else {
-        // Finish wall no pavimento ativo
+        // Finish wall / mureta no pavimento ativo
+        const isMureta = toolMode === 'mureta';
         const newWall: Wall = {
           id: uuidv4(),
           start: wallStartPoint,
           end: snappedPos,
           floorIndex: activeFloor,
           thickness: project.settings?.wallDefaultThickness || 0.15,
-          height: project.settings?.wallDefaultHeight || 2.80,
+          height: isMureta ? 1.00 : (project.settings?.wallDefaultHeight || 2.80),
           color: '#F1F5F9',
           finishId: 'paint_white',
+          isHalfWall: isMureta,
+          capFinishId: isMureta ? 'granite_black' : undefined,
+          capColor: isMureta ? '#1E293B' : undefined,
+          capThickness: isMureta ? 0.035 : undefined,
         };
         onUpdateProject({
           ...project,

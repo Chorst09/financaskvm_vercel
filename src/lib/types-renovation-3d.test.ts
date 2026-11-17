@@ -178,3 +178,57 @@ test('Sobrado templates exist with multi-floors, stairs, and structural slabs', 
   assert.ok(sobrado3Stairs.some(s => s.floorIndex === 0), 'Must have stair on floor 0');
   assert.ok(sobrado3Stairs.some(s => s.floorIndex === 1), 'Must have stair on floor 1');
 });
+
+test('Structural columns and mureta properties are supported in catalog and models', () => {
+  const structuralCols = FURNITURE_CATALOG.filter(it => it.category === 'structural');
+  assert.ok(structuralCols.length >= 4, 'Must have at least 4 structural column items');
+
+  const squareCol = structuralCols.find(c => c.id === 'col_square_25');
+  const roundCol = structuralCols.find(c => c.id === 'col_round_30');
+  const rectCol = structuralCols.find(c => c.id === 'col_rect_15x30');
+
+  assert.ok(squareCol, 'Square column 25x25 must exist');
+  assert.ok(roundCol, 'Round column 30cm must exist');
+  assert.ok(rectCol, 'Rectangular column 15x30cm must exist');
+
+  assert.equal(squareCol.defaultDimensions.width, 0.25);
+  assert.equal(squareCol.defaultDimensions.depth, 0.25);
+  assert.equal(roundCol.defaultDimensions.width, 0.30);
+  assert.equal(rectCol.defaultDimensions.depth, 0.15);
+
+  // Mureta wall object
+  const muretaWall = {
+    id: 'w-mureta-1',
+    start: { x: 0, y: 0 },
+    end: { x: 3, y: 0 },
+    thickness: 0.15,
+    height: 1.00,
+    color: '#F1F5F9',
+    finishId: 'paint_white',
+    isHalfWall: true,
+    capFinishId: 'granite_black',
+    capColor: '#1E293B',
+    capThickness: 0.035,
+  };
+  assert.equal(muretaWall.isHalfWall, true);
+  assert.equal(muretaWall.height, 1.00);
+  assert.equal(muretaWall.capFinishId, 'granite_black');
+
+  // Passa-pratos opening object with countertop length
+  const passThrough = {
+    id: 'op-pass-1',
+    wallId: 'w-mureta-1',
+    type: 'pass_through' as const,
+    position: 1.5,
+    width: 1.20,
+    height: 1.10,
+    elevation: 0.95,
+    countertopLength: 1.40,
+    countertopDepth: 0.38,
+    countertopThickness: 0.04,
+    countertopMaterial: 'granite' as const,
+  };
+  assert.equal(passThrough.countertopLength, 1.40);
+  assert.equal(passThrough.countertopThickness, 0.04);
+  assert.equal(passThrough.countertopMaterial, 'granite');
+});

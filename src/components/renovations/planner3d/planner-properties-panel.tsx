@@ -31,7 +31,9 @@ import {
   ArrowUpDown,
   CheckCheck,
   Check,
-  Sparkles
+  Sparkles,
+  SeparatorHorizontal,
+  Columns
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { v4 as uuidv4 } from 'uuid';
@@ -107,11 +109,16 @@ export function PlannerPropertiesPanel({
       onClose();
     };
 
+    const isColumn = item.category === 'structural' || item.catalogId?.startsWith('col_') || item.name.toLowerCase().includes('pilar') || item.name.toLowerCase().includes('coluna');
+    const isStair = item.category === 'stairs' || item.catalogId?.startsWith('stair_') || item.name.toLowerCase().includes('escada');
+
     return (
       <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Mobiliário</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">
+              {isColumn ? 'Estrutura & Arquitetura' : isStair ? 'Acesso & Circulação' : 'Mobiliário'}
+            </span>
             <h3 className="font-bold text-sm truncate">{item.name}</h3>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white p-1">
@@ -207,6 +214,23 @@ export function PlannerPropertiesPanel({
               />
             </div>
           </div>
+          {isColumn && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const defaultH = project.settings?.wallDefaultHeight || 2.80;
+                updateItem({
+                  dimensions: { ...item.dimensions, height: defaultH },
+                  position: { ...item.position, z: 0 },
+                });
+              }}
+              className="w-full h-7 text-[10px] mt-2 border-sky-600/40 bg-sky-950/30 text-sky-300 hover:bg-sky-900/40"
+            >
+              <ArrowUpDown className="h-3 w-3 mr-1" />
+              Ajustar Altura ao Pé-direito ({project.settings?.wallDefaultHeight || 2.80}m)
+            </Button>
+          )}
         </div>
 
         {/* Elevação do chão (Z) */}
@@ -465,18 +489,73 @@ export function PlannerPropertiesPanel({
       onClose();
     };
 
-    const currentWallHeight = wall.height || project.settings?.wallDefaultHeight || 2.80;
+    const isMureta = wall.isHalfWall || (wall.height !== undefined && wall.height <= 1.40);
+    const currentWallHeight = wall.height || (isMureta ? 1.00 : (project.settings?.wallDefaultHeight || 2.80));
 
     return (
       <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Arquitetura</span>
-            <h3 className="font-bold text-sm">Parede</h3>
+            <h3 className="font-bold text-sm">{isMureta ? 'Mureta / Meia-Parede' : 'Parede'}</h3>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white p-1">
             <X className="h-4 w-4" />
           </button>
+        </div>
+
+        {/* 0. TIPO ARQUITETÔNICO: COMPLETA vs MURETA */}
+        <div className="space-y-1.5 p-2.5 bg-slate-800/80 rounded-xl border border-slate-700/80">
+          <span className="text-[11px] font-semibold text-slate-300 block">Tipo Arquitetônico</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                const defaultH = project.settings?.wallDefaultHeight || 2.80;
+                const newH = wall.height && wall.height <= 1.40 ? defaultH : (wall.height || defaultH);
+                updateWall({
+                  isHalfWall: false,
+                  height: newH,
+                });
+                setWallHeightInput(newH.toFixed(2));
+              }}
+              className={`py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border transition ${
+                !isMureta
+                  ? 'bg-sky-600 border-sky-500 text-white shadow-sm'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Parede Completa</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const newH = wall.height && wall.height > 1.40 ? 1.00 : (wall.height || 1.00);
+                updateWall({
+                  isHalfWall: true,
+                  height: newH,
+                  capFinishId: wall.capFinishId || 'granite_black',
+                  capColor: wall.capColor || '#1E293B',
+                  capThickness: wall.capThickness || 0.035,
+                });
+                setWallHeightInput(newH.toFixed(2));
+              }}
+              className={`py-1.5 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border transition ${
+                isMureta
+                  ? 'bg-amber-600 border-amber-500 text-white shadow-sm'
+                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+              }`}
+            >
+              <SeparatorHorizontal className="h-3.5 w-3.5" />
+              <span>Mureta / Meia-Parede</span>
+            </button>
+          </div>
+          {isMureta && (
+            <p className="text-[10px] text-amber-300/90 pt-0.5 leading-tight">
+              Ideal para vãos abertos, varandas, sacadas ou divisórias. O vão superior fica aberto até o teto.
+            </p>
+          )}
         </div>
 
         {/* 1. COMPRIMENTO DA PAREDE EDITÁVEL */}
@@ -610,12 +689,12 @@ export function PlannerPropertiesPanel({
           </div>
         </div>
 
-        {/* 2. PÉ-DIREITO / ALTURA DA PAREDE */}
+        {/* 2. PÉ-DIREITO / ALTURA DA PAREDE OU MURETA */}
         <div className="space-y-2 p-3 bg-slate-800/60 rounded-xl border border-slate-700/60">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
               <ArrowUpDown className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Pé-direito / Altura da Parede</span>
+              <span>{isMureta ? 'Altura da Mureta' : 'Pé-direito / Altura da Parede'}</span>
             </div>
             <span className="text-emerald-400 font-bold font-mono text-xs">{currentWallHeight.toFixed(2)} m</span>
           </div>
@@ -624,15 +703,15 @@ export function PlannerPropertiesPanel({
             <div className="relative flex-1">
               <Input
                 type="number"
-                step="0.10"
-                min="0.5"
+                step="0.05"
+                min="0.4"
                 max="12"
                 className="h-8 bg-slate-900 border-slate-700 text-xs font-mono font-bold text-white pr-7"
                 value={wallHeightInput}
                 onChange={e => {
                   setWallHeightInput(e.target.value);
                   const parsed = parseFloat(e.target.value);
-                  if (!isNaN(parsed) && parsed >= 0.5) {
+                  if (!isNaN(parsed) && parsed >= 0.4) {
                     handleUpdateHeight(parsed);
                   }
                 }}
@@ -645,81 +724,114 @@ export function PlannerPropertiesPanel({
                 variant="outline"
                 size="sm"
                 className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
-                onClick={() => handleUpdateHeight(Math.max(0.5, currentWallHeight - 0.20))}
-                title="Reduzir 20 cm"
+                onClick={() => handleUpdateHeight(Math.max(0.4, currentWallHeight - (isMureta ? 0.05 : 0.20)))}
+                title={isMureta ? "Reduzir 5 cm" : "Reduzir 20 cm"}
               >
-                -0.2
+                {isMureta ? '-0.05' : '-0.2'}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
-                onClick={() => handleUpdateHeight(currentWallHeight + 0.20)}
-                title="Aumentar 20 cm"
+                onClick={() => handleUpdateHeight(currentWallHeight + (isMureta ? 0.05 : 0.20))}
+                title={isMureta ? "Aumentar 5 cm" : "Aumentar 20 cm"}
               >
-                +0.2
+                {isMureta ? '+0.05' : '+0.2'}
               </Button>
             </div>
           </div>
 
           {/* Atalhos arquitetônicos de altura */}
           <div className="grid grid-cols-4 gap-1 pt-1">
-            <button
-              onClick={() => handleUpdateHeight(1.10)}
-              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
-                Math.abs(currentWallHeight - 1.10) < 0.05
-                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
-                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-              title="Mureta / Balcão divisor"
-            >
-              1.10m
-            </button>
-            <button
-              onClick={() => handleUpdateHeight(2.60)}
-              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
-                Math.abs(currentWallHeight - 2.60) < 0.05
-                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
-                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-              title="Apartamento padrão"
-            >
-              2.60m
-            </button>
-            <button
-              onClick={() => handleUpdateHeight(2.80)}
-              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
-                Math.abs(currentWallHeight - 2.80) < 0.05
-                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
-                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-              title="Residencial padrão"
-            >
-              2.80m
-            </button>
-            <button
-              onClick={() => handleUpdateHeight(3.20)}
-              className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
-                Math.abs(currentWallHeight - 3.20) < 0.05
-                  ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
-                  : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
-              }`}
-              title="Pé-direito alto"
-            >
-              3.20m
-            </button>
+            {(isMureta ? [0.80, 0.90, 1.00, 1.10] : [2.60, 2.80, 3.00, 3.20]).map(preset => (
+              <button
+                key={preset}
+                onClick={() => handleUpdateHeight(preset)}
+                className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
+                  Math.abs(currentWallHeight - preset) < 0.03
+                    ? 'bg-emerald-600 text-white border-emerald-500 font-bold'
+                    : 'bg-slate-900/80 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+                title={
+                  isMureta 
+                    ? (preset === 0.80 ? 'Peitoril baixo' : preset === 0.90 ? 'Guarda-corpo NBR' : preset === 1.00 ? 'Mureta varanda/sacada' : 'Balcão divisor')
+                    : (preset === 2.60 ? 'Apartamento' : preset === 2.80 ? 'Residencial padrão' : preset === 3.00 ? 'Pé-direito confortável' : 'Pé-direito alto')
+                }
+              >
+                {preset.toFixed(2)}m
+              </button>
+            ))}
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleApplyHeightToAll(currentWallHeight)}
-            className="w-full h-7 text-[11px] border-emerald-600/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 font-semibold mt-1"
-          >
-            <CheckCheck className="h-3 w-3 mr-1" />
-            Aplicar esta altura a todas as paredes
-          </Button>
+          {!isMureta && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleApplyHeightToAll(currentWallHeight)}
+              className="w-full h-7 text-[11px] border-emerald-600/40 bg-emerald-950/30 hover:bg-emerald-900/40 text-emerald-300 font-semibold mt-1"
+            >
+              <CheckCheck className="h-3 w-3 mr-1" />
+              Aplicar esta altura a todas as paredes
+            </Button>
+          )}
         </div>
+
+        {/* PINGADEIRA / CHAPIM DO TOPO DA MURETA */}
+        {isMureta && (
+          <div className="space-y-2.5 p-3 bg-slate-800/60 rounded-xl border border-amber-500/30">
+            <div className="flex justify-between items-center">
+              <span className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                <SeparatorHorizontal className="h-3.5 w-3.5 text-amber-400" />
+                <span>Pingadeira / Chapim do Topo</span>
+              </span>
+              <span className="text-[10px] text-slate-400 font-mono">{((wall.capThickness || 0.035) * 100).toFixed(1)}cm</span>
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-[11px] text-slate-300">Material do Acabamento</Label>
+              <Select
+                value={wall.capFinishId || 'granite_black'}
+                onValueChange={(val) => {
+                  let color = '#1E293B';
+                  if (val === 'marble_white') color = '#FAF9F6';
+                  else if (val === 'granite_black') color = '#1E293B';
+                  else if (val === 'wood_freijo') color = '#9A6B3C';
+                  else if (val === 'concrete') color = '#64748B';
+                  else if (val === 'same_as_wall') color = wall.color || '#CBD5E1';
+                  updateWall({ capFinishId: val, capColor: color });
+                }}
+              >
+                <SelectTrigger className="h-8 bg-slate-900 border-slate-700 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-slate-800 text-slate-200">
+                  <SelectItem value="granite_black">Granito Preto São Gabriel</SelectItem>
+                  <SelectItem value="marble_white">Mármore Branco Carrara / Paraná</SelectItem>
+                  <SelectItem value="wood_freijo">Madeira Nobre Maciça (Freijó)</SelectItem>
+                  <SelectItem value="concrete">Concreto Aparente Polido</SelectItem>
+                  <SelectItem value="same_as_wall">Mesma Cor da Parede</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <Label className="text-[11px] text-slate-300">Cor do Topo</Label>
+              <div className="flex items-center gap-1.5">
+                {['#1E293B', '#FAF9F6', '#9A6B3C', '#64748B', '#F1F5F9'].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => updateWall({ capColor: c })}
+                    className={`w-5 h-5 rounded-full border transition ${
+                      wall.capColor === c ? 'border-sky-400 scale-110 ring-2 ring-sky-400/40' : 'border-slate-700 hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* 3. ESPESSURA */}
         <div className="space-y-1">

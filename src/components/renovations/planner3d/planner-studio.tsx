@@ -57,6 +57,8 @@ import {
   Trash2,
   Hand,
   UtensilsCrossed,
+  SeparatorHorizontal,
+  Columns,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -666,6 +668,20 @@ export function PlannerStudio({
           </button>
 
           <button
+            onClick={() => handleActivateTool('mureta')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'mureta' 
+                ? 'bg-amber-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-amber-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Desenhar Mureta / Meia-parede com pingadeira de granito (altura 1,00m para vãos abertos, varandas e sacadas)"
+          >
+            <SeparatorHorizontal className="h-3.5 w-3.5 text-amber-400" />
+            <span>Mureta</span>
+            <span className="text-[9px] bg-amber-500/30 text-amber-200 px-1 rounded font-semibold">1m</span>
+          </button>
+
+          <button
             onClick={() => handleActivateTool('room_rect')}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
               toolMode === 'room_rect' 
@@ -776,6 +792,22 @@ export function PlannerStudio({
             <ArrowUpRight className="h-3.5 w-3.5 text-amber-400" />
             <span>Escadas</span>
             <span className="text-[9px] uppercase tracking-wider bg-amber-500/30 text-amber-300 px-1 py-0.2 rounded font-semibold">Sobrado</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setCatalogCategory('structural');
+              setActiveDrawer(activeDrawer === 'catalog' && catalogCategory === 'structural' ? null : 'catalog');
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition shadow-sm ${
+              activeDrawer === 'catalog' && catalogCategory === 'structural'
+                ? 'bg-sky-600 border-sky-500 text-white font-semibold'
+                : 'border-sky-500/40 bg-sky-950/40 hover:bg-sky-900/50 text-sky-200 hover:text-white'
+            }`}
+            title="Inserir Pilar ou Coluna Estrutural (25x25cm, 30x30cm, 15x30cm ou redonda) para vãos abertos e laterais de muretas"
+          >
+            <Columns className="h-3.5 w-3.5 text-sky-400" />
+            <span>+ Pilar / Coluna</span>
           </button>
 
           <button
@@ -919,11 +951,23 @@ export function PlannerStudio({
             {toolMode === 'wall' && (
               <span><strong>✏️ Desenhar Parede:</strong> Clique no ponto inicial da parede e depois clique no ponto final. As medidas em metros aparecem em tempo real!</span>
             )}
+            {toolMode === 'mureta' && (
+              <span><strong>🧱 Desenhar Mureta / Meia-Parede:</strong> Clique no ponto inicial e no final para criar a mureta (1,00m de altura com pingadeira). Ideal para varandas, sacadas e vãos abertos!</span>
+            )}
             {toolMode === 'room_rect' && (
               <span><strong>🔲 Criar Cômodo:</strong> Clique no primeiro canto e depois no canto oposto. O sistema gera as 4 paredes e o piso automaticamente!</span>
             )}
             {toolMode === 'door' && (
               <span><strong>🚪 Inserir Porta:</strong> Passe o cursor e clique sobre qualquer parede da planta baixa para posicionar a porta com vão de passagem.</span>
+            )}
+            {toolMode === 'door_glass' && (
+              <span><strong>🚪 Porta de Vidro de Correr:</strong> Passe o cursor e clique sobre qualquer parede para posicionar a porta de correr envidraçada.</span>
+            )}
+            {toolMode === 'passage' && (
+              <span><strong>🔲 Vão Livre / Passagem Aberta:</strong> Passe o cursor e clique sobre a parede para abrir uma passagem livre sem porta.</span>
+            )}
+            {toolMode === 'pass_through' && (
+              <span><strong>🍽️ Passa-Pratos com Bancada:</strong> Passe o cursor e clique sobre a parede para posicionar o passa-pratos com bancada de granito/mármore.</span>
             )}
             {toolMode === 'window' && (
               <span><strong>🪟 Inserir Janela:</strong> Passe o cursor e clique sobre qualquer parede da planta baixa para posicionar a esquadria e vidro.</span>
