@@ -73,7 +73,7 @@ export function Planner3DCanvas({
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // 4. Orbit Controls
+    // 4. Orbit Controls (Configurado para Mouse e Touch em Celulares / Tablets)
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
@@ -81,6 +81,10 @@ export function Planner3DCanvas({
     controls.minDistance = 1;
     controls.maxDistance = 40;
     controls.target.set(3.5, 0.5, 2.5);
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
     controlsRef.current = controls;
 
     // 5. Lighting System (Day / Night)
@@ -271,74 +275,76 @@ export function Planner3DCanvas({
     <div className="relative w-full h-full select-none overflow-hidden bg-slate-950">
       <div 
         ref={containerRef} 
-        className="w-full h-full cursor-grab active:cursor-grabbing"
+        className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
         onPointerDown={handlePointerDown}
       />
 
-      {/* Floating 3D Toolbar */}
-      <div className="absolute top-4 right-4 flex items-center gap-2 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg p-1.5 shadow-xl">
+      {/* Floating 3D Toolbar (Responsiva para Celulares e Tablets) */}
+      <div className="absolute top-3 right-3 flex flex-wrap items-center justify-end gap-1 sm:gap-1.5 bg-slate-900/85 backdrop-blur border border-slate-800 rounded-xl p-1 shadow-xl max-w-[calc(100vw-24px)] overflow-x-auto hide-scrollbar">
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 text-xs text-slate-300 hover:text-white"
+          className="h-7 sm:h-8 px-2 text-xs text-slate-300 hover:text-white"
           onClick={handleResetCamera}
           title="Visão Isométrica 3D"
         >
-          <RotateCcw className="h-3.5 w-3.5 mr-1" />
-          Isométrica
+          <RotateCcw className="h-3.5 w-3.5 sm:mr-1" />
+          <span className="hidden sm:inline">Isométrica</span>
         </Button>
 
         <Button
           variant="ghost"
           size="sm"
-          className="h-8 text-xs text-slate-300 hover:text-white"
+          className="h-7 sm:h-8 px-2 text-xs text-slate-300 hover:text-white"
           onClick={handleTopView}
           title="Vista Superior 3D"
         >
-          <Eye className="h-3.5 w-3.5 mr-1" />
-          Vista Superior
+          <Eye className="h-3.5 w-3.5 sm:mr-1" />
+          <span className="hidden sm:inline">Topo</span>
         </Button>
 
         <Button
           variant={project.settings?.ceilingCutout ? 'secondary' : 'ghost'}
           size="sm"
-          className="h-8 text-xs"
+          className="h-7 sm:h-8 px-2 text-xs"
           onClick={handleToggleCutaway}
           title="Alternar Modo Corte / Dollhouse"
         >
-          <Layers className="h-3.5 w-3.5 mr-1" />
-          {project.settings?.ceilingCutout ? 'Corte Dollhouse: Ativo' : 'Paredes Altas'}
+          <Layers className="h-3.5 w-3.5 sm:mr-1" />
+          <span className="hidden sm:inline">{project.settings?.ceilingCutout ? 'Corte: Ativo' : 'Paredes Altas'}</span>
+          <span className="sm:hidden">{project.settings?.ceilingCutout ? 'Corte' : 'Paredes'}</span>
         </Button>
 
         <Button
           variant={isNightMode ? 'secondary' : 'ghost'}
           size="sm"
-          className="h-8 text-xs text-amber-300 hover:text-amber-200"
+          className="h-7 sm:h-8 px-2 text-xs text-amber-300 hover:text-amber-200"
           onClick={handleToggleLighting}
           title="Alternar Iluminação Dia / Noite Acolhedora"
         >
-          {isNightMode ? <Moon className="h-3.5 w-3.5 mr-1 text-sky-400" /> : <Sun className="h-3.5 w-3.5 mr-1 text-amber-400" />}
-          {isNightMode ? 'Modo Noite' : 'Modo Dia'}
+          {isNightMode ? <Moon className="h-3.5 w-3.5 sm:mr-1 text-sky-400" /> : <Sun className="h-3.5 w-3.5 sm:mr-1 text-amber-400" />}
+          <span className="hidden sm:inline">{isNightMode ? 'Noite' : 'Dia'}</span>
         </Button>
 
         <Button
           variant="outline"
           size="sm"
-          className="h-8 text-xs border-slate-700 bg-slate-800/80 text-white hover:bg-slate-700"
+          className="h-7 sm:h-8 px-2 sm:px-2.5 text-xs border-slate-700 bg-slate-800/80 text-white hover:bg-slate-700"
           onClick={handleTakeSnapshot}
           title="Capturar Render em Alta Resolução"
         >
-          <Camera className="h-3.5 w-3.5 mr-1" />
-          Foto 3D
+          <Camera className="h-3.5 w-3.5 sm:mr-1" />
+          <span>Foto 3D</span>
         </Button>
       </div>
 
       {/* Instructions HUD */}
-      <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-4">
-        <span>🖱️ Botão Esquerdo: Girar 360°</span>
-        <span>🖱️ Botão Direito: Transladar (Pan)</span>
-        <span>🔍 Scroll: Zoom In/Out</span>
-        <span>👆 Clique em móveis ou paredes para editar</span>
+      <div className="absolute bottom-3 left-3 right-3 sm:right-auto bg-slate-900/85 backdrop-blur border border-slate-800 rounded-lg px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs text-slate-300 flex items-center justify-between sm:justify-start gap-2 sm:gap-4 shadow-lg pointer-events-none">
+        <span className="sm:hidden">📱 1 dedo: Girar 360° • 2 dedos: Zoom e Mover</span>
+        <span className="hidden sm:inline">🖱️ Botão Esquerdo: Girar 360°</span>
+        <span className="hidden sm:inline">🖱️ Botão Direito: Transladar</span>
+        <span className="hidden sm:inline">🔍 Scroll: Zoom</span>
+        <span className="hidden md:inline">👆 Toque para selecionar</span>
       </div>
     </div>
   );

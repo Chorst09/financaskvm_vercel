@@ -113,7 +113,7 @@ export function PlannerPropertiesPanel({
     const isStair = item.category === 'stairs' || item.catalogId?.startsWith('stair_') || item.name.toLowerCase().includes('escada');
 
     return (
-      <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
+      <div className="w-full sm:w-80 md:w-84 max-w-full absolute sm:relative right-0 inset-y-0 z-30 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">
@@ -493,7 +493,7 @@ export function PlannerPropertiesPanel({
     const currentWallHeight = wall.height || (isMureta ? 1.00 : (project.settings?.wallDefaultHeight || 2.80));
 
     return (
-      <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
+      <div className="w-full sm:w-80 md:w-84 max-w-full absolute sm:relative right-0 inset-y-0 z-30 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Arquitetura</span>
@@ -921,7 +921,7 @@ export function PlannerPropertiesPanel({
     };
 
     return (
-      <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
+      <div className="w-full sm:w-80 md:w-84 max-w-full absolute sm:relative right-0 inset-y-0 z-30 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Ambiente</span>
@@ -1063,7 +1063,7 @@ export function PlannerPropertiesPanel({
     };
 
     return (
-      <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
+      <div className="w-full sm:w-80 md:w-84 max-w-full absolute sm:relative right-0 inset-y-0 z-30 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Arquitetura</span>

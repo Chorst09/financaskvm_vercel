@@ -2007,6 +2007,91 @@ export function Planner2DCanvas({
     }
   };
 
+  // Touch Handlers para Celulares e Tablets (1 toque = desenhar/arrastar/pan, 2 toques = pinch zoom & pan)
+  const touchStateRef = useRef<{
+    initialDist?: number;
+    initialZoom?: number;
+    initialCenter?: { x: number; y: number };
+    initialOffset?: { x: number; y: number };
+  }>({});
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length === 2) {
+      // 2 dedos: gesto de pinça para Zoom e Pan simultâneo
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const center = {
+        x: (t1.clientX + t2.clientX) / 2,
+        y: (t1.clientY + t2.clientY) / 2,
+      };
+      touchStateRef.current = {
+        initialDist: dist,
+        initialZoom: zoom,
+        initialCenter: center,
+        initialOffset: { ...offset },
+      };
+      setIsPanning(true);
+      return;
+    }
+
+    if (e.touches.length === 1) {
+      const touch = e.touches[0];
+      handleMouseDown({
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        button: 0,
+        altKey: false,
+        shiftKey: false,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      } as any);
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length === 2 && touchStateRef.current.initialDist) {
+      // Pinch to zoom no tablet/celular
+      const t1 = e.touches[0];
+      const t2 = e.touches[1];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const ratio = dist / touchStateRef.current.initialDist;
+      const newZoom = Math.min(Math.max((touchStateRef.current.initialZoom || 65) * ratio, 20), 250);
+      setZoom(newZoom);
+
+      const center = {
+        x: (t1.clientX + t2.clientX) / 2,
+        y: (t1.clientY + t2.clientY) / 2,
+      };
+      if (touchStateRef.current.initialCenter && touchStateRef.current.initialOffset) {
+        const dx = center.x - touchStateRef.current.initialCenter.x;
+        const dy = center.y - touchStateRef.current.initialCenter.y;
+        setOffset({
+          x: touchStateRef.current.initialOffset.x + dx,
+          y: touchStateRef.current.initialOffset.y + dy,
+        });
+      }
+      return;
+    }
+
+    if (e.touches.length === 1) {
+      const touch = e.touches[0];
+      handleMouseMove({
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        preventDefault: () => {},
+        stopPropagation: () => {},
+      } as any);
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLCanvasElement>) => {
+    if (e.touches.length < 2) {
+      touchStateRef.current = {};
+    }
+    handleMouseUp();
+  };
+
   return (
     <div className="relative w-full h-full overflow-hidden select-none bg-slate-950">
       <canvas
@@ -2016,6 +2101,11 @@ export function Planner2DCanvas({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        style={{ touchAction: 'none' }}
         onWheel={handleWheel}
         onContextMenu={e => e.preventDefault()}
         onDragOver={e => {
@@ -2058,13 +2148,13 @@ export function Planner2DCanvas({
       />
 
       {/* Floating HUD info & Navigation Controls */}
-      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-auto">
-        <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-3 shadow-lg">
-          <span className="font-semibold text-sky-400 bg-sky-950/60 px-2 py-0.5 rounded border border-sky-800/60">
+      <div className="absolute bottom-3 left-3 right-3 sm:right-auto flex flex-wrap items-center justify-between sm:justify-start gap-2 pointer-events-auto">
+        <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-lg px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs text-slate-300 flex items-center gap-2 sm:gap-3 shadow-lg">
+          <span className="font-semibold text-sky-400 bg-sky-950/60 px-1.5 sm:px-2 py-0.5 rounded border border-sky-800/60 text-[10px] sm:text-xs">
             {(project.activeFloorIndex || 0) === 0 ? 'Térreo' : `${project.activeFloorIndex}º Pavimento`}
           </span>
-          <span>X: {cursorMeters.x.toFixed(2)} m</span>
-          <span>Y: {cursorMeters.y.toFixed(2)} m</span>
+          <span className="hidden sm:inline">X: {cursorMeters.x.toFixed(2)} m</span>
+          <span className="hidden sm:inline">Y: {cursorMeters.y.toFixed(2)} m</span>
           <span>Zoom: {Math.round((zoom / 65) * 100)}%</span>
         </div>
 
@@ -2072,14 +2162,14 @@ export function Planner2DCanvas({
         <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-lg p-1 flex items-center gap-1 shadow-lg">
           <button
             onClick={handleZoomIn}
-            className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition"
+            className="p-1 sm:p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition touch-manipulation"
             title="Aumentar Zoom (+)"
           >
             <ZoomIn className="h-4 w-4" />
           </button>
           <button
             onClick={handleZoomOut}
-            className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition"
+            className="p-1 sm:p-1.5 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition touch-manipulation"
             title="Diminuir Zoom (-)"
           >
             <ZoomOut className="h-4 w-4" />
@@ -2087,11 +2177,11 @@ export function Planner2DCanvas({
           <div className="h-3.5 w-px bg-slate-800 mx-0.5" />
           <button
             onClick={handleCenterView}
-            className="px-2 py-0.5 hover:bg-slate-800 text-sky-400 hover:text-sky-300 font-medium text-xs rounded transition flex items-center gap-1"
+            className="px-2 py-1 hover:bg-slate-800 text-sky-400 hover:text-sky-300 font-medium text-xs rounded transition flex items-center gap-1 touch-manipulation"
             title="Centralizar planta na tela"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span>Centralizar</span>
+            <span className="text-[11px] sm:text-xs">Centralizar</span>
           </button>
         </div>
       </div>

@@ -219,7 +219,7 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
     <div className="relative w-full h-full select-none overflow-hidden bg-slate-950">
       <div
         ref={containerRef}
-        className="w-full h-full cursor-grab active:cursor-grabbing"
+        className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -227,15 +227,15 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
       />
 
       {/* Top Right HUD: Compass & Actions */}
-      <div className="absolute top-4 right-4 flex items-center gap-3">
+      <div className="absolute top-3 right-3 flex items-center gap-1.5 sm:gap-3">
         {/* Compass Widget */}
-        <div className="flex items-center gap-2 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-full px-3 py-1.5 text-xs text-slate-200 shadow-xl">
+        <div className="flex items-center gap-1.5 bg-slate-900/85 backdrop-blur border border-slate-800 rounded-full px-2.5 py-1 text-xs text-slate-200 shadow-xl">
           <Compass 
-            className="h-4 w-4 text-sky-400 transition-transform duration-75" 
+            className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-sky-400 transition-transform duration-75" 
             style={{ transform: `rotate(${-compassHeading}deg)` }}
           />
-          <span className="font-mono">{compassHeading}°</span>
-          <span className="text-slate-400 font-semibold">
+          <span className="font-mono text-xs">{compassHeading}°</span>
+          <span className="text-slate-400 font-semibold text-xs">
             {compassHeading >= 315 || compassHeading < 45 ? 'N' :
              compassHeading >= 45 && compassHeading < 135 ? 'L' :
              compassHeading >= 135 && compassHeading < 225 ? 'S' : 'O'}
@@ -245,18 +245,18 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
         <Button
           variant="outline"
           size="sm"
-          className="h-8 text-xs border-slate-700 bg-slate-900/80 text-white hover:bg-slate-800"
+          className="h-7 sm:h-8 px-2 sm:px-3 text-xs border-slate-700 bg-slate-900/80 text-white hover:bg-slate-800"
           onClick={handleCaptureSnapshot}
           title="Tirar Foto 360"
         >
-          <Camera className="h-3.5 w-3.5 mr-1" />
-          Foto 360
+          <Camera className="h-3.5 w-3.5 sm:mr-1" />
+          <span className="hidden sm:inline">Foto 360</span>
         </Button>
 
         <Button
           variant="outline"
           size="sm"
-          className="h-8 w-8 p-0 border-slate-700 bg-slate-900/80 text-white hover:bg-slate-800"
+          className="h-7 w-7 sm:h-8 sm:w-8 p-0 border-slate-700 bg-slate-900/80 text-white hover:bg-slate-800"
           onClick={handleToggleFullscreen}
           title="Tela Cheia"
         >
@@ -265,7 +265,7 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
       </div>
 
       {/* Bottom Center: Viewpoints Bar */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-1.5 shadow-2xl">
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-1 sm:p-1.5 shadow-2xl max-w-[calc(100vw-24px)] overflow-x-auto hide-scrollbar">
         <div className="text-xs font-medium text-slate-400 px-2 flex items-center gap-1">
           <MapPin className="h-3.5 w-3.5 text-sky-400" />
           Pontos 360:

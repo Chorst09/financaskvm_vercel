@@ -159,43 +159,43 @@ export default function Projetos3DHubPage() {
   return (
     <div className="w-full h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col custom-scrollbar">
       {/* Top Header Bar */}
-      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0">
-        <div className="flex items-center gap-3">
+      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push('/dashboard')}
-            className="text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 h-8 px-2.5 text-xs"
+            className="text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 h-8 px-2 text-xs"
             title="Voltar ao Painel Geral da Finanças Zen"
           >
             <LayoutDashboard className="h-4 w-4 text-sky-400" />
-            <span className="font-semibold text-xs sm:text-sm">Painel Geral</span>
+            <span className="font-semibold text-xs sm:text-sm">Painel</span>
           </Button>
 
           <div className="h-5 w-px bg-slate-800" />
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <div className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-500/30 flex items-center justify-center">
               <Box className="h-4 w-4 text-sky-400" />
             </div>
-            <span className="font-bold text-xs sm:text-sm text-slate-200">
-              Estúdio de Projetos 3D & 360°
+            <span className="font-bold text-xs sm:text-sm text-slate-200 hidden xs:inline sm:inline">
+              Estúdio 3D & 360°
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={toggleFullscreen}
-            className="h-8 px-2.5 border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 shadow-sm"
+            className="h-8 w-8 sm:w-auto p-0 sm:px-2.5 border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs flex items-center justify-center gap-1.5 shadow-sm"
             title={isFullscreen ? "Sair da Tela Cheia Total (Esc)" : "Expandir para Tela Cheia Total (F11)"}
           >
             {isFullscreen ? (
               <>
                 <Minimize2 className="h-3.5 w-3.5 text-amber-400" />
-                <span className="hidden sm:inline font-medium">Sair Tela Cheia</span>
+                <span className="hidden sm:inline font-medium">Sair</span>
               </>
             ) : (
               <>
@@ -207,10 +207,11 @@ export default function Projetos3DHubPage() {
 
           <Button
             onClick={() => setNewProjectOpen(true)}
-            className="bg-sky-600 hover:bg-sky-500 text-white h-8 text-xs font-semibold px-3 shadow flex items-center gap-1.5"
+            className="bg-sky-600 hover:bg-sky-500 text-white h-8 text-xs font-semibold px-2.5 sm:px-3 shadow flex items-center gap-1"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Novo Projeto</span>
+            <span className="hidden xs:inline">Novo Projeto</span>
+            <span className="xs:hidden">Novo</span>
           </Button>
         </div>
       </header>

@@ -630,25 +630,25 @@ export function PlannerStudio({
   return (
     <div className="flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden select-none">
       {/* 1. TOP HEADER BAR */}
-      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 flex items-center justify-between z-20 shrink-0">
+      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-2 sm:px-4 flex items-center justify-between z-20 shrink-0 gap-1 sm:gap-2">
         {/* Left: Back & Projects Management */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push('/dashboard')}
-            className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2 flex items-center gap-1 text-xs"
+            className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-1.5 sm:px-2 flex items-center gap-1 text-xs"
             title="Voltar ao Painel Geral da Finanças Zen"
           >
             <LayoutDashboard className="h-4 w-4 text-sky-400" />
-            <span className="hidden md:inline font-medium">Painel Geral</span>
+            <span className="hidden lg:inline font-medium">Painel</span>
           </Button>
 
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push(backHref)}
-            className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2 flex items-center gap-1 text-xs"
+            className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-1.5 sm:px-2 flex items-center gap-1 text-xs"
             title="Voltar para a Lista de Projetos 3D"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -661,13 +661,12 @@ export function PlannerStudio({
             variant="outline"
             size="sm"
             onClick={() => setProjectsDialogOpen(true)}
-            className="h-8 border-slate-700 bg-slate-800 hover:bg-slate-700 text-sky-400 font-semibold text-xs flex items-center gap-1.5 shadow-sm"
+            className="h-8 border-slate-700 bg-slate-800 hover:bg-slate-700 text-sky-400 font-semibold text-xs flex items-center gap-1 px-2 shadow-sm"
             title="Ver lista de projetos salvos, trocar ou criar novo"
           >
             <FolderOpen className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Projetos Salvos</span>
-            <span className="sm:hidden">Projetos</span>
-            <Badge className="bg-sky-500/20 text-sky-300 border-none text-[10px] px-1.5 py-0 h-4">
+            <span className="hidden md:inline">Projetos</span>
+            <Badge className="bg-sky-500/20 text-sky-300 border-none text-[10px] px-1 py-0 h-4">
               {allProjects.length || 1}
             </Badge>
           </Button>
@@ -675,28 +674,26 @@ export function PlannerStudio({
           <Button
             size="sm"
             onClick={() => setProjectsDialogOpen(true)}
-            className="h-8 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-2.5 hidden sm:flex items-center gap-1"
+            className="h-8 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-2 hidden lg:flex items-center gap-1"
             title="Criar Novo Projeto 3D"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Novo Projeto</span>
+            <span>Novo</span>
           </Button>
 
-          <div className="h-4 w-px bg-slate-800 mx-1 hidden sm:block" />
-
           {/* Project Name editable */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 ml-0.5 sm:ml-1">
             <Input
               value={project.name}
               onChange={e => {
                 setProject({ ...project, name: e.target.value });
                 setIsSaved(false);
               }}
-              className="h-8 bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 border-transparent hover:border-slate-700 font-bold text-sm w-36 sm:w-60 text-slate-100"
+              className="h-7 sm:h-8 bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 border-transparent hover:border-slate-700 font-bold text-xs sm:text-sm w-24 xs:w-32 sm:w-44 lg:w-56 text-slate-100 px-1.5"
               title="Clique para renomear este projeto"
             />
             {renovationName && (
-              <Badge variant="outline" className="text-[10px] text-slate-400 border-slate-700 hidden lg:inline-flex">
+              <Badge variant="outline" className="text-[10px] text-slate-400 border-slate-700 hidden xl:inline-flex">
                 {renovationName}
               </Badge>
             )}
@@ -704,55 +701,55 @@ export function PlannerStudio({
         </div>
 
         {/* Center: View Mode Switcher (2D / 3D / 360°) */}
-        <div className="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 shadow-inner">
+        <div className="flex items-center bg-slate-800/90 p-0.5 sm:p-1 rounded-xl border border-slate-700/80 shadow-inner shrink-0">
           <button
             onClick={() => { setViewMode('2d'); setToolMode('select'); }}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold transition ${
               viewMode === '2d'
                 ? 'bg-sky-500 text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
-            Planta 2D
+            <span className="hidden sm:inline">Planta </span>2D
           </button>
 
           <button
             onClick={() => setViewMode('3d')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold transition ${
               viewMode === '3d'
                 ? 'bg-sky-500 text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Box className="h-3.5 w-3.5" />
-            Visão 3D
+            <span className="hidden sm:inline">Visão </span>3D
           </button>
 
           <button
             onClick={() => setViewMode('360')}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold transition ${
               viewMode === '360'
                 ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <Compass className="h-3.5 w-3.5" />
-            Tour 360°
+            <span className="hidden sm:inline">Tour </span>360°
           </button>
         </div>
 
         {/* Right: History & Save */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <Button
             variant="ghost"
             size="sm"
             onClick={handleUndo}
             disabled={historyIndex <= 0}
-            className="h-8 w-8 p-0 text-slate-400 disabled:opacity-30"
+            className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-slate-400 disabled:opacity-30"
             title="Desfazer (Ctrl+Z)"
           >
-            <Undo2 className="h-4 w-4" />
+            <Undo2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
 
           <Button
@@ -760,28 +757,28 @@ export function PlannerStudio({
             size="sm"
             onClick={handleRedo}
             disabled={historyIndex >= history.length - 1}
-            className="h-8 w-8 p-0 text-slate-400 disabled:opacity-30"
+            className="h-7 w-7 sm:h-8 sm:w-8 p-0 text-slate-400 disabled:opacity-30"
             title="Refazer (Ctrl+Shift+Z)"
           >
-            <Redo2 className="h-4 w-4" />
+            <Redo2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={toggleFullscreen}
-            className="h-8 px-2.5 border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 shadow-sm"
+            className="h-7 w-7 sm:h-8 sm:w-auto p-0 sm:px-2.5 border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs flex items-center justify-center gap-1.5 shadow-sm"
             title={isFullscreen ? "Sair da Tela Cheia Total (Esc)" : "Expandir para Tela Cheia Total (F11)"}
           >
             {isFullscreen ? (
               <>
                 <Minimize2 className="h-3.5 w-3.5 text-amber-400" />
-                <span className="hidden sm:inline font-medium">Sair Tela Cheia</span>
+                <span className="hidden md:inline font-medium">Sair</span>
               </>
             ) : (
               <>
                 <Maximize2 className="h-3.5 w-3.5 text-sky-400" />
-                <span className="hidden sm:inline font-medium">Tela Cheia</span>
+                <span className="hidden md:inline font-medium">Tela Cheia</span>
               </>
             )}
           </Button>
@@ -789,20 +786,20 @@ export function PlannerStudio({
           <Button
             size="sm"
             onClick={handleSave}
-            className={`h-8 text-xs font-semibold transition ${
+            className={`h-7 sm:h-8 px-2 sm:px-2.5 text-xs font-semibold transition ${
               isSaved
                 ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 : 'bg-green-600 hover:bg-green-500 text-white shadow'
             }`}
           >
-            {isSaved ? <Check className="h-3.5 w-3.5 mr-1 text-green-400" /> : <Save className="h-3.5 w-3.5 mr-1" />}
-            {isSaved ? 'Salvo' : 'Salvar'}
+            {isSaved ? <Check className="h-3.5 w-3.5 text-green-400 sm:mr-1" /> : <Save className="h-3.5 w-3.5 sm:mr-1" />}
+            <span className="hidden sm:inline">{isSaved ? 'Salvo' : 'Salvar'}</span>
           </Button>
         </div>
       </header>
 
       {/* 2. SUB-TOOLBAR (Architectural Tools ALWAYS VISIBLE) */}
-      <div className="h-11 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur px-4 flex items-center justify-between text-xs z-10 overflow-x-auto gap-2">
+      <div className="h-11 border-b border-slate-800/80 bg-slate-900/60 backdrop-blur px-2 sm:px-4 flex items-center justify-between text-xs z-10 overflow-x-auto hide-scrollbar gap-1.5 touch-pan-x">
         {/* Left: Architectural Tools (Always Visible!) */}
         <div className="flex items-center gap-1 shrink-0">
           <button
@@ -1033,7 +1030,7 @@ export function PlannerStudio({
       </div>
 
       {/* 2.5. BARRA DE PAVIMENTOS DO SOBRADO (TÉRREO, 1º ANDAR, 2º ANDAR, 3º ANDAR) */}
-      <div className="h-10 bg-slate-950 border-b border-slate-800 px-4 flex items-center justify-between text-xs overflow-x-auto gap-2 z-10 shrink-0">
+      <div className="h-10 bg-slate-950 border-b border-slate-800 px-2 sm:px-4 flex items-center justify-between text-xs overflow-x-auto hide-scrollbar gap-1.5 sm:gap-2 z-10 shrink-0 touch-pan-x">
         <div className="flex items-center gap-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 mr-1">
             <Building2 className="h-3.5 w-3.5 text-sky-400" />
@@ -1176,6 +1173,14 @@ export function PlannerStudio({
 
       {/* 4. MAIN WORKSPACE AREA */}
       <div className="relative flex-1 flex w-full overflow-hidden">
+        {/* Mobile Backdrop for Left Drawers */}
+        {activeDrawer && (
+          <div
+            className="sm:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-20"
+            onClick={() => setActiveDrawer(null)}
+          />
+        )}
+
         {/* Left Side Drawer */}
         {activeDrawer === 'catalog' && (
           <PlannerCatalogPanel
@@ -1237,6 +1242,17 @@ export function PlannerStudio({
             />
           )}
         </div>
+
+        {/* Mobile Backdrop for Right Properties Panel */}
+        {selectedType && selectedId && (
+          <div
+            className="sm:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-20"
+            onClick={() => {
+              setSelectedType(null);
+              setSelectedId(null);
+            }}
+          />
+        )}
 
         {/* Right Properties Panel */}
         {selectedType && selectedId && (

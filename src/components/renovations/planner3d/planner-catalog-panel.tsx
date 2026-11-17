@@ -71,7 +71,7 @@ export function PlannerCatalogPanel({
   };
 
   return (
-    <div className="w-96 bg-slate-900/95 backdrop-blur border-r border-slate-800 flex flex-col h-full text-slate-100 shadow-2xl z-20">
+    <div className="w-full sm:w-88 md:w-96 max-w-full absolute sm:relative inset-y-0 left-0 bg-slate-900/95 backdrop-blur border-r border-slate-800 flex flex-col h-full text-slate-100 shadow-2xl z-30">
       {/* Header */}
       <div className="p-4 border-b border-slate-800 flex items-center justify-between">
         <div>
@@ -118,7 +118,7 @@ export function PlannerCatalogPanel({
       </div>
 
       {/* Category Pills */}
-      <div className="p-2 border-b border-slate-800 flex gap-1.5 overflow-x-auto scrollbar-none">
+      <div className="p-2 border-b border-slate-800 flex gap-1.5 overflow-x-auto hide-scrollbar touch-pan-x">
         <button
           onClick={() => setSelectedCategory('all')}
           className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition ${
