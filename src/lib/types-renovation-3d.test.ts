@@ -232,3 +232,43 @@ test('Structural columns and mureta properties are supported in catalog and mode
   assert.equal(passThrough.countertopThickness, 0.04);
   assert.equal(passThrough.countertopMaterial, 'granite');
 });
+
+test('FURNITURE_CATALOG covers complete architectural catalog across all rooms, appliances, plants, and outdoor', () => {
+  assert.ok(FURNITURE_CATALOG.length >= 75, `Catalog must have at least 75 items (current: ${FURNITURE_CATALOG.length})`);
+
+  // Categorias essenciais
+  const categories = new Set(FURNITURE_CATALOG.map(it => it.category));
+  const expectedCategories = ['living', 'dining', 'bedroom', 'kitchen', 'bathroom', 'appliances', 'decor', 'outdoor', 'structural', 'stairs'];
+  for (const cat of expectedCategories) {
+    assert.ok(categories.has(cat as any), `Must contain category: ${cat}`);
+  }
+
+  // Quarto
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'bed_king_suite'), 'Must have King Bed Suite');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'bed_bunk_kids'), 'Must have Kids Bunk Bed');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'crib_baby_suite'), 'Must have Baby Crib');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'wardrobe_6_doors'), 'Must have 6-door Wardrobe');
+
+  // Cozinha & Eletros
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'refrigerator_french_door'), 'Must have French Door Refrigerator');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'laundry_washer_dryer'), 'Must have Washer Dryer Front Load');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'laundry_sink_cabinet'), 'Must have Laundry Sink Cabinet');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'kitchen_range_hood'), 'Must have Kitchen Range Hood');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'dishwasher_built_in'), 'Must have Built-in Dishwasher');
+
+  // Banheiro
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'vanity_double_sink'), 'Must have Double Sink Vanity');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'shower_corner_box'), 'Must have Corner Shower Box');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'toilet_bidet_combo'), 'Must have Toilet Bidet Combo');
+
+  // Plantas & Paisagismo
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_ficus_lyrata'), 'Must have Ficus Lyrata');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_vertical_garden'), 'Must have Vertical Garden');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_monstera'), 'Must have Monstera Plant');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_orchid_table'), 'Must have Orchid Plant');
+
+  // Varanda & Gourmet (Outdoor)
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_bbq_grill'), 'Must have Outdoor BBQ Grill');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_sun_lounger'), 'Must have Outdoor Sun Lounger');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_patio_set'), 'Must have Outdoor Patio Set');
+});

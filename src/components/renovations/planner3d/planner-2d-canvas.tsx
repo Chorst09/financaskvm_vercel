@@ -904,28 +904,392 @@ export function Planner2DCanvas({
           ctx.fillText(`Pilar ${wCm}x${dCm}`, 0, dPx / 2 + 11);
         }
       } else {
-        // Mobiliário padrão
-        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#475569');
-        ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
-        ctx.lineWidth = isSelected ? 2 : 1;
+        const normName = (item.name || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
 
-        // Rounded rectangle
-        ctx.beginPath();
-        ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
-        ctx.fill();
-        ctx.stroke();
+        const isBed = normName.includes('cama') || normName.includes('colchao') || normName.includes('beliche') || normName.includes('berco');
+        const isToilet = normName.includes('sanitario') || normName.includes('bacia') || (normName.includes('vaso') && !normName.includes('planta') && !normName.includes('costela') && !normName.includes('ficus') && !normName.includes('palmeira') && !normName.includes('orquidea') && !normName.includes('espada'));
+        const isBath = normName.includes('box') || normName.includes('banheira') || normName.includes('ducha');
+        const isSinkOrCounter = (normName.includes('gabinete') && !normName.includes('cozinha')) || normName.includes('pia') || normName.includes('cuba') || normName.includes('tanque') || normName.includes('balcao') || normName.includes('ilha');
+        const isCooktop = normName.includes('cooktop') || normName.includes('fogao');
+        const isFridge = normName.includes('geladeira') || normName.includes('refrigerador');
+        const isWasher = normName.includes('lava e seca') || normName.includes('lavadora') || normName.includes('lava-loucas');
+        const isBbq = normName.includes('churrasqueira');
+        const isPlant = (normName.includes('planta') || normName.includes('ficus') || normName.includes('costela') || normName.includes('jardim') || normName.includes('palmeira') || normName.includes('orquidea') || normName.includes('espada') || (normName.includes('vaso') && !isToilet)) && !isToilet;
+        const isRug = normName.includes('tapete') || item.catalogId?.includes('rug');
+        const isSofa = normName.includes('sofa') || normName.includes('poltrona') || normName.includes('chaise') || normName.includes('estofado');
+        const isTable = normName.includes('mesa') || normName.includes('aparador');
 
-        // Orientation marker (top edge highlight)
+        const baseFill = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#334155');
+        const strokeCol = isSelected ? '#38BDF8' : '#94A3B8';
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = isSelected ? 2 : 1.2;
+
+        if (isBed) {
+          // ================= 2D CAMA ARQUITETÔNICA =================
+          ctx.fillStyle = baseFill;
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Cabeceira destacada no topo
+          ctx.fillStyle = isSelected ? '#38BDF8' : '#1E293B';
+          ctx.fillRect(-wPx / 2, -dPx / 2, wPx, Math.max(6, dPx * 0.12));
+
+          // Colchão
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1;
+          const mattMargin = 3;
+          ctx.fillRect(-wPx / 2 + mattMargin, -dPx / 2 + dPx * 0.14, wPx - mattMargin * 2, dPx * 0.82);
+
+          // Travesseiros
+          const pillowW = Math.min(wPx * 0.38, 45);
+          const pillowH = Math.min(dPx * 0.22, 25);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#94A3B8';
+          if (wPx < 60) {
+            // 1 Travesseiro (solteiro/berço)
+            ctx.beginPath();
+            ctx.roundRect(-pillowW / 2, -dPx / 2 + dPx * 0.16, pillowW, pillowH, 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // 2 Travesseiros (casal/queen/king)
+            const pOffset = wPx * 0.24;
+            [-pOffset, pOffset].forEach(px => {
+              ctx.beginPath();
+              ctx.roundRect(px - pillowW / 2, -dPx / 2 + dPx * 0.16, pillowW, pillowH, 2);
+              ctx.fill();
+              ctx.stroke();
+            });
+          }
+
+          // Dobra do edredom
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(-wPx / 2 + mattMargin, dPx * 0.05);
+          ctx.lineTo(wPx / 2 - mattMargin, dPx * 0.05);
+          ctx.stroke();
+
+        } else if (isToilet) {
+          // ================= 2D VASO SANITÁRIO (ABNT NBR 6492) =================
+          // Caixa acoplada (retangular no topo)
+          const tankW = wPx * 0.90;
+          const tankD = dPx * 0.35;
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.6)' : '#E2E8F0';
+          ctx.beginPath();
+          ctx.roundRect(-tankW / 2, -dPx / 2, tankW, tankD, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Botão flush duplo
+          ctx.beginPath();
+          ctx.arc(0, -dPx / 2 + tankD / 2, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#94A3B8';
+          ctx.fill();
+
+          // Bacia oval frontal
+          const bowlRadiusX = wPx * 0.38;
+          const bowlRadiusY = dPx * 0.42;
+          const bowlCenterY = -dPx / 2 + tankD + bowlRadiusY * 0.75;
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.5)' : '#FFFFFF';
+          ctx.beginPath();
+          ctx.ellipse(0, bowlCenterY, bowlRadiusX, bowlRadiusY, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Anel interno da água
+          ctx.strokeStyle = '#94A3B8';
+          ctx.beginPath();
+          ctx.ellipse(0, bowlCenterY + 2, bowlRadiusX * 0.65, bowlRadiusY * 0.65, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+        } else if (isBath) {
+          // ================= 2D BOX DE BANHEIRO OU BANHEIRA =================
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.35)' : 'rgba(30, 41, 59, 0.7)';
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          if (normName.includes('banheira')) {
+            // Cuba interna da banheira
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.roundRect(-wPx / 2 + 5, -dPx / 2 + 5, wPx - 10, dPx - 10, Math.min(wPx, dPx) * 0.3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Ralo circular
+            ctx.beginPath();
+            ctx.arc(0, dPx * 0.25, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#94A3B8';
+            ctx.fill();
+          } else {
+            // Traço diagonal de box + símbolo de chuveiro
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(-wPx / 2, -dPx / 2);
+            ctx.lineTo(wPx / 2, dPx / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Chuveiro circular no centro
+            ctx.beginPath();
+            ctx.arc(0, 0, 7, 0, Math.PI * 2);
+            ctx.strokeStyle = '#38BDF8';
+            ctx.stroke();
+          }
+
+        } else if (isSinkOrCounter) {
+          // ================= 2D BANCADA COM CUBA / PIA / TANQUE =================
+          ctx.fillStyle = baseFill;
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Cuba de inox/louça esculpida
+          const basinW = Math.min(wPx * 0.65, 45);
+          const basinD = Math.min(dPx * 0.65, 32);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#64748B';
+          ctx.beginPath();
+          ctx.roundRect(-basinW / 2, -basinD / 2, basinW, basinD, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Ralo e torneira
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#94A3B8';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, -basinD / 2 - 3, 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fill();
+
+        } else if (isCooktop) {
+          // ================= 2D COOKTOP / FOGÃO =================
+          ctx.fillStyle = '#0F172A';
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // 4 Queimadores circulares
+          const qx = wPx * 0.25;
+          const qy = dPx * 0.25;
+          [[-qx, -qy], [qx, -qy], [-qx, qy], [qx, qy]].forEach(([cx, cy]) => {
+            ctx.strokeStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.min(wPx, dPx) * 0.14, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+        } else if (isFridge) {
+          // ================= 2D GELADEIRA =================
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.5)' : '#334155';
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Linha divisória da porta frontal
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, dPx / 2);
+          ctx.lineTo(0, dPx / 2 - 8);
+          ctx.stroke();
+
+          // Puxadores laterais
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(-6, dPx / 2 - 3, 4, 3);
+          ctx.fillRect(2, dPx / 2 - 3, 4, 3);
+
+        } else if (isWasher) {
+          // ================= 2D LAVA E SECA =================
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : '#334155';
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Tambor circular com aro de vidro
+          const drumR = Math.min(wPx, dPx) * 0.36;
+          ctx.beginPath();
+          ctx.arc(0, 0, drumR, 0, Math.PI * 2);
+          ctx.fillStyle = '#0F172A';
+          ctx.fill();
+          ctx.strokeStyle = '#38BDF8';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, drumR * 0.65, 0, Math.PI * 2);
+          ctx.strokeStyle = '#94A3B8';
+          ctx.stroke();
+
+        } else if (isBbq) {
+          // ================= 2D CHURRASQUEIRA GOURMET =================
+          ctx.fillStyle = '#78350F';
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Grelhas metálicas
+          const grillW = wPx * 0.75;
+          const grillD = dPx * 0.70;
+          ctx.fillStyle = '#1C1917';
+          ctx.fillRect(-grillW / 2, -grillD / 2, grillW, grillD);
+
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1;
+          for (let y = -grillD / 2 + 4; y < grillD / 2; y += 5) {
+            ctx.beginPath();
+            ctx.moveTo(-grillW / 2 + 2, y);
+            ctx.lineTo(grillW / 2 - 2, y);
+            ctx.stroke();
+          }
+
+        } else if (isPlant) {
+          // ================= 2D PLANTA / PAISAGISMO (ÁRVORES / FOLHAGEM) =================
+          const plantRadius = Math.min(wPx, dPx) * 0.48;
+
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.6)' : 'rgba(34, 197, 94, 0.55)';
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#166534';
+          ctx.lineWidth = 1.2;
+
+          const numPetals = 8;
+          ctx.beginPath();
+          for (let p = 0; p < numPetals; p++) {
+            const ang = (p * Math.PI * 2) / numPetals;
+            const px = Math.cos(ang) * (plantRadius * 0.65);
+            const py = Math.sin(ang) * (plantRadius * 0.65);
+            ctx.moveTo(px + plantRadius * 0.35, py);
+            ctx.arc(px, py, plantRadius * 0.35, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+
+          // Vaso central
+          ctx.beginPath();
+          ctx.arc(0, 0, plantRadius * 0.32, 0, Math.PI * 2);
+          ctx.fillStyle = '#334155';
+          ctx.fill();
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.stroke();
+
+        } else if (isRug) {
+          // ================= 2D TAPETE =================
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.25)' : 'rgba(203, 213, 225, 0.35)';
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Franjas decorativas nos cantos
+          ctx.strokeStyle = '#64748B';
+          [-wPx / 2, wPx / 2].forEach(fx => {
+            ctx.beginPath();
+            ctx.moveTo(fx, -dPx / 2 + 4);
+            ctx.lineTo(fx, dPx / 2 - 4);
+            ctx.stroke();
+          });
+
+        } else if (isSofa) {
+          // ================= 2D SOFÁ / POLTRONA =================
+          ctx.fillStyle = baseFill;
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Encosto no topo
+          const backH = Math.max(6, dPx * 0.26);
+          ctx.fillStyle = isSelected ? '#38BDF8' : '#1E293B';
+          ctx.fillRect(-wPx / 2, -dPx / 2, wPx, backH);
+
+          // Braços laterais
+          const armW = Math.min(14, wPx * 0.15);
+          ctx.fillRect(-wPx / 2, -dPx / 2, armW, dPx);
+          ctx.fillRect(wPx / 2 - armW, -dPx / 2, armW, dPx);
+
+          // Divisões de assento
+          const seatW = wPx - armW * 2;
+          const seatCount = seatW > 100 ? 3 : 2;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          for (let s = 1; s < seatCount; s++) {
+            const sx = -wPx / 2 + armW + (seatW / seatCount) * s;
+            ctx.beginPath();
+            ctx.moveTo(sx, -dPx / 2 + backH);
+            ctx.lineTo(sx, dPx / 2);
+            ctx.stroke();
+          }
+
+        } else if (isTable) {
+          // ================= 2D MESA DE JANTAR / CENTRO =================
+          const isRound = normName.includes('redond') || item.catalogId === 'dining_table_round_4';
+
+          if (isRound) {
+            const radius = wPx / 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fillStyle = baseFill;
+            ctx.fill();
+            ctx.stroke();
+
+            // Ponto central / arranjo
+            ctx.beginPath();
+            ctx.arc(0, 0, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#38BDF8';
+            ctx.fill();
+          } else {
+            ctx.fillStyle = baseFill;
+            ctx.beginPath();
+            ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            // Detalhe central bisotado
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.strokeRect(-wPx / 2 + 5, -dPx / 2 + 5, wPx - 10, dPx - 10);
+          }
+
+        } else {
+          // ================= MOBILIÁRIO ARQUITETÔNICO GERAL =================
+          ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.4)' : (item.color || '#475569');
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+          ctx.lineWidth = isSelected ? 2 : 1;
+
+          ctx.beginPath();
+          ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Orientation marker (top edge highlight)
+          ctx.fillStyle = '#F8FAFC';
+          ctx.beginPath();
+          ctx.arc(0, -dPx / 2 + 6, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Label do item
         ctx.fillStyle = '#F8FAFC';
-        ctx.beginPath();
-        ctx.arc(0, -dPx / 2 + 6, 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Label text
-        ctx.fillStyle = '#F8FAFC';
-        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.font = 'bold 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(item.name.slice(0, 16), 0, 3);
+        ctx.fillText(item.name.slice(0, 16), 0, isRug ? -dPx / 2 + 10 : 3);
       }
 
       // Selection rotation handle

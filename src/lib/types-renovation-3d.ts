@@ -99,7 +99,8 @@ export type FurnitureCategory =
   | 'lighting'
   | 'appliances'
   | 'stairs'
-  | 'structural';
+  | 'structural'
+  | 'outdoor';
 
 export interface FurnitureCatalogItem {
   id: string;

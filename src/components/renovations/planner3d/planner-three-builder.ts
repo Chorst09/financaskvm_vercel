@@ -926,16 +926,22 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
   const drawingType = item.customDrawingType;
 
   // Reconhecimento universal de tipo (por tipo importado ou termos em português)
-  const isArtwork = drawingType === 'artwork' || normName.includes('quadro') || normName.includes('arte') || normName.includes('pintura') || normName.includes('poster');
+  const isArtwork = drawingType === 'artwork' || normName.includes('quadro') || normName.includes('arte') || normName.includes('pintura') || normName.includes('poster') || (normName.includes('espelho') && !normName.includes('espelheira') && !normName.includes('gabinete'));
   const isSofa = drawingType === 'sofa' || normName.includes('sofa') || normName.includes('estofado') || normName.includes('chaise') || normName.includes('diva');
-  const isChair = drawingType === 'chair' || normName.includes('poltrona') || normName.includes('cadeira') || normName.includes('banqueta') || normName.includes('puff') || normName.includes('assento');
-  const isTable = drawingType === 'table' || normName.includes('mesa') || normName.includes('aparador') || normName.includes('escrivaninha');
-  const isBed = drawingType === 'bed' || normName.includes('cama') || normName.includes('colchao') || normName.includes('cabeceira');
-  const isCabinet = drawingType === 'cabinet' || normName.includes('armario') || normName.includes('closet') || normName.includes('guarda-roupa') || normName.includes('roupeiro') || normName.includes('gaveteiro') || normName.includes('comoda');
+  const isChair = drawingType === 'chair' || normName.includes('poltrona') || normName.includes('cadeira') || normName.includes('banqueta') || normName.includes('puff') || normName.includes('assento') || normName.includes('banco');
+  const isTable = drawingType === 'table' || normName.includes('mesa') || normName.includes('aparador') || normName.includes('escrivaninha') || normName.includes('carrinho bar');
+  const isBed = drawingType === 'bed' || normName.includes('cama') || normName.includes('colchao') || normName.includes('cabeceira') || normName.includes('beliche') || normName.includes('berco');
+  const isCabinet = drawingType === 'cabinet' || normName.includes('armario') || normName.includes('closet') || normName.includes('guarda-roupa') || normName.includes('roupeiro') || normName.includes('gaveteiro') || normName.includes('comoda') || normName.includes('despensa') || normName.includes('cristaleira') || normName.includes('buffet');
   const isTv = normName.includes('tv') || normName.includes('televisao') || normName.includes('monitor');
   const isRackPanel = normName.includes('painel') || normName.includes('rack') || normName.includes('home theater');
-  const isKitchen = normName.includes('ilha') || normName.includes('cozinha') || normName.includes('bancada') || normName.includes('pia');
-  const isPlant = normName.includes('planta') || normName.includes('vaso') || normName.includes('ficus') || normName.includes('costela');
+  const isToilet = normName.includes('sanitario') || normName.includes('bacia') || (normName.includes('vaso') && !normName.includes('planta') && !normName.includes('costela') && !normName.includes('ficus') && !normName.includes('palmeira') && !normName.includes('orquidea') && !normName.includes('espada'));
+  const isBathroom = !isToilet && (normName.includes('banheiro') || normName.includes('box') || normName.includes('banheira') || normName.includes('ducha') || normName.includes('espelheira') || normName.includes('toalheiro') || normName.includes('shampoo') || normName.includes('gabinete duplo') || item.category === 'bathroom');
+  const isFridge = normName.includes('geladeira') || normName.includes('refrigerador');
+  const isWasher = normName.includes('lava e seca') || normName.includes('lavadora') || normName.includes('tanque') || normName.includes('lava-loucas') || normName.includes('adega') || normName.includes('coifa');
+  const isKitchen = (normName.includes('ilha') || normName.includes('bancada') || normName.includes('balcao') || item.category === 'kitchen') && !isFridge && !isWasher && !isBathroom && !isToilet && !normName.includes('banqueta');
+  const isBbq = normName.includes('churrasqueira') || normName.includes('espreguicadeira');
+  const isRug = normName.includes('tapete') || item.catalogId?.includes('rug');
+  const isPlant = (normName.includes('planta') || normName.includes('ficus') || normName.includes('costela') || normName.includes('jardim') || normName.includes('palmeira') || normName.includes('orquidea') || normName.includes('espada') || (normName.includes('vaso') && !isToilet)) && !isToilet;
   const isLighting = normName.includes('lustre') || normName.includes('pendente') || normName.includes('iluminacao') || normName.includes('abajur') || normName.includes('arandela');
 
   // Materiais refinados
@@ -975,6 +981,24 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
     color: 0xFAF9F6,
     roughness: 0.18,
     metalness: 0.15,
+  });
+
+  const chromeMat = new THREE.MeshStandardMaterial({
+    color: 0xF1F5F9,
+    metalness: 0.95,
+    roughness: 0.1,
+  });
+
+  const stainlessSteelMat = new THREE.MeshStandardMaterial({
+    color: 0xD1D5DB,
+    metalness: 0.88,
+    roughness: 0.25,
+  });
+
+  const ceramicWhiteMat = new THREE.MeshStandardMaterial({
+    color: 0xFFFFFF,
+    roughness: 0.15,
+    metalness: 0.05,
   });
 
   // Posição base e rotação (considerando cota de elevação do pavimento)
@@ -1617,141 +1641,342 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
     bezel.position.y = height * 0.5;
     group.add(bezel);
 
-  // =================== CAMA QUEEN / KING DE HOTEL BOUTIQUE ===================
+  // =================== CAMA QUEEN / KING / BELICHE / BERÇO ===================
   } else if (isBed) {
-    // 1. Cabeceira estofada com gomos verticais elegantes
-    const headH = height * 1.35;
-    const headGeom = new THREE.BoxGeometry(width * 1.12, headH, depth * 0.08);
-    const head = new THREE.Mesh(headGeom, mainMat);
-    head.position.set(0, headH / 2, -depth * 0.46);
-    head.castShadow = true;
-    group.add(head);
+    const isBunk = normName.includes('beliche');
+    const isCrib = normName.includes('berco');
+    const isKingWithTables = (normName.includes('king') || width >= 2.40) && !isBunk && !isCrib;
 
-    if (facadeMat) {
-      const headFacadeGeom = new THREE.PlaneGeometry(width * 1.08, headH * 0.95);
-      const headFacade = new THREE.Mesh(headFacadeGeom, facadeMat);
-      headFacade.position.set(0, headH / 2, -depth * 0.46 + 0.045);
-      group.add(headFacade);
+    if (isBunk) {
+      // Beliche Juvenil em Madeira Maciça com Escada e Guarda-corpo
+      const postRadius = 0.03;
+      const postH = height;
+      const lx = width * 0.46;
+      const lz = depth * 0.46;
+
+      // 4 Colunas verticais nos cantos
+      [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, postH, 0.06), freijoWoodMat);
+        post.position.set(x, postH / 2, z);
+        post.castShadow = true;
+        group.add(post);
+      });
+
+      // Cama inferior
+      const bed1Y = 0.35;
+      const frame1 = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.10, depth * 0.92), freijoWoodMat);
+      frame1.position.set(0, bed1Y, 0);
+      group.add(frame1);
+
+      const matt1 = new THREE.Mesh(new THREE.BoxGeometry(width * 0.90, 0.16, depth * 0.88), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9 }));
+      matt1.position.set(0, bed1Y + 0.12, 0);
+      matt1.castShadow = true;
+      group.add(matt1);
+
+      // Cama superior
+      const bed2Y = height * 0.65;
+      const frame2 = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.10, depth * 0.92), freijoWoodMat);
+      frame2.position.set(0, bed2Y, 0);
+      group.add(frame2);
+
+      const matt2 = new THREE.Mesh(new THREE.BoxGeometry(width * 0.90, 0.16, depth * 0.88), new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9 }));
+      matt2.position.set(0, bed2Y + 0.12, 0);
+      matt2.castShadow = true;
+      group.add(matt2);
+
+      // Grade de proteção superior
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(width * 0.70, 0.22, 0.03), freijoWoodMat);
+      rail.position.set(-width * 0.10, bed2Y + 0.24, depth * 0.45);
+      group.add(rail);
+
+      // Escada frontal de acesso
+      const ladderX = width * 0.36;
+      for (let r = 0; r < 4; r++) {
+        const rung = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.04), freijoWoodMat);
+        rung.position.set(ladderX, bed1Y + (r + 1) * 0.22, depth * 0.48);
+        group.add(rung);
+      }
+
+    } else if (isCrib) {
+      // Berço Americano Retrô com Grades Palito
+      const cribH = height;
+      const legH = 0.20;
+
+      // 4 Pés cônicos de madeira
+      const lx = width * 0.44;
+      const lz = depth * 0.44;
+      [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.025, legH, 12), freijoWoodMat);
+        leg.position.set(x, legH / 2, z);
+        group.add(leg);
+      });
+
+      // Estrutura do berço
+      const bodyH = cribH - legH;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, depth), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 }));
+      frame.position.y = legH + 0.03;
+      group.add(frame);
+
+      // Cabeceira e peseira fechadas
+      const headL = new THREE.Mesh(new THREE.BoxGeometry(0.04, bodyH, depth), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 }));
+      headL.position.set(-width / 2 + 0.02, legH + bodyH / 2, 0);
+      headL.castShadow = true;
+      group.add(headL);
+
+      const headR = new THREE.Mesh(new THREE.BoxGeometry(0.04, bodyH, depth), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 }));
+      headR.position.set(width / 2 - 0.02, legH + bodyH / 2, 0);
+      headR.castShadow = true;
+      group.add(headR);
+
+      // Grades laterais palito
+      for (let s = -width * 0.40; s <= width * 0.40; s += 0.08) {
+        const slatF = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, bodyH * 0.85, 8), freijoWoodMat);
+        slatF.position.set(s, legH + bodyH * 0.48, depth / 2 - 0.02);
+        group.add(slatF);
+
+        const slatB = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, bodyH * 0.85, 8), freijoWoodMat);
+        slatB.position.set(s, legH + bodyH * 0.48, -depth / 2 + 0.02);
+        group.add(slatB);
+      }
+
+      // Colchão de bebê com lençol macio
+      const babyMatt = new THREE.Mesh(new THREE.BoxGeometry(width * 0.90, 0.12, depth * 0.88), new THREE.MeshStandardMaterial({ color: 0xFEF08A, roughness: 0.8 }));
+      babyMatt.position.set(0, legH + 0.12, 0);
+      group.add(babyMatt);
+
     } else {
-      // Frisos verticais estofados na cabeceira
-      for (let f = -width * 0.48; f <= width * 0.48; f += 0.24) {
-        const groove = new THREE.Mesh(new THREE.BoxGeometry(0.015, headH * 0.96, depth * 0.085), blackSteelMat);
-        groove.position.set(f, headH / 2, -depth * 0.46);
-        group.add(groove);
+      // Cama King/Queen de Luxo com Cabeceira Estofada e Mesinhas Integradas
+      const bedWidth = isKingWithTables ? width * 0.68 : width;
+      const headH = height * 1.35;
+      const headGeom = new THREE.BoxGeometry(width * 1.05, headH, depth * 0.08);
+      const head = new THREE.Mesh(headGeom, mainMat);
+      head.position.set(0, headH / 2, -depth * 0.46);
+      head.castShadow = true;
+      group.add(head);
+
+      if (facadeMat) {
+        const headFacadeGeom = new THREE.PlaneGeometry(width * 1.02, headH * 0.95);
+        const headFacade = new THREE.Mesh(headFacadeGeom, facadeMat);
+        headFacade.position.set(0, headH / 2, -depth * 0.46 + 0.045);
+        group.add(headFacade);
+      } else {
+        // Frisos verticais estofados na cabeceira
+        for (let f = -width * 0.48; f <= width * 0.48; f += 0.24) {
+          const groove = new THREE.Mesh(new THREE.BoxGeometry(0.015, headH * 0.96, depth * 0.085), blackSteelMat);
+          groove.position.set(f, headH / 2, -depth * 0.46);
+          group.add(groove);
+        }
+      }
+
+      // Mesinhas de cabeceira suspensas integradas (King Size)
+      if (isKingWithTables) {
+        const tableW = (width - bedWidth) * 0.46;
+        const tableH = 0.16;
+        const tableD = depth * 0.40;
+        const tableMat = freijoWoodMat;
+
+        [-1, 1].forEach(side => {
+          const tx = side * (bedWidth / 2 + tableW / 2 + 0.04);
+          const table = new THREE.Mesh(new THREE.BoxGeometry(tableW, tableH, tableD), tableMat);
+          table.position.set(tx, height * 0.38, -depth * 0.22);
+          table.castShadow = true;
+          group.add(table);
+
+          // Abajur de cabeceira
+          const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.02, 12), goldBrassMat);
+          lampBase.position.set(tx, height * 0.38 + tableH / 2 + 0.01, -depth * 0.22);
+          group.add(lampBase);
+
+          const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.14, 16), new THREE.MeshStandardMaterial({ color: 0xFEF3C7, roughness: 0.6 }));
+          shade.position.set(tx, height * 0.38 + tableH / 2 + 0.12, -depth * 0.22);
+          group.add(shade);
+        });
+      }
+
+      // Base da cama estofada
+      const baseH = height * 0.32;
+      const bedBase = new THREE.Mesh(new THREE.BoxGeometry(bedWidth, baseH, depth * 0.92), blackSteelMat);
+      bedBase.position.set(0, baseH / 2, -depth * 0.02);
+      bedBase.castShadow = true;
+      group.add(bedBase);
+
+      // Colchão com pillow top
+      const mattressH = height * 0.28;
+      const mattressMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9 });
+      const mattress = new THREE.Mesh(new THREE.BoxGeometry(bedWidth * 0.96, mattressH, depth * 0.88), mattressMat);
+      mattress.position.set(0, baseH + mattressH / 2, -depth * 0.02);
+      mattress.castShadow = true;
+      group.add(mattress);
+
+      // Edredom dobrado
+      const duvetMat = new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.85 });
+      const duvet = new THREE.Mesh(new THREE.BoxGeometry(bedWidth * 0.97, 0.06, depth * 0.62), duvetMat);
+      duvet.position.set(0, baseH + mattressH + 0.03, depth * 0.12);
+      duvet.castShadow = true;
+      group.add(duvet);
+
+      // Manta peseira
+      const throwMat = new THREE.MeshStandardMaterial({ color: 0x9A6B3C, roughness: 0.9 });
+      const throwBlanket = new THREE.Mesh(new THREE.BoxGeometry(bedWidth * 0.98, 0.07, depth * 0.24), throwMat);
+      throwBlanket.position.set(0, baseH + mattressH + 0.04, depth * 0.31);
+      group.add(throwBlanket);
+
+      // Travesseiros
+      for (let side = -1; side <= 1; side += 2) {
+        const pBack = new THREE.Mesh(new THREE.BoxGeometry(bedWidth * 0.38, 0.12, 0.26), mattressMat);
+        pBack.position.set(side * bedWidth * 0.24, baseH + mattressH + 0.08, -depth * 0.32);
+        pBack.rotation.x = 0.3;
+        group.add(pBack);
+
+        const pFront = new THREE.Mesh(new THREE.BoxGeometry(bedWidth * 0.34, 0.10, 0.22), throwMat);
+        pFront.position.set(side * bedWidth * 0.24, baseH + mattressH + 0.09, -depth * 0.24);
+        pFront.rotation.x = 0.2;
+        group.add(pFront);
       }
     }
 
-    // 2. Base da cama estofada
-    const baseH = height * 0.32;
-    const bedBase = new THREE.Mesh(new THREE.BoxGeometry(width, baseH, depth * 0.92), blackSteelMat);
-    bedBase.position.set(0, baseH / 2, -depth * 0.02);
-    bedBase.castShadow = true;
-    group.add(bedBase);
-
-    // 3. Colchão com pillow top
-    const mattressH = height * 0.28;
-    const mattressMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.9 });
-    const mattress = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, mattressH, depth * 0.88), mattressMat);
-    mattress.position.set(0, baseH + mattressH / 2, -depth * 0.02);
-    mattress.castShadow = true;
-    group.add(mattress);
-
-    // 4. Edredom dobrado com drapeado decorativo
-    const duvetMat = new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.85 });
-    const duvet = new THREE.Mesh(new THREE.BoxGeometry(width * 0.97, 0.06, depth * 0.62), duvetMat);
-    duvet.position.set(0, baseH + mattressH + 0.03, depth * 0.12);
-    duvet.castShadow = true;
-    group.add(duvet);
-
-    // Manta peseira terrosa de contraste no pé da cama
-    const throwMat = new THREE.MeshStandardMaterial({ color: 0x9A6B3C, roughness: 0.9 });
-    const throwBlanket = new THREE.Mesh(new THREE.BoxGeometry(width * 0.98, 0.07, depth * 0.24), throwMat);
-    throwBlanket.position.set(0, baseH + mattressH + 0.04, depth * 0.31);
-    group.add(throwBlanket);
-
-    // 5. Quatro travesseiros empilhados em 2 camadas
-    for (let side = -1; side <= 1; side += 2) {
-      // Travesseiro de trás
-      const pBack = new THREE.Mesh(new THREE.BoxGeometry(width * 0.38, 0.12, 0.26), mattressMat);
-      pBack.position.set(side * width * 0.24, baseH + mattressH + 0.08, -depth * 0.32);
-      pBack.rotation.x = 0.3;
-      group.add(pBack);
-
-      // Travesseiro da frente
-      const pFront = new THREE.Mesh(new THREE.BoxGeometry(width * 0.34, 0.10, 0.22), throwMat);
-      pFront.position.set(side * width * 0.24, baseH + mattressH + 0.09, -depth * 0.24);
-      pFront.rotation.x = 0.2;
-      group.add(pFront);
-    }
-
-  // =================== MESA DE JANTAR OU CENTRO ===================
+  // =================== MESA DE JANTAR / REDONDA / CENTRO / CARRINHO BAR ===================
   } else if (isTable) {
     const isCoffeeTable = height < 0.6;
-    const topThick = isCoffeeTable ? 0.04 : 0.06;
+    const isRound = normName.includes('redond') || item.catalogId === 'dining_table_round_4';
+    const isBarCart = normName.includes('carrinho bar') || item.catalogId === 'bar_cart_gold';
 
-    // Tampo com borda nobre
-    const topMat = normName.includes('marmore') ? calacattaMarbleMat : freijoWoodMat;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(width, topThick, depth), topMat);
-    top.position.y = height - topThick / 2;
-    top.castShadow = true;
-    group.add(top);
+    if (isBarCart) {
+      // Carrinho Bar com Rodízios e Estrutura Dourada
+      const cartMat = goldBrassMat;
+      const shelfMat = new THREE.MeshPhysicalMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.45, roughness: 0.1, transmission: 0.85 });
 
-    if (facadeMat) {
-      const topFacadeGeom = new THREE.PlaneGeometry(width * 0.98, depth * 0.98);
-      const topFacade = new THREE.Mesh(topFacadeGeom, facadeMat);
-      topFacade.rotation.x = -Math.PI / 2;
-      topFacade.position.set(0, height + 0.002, 0);
-      group.add(topFacade);
+      // Estrutura tubular dourada
+      const postGeom = new THREE.CylinderGeometry(0.012, 0.012, height, 12);
+      const lx = width * 0.45;
+      const lz = depth * 0.42;
+      [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+        const post = new THREE.Mesh(postGeom, cartMat);
+        post.position.set(x, height / 2, z);
+        group.add(post);
+
+        // Rodinhas
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.015, 12), cartMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(x, 0.025, z);
+        group.add(wheel);
+      });
+
+      // Prateleira inferior e superior em vidro
+      [height * 0.25, height - 0.02].forEach(y => {
+        const glassShelf = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.01, depth * 0.90), shelfMat);
+        glassShelf.position.y = y;
+        group.add(glassShelf);
+
+        // Grade de proteção perimetral
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, 0.04, depth * 0.92), cartMat);
+        rim.position.y = y + 0.02;
+        group.add(rim);
+      });
+
+      // Alça para empurrar
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, depth * 0.7, 12), cartMat);
+      handle.rotation.x = Math.PI / 2;
+      handle.position.set(width / 2 + 0.04, height - 0.02, 0);
+      group.add(handle);
+
+    } else if (isRound) {
+      // Mesa Redonda Saarinen com Tampo Calacatta e Base Tulipa
+      const radius = width / 2;
+      const topThick = 0.04;
+      const topMat = normName.includes('marmore') || item.material === 'marble' ? calacattaMarbleMat : freijoWoodMat;
+
+      // Tampo circular bisotado
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, topThick, 36), topMat);
+      top.position.y = height - topThick / 2;
+      top.castShadow = true;
+      group.add(top);
+
+      // Base tulipa central escultural
+      const baseRadius = radius * 0.48;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, baseRadius, 0.08, 32), blackSteelMat);
+      base.position.y = 0.04;
+      base.castShadow = true;
+      group.add(base);
+
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, height - topThick - 0.08, 24), blackSteelMat);
+      stem.position.y = 0.08 + (height - topThick - 0.08) / 2;
+      stem.castShadow = true;
+      group.add(stem);
+
+    } else {
+      // Mesa Retangular de Jantar ou Centro
+      const topThick = isCoffeeTable ? 0.04 : 0.06;
+      const topMat = normName.includes('marmore') ? calacattaMarbleMat : freijoWoodMat;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(width, topThick, depth), topMat);
+      top.position.y = height - topThick / 2;
+      top.castShadow = true;
+      group.add(top);
+
+      if (facadeMat) {
+        const topFacadeGeom = new THREE.PlaneGeometry(width * 0.98, depth * 0.98);
+        const topFacade = new THREE.Mesh(topFacadeGeom, facadeMat);
+        topFacade.rotation.x = -Math.PI / 2;
+        topFacade.position.set(0, height + 0.002, 0);
+        group.add(topFacade);
+      }
+
+      // Pés ou base escultural
+      if (width >= 2.0) {
+        // Base escultural dupla em trapézio / V para mesa de 8 lugares
+        [-width * 0.28, width * 0.28].forEach(bx => {
+          const legBlock = new THREE.Mesh(new THREE.BoxGeometry(0.12, height - topThick, depth * 0.65), blackSteelMat);
+          legBlock.position.set(bx, (height - topThick) / 2, 0);
+          legBlock.castShadow = true;
+          group.add(legBlock);
+        });
+      } else {
+        const legRadius = isCoffeeTable ? 0.015 : 0.03;
+        const legGeom = new THREE.CylinderGeometry(legRadius * 0.7, legRadius, height - topThick, 12);
+        const lx = width * 0.42;
+        const lz = depth * 0.42;
+
+        [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
+          const leg = new THREE.Mesh(legGeom, blackSteelMat);
+          leg.position.set(x, (height - topThick) / 2, z);
+          leg.castShadow = true;
+          group.add(leg);
+        });
+      }
+
+      if (isCoffeeTable) {
+        const centerVase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.3 }));
+        centerVase.position.set(0, height + 0.09, 0);
+        centerVase.castShadow = true;
+        group.add(centerVase);
+      }
     }
 
-    // Pés de design afilados metálicos
-    const legRadius = isCoffeeTable ? 0.015 : 0.03;
-    const legGeom = new THREE.CylinderGeometry(legRadius * 0.7, legRadius, height - topThick, 12);
-    const lx = width * 0.42;
-    const lz = depth * 0.42;
-
-    [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(([x, z]) => {
-      const leg = new THREE.Mesh(legGeom, blackSteelMat);
-      leg.position.set(x, (height - topThick) / 2, z);
-      leg.castShadow = true;
-      group.add(leg);
-    });
-
-    // Arranjo decorativo no centro
-    if (isCoffeeTable) {
-      const centerVase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.3 }));
-      centerVase.position.set(0, height + 0.09, 0);
-      centerVase.castShadow = true;
-      group.add(centerVase);
-    }
-
-  // =================== COZINHA PLANEJADA / ILHA GOURMET ===================
+  // =================== COZINHA PLANEJADA / ILHA GOURMET / BALCÃO ===================
   } else if (isKitchen) {
-    // 1. Corpo dos armários com rodapé rebaixado
     const cabinetH = height - 0.04;
     const body = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, cabinetH, depth * 0.92), new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.4 }));
     body.position.set(0, cabinetH / 2 + 0.02, 0);
     body.castShadow = true;
     group.add(body);
 
-    // 2. Tampo de mármore Calacatta com borda espessa 4cm
     const top = new THREE.Mesh(new THREE.BoxGeometry(width, 0.04, depth), calacattaMarbleMat);
     top.position.y = height - 0.02;
     top.castShadow = true;
     group.add(top);
 
-    // 3. Cooktop de indução preto embutido
-    const cooktop = new THREE.Mesh(new THREE.BoxGeometry(width * 0.38, 0.01, depth * 0.55), new THREE.MeshStandardMaterial({ color: 0x0A0A0A, roughness: 0.1, metalness: 0.9 }));
+    // Cooktop de indução
+    const cooktop = new THREE.Mesh(new THREE.BoxGeometry(Math.min(width * 0.38, 0.70), 0.01, depth * 0.55), new THREE.MeshStandardMaterial({ color: 0x0A0A0A, roughness: 0.1, metalness: 0.9 }));
     cooktop.position.set(-width * 0.22, height + 0.005, 0);
     group.add(cooktop);
 
-    // 4. Cuba de inox esculpida
-    const sink = new THREE.Mesh(new THREE.BoxGeometry(width * 0.32, 0.01, depth * 0.45), new THREE.MeshStandardMaterial({ color: 0x94A3B8, metalness: 0.85, roughness: 0.2 }));
+    // Cuba de inox
+    const sink = new THREE.Mesh(new THREE.BoxGeometry(Math.min(width * 0.32, 0.60), 0.01, depth * 0.45), stainlessSteelMat);
     sink.position.set(width * 0.22, height + 0.005, 0);
     group.add(sink);
 
-    // 5. Torneira gourmet monocomando curva de bica alta
-    const faucetMat = new THREE.MeshStandardMaterial({ color: 0x0F172A, metalness: 0.9, roughness: 0.2 });
+    // Torneira gourmet monocomando
+    const faucetMat = blackSteelMat;
     const faucetStem = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 12), faucetMat);
     faucetStem.position.set(width * 0.22, height + 0.14, -depth * 0.2);
     group.add(faucetStem);
@@ -1761,57 +1986,549 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
     faucetArc.rotation.z = Math.PI / 2;
     group.add(faucetArc);
 
-  // =================== PLANTA ORNAMENTAL (Costela de Adão / Ficus) ===================
+  // =================== VASO SANITÁRIO COM CAIXA ACOPLADA & DUCHA ===================
+  } else if (isToilet) {
+    // 1. Base / Pedestal da bacia
+    const baseH = height * 0.45;
+    const baseGeom = new THREE.CylinderGeometry(width * 0.35, width * 0.30, baseH, 24);
+    baseGeom.scale(1.0, 1.0, 1.25);
+    const base = new THREE.Mesh(baseGeom, ceramicWhiteMat);
+    base.position.set(0, baseH / 2, depth * 0.08);
+    base.castShadow = true;
+    group.add(base);
+
+    // 2. Bacia sanitária oval
+    const bowlH = height * 0.18;
+    const bowlGeom = new THREE.CylinderGeometry(width * 0.42, width * 0.35, bowlH, 24);
+    bowlGeom.scale(1.0, 1.0, 1.28);
+    const bowl = new THREE.Mesh(bowlGeom, ceramicWhiteMat);
+    bowl.position.set(0, baseH + bowlH / 2, depth * 0.08);
+    bowl.castShadow = true;
+    group.add(bowl);
+
+    // 3. Assento e tampa fechada
+    const seatGeom = new THREE.CylinderGeometry(width * 0.43, width * 0.43, 0.03, 24);
+    seatGeom.scale(1.0, 1.0, 1.28);
+    const seat = new THREE.Mesh(seatGeom, ceramicWhiteMat);
+    seat.position.set(0, baseH + bowlH + 0.015, depth * 0.08);
+    seat.castShadow = true;
+    group.add(seat);
+
+    // 4. Caixa acoplada traseira
+    const tankW = width * 0.92;
+    const tankH = height * 0.48;
+    const tankD = depth * 0.32;
+    const tankGeom = new THREE.BoxGeometry(tankW, tankH, tankD);
+    const tank = new THREE.Mesh(tankGeom, ceramicWhiteMat);
+    tank.position.set(0, baseH + tankH / 2 - 0.02, -depth / 2 + tankD / 2);
+    tank.castShadow = true;
+    group.add(tank);
+
+    // Botão de duplo acionamento cromado
+    const btnGeom = new THREE.CylinderGeometry(0.025, 0.025, 0.015, 16);
+    const btn = new THREE.Mesh(btnGeom, chromeMat);
+    btn.position.set(0, baseH + tankH - 0.01, -depth / 2 + tankD / 2);
+    group.add(btn);
+
+    // Ducha higiênica cromada lateral
+    const hose = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.35, 8), chromeMat);
+    hose.position.set(width * 0.46, baseH * 0.7, 0);
+    group.add(hose);
+
+  // =================== BANHEIRO: BOX BLINDEX / BANHEIRA / GABINETE CUBAS DUPLAS ===================
+  } else if (isBathroom) {
+    const isShowerBox = normName.includes('box');
+    const isBathtub = normName.includes('banheira');
+
+    if (isShowerBox) {
+      // Box de Vidro Temperado até o teto com roldanas de inox
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xBAE6FD,
+        transparent: true,
+        opacity: 0.3,
+        roughness: 0.05,
+        transmission: 0.92,
+        side: THREE.DoubleSide,
+      });
+
+      // Trilho superior de correr cromado
+      const trackGeom = new THREE.BoxGeometry(width, 0.04, 0.04);
+      const track = new THREE.Mesh(trackGeom, chromeMat);
+      track.position.set(0, height - 0.02, depth / 2 - 0.02);
+      group.add(track);
+
+      // Folha fixa de vidro
+      const fixedGlass = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.52, height - 0.05), glassMat);
+      fixedGlass.position.set(-width * 0.24, (height - 0.05) / 2, depth / 2 - 0.03);
+      group.add(fixedGlass);
+
+      // Folha móvel de vidro
+      const slidingGlass = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.52, height - 0.07), glassMat);
+      slidingGlass.position.set(width * 0.23, (height - 0.07) / 2, depth / 2 - 0.01);
+      group.add(slidingGlass);
+
+      // Puxador tubular inox
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 12), chromeMat);
+      handle.position.set(0.02, height * 0.45, depth / 2 + 0.01);
+      group.add(handle);
+
+      // Ducha de teto/parede com jato quadrado
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.35, 12), chromeMat);
+      pipe.position.set(0, height * 0.88, -depth * 0.35);
+      pipe.rotation.x = Math.PI / 2;
+      group.add(pipe);
+
+      const showerSquare = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.24), chromeMat);
+      showerSquare.position.set(0, height * 0.86, -depth * 0.18);
+      group.add(showerSquare);
+
+      // Ralo linear em inox
+      const drain = new THREE.Mesh(new THREE.BoxGeometry(width * 0.75, 0.008, 0.08), chromeMat);
+      drain.position.set(0, 0.004, -depth * 0.4);
+      group.add(drain);
+
+    } else if (isBathtub) {
+      // Banheira de Imersão Freestanding Contemporânea
+      const tubGeom = new THREE.CylinderGeometry(width * 0.48, width * 0.40, height, 32);
+      tubGeom.scale(1.0, 1.0, depth / width);
+      const tub = new THREE.Mesh(tubGeom, ceramicWhiteMat);
+      tub.position.y = height / 2;
+      tub.castShadow = true;
+      group.add(tub);
+
+      // Borda rim
+      const rimGeom = new THREE.TorusGeometry(width * 0.47, 0.035, 16, 32);
+      rimGeom.scale(1.0, depth / width, 1.0);
+      rimGeom.rotateX(Math.PI / 2);
+      const rim = new THREE.Mesh(rimGeom, ceramicWhiteMat);
+      rim.position.y = height;
+      group.add(rim);
+
+      // Torneira de piso monocomando
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, height + 0.25, 16), chromeMat);
+      stand.position.set(width * 0.48, (height + 0.25) / 2, 0);
+      group.add(stand);
+
+      const swan = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.016, 8, 16, Math.PI), chromeMat);
+      swan.position.set(width * 0.40, height + 0.25, 0);
+      swan.rotation.z = Math.PI / 2;
+      group.add(swan);
+
+    } else {
+      // Gabinete de Banheiro / Bancada com Cubas esculpidas e Espelho LED
+      const vanityH = height * 0.55;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, vanityH, depth * 0.88), freijoWoodMat);
+      body.position.set(0, vanityH / 2, 0);
+      body.castShadow = true;
+      group.add(body);
+
+      // Tampo em mármore esculpido
+      const topThick = 0.05;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(width, topThick, depth), calacattaMarbleMat);
+      top.position.y = vanityH + topThick / 2;
+      top.castShadow = true;
+      group.add(top);
+
+      // Cubas de apoio ou esculpidas (1 ou 2 dependendo da largura)
+      const isDouble = width >= 1.30 || normName.includes('duplo');
+      const basinCount = isDouble ? 2 : 1;
+      const basinOffset = isDouble ? width * 0.25 : 0;
+
+      for (let b = 0; b < basinCount; b++) {
+        const bx = isDouble ? (b === 0 ? -basinOffset : basinOffset) : 0;
+        const basin = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.34), ceramicWhiteMat);
+        basin.position.set(bx, vanityH + topThick + 0.06, 0);
+        basin.castShadow = true;
+        group.add(basin);
+
+        const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 12), blackSteelMat);
+        faucet.position.set(bx, vanityH + topThick + 0.12, -0.16);
+        group.add(faucet);
+      }
+
+      // Espelho com iluminação LED retroiluminada
+      const mirrorH = height * 0.70;
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, metalness: 0.95, roughness: 0.05 });
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(width * 0.92, mirrorH, 0.03), mirrorMat);
+      mirror.position.set(0, vanityH + topThick + mirrorH / 2 + 0.15, -depth * 0.44);
+      group.add(mirror);
+
+      const ledGlow = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, mirrorH + 0.04, 0.01), new THREE.MeshBasicMaterial({ color: 0xFDE68A }));
+      ledGlow.position.set(0, vanityH + topThick + mirrorH / 2 + 0.15, -depth * 0.45);
+      group.add(ledGlow);
+    }
+
+  // =================== GELADEIRA FRENCH DOOR / DUPLEX ===================
+  } else if (isFridge) {
+    const fridgeMat = stainlessSteelMat;
+    const bodyGeom = new THREE.BoxGeometry(width * 0.98, height, depth * 0.95);
+    const body = new THREE.Mesh(bodyGeom, fridgeMat);
+    body.position.y = height / 2;
+    body.castShadow = true;
+    group.add(body);
+
+    const isFrenchDoor = width > 0.80 || normName.includes('french');
+
+    if (isFrenchDoor) {
+      // Duas portas superiores verticais
+      const doorH = height * 0.65;
+      const doorW = width * 0.47;
+      const doorL = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.04), fridgeMat);
+      doorL.position.set(-width * 0.24, height - doorH / 2, depth / 2 + 0.01);
+      group.add(doorL);
+
+      const doorR = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.04), fridgeMat);
+      doorR.position.set(width * 0.24, height - doorH / 2, depth / 2 + 0.01);
+      group.add(doorR);
+
+      // Gaveta inferior freezer
+      const drawerH = height * 0.32;
+      const drawer = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, drawerH, 0.04), fridgeMat);
+      drawer.position.set(0, drawerH / 2 + 0.02, depth / 2 + 0.01);
+      group.add(drawer);
+
+      // Painel touch digital / dispenser de água na porta esquerda
+      const dispenser = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.015), new THREE.MeshStandardMaterial({ color: 0x0A0F1D, roughness: 0.1, metalness: 0.9 }));
+      dispenser.position.set(-width * 0.24, height - doorH / 2 + 0.05, depth / 2 + 0.035);
+      group.add(dispenser);
+
+      // Puxadores tubulares verticais
+      const handleGeom = new THREE.CylinderGeometry(0.012, 0.012, doorH * 0.6, 12);
+      const hL = new THREE.Mesh(handleGeom, blackSteelMat);
+      hL.position.set(-0.04, height - doorH / 2, depth / 2 + 0.045);
+      group.add(hL);
+
+      const hR = new THREE.Mesh(handleGeom, blackSteelMat);
+      hR.position.set(0.04, height - doorH / 2, depth / 2 + 0.045);
+      group.add(hR);
+    } else {
+      const topDoorH = height * 0.35;
+      const botDoorH = height * 0.62;
+      const topDoor = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, topDoorH, 0.03), fridgeMat);
+      topDoor.position.set(0, height - topDoorH / 2, depth / 2 + 0.01);
+      group.add(topDoor);
+
+      const botDoor = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, botDoorH, 0.03), fridgeMat);
+      botDoor.position.set(0, botDoorH / 2 + 0.02, depth / 2 + 0.01);
+      group.add(botDoor);
+    }
+
+  // =================== LAVA E SECA / LAVA-LOUÇAS / TANQUE / COIFA / ADEGA ===================
+  } else if (isWasher) {
+    const isCoifa = normName.includes('coifa');
+    const isTanque = normName.includes('tanque');
+    const isAdega = normName.includes('adega');
+
+    if (isCoifa) {
+      // Coifa Piramidal Inox
+      const baseH = height * 0.35;
+      const hoodBase = new THREE.Mesh(new THREE.BoxGeometry(width, baseH, depth), stainlessSteelMat);
+      hoodBase.position.y = baseH / 2;
+      hoodBase.castShadow = true;
+      group.add(hoodBase);
+
+      // Chaminé telescópica
+      const chimneyW = Math.min(width * 0.45, 0.35);
+      const chimneyD = Math.min(depth * 0.55, 0.32);
+      const chimneyH = height - baseH;
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(chimneyW, chimneyH, chimneyD), stainlessSteelMat);
+      chimney.position.set(0, baseH + chimneyH / 2, -depth * 0.05);
+      chimney.castShadow = true;
+      group.add(chimney);
+
+      const filter = new THREE.Mesh(new THREE.BoxGeometry(width * 0.85, 0.01, depth * 0.80), blackSteelMat);
+      filter.position.y = 0.01;
+      group.add(filter);
+
+    } else if (isTanque) {
+      // Tanque Inox com Gabinete
+      const cabH = height - 0.28;
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(width * 0.96, cabH, depth * 0.92), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.3 }));
+      cab.position.y = cabH / 2;
+      cab.castShadow = true;
+      group.add(cab);
+
+      const basin = new THREE.Mesh(new THREE.BoxGeometry(width, 0.28, depth), stainlessSteelMat);
+      basin.position.y = cabH + 0.14;
+      basin.castShadow = true;
+      group.add(basin);
+
+      const faucet = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 12), chromeMat);
+      faucet.position.set(0, height + 0.12, -depth * 0.35);
+      group.add(faucet);
+
+    } else if (isAdega) {
+      // Adega Climatizada Embutida
+      const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), blackSteelMat);
+      body.position.y = height / 2;
+      body.castShadow = true;
+      group.add(body);
+
+      const glassDoor = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, height * 0.94, 0.02), new THREE.MeshPhysicalMaterial({ color: 0x1E293B, transparent: true, opacity: 0.45, roughness: 0.1, transmission: 0.85 }));
+      glassDoor.position.set(0, height / 2, depth / 2 + 0.01);
+      group.add(glassDoor);
+
+      for (let s = 1; s <= 5; s++) {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(width * 0.85, 0.015, depth * 0.75), freijoWoodMat);
+        shelf.position.set(0, (height / 6) * s, 0);
+        group.add(shelf);
+      }
+
+    } else {
+      // Lava e Seca Frontal ou Lava-Louças
+      const applianceMat = normName.includes('titanium') || item.color === '#334155'
+        ? new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+        : stainlessSteelMat;
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), applianceMat);
+      body.position.y = height / 2;
+      body.castShadow = true;
+      group.add(body);
+
+      const panelH = height * 0.18;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, panelH, 0.02), new THREE.MeshStandardMaterial({ color: 0x0F172A, roughness: 0.2 }));
+      panel.position.set(0, height - panelH / 2 - 0.02, depth / 2 + 0.01);
+      group.add(panel);
+
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.015, 16), chromeMat);
+      knob.rotation.x = Math.PI / 2;
+      knob.position.set(0, height - panelH / 2 - 0.02, depth / 2 + 0.025);
+      group.add(knob);
+
+      const drumRadius = Math.min(width, height) * 0.32;
+      const doorRim = new THREE.Mesh(new THREE.TorusGeometry(drumRadius, 0.035, 16, 32), chromeMat);
+      doorRim.position.set(0, height * 0.42, depth / 2 + 0.01);
+      group.add(doorRim);
+
+      const drumGlass = new THREE.Mesh(new THREE.CylinderGeometry(drumRadius * 0.92, drumRadius * 0.92, 0.015, 24), new THREE.MeshPhysicalMaterial({ color: 0x0A0F1D, transparent: true, opacity: 0.6, roughness: 0.1 }));
+      drumGlass.rotation.x = Math.PI / 2;
+      drumGlass.position.set(0, height * 0.42, depth / 2 + 0.015);
+      group.add(drumGlass);
+    }
+
+  // =================== CHURRASQUEIRA GOURMET & ÁREA EXTERNA ===================
+  } else if (isBbq) {
+    const isSunbed = normName.includes('espreguicadeira');
+
+    if (isSunbed) {
+      // Espreguiçadeira Reclinável para Deck
+      const bedH = height * 0.35;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(width, bedH, depth), freijoWoodMat);
+      frame.position.y = bedH / 2;
+      frame.castShadow = true;
+      group.add(frame);
+
+      const reclineH = depth * 0.40;
+      const backrest = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.05, reclineH), mainMat);
+      backrest.position.set(0, bedH + 0.15, -depth * 0.28);
+      backrest.rotation.x = 0.45;
+      backrest.castShadow = true;
+      group.add(backrest);
+
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.06, depth * 0.60), mainMat);
+      cushion.position.set(0, bedH + 0.03, depth * 0.18);
+      cushion.castShadow = true;
+      group.add(cushion);
+
+    } else {
+      // Churrasqueira Gourmet em Alvenaria com Braseiro Inox e Coifa
+      const brickMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.9 });
+      const baseH = height * 0.38;
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(width, baseH, depth), brickMat);
+      base.position.y = baseH / 2;
+      base.castShadow = true;
+      group.add(base);
+
+      const hearthH = height * 0.28;
+      const hearthWalls = new THREE.Mesh(new THREE.BoxGeometry(width * 0.98, hearthH, depth * 0.98), brickMat);
+      hearthWalls.position.y = baseH + hearthH / 2;
+      hearthWalls.castShadow = true;
+      group.add(hearthWalls);
+
+      const firebox = new THREE.Mesh(new THREE.BoxGeometry(width * 0.76, hearthH * 0.85, depth * 0.75), new THREE.MeshStandardMaterial({ color: 0x1C1917, roughness: 0.95 }));
+      firebox.position.set(0, baseH + hearthH / 2, 0.04);
+      group.add(firebox);
+
+      for (let g = -width * 0.32; g <= width * 0.32; g += 0.06) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, depth * 0.65, 8), stainlessSteelMat);
+        bar.rotation.x = Math.PI / 2;
+        bar.position.set(g, baseH + 0.10, 0.04);
+        group.add(bar);
+      }
+
+      const hoodH = height - (baseH + hearthH);
+      const hoodGeom = new THREE.CylinderGeometry(width * 0.25, width * 0.48, hoodH, 4);
+      hoodGeom.rotateY(Math.PI / 4);
+      const hood = new THREE.Mesh(hoodGeom, blackSteelMat);
+      hood.position.set(0, baseH + hearthH + hoodH / 2, 0);
+      hood.castShadow = true;
+      group.add(hood);
+    }
+
+  // =================== TAPETE CONTEMPORÂNEO ===================
+  } else if (isRug) {
+    const rugH = 0.012;
+    const rugMat = new THREE.MeshStandardMaterial({
+      color: isSelected ? 0x38BDF8 : new THREE.Color(item.color || '#CBD5E1'),
+      roughness: 0.95,
+      metalness: 0.0,
+    });
+    const rugMesh = new THREE.Mesh(new THREE.BoxGeometry(width, rugH, depth), rugMat);
+    rugMesh.position.y = rugH / 2 + 0.003;
+    rugMesh.receiveShadow = true;
+    group.add(rugMesh);
+
+    const borderMat = new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.9 });
+    const borderMesh = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, 0.008, depth + 0.02), borderMat);
+    borderMesh.position.y = 0.004;
+    group.add(borderMesh);
+
+  // =================== PLANTAS ORNAMENTAIS / JARDIM VERTICAL / ÁRVORES ===================
   } else if (isPlant) {
-    // Vaso cônico contemporâneo
-    const potH = height * 0.42;
-    const potGeom = new THREE.CylinderGeometry(width * 0.45, width * 0.32, potH, 20);
-    const pot = new THREE.Mesh(potGeom, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 }));
-    pot.position.y = potH / 2;
-    pot.castShadow = true;
-    group.add(pot);
+    const isVerticalGarden = normName.includes('vertical') || normName.includes('jardim');
+    const isTallTree = normName.includes('ficus') || normName.includes('palmeira') || height > 1.2;
+    const isOrchid = normName.includes('orquidea');
+    const isSansevieria = normName.includes('espada') || normName.includes('tripe');
 
-    // Terra preta
-    const soil = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.42, width * 0.42, 0.02, 16), new THREE.MeshStandardMaterial({ color: 0x1C1917, roughness: 0.95 }));
-    soil.position.y = potH;
-    group.add(soil);
+    if (isVerticalGarden) {
+      // Painel de Jardim Vertical de Parede
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.06), freijoWoodMat);
+      panel.position.set(0, height / 2, 0);
+      panel.castShadow = true;
+      group.add(panel);
 
-    // Folhagem exuberante com rotações orgânicas
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.65 });
-    for (let i = 0; i < 9; i++) {
-      const leafGeom = new THREE.SphereGeometry(width * 0.32, 8, 8);
-      leafGeom.scale(1.4, 0.15, 0.85);
-      const leaf = new THREE.Mesh(leafGeom, leafMat);
-      const ang = (i / 9) * Math.PI * 2;
-      const rDist = width * 0.28;
-      leaf.position.set(Math.cos(ang) * rDist, potH + 0.15 + (i * 0.04), Math.sin(ang) * rDist);
-      leaf.rotation.set(0.35, ang, 0.25);
-      leaf.castShadow = true;
-      group.add(leaf);
+      const plantMat1 = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.7 });
+      const plantMat2 = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
+      const plantMat3 = new THREE.MeshStandardMaterial({ color: 0x4ADE80, roughness: 0.65 });
+
+      const cols = Math.max(3, Math.round(width / 0.25));
+      const rows = Math.max(4, Math.round(height / 0.25));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const mat = (r + c) % 3 === 0 ? plantMat1 : (r + c) % 3 === 1 ? plantMat2 : plantMat3;
+          const tuftGeom = new THREE.DodecahedronGeometry(0.10, 1);
+          tuftGeom.scale(1.2, 0.8, 0.9);
+          const tuft = new THREE.Mesh(tuftGeom, mat);
+          const x = -width / 2 + (width / (cols + 1)) * (c + 1) + (Math.sin(r + c) * 0.02);
+          const y = (height / (rows + 1)) * (r + 1) + (Math.cos(r + c) * 0.02);
+          tuft.position.set(x, y, 0.07);
+          tuft.rotation.set(Math.random() * 0.4, Math.random() * 0.4, Math.random() * 0.4);
+          tuft.castShadow = true;
+          group.add(tuft);
+        }
+      }
+    } else if (isTallTree) {
+      // Ficus Lyrata / Palmeira Raphis em Vaso Alto
+      const potH = height * 0.30;
+      const potRadius = width * 0.38;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(potRadius, potRadius * 0.75, potH, 24), new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.3 }));
+      pot.position.y = potH / 2;
+      pot.castShadow = true;
+      group.add(pot);
+
+      const trunkH = height * 0.65;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.035, trunkH, 12), freijoWoodMat);
+      trunk.position.y = potH + trunkH / 2 - 0.05;
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6, side: THREE.DoubleSide });
+      const leafCount = 14;
+      for (let l = 0; l < leafCount; l++) {
+        const leafGeom = new THREE.SphereGeometry(width * 0.28, 8, 8);
+        leafGeom.scale(1.5, 0.12, 0.8);
+        const leaf = new THREE.Mesh(leafGeom, foliageMat);
+        const ang = (l / leafCount) * Math.PI * 2;
+        const ly = potH + trunkH * 0.45 + (l * 0.04);
+        const rDist = width * 0.30;
+        leaf.position.set(Math.cos(ang) * rDist, ly, Math.sin(ang) * rDist);
+        leaf.rotation.set(0.35 + Math.sin(l) * 0.15, ang, 0.2);
+        leaf.castShadow = true;
+        group.add(leaf);
+      }
+    } else if (isOrchid) {
+      // Vaso de Orquídea com Flores Delicadas
+      const potH = height * 0.32;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.4, width * 0.3, potH, 16), ceramicWhiteMat);
+      pot.position.y = potH / 2;
+      group.add(pot);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.5 });
+      for (let i = 0; i < 4; i++) {
+        const lf = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.08), leafMat);
+        const ang = (i * Math.PI) / 2;
+        lf.position.set(Math.cos(ang) * 0.06, potH + 0.02, Math.sin(ang) * 0.06);
+        lf.rotation.y = ang;
+        group.add(lf);
+      }
+
+      const stem = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.006, 8, 16, Math.PI * 0.65), leafMat);
+      stem.position.set(0, potH + 0.18, 0);
+      stem.rotation.z = -Math.PI / 4;
+      group.add(stem);
+
+      const flowerMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3 });
+      for (let f = 0; f < 5; f++) {
+        const flower = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), flowerMat);
+        flower.scale.set(1.2, 0.6, 1.2);
+        flower.position.set(0.04 * f, potH + 0.22 + f * 0.05, 0.02 * f);
+        group.add(flower);
+      }
+    } else {
+      // Vaso Cônico Contemporâneo (Costela de Adão / Espada de São Jorge)
+      const potH = height * 0.42;
+      const potGeom = new THREE.CylinderGeometry(width * 0.45, width * 0.32, potH, 20);
+      const pot = new THREE.Mesh(potGeom, new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 }));
+      pot.position.y = potH / 2;
+      pot.castShadow = true;
+      group.add(pot);
+
+      if (isSansevieria) {
+        for (let t = 0; t < 3; t++) {
+          const ang = (t * Math.PI * 2) / 3;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, potH * 0.8, 8), freijoWoodMat);
+          leg.position.set(Math.cos(ang) * (width * 0.38), potH * 0.3, Math.sin(ang) * (width * 0.38));
+          group.add(leg);
+        }
+      }
+
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.42, width * 0.42, 0.02, 16), new THREE.MeshStandardMaterial({ color: 0x1C1917, roughness: 0.95 }));
+      soil.position.y = potH;
+      group.add(soil);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803D, roughness: 0.65 });
+      for (let i = 0; i < 9; i++) {
+        const leafGeom = new THREE.SphereGeometry(width * 0.32, 8, 8);
+        leafGeom.scale(1.4, 0.15, 0.85);
+        const leaf = new THREE.Mesh(leafGeom, leafMat);
+        const ang = (i / 9) * Math.PI * 2;
+        const rDist = width * 0.28;
+        leaf.position.set(Math.cos(ang) * rDist, potH + 0.15 + (i * 0.04), Math.sin(ang) * rDist);
+        leaf.rotation.set(0.35, ang, 0.25);
+        leaf.castShadow = true;
+        group.add(leaf);
+      }
     }
 
   // =================== LUSTRE / PENDENTE DE DESIGN ===================
   } else if (isLighting) {
-    // Fio de sustentação suspenso
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 1.2, 8), blackSteelMat);
     cord.position.y = height + 0.6;
     group.add(cord);
 
-    // Anel de LED dourado ou globo leitoso
     const ring = new THREE.Mesh(new THREE.TorusGeometry(width * 0.45, 0.025, 12, 32), goldBrassMat);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = height;
     ring.castShadow = true;
     group.add(ring);
 
-    // Luz difusa interna
     const lightGlow = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({ color: 0xFDE68A }));
     lightGlow.position.y = height;
     group.add(lightGlow);
 
   // =================== OBJETO ARQUITETÔNICO GERAL ===================
   } else {
-    // Bloco volumétrico arquitetônico
     const bodyGeom = new THREE.BoxGeometry(width, height, depth);
     const body = new THREE.Mesh(bodyGeom, mainMat);
     body.position.y = height * 0.5;
@@ -1819,7 +2536,6 @@ function buildProceduralFurnitureMesh(item: PlacedFurnitureItem, isSelected: boo
     body.receiveShadow = true;
     group.add(body);
 
-    // Se houver desenho importado, projeta na fachada frontal sem distorcer as laterais
     if (facadeMat) {
       const facadeGeom = new THREE.PlaneGeometry(width * 0.98, height * 0.98);
       const facade = new THREE.Mesh(facadeGeom, facadeMat);
