@@ -647,7 +647,7 @@ export function Planner2DCanvas({
       } else if (op.type === 'door_glass_sliding') {
         dimText = `P. Vidro Correr ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
       } else if (op.type === 'opening_passage') {
-        dimText = `Vão Livre ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
+        dimText = `Vão Livre Comp: ${op.width.toFixed(2)}m (Alt: ${op.height.toFixed(2)}m)`;
       } else if (op.type.startsWith('window')) {
         const tag = op.type === 'window_bathroom' ? 'J. Banheiro' : op.type === 'window_large' ? 'J. Ampla' : 'Janela';
         dimText = `${tag} ${op.width.toFixed(2)}x${op.height.toFixed(2)} / p:${(op.elevation || 1.0).toFixed(2)}m`;

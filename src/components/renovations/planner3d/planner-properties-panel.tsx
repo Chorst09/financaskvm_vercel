@@ -1151,15 +1151,15 @@ export function PlannerPropertiesPanel({
 
           <div>
             <div className="flex justify-between text-xs text-slate-400 mb-1">
-              <span>{opening.type === 'pass_through' ? 'Comprimento do Vão' : 'Largura'}</span>
+              <span>{opening.type === 'pass_through' ? 'Comprimento do Vão' : (opening.type === 'opening_passage' ? 'Comprimento do Vão Livre' : 'Largura')}</span>
               <span className="text-white font-mono">{opening.width.toFixed(2)} m</span>
             </div>
             <Input
               type="number"
               step="0.05"
               min="0.40"
-              max="5.00"
-              className="h-8 bg-slate-800 border-slate-700 text-xs"
+              max="20.00"
+              className="h-8 bg-slate-800 border-slate-700 text-xs font-mono"
               value={opening.width}
               onChange={e => {
                 const val = parseFloat(e.target.value) || 0.6;
@@ -1181,7 +1181,7 @@ export function PlannerPropertiesPanel({
               step="0.05"
               min="0.40"
               max="3.50"
-              className="h-8 bg-slate-800 border-slate-700 text-xs"
+              className="h-8 bg-slate-800 border-slate-700 text-xs font-mono"
               value={opening.height}
               onChange={e => updateOpening({ height: parseFloat(e.target.value) || 1.0 })}
             />
@@ -1197,12 +1197,145 @@ export function PlannerPropertiesPanel({
               step="0.05"
               min="0.00"
               max="2.50"
-              className="h-8 bg-slate-800 border-slate-700 text-xs"
+              className="h-8 bg-slate-800 border-slate-700 text-xs font-mono"
               value={opening.elevation}
               onChange={e => updateOpening({ elevation: parseFloat(e.target.value) || 0 })}
             />
           </div>
         </div>
+
+        {/* CONFIGURAÇÃO EXCLUSIVA: VÃO LIVRE / PASSAGEM ABERTA */}
+        {opening.type === 'opening_passage' && (
+          <div className="space-y-3 bg-gradient-to-b from-purple-950/30 to-slate-800/40 p-3 rounded-lg border border-purple-800/50">
+            <div className="flex items-center justify-between text-xs font-bold text-purple-300">
+              <span className="flex items-center gap-1.5">
+                <Ruler className="h-3.5 w-3.5 text-purple-400" />
+                <span>Comprimento do Vão Livre</span>
+              </span>
+              <span className="text-white font-mono font-bold">{opening.width.toFixed(2)} m</span>
+            </div>
+
+            <div className="bg-slate-900/80 p-2.5 rounded-md border border-purple-700/60 shadow-inner space-y-2">
+              <span className="text-[11px] text-slate-300 font-semibold block">Ajuste Fino de Comprimento</span>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Input
+                    type="number"
+                    step="0.05"
+                    min="0.40"
+                    max="20.00"
+                    className="h-8 bg-slate-800 border-purple-600/70 text-xs text-slate-100 font-bold focus:border-purple-400 pr-7 font-mono"
+                    value={opening.width}
+                    onChange={e => {
+                      const val = parseFloat(e.target.value) || 0.40;
+                      updateOpening({ width: val });
+                    }}
+                  />
+                  <span className="absolute right-2 top-2 text-[10px] text-slate-400 font-mono">m</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                    onClick={() => updateOpening({ width: Math.max(0.40, Number((opening.width - 0.10).toFixed(2))) })}
+                    title="Diminuir 10 cm"
+                  >
+                    -0.1
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                    onClick={() => updateOpening({ width: Number((opening.width + 0.10).toFixed(2)) })}
+                    title="Aumentar 10 cm"
+                  >
+                    +0.1
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-2 text-[11px] bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-300"
+                    onClick={() => updateOpening({ width: Number((opening.width + 0.50).toFixed(2)) })}
+                    title="Aumentar 50 cm"
+                  >
+                    +0.5
+                  </Button>
+                </div>
+              </div>
+
+              {/* Atalhos rápidos de comprimento de vão livre */}
+              <div className="pt-1">
+                <span className="text-[10px] text-slate-400 block mb-1">Medidas Padrão de Projeto:</span>
+                <div className="grid grid-cols-4 gap-1">
+                  {[
+                    { label: '0.80m', val: 0.80, desc: 'Porta padrão' },
+                    { label: '0.90m', val: 0.90, desc: 'Acessível' },
+                    { label: '1.20m', val: 1.20, desc: 'Corredor largo' },
+                    { label: '1.50m', val: 1.50, desc: 'Vão duplo' },
+                    { label: '2.00m', val: 2.00, desc: 'Vão amplo' },
+                    { label: '2.50m', val: 2.50, desc: 'Ambiente integrado' },
+                    { label: '3.00m', val: 3.00, desc: 'Salão / Varanda' },
+                    { label: '4.00m', val: 4.00, desc: 'Vão livre total' },
+                  ].map(preset => (
+                    <button
+                      key={preset.val}
+                      type="button"
+                      onClick={() => updateOpening({ width: preset.val })}
+                      className={`py-1 px-1 rounded text-[10px] font-mono border text-center transition ${
+                        Math.abs(opening.width - preset.val) < 0.04
+                          ? 'bg-purple-600 border-purple-400 text-white font-bold'
+                          : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'
+                      }`}
+                      title={preset.desc}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Altura do Vão */}
+            <div className="p-2.5 bg-slate-900/80 rounded-md border border-purple-700/60 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-semibold">Altura do Vão</span>
+                <span className="text-white font-mono font-bold">{opening.height.toFixed(2)} m</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => updateOpening({ height: 2.10, elevation: 0 })}
+                  className={`h-7 text-[11px] ${
+                    Math.abs(opening.height - 2.10) < 0.05
+                      ? 'bg-purple-600 text-white border-purple-400 font-bold'
+                      : 'bg-slate-800 border-slate-700 text-slate-300'
+                  }`}
+                >
+                  Padrão (2.10m com verga)
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const wall = project.walls.find(w => w.id === opening.wallId);
+                    const ceilingH = wall?.height || project.settings?.wallDefaultHeight || 2.80;
+                    updateOpening({ height: ceilingH, elevation: 0 });
+                  }}
+                  className={`h-7 text-[11px] ${
+                    opening.height > 2.40
+                      ? 'bg-purple-600 text-white border-purple-400 font-bold'
+                      : 'bg-slate-800 border-slate-700 text-slate-300'
+                  }`}
+                  title="Abre o vão até o teto completo, sem verga de alvenaria no topo"
+                >
+                  Até o Teto ({project.settings?.wallDefaultHeight || 2.80}m)
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* CONFIGURAÇÃO EXCLUSIVA: PASSA-PRATOS COM BANCADA DE MÁRMORE OU GRANITO */}
         {opening.type === 'pass_through' && (
