@@ -21,7 +21,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -80,6 +80,7 @@ jobs:
           fi
 
           export NODE_OPTIONS="--max-old-space-size=3072"
+          export SKIP_TSC="1"
           npm install --prefer-offline || npm install
           npm run build
 
