@@ -6,6 +6,9 @@ export type ToolMode =
   | 'wall' 
   | 'room_rect' 
   | 'door' 
+  | 'door_glass'
+  | 'passage'
+  | 'pass_through'
   | 'window' 
   | 'furniture' 
   | 'measure';
@@ -39,9 +42,14 @@ export type OpeningType =
   | 'door_single' 
   | 'door_double' 
   | 'door_sliding' 
+  | 'door_glass_sliding'
+  | 'opening_passage'
+  | 'pass_through'
   | 'window_standard' 
   | 'window_large' 
   | 'window_bathroom';
+
+export type CountertopMaterial = 'granite' | 'marble' | 'wood' | 'concrete' | 'none';
 
 export interface Opening {
   id: string;
@@ -50,8 +58,15 @@ export interface Opening {
   position: number;  // Distance along wall from start (in meters)
   width: number;     // In meters
   height: number;    // In meters
-  elevation: number; // Height from floor in meters (0 for doors, ~1.0 for windows)
+  elevation: number; // Height from floor in meters (0 for doors, ~1.0 for windows, ~0.9-1.1 for passa-pratos)
   floorIndex?: number;
+  countertopMaterial?: CountertopMaterial;
+  countertopColor?: string;
+  countertopFinishName?: string;
+  countertopDepth?: number; // Profundidade da bancada em metros (ex: 0.35m - 0.40m)
+  frameColor?: string;      // Cor da esquadria / trilho / guarnição
+  glassColor?: string;      // Cor/tom do vidro
+  glassOpacity?: number;    // Opacidade do vidro (0.1 a 0.9)
 }
 
 export interface RoomZone {

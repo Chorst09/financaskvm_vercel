@@ -56,6 +56,7 @@ import {
   ArrowUpRight,
   Trash2,
   Hand,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -684,10 +685,49 @@ export function PlannerStudio({
                 ? 'bg-amber-600 text-white font-bold shadow-sm' 
                 : 'bg-slate-800/90 text-amber-300 hover:bg-slate-700 hover:text-white border border-slate-700'
             }`}
-            title="Inserir porta na parede com vão automático"
+            title="Inserir porta de giro na parede"
           >
             <DoorOpen className="h-3.5 w-3.5 text-amber-400" />
-            <span>Inserir Porta</span>
+            <span>Porta</span>
+          </button>
+
+          <button
+            onClick={() => handleActivateTool('door_glass')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'door_glass' 
+                ? 'bg-cyan-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-cyan-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Inserir porta de vidro de correr com esquadrias e trilhos"
+          >
+            <AppWindow className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Porta Vidro</span>
+          </button>
+
+          <button
+            onClick={() => handleActivateTool('passage')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'passage' 
+                ? 'bg-purple-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-purple-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Inserir vão livre / passagem aberta sem folha de porta"
+          >
+            <Square className="h-3.5 w-3.5 text-purple-400" />
+            <span>Vão Livre</span>
+          </button>
+
+          <button
+            onClick={() => handleActivateTool('pass_through')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'pass_through' 
+                ? 'bg-pink-600 text-white font-bold shadow-sm' 
+                : 'bg-slate-800/90 text-pink-300 hover:bg-slate-700 hover:text-white border border-slate-700'
+            }`}
+            title="Inserir passa-pratos com bancada de mármore ou granito"
+          >
+            <UtensilsCrossed className="h-3.5 w-3.5 text-pink-400" />
+            <span>Passa-Pratos</span>
           </button>
 
           <button
@@ -700,7 +740,7 @@ export function PlannerStudio({
             title="Inserir janela na parede com esquadria e peitoril"
           >
             <AppWindow className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Inserir Janela</span>
+            <span>Janela</span>
           </button>
 
           <div className="h-4 w-px bg-slate-800 mx-1.5" />

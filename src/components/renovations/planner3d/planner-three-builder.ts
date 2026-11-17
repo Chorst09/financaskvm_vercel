@@ -577,7 +577,153 @@ export function buildSceneFromProject(
 
           const opMid = op.position - length / 2;
 
-          if (op.type.startsWith('window')) {
+          if (op.type === 'pass_through') {
+            // ================= 3D: PASSA-PRATOS COM BANCADA DE MÁRMORE OU GRANITO =================
+            const breastHeight = op.elevation || 0.95;
+            if (breastHeight > 0.05) {
+              const breastGeom = new THREE.BoxGeometry(op.width, breastHeight, thickness);
+              const breastMesh = new THREE.Mesh(breastGeom, wallMaterial);
+              breastMesh.position.set(opMid, breastHeight / 2, 0);
+              breastMesh.castShadow = true;
+              breastMesh.receiveShadow = true;
+              wallGroup.add(breastMesh);
+
+              const windowBbGeom = new THREE.BoxGeometry(op.width, baseboardHeight, baseboardThick);
+              const windowBbMesh = new THREE.Mesh(windowBbGeom, baseboardMat);
+              windowBbMesh.position.set(opMid, baseboardHeight / 2, 0);
+              wallGroup.add(windowBbMesh);
+            }
+
+            // Bancada de Pedra (Mármore ou Granito polido saliente)
+            const cDepth = op.countertopDepth || 0.38;
+            const cWidth = op.width + 0.12;
+            const cThick = 0.04;
+            const stoneColorHex = op.countertopColor
+              ? parseInt(op.countertopColor.replace('#', '0x'), 16)
+              : (op.countertopMaterial === 'marble' ? 0xF8FAFC : 0x1E293B);
+
+            const stoneMat = new THREE.MeshStandardMaterial({
+              color: stoneColorHex,
+              roughness: 0.15,
+              metalness: 0.08,
+            });
+            const counterGeom = new THREE.BoxGeometry(cWidth, cThick, cDepth);
+            const counterMesh = new THREE.Mesh(counterGeom, stoneMat);
+            counterMesh.position.set(opMid, breastHeight + cThick / 2, 0);
+            counterMesh.castShadow = true;
+            counterMesh.receiveShadow = true;
+            wallGroup.add(counterMesh);
+
+            // Alisar superior do vão
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0xF1F5F9, roughness: 0.4 });
+            const topTrimGeom = new THREE.BoxGeometry(op.width + 0.08, 0.04, thickness + 0.02);
+            const topTrim = new THREE.Mesh(topTrimGeom, trimMat);
+            const passTop = breastHeight + op.height;
+            topTrim.position.set(opMid, passTop, 0);
+            wallGroup.add(topTrim);
+
+            // Verga de alvenaria acima do passa-pratos
+            const lintelH = renderedWallHeight - passTop;
+            if (lintelH > 0.02) {
+              const lintelGeom = new THREE.BoxGeometry(op.width, lintelH, thickness);
+              const lintelMesh = new THREE.Mesh(lintelGeom, wallMaterial);
+              lintelMesh.position.set(opMid, passTop + lintelH / 2, 0);
+              lintelMesh.castShadow = true;
+              lintelMesh.receiveShadow = true;
+              wallGroup.add(lintelMesh);
+            }
+          } else if (op.type === 'door_glass_sliding') {
+            // ================= 3D: PORTA DE VIDRO DE CORRER =================
+            const doorHeight = Math.min(op.height, renderedWallHeight);
+            const frameColorHex = op.frameColor ? parseInt(op.frameColor.replace('#', '0x'), 16) : 0x1E293B;
+            const glassColorHex = op.glassColor ? parseInt(op.glassColor.replace('#', '0x'), 16) : 0xBAE6FD;
+
+            const trackMat = new THREE.MeshStandardMaterial({ color: frameColorHex, roughness: 0.3, metalness: 0.8 });
+
+            // Trilho superior de alumínio
+            const topTrackGeom = new THREE.BoxGeometry(op.width, 0.05, thickness * 0.45);
+            const topTrack = new THREE.Mesh(topTrackGeom, trackMat);
+            topTrack.position.set(opMid, doorHeight - 0.025, 0);
+            wallGroup.add(topTrack);
+
+            // Trilho inferior
+            const botTrackGeom = new THREE.BoxGeometry(op.width, 0.015, thickness * 0.45);
+            const botTrack = new THREE.Mesh(botTrackGeom, trackMat);
+            botTrack.position.set(opMid, 0.0075, 0);
+            wallGroup.add(botTrack);
+
+            // Duas folhas de vidro deslizantes transpassadas
+            const panelW = op.width * 0.54;
+            const panelH = doorHeight - 0.06;
+            const glassMat = new THREE.MeshPhysicalMaterial({
+              color: glassColorHex,
+              transparent: true,
+              opacity: op.glassOpacity ?? 0.38,
+              roughness: 0.05,
+              transmission: 0.88,
+              thickness: 0.03,
+            });
+
+            const glassGeom = new THREE.BoxGeometry(panelW, panelH, 0.012);
+            const glass1 = new THREE.Mesh(glassGeom, glassMat);
+            glass1.position.set(opMid - op.width * 0.23, doorHeight / 2, 0.02);
+            wallGroup.add(glass1);
+
+            const glass2 = new THREE.Mesh(glassGeom, glassMat);
+            glass2.position.set(opMid + op.width * 0.23, doorHeight / 2, -0.02);
+            wallGroup.add(glass2);
+
+            // Puxadores verticais em alumínio
+            const handleGeom = new THREE.BoxGeometry(0.025, 0.40, 0.03);
+            const h1 = new THREE.Mesh(handleGeom, trackMat);
+            h1.position.set(opMid - 0.02, 1.05, 0.04);
+            wallGroup.add(h1);
+
+            const h2 = new THREE.Mesh(handleGeom, trackMat);
+            h2.position.set(opMid + 0.02, 1.05, -0.04);
+            wallGroup.add(h2);
+
+            // Verga de alvenaria acima da porta de vidro
+            const doorLintelH = renderedWallHeight - doorHeight;
+            if (doorLintelH > 0.02) {
+              const dLintelGeom = new THREE.BoxGeometry(op.width, doorLintelH, thickness);
+              const dLintelMesh = new THREE.Mesh(dLintelGeom, wallMaterial);
+              dLintelMesh.position.set(opMid, doorHeight + doorLintelH / 2, 0);
+              dLintelMesh.castShadow = true;
+              dLintelMesh.receiveShadow = true;
+              wallGroup.add(dLintelMesh);
+            }
+          } else if (op.type === 'opening_passage') {
+            // ================= 3D: VÃO LIVRE / PASSAGEM SEM PORTA =================
+            const doorHeight = Math.min(op.height, renderedWallHeight);
+            const casingMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.4 });
+
+            // Guarnições/alisares laterais e superiores
+            const topCasingGeom = new THREE.BoxGeometry(op.width + 0.12, 0.06, thickness + 0.02);
+            const topCasing = new THREE.Mesh(topCasingGeom, casingMat);
+            topCasing.position.set(opMid, doorHeight + 0.03, 0);
+            wallGroup.add(topCasing);
+
+            const sideCasingGeom = new THREE.BoxGeometry(0.05, doorHeight, thickness + 0.02);
+            const sideLeft = new THREE.Mesh(sideCasingGeom, casingMat);
+            sideLeft.position.set(opMid - op.width / 2 + 0.025, doorHeight / 2, 0);
+            wallGroup.add(sideLeft);
+
+            const sideRight = new THREE.Mesh(sideCasingGeom, casingMat);
+            sideRight.position.set(opMid + op.width / 2 - 0.025, doorHeight / 2, 0);
+            wallGroup.add(sideRight);
+
+            // Verga de alvenaria acima da passagem
+            const doorLintelH = renderedWallHeight - doorHeight;
+            if (doorLintelH > 0.02) {
+              const dLintelGeom = new THREE.BoxGeometry(op.width, doorLintelH, thickness);
+              const dLintelMesh = new THREE.Mesh(dLintelGeom, wallMaterial);
+              dLintelMesh.position.set(opMid, doorHeight + doorLintelH / 2, 0);
+              dLintelMesh.castShadow = true;
+              dLintelMesh.receiveShadow = true;
+              wallGroup.add(dLintelMesh);
+            }
+          } else if (op.type.startsWith('window')) {
             const breastHeight = op.elevation || 1.0;
             if (breastHeight > 0.05) {
               const breastGeom = new THREE.BoxGeometry(op.width, breastHeight, thickness);

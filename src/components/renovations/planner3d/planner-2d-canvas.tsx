@@ -173,7 +173,15 @@ export function Planner2DCanvas({
     if (isPanning) return 'cursor-grabbing';
     if (toolMode === 'pan') return 'cursor-grab';
     if (draggingWallVertex || draggingWall || draggingRoom || isDraggingItem) return 'cursor-move';
-    if (toolMode === 'wall' || toolMode === 'room_rect' || toolMode === 'door' || toolMode === 'window') return 'cursor-crosshair';
+    if (
+      toolMode === 'wall' || 
+      toolMode === 'room_rect' || 
+      toolMode === 'door' || 
+      toolMode === 'door_glass' || 
+      toolMode === 'passage' || 
+      toolMode === 'pass_through' || 
+      toolMode === 'window'
+    ) return 'cursor-crosshair';
     return 'cursor-default';
   };
 
@@ -412,7 +420,7 @@ export function Planner2DCanvas({
       }
     });
 
-    // 4. Draw Openings (Doors & Windows) do Pavimento Ativo
+    // 4. Draw Openings (Portas, Janelas, Portas de Vidro de Correr, Passa-Pratos, Vãos Livres) do Pavimento Ativo
     currentOpenings.forEach(op => {
       const wall = currentWalls.find(w => w.id === op.wallId);
       if (!wall) return;
@@ -428,30 +436,157 @@ export function Planner2DCanvas({
       const screenPos = metersToScreen(opCenterX, opCenterY);
       const angle = Math.atan2(dy, dx);
       const widthPx = op.width * zoom;
+      const wallThicknessPx = (wall.thickness || 0.15) * zoom;
+      const isSelected = op.id === selectedId;
 
       ctx.save();
       ctx.translate(screenPos.x, screenPos.y);
       ctx.rotate(angle);
 
-      if (op.type.startsWith('window')) {
-        // Window symbol: blue double lines
+      // Limpar o vão da parede para que a abertura fique vazada
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(-widthPx / 2, -wallThicknessPx / 2 - 2, widthPx, wallThicknessPx + 4);
+
+      if (op.type === 'pass_through') {
+        // ================= PASSA-PRATOS COM BANCADA DE MÁRMORE OU GRANITO =================
+        const depthM = op.countertopDepth || 0.38;
+        const depthPx = depthM * zoom;
+        const stoneColor = op.countertopColor || (op.countertopMaterial === 'marble' ? '#F8FAFC' : '#1E293B');
+
+        // Vão de alvenaria nos cantos
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(-widthPx / 2, wallThicknessPx / 2);
+        ctx.moveTo(widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(widthPx / 2, wallThicknessPx / 2);
+        ctx.stroke();
+
+        // Bancada saliente de pedra (Mármore ou Granito)
+        ctx.save();
+        ctx.fillStyle = stoneColor;
+        ctx.strokeStyle = isSelected ? '#38BDF8' : '#CBD5E1';
+        ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.roundRect(-widthPx / 2 - 3, -depthPx / 2, widthPx + 6, depthPx, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Linha de brilho polido chanfrado da pedra
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.40)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -depthPx / 2 + 3);
+        ctx.lineTo(widthPx / 2, -depthPx / 2 + 3);
+        ctx.stroke();
+
+        // Efeito pontilhado sutil de granito
+        if (op.countertopMaterial === 'granite') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+          const dots = [-widthPx / 3, 0, widthPx / 3];
+          dots.forEach(dotX => {
+            ctx.beginPath();
+            ctx.arc(dotX, 0, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        ctx.restore();
+
+      } else if (op.type === 'door_glass_sliding') {
+        // ================= PORTA DE VIDRO DE CORRER =================
+        const frameCol = op.frameColor || '#1E293B';
+        ctx.strokeStyle = frameCol;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(widthPx / 2, -wallThicknessPx / 2);
+        ctx.moveTo(-widthPx / 2, wallThicknessPx / 2);
+        ctx.lineTo(widthPx / 2, wallThicknessPx / 2);
+        ctx.stroke();
+
+        // Duas folhas de vidro deslizantes transpassadas
+        const halfW = widthPx / 2;
+        const panelW = widthPx * 0.54;
+        const glassCol = op.glassColor || '#38BDF8';
+
+        // Folha 1 (Esquerda)
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.strokeStyle = isSelected ? '#38BDF8' : glassCol;
+        ctx.lineWidth = 2;
+        ctx.fillRect(-halfW + 2, -wallThicknessPx / 4 - 3, panelW, 5);
+        ctx.strokeRect(-halfW + 2, -wallThicknessPx / 4 - 3, panelW, 5);
+
+        // Folha 2 (Direita)
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.fillRect(halfW - panelW - 2, wallThicknessPx / 4 - 2, panelW, 5);
+        ctx.strokeRect(halfW - panelW - 2, wallThicknessPx / 4 - 2, panelW, 5);
+
+        // Indicador gráfico de deslize (setas de correr)
+        ctx.fillStyle = '#38BDF8';
+        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⇄', 0, 0);
+
+      } else if (op.type === 'opening_passage') {
+        // ================= PASSAGEM ABERTA / VÃO LIVRE (SEM PORTA) =================
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -wallThicknessPx / 2 - 2);
+        ctx.lineTo(-widthPx / 2, wallThicknessPx / 2 + 2);
+        ctx.moveTo(widthPx / 2, -wallThicknessPx / 2 - 2);
+        ctx.lineTo(widthPx / 2, wallThicknessPx / 2 + 2);
+        ctx.stroke();
+
+        // Linha pontilhada suave no piso indicando abertura / passagem livre
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, 0);
+        ctx.lineTo(widthPx / 2, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+      } else if (op.type.startsWith('window')) {
+        // ================= JANELA (PADRÃO / AMPLA / BANHEIRO) =================
         ctx.fillStyle = '#0F172A';
         ctx.fillRect(-widthPx / 2, -4, widthPx, 8);
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = isSelected ? '#38BDF8' : '#38BDF8';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(-widthPx / 2, -2);
         ctx.lineTo(widthPx / 2, -2);
         ctx.moveTo(-widthPx / 2, 2);
         ctx.lineTo(widthPx / 2, 2);
         ctx.stroke();
+
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(-widthPx / 2, wallThicknessPx / 2);
+        ctx.moveTo(widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(widthPx / 2, wallThicknessPx / 2);
+        ctx.stroke();
+
       } else {
-        // Door symbol: opening + swing arc
+        // ================= PORTA DE GIRO / PORTA CONVENCIONAL =================
         ctx.fillStyle = '#0F172A';
         ctx.fillRect(-widthPx / 2, -5, widthPx, 10);
 
-        // Door leaf & arc
-        ctx.strokeStyle = '#F59E0B';
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(-widthPx / 2, wallThicknessPx / 2);
+        ctx.moveTo(widthPx / 2, -wallThicknessPx / 2);
+        ctx.lineTo(widthPx / 2, wallThicknessPx / 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = isSelected ? '#38BDF8' : '#F59E0B';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(-widthPx / 2, 0);
@@ -464,6 +599,43 @@ export function Planner2DCanvas({
         ctx.stroke();
         ctx.setLineDash([]);
       }
+
+      // ================= COTA / MEDIDAS ARQUITETÔNICAS VISÍVEIS DA ABERTURA =================
+      let dimText = '';
+      if (op.type === 'pass_through') {
+        const mat = op.countertopMaterial === 'marble' ? 'Mármore' : op.countertopMaterial === 'granite' ? 'Granito' : '';
+        dimText = `Passa-Pratos ${op.width.toFixed(2)}x${op.height.toFixed(2)} / p:${(op.elevation || 0.95).toFixed(2)}m${mat ? ` • ${mat}` : ''}`;
+      } else if (op.type === 'door_glass_sliding') {
+        dimText = `P. Vidro Correr ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
+      } else if (op.type === 'opening_passage') {
+        dimText = `Vão Livre ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
+      } else if (op.type.startsWith('window')) {
+        const tag = op.type === 'window_bathroom' ? 'J. Banheiro' : op.type === 'window_large' ? 'J. Ampla' : 'Janela';
+        dimText = `${tag} ${op.width.toFixed(2)}x${op.height.toFixed(2)} / p:${(op.elevation || 1.0).toFixed(2)}m`;
+      } else if (op.type === 'door_double') {
+        dimText = `P. Dupla ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
+      } else if (op.type === 'door_sliding') {
+        dimText = `P. Correr ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
+      } else {
+        dimText = `Porta ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
+      }
+
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      const badgeW = ctx.measureText(dimText).width + 10;
+      const badgeY = op.type === 'pass_through' 
+        ? ((op.countertopDepth || 0.38) * zoom) / 2 + 13
+        : wallThicknessPx / 2 + 13;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fillRect(-badgeW / 2, badgeY - 7, badgeW, 14);
+      ctx.strokeStyle = isSelected ? '#38BDF8' : 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-badgeW / 2, badgeY - 7, badgeW, 14);
+
+      ctx.fillStyle = isSelected ? '#38BDF8' : '#F8FAFC';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(dimText, 0, badgeY);
 
       ctx.restore();
     });
@@ -730,8 +902,15 @@ export function Planner2DCanvas({
       ctx.restore();
     }
 
-    // 9. Draw Door / Window Snapping Cursor Preview
-    if ((toolMode === 'door' || toolMode === 'window') && currentWalls.length > 0) {
+    // 9. Draw Door / Window / Pass-Through / Passage Snapping Cursor Preview
+    const isOpeningTool = 
+      toolMode === 'door' || 
+      toolMode === 'door_glass' || 
+      toolMode === 'passage' || 
+      toolMode === 'pass_through' || 
+      toolMode === 'window';
+
+    if (isOpeningTool && currentWalls.length > 0) {
       let closestWall: Wall | null = null;
       let minDistance = 1.2;
       let bestX = 0;
@@ -761,22 +940,43 @@ export function Planner2DCanvas({
 
       if (closestWall) {
         const screenP = metersToScreen(bestX, bestY);
-        const opWidth = toolMode === 'door' ? 0.80 : 1.40;
+        let opWidth = 0.80;
+        let opLabel = 'Porta';
+        let opColor = '#F59E0B';
+
+        if (toolMode === 'door_glass') {
+          opWidth = 1.80;
+          opLabel = 'Porta Vidro Correr';
+          opColor = '#38BDF8';
+        } else if (toolMode === 'passage') {
+          opWidth = 0.90;
+          opLabel = 'Vão Livre / Passagem';
+          opColor = '#A855F7';
+        } else if (toolMode === 'pass_through') {
+          opWidth = 1.20;
+          opLabel = 'Passa-Pratos c/ Bancada';
+          opColor = '#EC4899';
+        } else if (toolMode === 'window') {
+          opWidth = 1.40;
+          opLabel = 'Janela';
+          opColor = '#10B981';
+        }
+
         const opWidthPx = opWidth * zoom;
 
         ctx.save();
         ctx.translate(screenP.x, screenP.y);
         ctx.rotate(wallAngle);
 
-        ctx.fillStyle = toolMode === 'door' ? 'rgba(245, 158, 11, 0.4)' : 'rgba(16, 185, 129, 0.4)';
-        ctx.strokeStyle = toolMode === 'door' ? '#F59E0B' : '#10B981';
+        ctx.fillStyle = `${opColor}33`;
+        ctx.strokeStyle = opColor;
         ctx.lineWidth = 2;
-        ctx.fillRect(-opWidthPx / 2, -6, opWidthPx, 12);
-        ctx.strokeRect(-opWidthPx / 2, -6, opWidthPx, 12);
+        ctx.fillRect(-opWidthPx / 2, -7, opWidthPx, 14);
+        ctx.strokeRect(-opWidthPx / 2, -7, opWidthPx, 14);
 
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 11px system-ui, sans-serif';
-        ctx.fillText(`${toolMode === 'door' ? 'Porta' : 'Janela'} (${opWidth.toFixed(2)}m)`, -opWidthPx / 2, -12);
+        ctx.fillText(`${opLabel} (${opWidth.toFixed(2)}m)`, -opWidthPx / 2, -14);
 
         ctx.restore();
       }
@@ -882,7 +1082,13 @@ export function Planner2DCanvas({
       return;
     }
 
-    if (toolMode === 'door' || toolMode === 'window') {
+    if (
+      toolMode === 'door' || 
+      toolMode === 'door_glass' || 
+      toolMode === 'passage' || 
+      toolMode === 'pass_through' || 
+      toolMode === 'window'
+    ) {
       // Find nearest wall no pavimento ativo
       let closestWall: Wall | null = null;
       let minDistance = 1.2; // 1.2 meters snap radius
@@ -911,16 +1117,73 @@ export function Planner2DCanvas({
 
       if (closestWall) {
         const wallObj: Wall = closestWall;
-        const newOpening: Opening = {
-          id: uuidv4(),
-          wallId: wallObj.id,
-          floorIndex: activeFloor,
-          type: toolMode === 'door' ? 'door_single' : 'window_standard',
-          position: snap(bestPosition, 0.10),
-          width: toolMode === 'door' ? 0.80 : 1.40,
-          height: toolMode === 'door' ? 2.10 : 1.20,
-          elevation: toolMode === 'door' ? 0 : 1.00,
-        };
+        let newOpening: Opening;
+
+        if (toolMode === 'door_glass') {
+          newOpening = {
+            id: uuidv4(),
+            wallId: wallObj.id,
+            floorIndex: activeFloor,
+            type: 'door_glass_sliding',
+            position: snap(bestPosition, 0.10),
+            width: 1.80,
+            height: 2.10,
+            elevation: 0,
+            frameColor: '#1E293B',
+            glassColor: '#BAE6FD',
+            glassOpacity: 0.35,
+          };
+        } else if (toolMode === 'passage') {
+          newOpening = {
+            id: uuidv4(),
+            wallId: wallObj.id,
+            floorIndex: activeFloor,
+            type: 'opening_passage',
+            position: snap(bestPosition, 0.10),
+            width: 0.90,
+            height: 2.10,
+            elevation: 0,
+            frameColor: '#F8FAFC',
+          };
+        } else if (toolMode === 'pass_through') {
+          newOpening = {
+            id: uuidv4(),
+            wallId: wallObj.id,
+            floorIndex: activeFloor,
+            type: 'pass_through',
+            position: snap(bestPosition, 0.10),
+            width: 1.20,
+            height: 1.00,
+            elevation: 0.95,
+            countertopMaterial: 'granite',
+            countertopColor: '#1E293B',
+            countertopFinishName: 'Granito Preto São Gabriel',
+            countertopDepth: 0.38,
+          };
+        } else if (toolMode === 'window') {
+          newOpening = {
+            id: uuidv4(),
+            wallId: wallObj.id,
+            floorIndex: activeFloor,
+            type: 'window_standard',
+            position: snap(bestPosition, 0.10),
+            width: 1.40,
+            height: 1.20,
+            elevation: 1.00,
+          };
+        } else {
+          newOpening = {
+            id: uuidv4(),
+            wallId: wallObj.id,
+            floorIndex: activeFloor,
+            type: 'door_single',
+            position: snap(bestPosition, 0.10),
+            width: 0.80,
+            height: 2.10,
+            elevation: 0,
+          };
+        }
+
         onUpdateProject({
           ...project,
           openings: [...project.openings, newOpening],

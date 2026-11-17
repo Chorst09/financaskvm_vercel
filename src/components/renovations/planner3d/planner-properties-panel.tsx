@@ -899,7 +899,7 @@ export function PlannerPropertiesPanel({
     );
   }
 
-  // 4. PROPRIEDADES DE ABERTURA (PORTA / JANELA)
+  // 4. PROPRIEDADES DE ABERTURA (PORTA / VIDRO / VÃO LIVRE / PASSA-PRATOS / JANELA)
   if (selectedType === 'opening') {
     const opening = project.openings.find(op => op.id === selectedId);
     if (!opening) return null;
@@ -911,52 +911,355 @@ export function PlannerPropertiesPanel({
       });
     };
 
+    const STONE_PRESETS = [
+      { name: 'Granito Preto São Gabriel', material: 'granite', color: '#1E293B' },
+      { name: 'Granito Branco Ceará', material: 'granite', color: '#E2E8F0' },
+      { name: 'Granito Cinza Corumbá', material: 'granite', color: '#64748B' },
+      { name: 'Granito Verde Ubatuba', material: 'granite', color: '#14532D' },
+      { name: 'Mármore Branco Carrara', material: 'marble', color: '#F8FAFC' },
+      { name: 'Mármore Travertino Romano', material: 'marble', color: '#FEF3C7' },
+      { name: 'Mármore Nero Marquina', material: 'marble', color: '#0F172A' },
+      { name: 'Mármore Bege Bahia', material: 'marble', color: '#EED9C4' },
+    ];
+
+    const FRAME_PRESETS = [
+      { name: 'Preto Fosco', color: '#1E293B' },
+      { name: 'Branco Neve', color: '#F8FAFC' },
+      { name: 'Alumínio Anodizado', color: '#94A3B8' },
+      { name: 'Dourado / Champagne', color: '#D97706' },
+    ];
+
+    const GLASS_PRESETS = [
+      { name: 'Incolor Cristal', color: '#BAE6FD', opacity: 0.35 },
+      { name: 'Fumê Escuro', color: '#334155', opacity: 0.50 },
+      { name: 'Verde Esmeralda', color: '#A7F3D0', opacity: 0.35 },
+      { name: 'Bronze Refletivo', color: '#B45309', opacity: 0.40 },
+    ];
+
+    const getOpeningTitle = () => {
+      switch (opening.type) {
+        case 'pass_through': return 'Passa-Pratos com Bancada';
+        case 'door_glass_sliding': return 'Porta de Vidro de Correr';
+        case 'opening_passage': return 'Vão Livre / Passagem Sem Porta';
+        case 'window_standard': return 'Janela Padrão';
+        case 'window_large': return 'Janela Ampla';
+        case 'window_bathroom': return 'Janela Maxim-ar (Banheiro)';
+        case 'door_double': return 'Porta Dupla';
+        case 'door_sliding': return 'Porta de Correr Embutida';
+        default: return 'Porta de Giro';
+      }
+    };
+
     return (
       <div className="w-80 bg-slate-900/95 backdrop-blur border-l border-slate-800 p-4 flex flex-col gap-4 text-slate-100 overflow-y-auto max-h-full shadow-2xl">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Abertura</span>
-            <h3 className="font-bold text-sm">{opening.type.startsWith('window') ? 'Janela' : 'Porta'}</h3>
+            <span className="text-xs font-semibold uppercase tracking-wider text-sky-400">Arquitetura</span>
+            <h3 className="font-bold text-sm text-slate-100">{getOpeningTitle()}</h3>
           </div>
           <button onClick={onClose} className="text-slate-400 hover:text-white p-1">
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-3">
+        {/* Tipo de Abertura */}
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold text-slate-300">Tipo de Abertura</Label>
+          <Select 
+            value={opening.type} 
+            onValueChange={(val: any) => {
+              if (val === 'pass_through') {
+                updateOpening({
+                  type: val,
+                  width: opening.width || 1.20,
+                  height: opening.height || 1.00,
+                  elevation: 0.95,
+                  countertopMaterial: opening.countertopMaterial || 'granite',
+                  countertopColor: opening.countertopColor || '#1E293B',
+                  countertopFinishName: opening.countertopFinishName || 'Granito Preto São Gabriel',
+                  countertopDepth: opening.countertopDepth || 0.38,
+                });
+              } else if (val === 'door_glass_sliding') {
+                updateOpening({
+                  type: val,
+                  width: opening.width || 1.80,
+                  height: opening.height || 2.10,
+                  elevation: 0,
+                  frameColor: opening.frameColor || '#1E293B',
+                  glassColor: opening.glassColor || '#BAE6FD',
+                  glassOpacity: opening.glassOpacity || 0.35,
+                });
+              } else if (val === 'opening_passage') {
+                updateOpening({
+                  type: val,
+                  width: opening.width || 0.90,
+                  height: opening.height || 2.10,
+                  elevation: 0,
+                });
+              } else if (val.startsWith('window')) {
+                updateOpening({
+                  type: val,
+                  width: val === 'window_large' ? 2.00 : val === 'window_bathroom' ? 0.60 : 1.40,
+                  height: val === 'window_bathroom' ? 0.60 : 1.20,
+                  elevation: val === 'window_bathroom' ? 1.60 : 1.00,
+                });
+              } else {
+                updateOpening({
+                  type: val,
+                  elevation: 0,
+                });
+              }
+            }}
+          >
+            <SelectTrigger className="h-8 bg-slate-800 border-slate-700 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="bg-slate-900 border-slate-700 text-slate-100 text-xs">
+              <SelectItem value="door_single">🚪 Porta de Giro (1 Folha)</SelectItem>
+              <SelectItem value="door_glass_sliding">🪟 Porta de Vidro de Correr</SelectItem>
+              <SelectItem value="opening_passage">🚪 Vão Livre (Sem Porta / Passagem)</SelectItem>
+              <SelectItem value="pass_through">🍽️ Passa-Pratos com Bancada</SelectItem>
+              <SelectItem value="door_double">🚪 Porta Dupla</SelectItem>
+              <SelectItem value="door_sliding">🚪 Porta de Correr Embutida</SelectItem>
+              <SelectItem value="window_standard">🪟 Janela Padrão (1.40x1.20m)</SelectItem>
+              <SelectItem value="window_large">🪟 Janela Ampla (2.00x1.20m)</SelectItem>
+              <SelectItem value="window_bathroom">🪟 Janela Maxim-ar / Banheiro</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Dimensões */}
+        <div className="space-y-3 bg-slate-800/40 p-3 rounded-lg border border-slate-800">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-300">Medidas Arquitetônicas</span>
+            <span className="text-[10px] text-sky-400 font-mono">
+              {opening.width.toFixed(2)} × {opening.height.toFixed(2)}m
+            </span>
+          </div>
+
           <div>
-            <Label className="text-xs font-semibold text-slate-300">Largura (m)</Label>
+            <div className="flex justify-between text-xs text-slate-400 mb-1">
+              <span>Largura</span>
+              <span className="text-white font-mono">{opening.width.toFixed(2)} m</span>
+            </div>
             <Input
               type="number"
               step="0.05"
-              className="h-8 bg-slate-800 border-slate-700 text-xs mt-1"
+              min="0.40"
+              max="5.00"
+              className="h-8 bg-slate-800 border-slate-700 text-xs"
               value={opening.width}
               onChange={e => updateOpening({ width: parseFloat(e.target.value) || 0.6 })}
             />
           </div>
 
           <div>
-            <Label className="text-xs font-semibold text-slate-300">Altura (m)</Label>
+            <div className="flex justify-between text-xs text-slate-400 mb-1">
+              <span>Altura</span>
+              <span className="text-white font-mono">{opening.height.toFixed(2)} m</span>
+            </div>
             <Input
               type="number"
               step="0.05"
-              className="h-8 bg-slate-800 border-slate-700 text-xs mt-1"
+              min="0.40"
+              max="3.50"
+              className="h-8 bg-slate-800 border-slate-700 text-xs"
               value={opening.height}
               onChange={e => updateOpening({ height: parseFloat(e.target.value) || 1.0 })}
             />
           </div>
 
           <div>
-            <Label className="text-xs font-semibold text-slate-300">Altura do Peitoril (m)</Label>
+            <div className="flex justify-between text-xs text-slate-400 mb-1">
+              <span>Altura do Peitoril (do chão)</span>
+              <span className="text-white font-mono">{opening.elevation.toFixed(2)} m</span>
+            </div>
             <Input
               type="number"
               step="0.05"
-              className="h-8 bg-slate-800 border-slate-700 text-xs mt-1"
+              min="0.00"
+              max="2.50"
+              className="h-8 bg-slate-800 border-slate-700 text-xs"
               value={opening.elevation}
               onChange={e => updateOpening({ elevation: parseFloat(e.target.value) || 0 })}
             />
           </div>
         </div>
+
+        {/* CONFIGURAÇÃO EXCLUSIVA: PASSA-PRATOS COM BANCADA DE MÁRMORE OU GRANITO */}
+        {opening.type === 'pass_through' && (
+          <div className="space-y-3 bg-gradient-to-b from-sky-950/30 to-slate-800/40 p-3 rounded-lg border border-sky-800/50">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-sky-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Bancada de Pedra (Passa-Pratos)</span>
+            </div>
+
+            {/* Material da Bancada */}
+            <div>
+              <Label className="text-xs text-slate-300">Material da Bancada</Label>
+              <Select
+                value={opening.countertopMaterial || 'granite'}
+                onValueChange={(val: any) => {
+                  const defaultColor = val === 'marble' ? '#F8FAFC' : val === 'wood' ? '#854D0E' : '#1E293B';
+                  const defaultName = val === 'marble' ? 'Mármore Branco Carrara' : val === 'wood' ? 'Madeira Nobre' : 'Granito Preto São Gabriel';
+                  updateOpening({
+                    countertopMaterial: val,
+                    countertopColor: defaultColor,
+                    countertopFinishName: defaultName,
+                  });
+                }}
+              >
+                <SelectTrigger className="h-8 bg-slate-800 border-slate-700 text-xs mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-slate-700 text-slate-100 text-xs">
+                  <SelectItem value="granite">🪨 Granito Natural Polido</SelectItem>
+                  <SelectItem value="marble">🏛️ Mármore Nobre Polido</SelectItem>
+                  <SelectItem value="wood">🪵 Madeira Maciça Tratada</SelectItem>
+                  <SelectItem value="concrete">🧱 Concreto Aparente / Cimento Queimado</SelectItem>
+                  <SelectItem value="none">🚫 Sem Bancada (Vão Apenas)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Catálogo de Mármores e Granitos */}
+            {opening.countertopMaterial !== 'none' && (
+              <div className="space-y-2">
+                <Label className="text-xs text-slate-300">Tipos Populares de Mármores e Granitos</Label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {STONE_PRESETS.map(preset => {
+                    const isSelected = opening.countertopColor === preset.color || opening.countertopFinishName === preset.name;
+                    return (
+                      <button
+                        key={preset.name}
+                        onClick={() => updateOpening({
+                          countertopMaterial: preset.material as any,
+                          countertopColor: preset.color,
+                          countertopFinishName: preset.name,
+                        })}
+                        className={`flex items-center gap-2 p-1.5 rounded text-[11px] text-left transition border ${
+                          isSelected 
+                            ? 'bg-sky-950/80 border-sky-400 text-white font-semibold' 
+                            : 'bg-slate-800/80 border-slate-700 hover:border-slate-500 text-slate-300'
+                        }`}
+                      >
+                        <span 
+                          className="h-4 w-4 rounded-full shrink-0 border border-white/20 shadow-sm" 
+                          style={{ backgroundColor: preset.color }} 
+                        />
+                        <span className="truncate">{preset.name.replace('Granito ', '').replace('Mármore ', '')}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Profundidade da Bancada */}
+            {opening.countertopMaterial !== 'none' && (
+              <div>
+                <div className="flex justify-between text-xs text-slate-400 mb-1">
+                  <span>Profundidade / Saliência</span>
+                  <span className="text-white font-mono">{(opening.countertopDepth || 0.38).toFixed(2)} m</span>
+                </div>
+                <Input
+                  type="number"
+                  step="0.02"
+                  min="0.20"
+                  max="0.80"
+                  className="h-8 bg-slate-800 border-slate-700 text-xs"
+                  value={opening.countertopDepth || 0.38}
+                  onChange={e => updateOpening({ countertopDepth: parseFloat(e.target.value) || 0.38 })}
+                />
+              </div>
+            )}
+
+            {/* Cor Personalizada da Bancada */}
+            {opening.countertopMaterial !== 'none' && (
+              <div>
+                <Label className="text-xs text-slate-300">Cor Personalizada da Pedra</Label>
+                <div className="flex items-center gap-2 mt-1">
+                  <input
+                    type="color"
+                    value={opening.countertopColor || '#1E293B'}
+                    onChange={e => updateOpening({ countertopColor: e.target.value })}
+                    className="h-8 w-10 rounded border border-slate-700 bg-transparent cursor-pointer p-0.5"
+                  />
+                  <Input
+                    type="text"
+                    value={opening.countertopColor || '#1E293B'}
+                    onChange={e => updateOpening({ countertopColor: e.target.value })}
+                    className="h-8 bg-slate-800 border-slate-700 text-xs font-mono"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* CONFIGURAÇÃO EXCLUSIVA: PORTA DE VIDRO DE CORRER */}
+        {opening.type === 'door_glass_sliding' && (
+          <div className="space-y-3 bg-gradient-to-b from-sky-950/30 to-slate-800/40 p-3 rounded-lg border border-sky-800/50">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-sky-400">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Esquadria & Vidro (Porta de Correr)</span>
+            </div>
+
+            {/* Cor da Esquadria / Trilhos */}
+            <div>
+              <Label className="text-xs text-slate-300">Cor dos Trilhos e Esquadria</Label>
+              <div className="grid grid-cols-2 gap-1.5 mt-1">
+                {FRAME_PRESETS.map(preset => {
+                  const isSelected = (opening.frameColor || '#1E293B') === preset.color;
+                  return (
+                    <button
+                      key={preset.name}
+                      onClick={() => updateOpening({ frameColor: preset.color })}
+                      className={`flex items-center gap-2 p-1.5 rounded text-[11px] text-left transition border ${
+                        isSelected 
+                          ? 'bg-sky-950/80 border-sky-400 text-white font-semibold' 
+                          : 'bg-slate-800/80 border-slate-700 hover:border-slate-500 text-slate-300'
+                      }`}
+                    >
+                      <span 
+                        className="h-3.5 w-3.5 rounded-full shrink-0 border border-white/20 shadow-sm" 
+                        style={{ backgroundColor: preset.color }} 
+                      />
+                      <span className="truncate">{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Tom do Vidro */}
+            <div>
+              <Label className="text-xs text-slate-300">Tom / Cor do Vidro</Label>
+              <div className="grid grid-cols-2 gap-1.5 mt-1">
+                {GLASS_PRESETS.map(preset => {
+                  const isSelected = (opening.glassColor || '#BAE6FD') === preset.color;
+                  return (
+                    <button
+                      key={preset.name}
+                      onClick={() => updateOpening({ glassColor: preset.color, glassOpacity: preset.opacity })}
+                      className={`flex items-center gap-2 p-1.5 rounded text-[11px] text-left transition border ${
+                        isSelected 
+                          ? 'bg-sky-950/80 border-sky-400 text-white font-semibold' 
+                          : 'bg-slate-800/80 border-slate-700 hover:border-slate-500 text-slate-300'
+                      }`}
+                    >
+                      <span 
+                        className="h-3.5 w-3.5 rounded-full shrink-0 border border-white/20 shadow-sm opacity-80" 
+                        style={{ backgroundColor: preset.color }} 
+                      />
+                      <span className="truncate">{preset.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         <Button
           variant="destructive"
