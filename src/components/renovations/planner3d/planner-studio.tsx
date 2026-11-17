@@ -7,6 +7,7 @@ import type {
   ViewMode, 
   ToolMode, 
   PlacedFurnitureItem,
+  FurnitureCatalogItem,
   FloorLevel,
   Wall,
   RoomZone,
@@ -432,15 +433,129 @@ export function PlannerStudio({
     setSelectedId(id);
   };
 
-  // Select item from catalog
+  // Inserção direta no projeto (posiciona inteligentemente no centro do cômodo/projeto ativo)
+  const handleInsertItemDirectly = (catItem: FurnitureCatalogItem) => {
+    const activeFloor = project.activeFloorIndex || 0;
+    const floorRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
+    const floorWalls = project.walls.filter(w => (w.floorIndex ?? 0) === activeFloor);
+
+    // Determina o centro de posicionamento inteligente
+    let targetX = 3.5;
+    let targetY = 2.5;
+
+    // Se houver cômodo selecionado, usa o centro dele; senão usa o primeiro cômodo deste pavimento
+    const selectedRoom = selectedType === 'room' && selectedId ? floorRooms.find(r => r.id === selectedId) : null;
+    const targetRoom = selectedRoom || floorRooms[0];
+
+    if (targetRoom && targetRoom.polygon && targetRoom.polygon.length > 0) {
+      let sumX = 0;
+      let sumY = 0;
+      targetRoom.polygon.forEach(p => {
+        sumX += p.x;
+        sumY += p.y;
+      });
+      targetX = Number((sumX / targetRoom.polygon.length).toFixed(2));
+      targetY = Number((sumY / targetRoom.polygon.length).toFixed(2));
+    } else if (floorWalls.length > 0) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      floorWalls.forEach(w => {
+        minX = Math.min(minX, w.start.x, w.end.x);
+        maxX = Math.max(maxX, w.start.x, w.end.x);
+        minY = Math.min(minY, w.start.y, w.end.y);
+        maxY = Math.max(maxY, w.start.y, w.end.y);
+      });
+      if (minX !== Infinity) {
+        targetX = Number(((minX + maxX) / 2).toFixed(2));
+        targetY = Number(((minY + maxY) / 2).toFixed(2));
+      }
+    }
+
+    // Se já existirem móveis nesse ponto, aplica um deslocamento para não encavalar
+    const existingItems = project.items.filter(it => (it.floorIndex ?? 0) === activeFloor);
+    let finalX = targetX;
+    let finalY = targetY;
+    const occupiedCount = existingItems.filter(it => Math.hypot(it.position.x - targetX, it.position.y - targetY) < 1.0).length;
+    if (occupiedCount > 0) {
+      finalX += (occupiedCount % 3) * 0.5 - 0.5;
+      finalY += Math.floor(occupiedCount / 3) * 0.5 + 0.3;
+    }
+
+    const newItem: PlacedFurnitureItem = {
+      id: uuidv4(),
+      catalogId: catItem.id,
+      name: catItem.name,
+      category: catItem.category,
+      floorIndex: activeFloor,
+      position: { x: Number(finalX.toFixed(2)), y: Number(finalY.toFixed(2)), z: catItem.defaultElevation || 0 },
+      rotation: 0,
+      dimensions: { ...catItem.defaultDimensions },
+      color: catItem.defaultColor,
+      material: catItem.material,
+      estimatedPrice: catItem.estimatedPrice,
+      notes: catItem.description,
+    };
+
+    handleUpdateProject({
+      ...project,
+      items: [...project.items, newItem],
+    });
+
+    setSelectedType('furniture');
+    setSelectedId(newItem.id);
+
+    toast({
+      title: `✓ ${catItem.name} inserido no projeto!`,
+      description: `Posicionado no pavimento ativo (${finalX.toFixed(1)}m, ${finalY.toFixed(1)}m). Você pode arrastá-lo e rotacioná-lo livremente.`,
+    });
+  };
+
+  // Posicionar item no centro quando cancela ou clica no botão rápido
+  const handlePlaceAtCenter = (item: PlacedFurnitureItem) => {
+    const activeFloor = project.activeFloorIndex || 0;
+    const floorRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
+    let targetX = 3.5;
+    let targetY = 2.5;
+
+    const targetRoom = floorRooms[0];
+    if (targetRoom && targetRoom.polygon && targetRoom.polygon.length > 0) {
+      let sumX = 0, sumY = 0;
+      targetRoom.polygon.forEach(p => { sumX += p.x; sumY += p.y; });
+      targetX = Number((sumX / targetRoom.polygon.length).toFixed(2));
+      targetY = Number((sumY / targetRoom.polygon.length).toFixed(2));
+    }
+
+    const newItem: PlacedFurnitureItem = {
+      ...item,
+      id: uuidv4(),
+      floorIndex: activeFloor,
+      position: { x: targetX, y: targetY, z: item.position?.z || 0 },
+    };
+
+    handleUpdateProject({
+      ...project,
+      items: [...project.items, newItem],
+    });
+
+    setSelectedType('furniture');
+    setSelectedId(newItem.id);
+    setActiveItemToPlace(null);
+    setToolMode('select');
+
+    toast({
+      title: `✓ ${item.name} posicionado no centro!`,
+      description: 'Móvel adicionado com sucesso.',
+    });
+  };
+
+  // Selecionar item do catálogo para posicionar manualmente com clique na planta
   const handleSelectItemToPlace = (item: PlacedFurnitureItem) => {
     setActiveItemToPlace(item);
     setActiveDrawer(null);
-    setViewMode('2d'); // Switch to 2D for accurate placement
+    setViewMode('2d'); // Alterna para 2D para precisão de clique
     setToolMode('furniture');
     toast({
       title: `Posicionar ${item.name}`,
-      description: 'Clique na planta baixa no local desejado para colocar o móvel.',
+      description: 'Clique na planta baixa no local desejado ou use o botão "Inserir no Centro" acima.',
     });
   };
 
@@ -973,7 +1088,17 @@ export function PlannerStudio({
               <span><strong>🪟 Inserir Janela:</strong> Passe o cursor e clique sobre qualquer parede da planta baixa para posicionar a esquadria e vidro.</span>
             )}
             {toolMode === 'furniture' && activeItemToPlace && (
-              <span><strong>🛋️ Posicionando {activeItemToPlace.name}:</strong> Clique na planta baixa no local exato onde deseja colocar o móvel ou escada.</span>
+              <div className="flex items-center gap-2">
+                <span><strong>🛋️ Posicionando {activeItemToPlace.name}:</strong> Clique na planta baixa no local desejado para soltar o móvel.</span>
+                <Button
+                  size="sm"
+                  onClick={() => handlePlaceAtCenter(activeItemToPlace)}
+                  className="h-6 text-[11px] px-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-sm"
+                >
+                  <Plus className="h-3 w-3 mr-1" />
+                  Inserir no Centro Agora
+                </Button>
+              </div>
             )}
           </div>
           <Button
@@ -997,6 +1122,7 @@ export function PlannerStudio({
         {activeDrawer === 'catalog' && (
           <PlannerCatalogPanel
             initialCategory={catalogCategory}
+            onInsertItemDirectly={handleInsertItemDirectly}
             onSelectItemToPlace={handleSelectItemToPlace}
             onOpenImportDrawing={() => setImportDrawingOpen(true)}
             onClose={() => setActiveDrawer(null)}

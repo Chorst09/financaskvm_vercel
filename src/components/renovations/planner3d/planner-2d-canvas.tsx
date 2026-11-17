@@ -1362,11 +1362,41 @@ export function Planner2DCanvas({
 
       ctx.save();
       ctx.translate(screenPos.x, screenPos.y);
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.4)';
-      ctx.strokeStyle = '#22C55E';
+
+      // Caixa semi-translúcida com borda tracejada vibrante
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
+      ctx.strokeStyle = '#38BDF8';
       ctx.lineWidth = 2;
-      ctx.strokeRect(-wPx / 2, -dPx / 2, wPx, dPx);
-      ctx.fillRect(-wPx / 2, -dPx / 2, wPx, dPx);
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.roundRect(-wPx / 2, -dPx / 2, wPx, dPx, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Mira central em cruz
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+      ctx.moveTo(0, -10); ctx.lineTo(0, 10);
+      ctx.stroke();
+
+      // Tooltip informativo flutuante com nome do móvel
+      const tipText = `Soltar: ${activeItemToPlace.name} (${activeItemToPlace.dimensions.width.toFixed(2)}x${activeItemToPlace.dimensions.depth.toFixed(2)}m)`;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      const textW = ctx.measureText(tipText).width + 16;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+      ctx.fillRect(-textW / 2, -dPx / 2 - 28, textW, 20);
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-textW / 2, -dPx / 2 - 28, textW, 20);
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tipText, 0, -dPx / 2 - 18);
+
       ctx.restore();
     }
 
@@ -1988,6 +2018,43 @@ export function Planner2DCanvas({
         onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
         onContextMenu={e => e.preventDefault()}
+        onDragOver={e => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }}
+        onDrop={e => {
+          e.preventDefault();
+          const rect = canvasRef.current?.getBoundingClientRect();
+          if (!rect) return;
+          const clientX = e.clientX - rect.left;
+          const clientY = e.clientY - rect.top;
+          const mPos = screenToMeters(clientX, clientY);
+          const rawItem = e.dataTransfer.getData('application/json');
+          if (!rawItem) return;
+          try {
+            const catItem = JSON.parse(rawItem);
+            const activeFloor = project.activeFloorIndex || 0;
+            const newItem: PlacedFurnitureItem = {
+              id: uuidv4(),
+              catalogId: catItem.id,
+              name: catItem.name,
+              category: catItem.category,
+              floorIndex: activeFloor,
+              position: { x: snap(mPos.x), y: snap(mPos.y), z: catItem.defaultElevation || 0 },
+              rotation: 0,
+              dimensions: { ...catItem.defaultDimensions },
+              color: catItem.defaultColor,
+              material: catItem.material,
+              estimatedPrice: catItem.estimatedPrice,
+              notes: catItem.description,
+            };
+            onUpdateProject({
+              ...project,
+              items: [...project.items, newItem],
+            });
+            onSelect('furniture', newItem.id);
+          } catch (err) {}
+        }}
       />
 
       {/* Floating HUD info & Navigation Controls */}
