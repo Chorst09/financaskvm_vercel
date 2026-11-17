@@ -60,6 +60,9 @@ import {
   UtensilsCrossed,
   SeparatorHorizontal,
   Columns,
+  Maximize2,
+  Minimize2,
+  LayoutDashboard,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -109,6 +112,27 @@ export function PlannerStudio({
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [importDrawingOpen, setImportDrawingOpen] = useState(false);
   const [projectsDialogOpen, setProjectsDialogOpen] = useState(false);
+
+  // Fullscreen Mode State
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  };
 
   // Undo / Redo history
   const [history, setHistory] = useState<Renovation3DProject[]>([initialProject]);
@@ -604,21 +628,34 @@ export function PlannerStudio({
   }, [project, selectedType, selectedId, historyIndex, history]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] w-full bg-slate-950 text-slate-100 overflow-hidden">
+    <div className="flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden select-none">
       {/* 1. TOP HEADER BAR */}
-      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 flex items-center justify-between z-20">
+      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 flex items-center justify-between z-20 shrink-0">
         {/* Left: Back & Projects Management */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push('/dashboard')}
+            className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2 flex items-center gap-1 text-xs"
+            title="Voltar ao Painel Geral da Finanças Zen"
+          >
+            <LayoutDashboard className="h-4 w-4 text-sky-400" />
+            <span className="hidden md:inline font-medium">Painel Geral</span>
+          </Button>
+
           <Button
             variant="ghost"
             size="sm"
             onClick={() => router.push(backHref)}
-            className="text-slate-400 hover:text-white h-8 px-2"
+            className="text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2 flex items-center gap-1 text-xs"
             title="Voltar para a Lista de Projetos 3D"
           >
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
-            <span className="hidden sm:inline">Projetos</span>
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Hub 3D</span>
           </Button>
+
+          <div className="h-4 w-px bg-slate-800 mx-0.5 hidden sm:block" />
 
           <Button
             variant="outline"
@@ -628,7 +665,8 @@ export function PlannerStudio({
             title="Ver lista de projetos salvos, trocar ou criar novo"
           >
             <FolderOpen className="h-3.5 w-3.5" />
-            <span>Projetos Salvos</span>
+            <span className="hidden sm:inline">Projetos Salvos</span>
+            <span className="sm:hidden">Projetos</span>
             <Badge className="bg-sky-500/20 text-sky-300 border-none text-[10px] px-1.5 py-0 h-4">
               {allProjects.length || 1}
             </Badge>
@@ -654,7 +692,7 @@ export function PlannerStudio({
                 setProject({ ...project, name: e.target.value });
                 setIsSaved(false);
               }}
-              className="h-8 bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 border-transparent hover:border-slate-700 font-bold text-sm w-44 sm:w-60 text-slate-100"
+              className="h-8 bg-transparent hover:bg-slate-800/80 focus:bg-slate-800 border-transparent hover:border-slate-700 font-bold text-sm w-36 sm:w-60 text-slate-100"
               title="Clique para renomear este projeto"
             />
             {renovationName && (
@@ -705,7 +743,7 @@ export function PlannerStudio({
         </div>
 
         {/* Right: History & Save */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -726,6 +764,26 @@ export function PlannerStudio({
             title="Refazer (Ctrl+Shift+Z)"
           >
             <Redo2 className="h-4 w-4" />
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={toggleFullscreen}
+            className="h-8 px-2.5 border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 shadow-sm"
+            title={isFullscreen ? "Sair da Tela Cheia Total (Esc)" : "Expandir para Tela Cheia Total (F11)"}
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5 text-amber-400" />
+                <span className="hidden sm:inline font-medium">Sair Tela Cheia</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5 text-sky-400" />
+                <span className="hidden sm:inline font-medium">Tela Cheia</span>
+              </>
+            )}
           </Button>
 
           <Button

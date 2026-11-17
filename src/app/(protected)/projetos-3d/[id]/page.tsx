@@ -37,7 +37,7 @@ function Project3DContent() {
 
   if (!isReady || (!project && isInitializing)) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3 bg-slate-950">
+      <div className="flex flex-col items-center justify-center h-screen w-screen text-slate-400 gap-3 bg-slate-950">
         <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
         <p className="text-sm">Carregando Estúdio 3D...</p>
       </div>
@@ -58,7 +58,7 @@ function Project3DContent() {
     }
 
     return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3 bg-slate-950">
+      <div className="flex flex-col items-center justify-center h-screen w-screen text-slate-400 gap-3 bg-slate-950">
         <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
         <p className="text-sm">Criando seu primeiro ambiente 3D...</p>
       </div>
@@ -81,7 +81,7 @@ export default function Project3DStudioPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex flex-col items-center justify-center min-h-[500px] text-slate-400 gap-3 bg-slate-950">
+        <div className="flex flex-col items-center justify-center h-screen w-screen text-slate-400 gap-3 bg-slate-950">
           <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
           <p className="text-sm">Carregando Estúdio 3D...</p>
         </div>

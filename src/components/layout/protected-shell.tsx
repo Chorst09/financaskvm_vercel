@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 
 import Sidebar from "@/components/layout/sidebar";
 import { ProtectedRoute } from "@/components/auth/protected-route";
@@ -9,6 +10,21 @@ import { useUserIsolation } from "@/hooks/useUserIsolation";
 
 export function ProtectedShell({ children }: { children: ReactNode }) {
   useUserIsolation();
+  const pathname = usePathname();
+  const is3DPlanner = pathname?.startsWith('/projetos-3d');
+
+  // Módulo de Projetos 3D / 360 abre em Tela Cheia total (sem sidebar ocupando espaço de trabalho)
+  if (is3DPlanner) {
+    return (
+      <ProtectedRoute>
+        <ClientProviders>
+          <div className="relative w-screen h-screen overflow-hidden bg-slate-950 text-slate-100">
+            {children}
+          </div>
+        </ClientProviders>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useRenovations } from '@/hooks/useRenovations';
 import { useRenovation3DProjects, calculateProjectMetrics } from '@/hooks/useRenovation3DProjects';
@@ -27,7 +27,11 @@ import {
   Clock,
   Home,
   Building,
-  Paintbrush
+  Paintbrush,
+  ArrowLeft,
+  Maximize2,
+  Minimize2,
+  LayoutDashboard,
 } from 'lucide-react';
 import {
   Dialog,
@@ -69,6 +73,27 @@ export default function Projetos3DHubPage() {
   const [filterType, setFilterType] = useState<string>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+
+  // Fullscreen Mode State
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  };
 
   const filteredProjects = allProjects.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -132,31 +157,90 @@ export default function Projetos3DHubPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-sky-500/20 text-sky-400 border-sky-500/30">
-              Módulo Independente
-            </Badge>
-          </div>
-          <h1 className="text-3xl font-bold font-headline">Projetos 3D / 360°</h1>
-          <p className="text-muted-foreground text-sm">
-            Planejamento arquitetônico completo: desenhe paredes com medidas reais, portas, janelas, pisos, móveis e faça tour 360°.
-          </p>
-        </div>
-
+    <div className="w-full h-full min-h-screen overflow-y-auto bg-slate-950 text-slate-100 flex flex-col custom-scrollbar">
+      {/* Top Header Bar */}
+      <header className="h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0">
         <div className="flex items-center gap-3">
           <Button
-            onClick={() => setNewProjectOpen(true)}
-            className="bg-sky-600 hover:bg-sky-500 text-white shadow"
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push('/dashboard')}
+            className="text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-2 h-8 px-2.5 text-xs"
+            title="Voltar ao Painel Geral da Finanças Zen"
           >
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Projeto 3D
+            <LayoutDashboard className="h-4 w-4 text-sky-400" />
+            <span className="font-semibold text-xs sm:text-sm">Painel Geral</span>
+          </Button>
+
+          <div className="h-5 w-px bg-slate-800" />
+
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-500/30 flex items-center justify-center">
+              <Box className="h-4 w-4 text-sky-400" />
+            </div>
+            <span className="font-bold text-xs sm:text-sm text-slate-200">
+              Estúdio de Projetos 3D & 360°
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={toggleFullscreen}
+            className="h-8 px-2.5 border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs flex items-center gap-1.5 shadow-sm"
+            title={isFullscreen ? "Sair da Tela Cheia Total (Esc)" : "Expandir para Tela Cheia Total (F11)"}
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="h-3.5 w-3.5 text-amber-400" />
+                <span className="hidden sm:inline font-medium">Sair Tela Cheia</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="h-3.5 w-3.5 text-sky-400" />
+                <span className="hidden sm:inline font-medium">Tela Cheia</span>
+              </>
+            )}
+          </Button>
+
+          <Button
+            onClick={() => setNewProjectOpen(true)}
+            className="bg-sky-600 hover:bg-sky-500 text-white h-8 text-xs font-semibold px-3 shadow flex items-center gap-1.5"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Novo Projeto</span>
           </Button>
         </div>
-      </div>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Badge className="bg-sky-500/20 text-sky-400 border-sky-500/30">
+                Módulo Independente
+              </Badge>
+            </div>
+            <h1 className="text-3xl font-bold font-headline">Projetos 3D / 360°</h1>
+            <p className="text-muted-foreground text-sm">
+              Planejamento arquitetônico completo: desenhe paredes com medidas reais, portas, janelas, pisos, móveis e faça tour 360°.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={() => setNewProjectOpen(true)}
+              className="bg-sky-600 hover:bg-sky-500 text-white shadow"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Projeto 3D
+            </Button>
+          </div>
+        </div>
 
       {/* Feature Showcase Banner */}
       <div className="p-6 rounded-2xl bg-gradient-to-r from-sky-950/60 via-indigo-950/40 to-slate-900 border border-sky-500/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
@@ -489,6 +573,7 @@ export default function Projetos3DHubPage() {
           </div>
         </DialogContent>
       </Dialog>
+      </main>
     </div>
   );
 }
