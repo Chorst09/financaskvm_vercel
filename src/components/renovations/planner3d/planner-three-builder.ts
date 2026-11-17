@@ -596,8 +596,8 @@ export function buildSceneFromProject(
 
             // Bancada de Pedra (Mármore ou Granito polido saliente)
             const cDepth = op.countertopDepth || 0.38;
-            const cWidth = op.width + 0.12;
-            const cThick = 0.04;
+            const cWidth = op.countertopLength || (op.width + 0.12);
+            const cThick = op.countertopThickness || 0.04;
             const stoneColorHex = op.countertopColor
               ? parseInt(op.countertopColor.replace('#', '0x'), 16)
               : (op.countertopMaterial === 'marble' ? 0xF8FAFC : 0x1E293B);

@@ -1039,7 +1039,7 @@ export function PlannerPropertiesPanel({
 
           <div>
             <div className="flex justify-between text-xs text-slate-400 mb-1">
-              <span>Largura</span>
+              <span>{opening.type === 'pass_through' ? 'Comprimento do Vão' : 'Largura'}</span>
               <span className="text-white font-mono">{opening.width.toFixed(2)} m</span>
             </div>
             <Input
@@ -1049,7 +1049,13 @@ export function PlannerPropertiesPanel({
               max="5.00"
               className="h-8 bg-slate-800 border-slate-700 text-xs"
               value={opening.width}
-              onChange={e => updateOpening({ width: parseFloat(e.target.value) || 0.6 })}
+              onChange={e => {
+                const val = parseFloat(e.target.value) || 0.6;
+                updateOpening({
+                  width: val,
+                  ...(opening.type === 'pass_through' ? { countertopLength: val } : {}),
+                });
+              }}
             />
           </div>
 
@@ -1092,6 +1098,38 @@ export function PlannerPropertiesPanel({
             <div className="flex items-center gap-1.5 text-xs font-bold text-sky-400">
               <Sparkles className="h-3.5 w-3.5" />
               <span>Bancada de Pedra (Passa-Pratos)</span>
+            </div>
+
+            {/* Campo dedicado: Comprimento da Bancada */}
+            <div className="bg-slate-900/80 p-2.5 rounded-md border border-sky-700/60 shadow-inner">
+              <div className="flex justify-between text-xs text-slate-200 font-semibold mb-1">
+                <span className="flex items-center gap-1.5 text-sky-400 font-bold">
+                  <Ruler className="h-3.5 w-3.5" />
+                  <span>Comprimento da Bancada</span>
+                </span>
+                <span className="text-white font-mono font-bold">
+                  {(opening.countertopLength || opening.width || 1.20).toFixed(2)} m
+                </span>
+              </div>
+              <Input
+                type="number"
+                step="0.05"
+                min="0.40"
+                max="6.00"
+                className="h-8 bg-slate-800 border-sky-600/70 text-xs text-slate-100 font-medium focus:border-sky-400"
+                placeholder="Ex: 1.20 m"
+                value={opening.countertopLength || opening.width || 1.20}
+                onChange={e => {
+                  const val = parseFloat(e.target.value) || 0.6;
+                  updateOpening({
+                    countertopLength: val,
+                    width: val,
+                  });
+                }}
+              />
+              <span className="text-[10px] text-slate-400 mt-1 block">
+                Extensão longitudinal da bancada de mármore/granito.
+              </span>
             </div>
 
             {/* Material da Bancada */}
@@ -1155,22 +1193,45 @@ export function PlannerPropertiesPanel({
               </div>
             )}
 
-            {/* Profundidade da Bancada */}
+            {/* Profundidade e Espessura da Bancada */}
             {opening.countertopMaterial !== 'none' && (
-              <div>
-                <div className="flex justify-between text-xs text-slate-400 mb-1">
-                  <span>Profundidade / Saliência</span>
-                  <span className="text-white font-mono">{(opening.countertopDepth || 0.38).toFixed(2)} m</span>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Profundidade</span>
+                    <span className="text-white font-mono">{(opening.countertopDepth || 0.38).toFixed(2)}m</span>
+                  </div>
+                  <Input
+                    type="number"
+                    step="0.02"
+                    min="0.20"
+                    max="0.80"
+                    className="h-8 bg-slate-800 border-slate-700 text-xs"
+                    value={opening.countertopDepth || 0.38}
+                    onChange={e => updateOpening({ countertopDepth: parseFloat(e.target.value) || 0.38 })}
+                  />
                 </div>
-                <Input
-                  type="number"
-                  step="0.02"
-                  min="0.20"
-                  max="0.80"
-                  className="h-8 bg-slate-800 border-slate-700 text-xs"
-                  value={opening.countertopDepth || 0.38}
-                  onChange={e => updateOpening({ countertopDepth: parseFloat(e.target.value) || 0.38 })}
-                />
+
+                <div>
+                  <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>Espessura</span>
+                    <span className="text-white font-mono">{Math.round((opening.countertopThickness || 0.04) * 100)}cm</span>
+                  </div>
+                  <Select
+                    value={String(opening.countertopThickness || 0.04)}
+                    onValueChange={(val) => updateOpening({ countertopThickness: parseFloat(val) })}
+                  >
+                    <SelectTrigger className="h-8 bg-slate-800 border-slate-700 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-900 border-slate-700 text-slate-100 text-xs">
+                      <SelectItem value="0.02">2 cm</SelectItem>
+                      <SelectItem value="0.03">3 cm</SelectItem>
+                      <SelectItem value="0.04">4 cm (Saia)</SelectItem>
+                      <SelectItem value="0.06">6 cm (Meia Esq)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             )}
 

@@ -63,7 +63,9 @@ export interface Opening {
   countertopMaterial?: CountertopMaterial;
   countertopColor?: string;
   countertopFinishName?: string;
+  countertopLength?: number; // Comprimento da bancada em metros (ex: 1.20m, 1.50m)
   countertopDepth?: number; // Profundidade da bancada em metros (ex: 0.35m - 0.40m)
+  countertopThickness?: number; // Espessura da bancada em metros (default 0.04m)
   frameColor?: string;      // Cor da esquadria / trilho / guarnição
   glassColor?: string;      // Cor/tom do vidro
   glassOpacity?: number;    // Opacidade do vidro (0.1 a 0.9)

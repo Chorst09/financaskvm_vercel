@@ -449,6 +449,8 @@ export function Planner2DCanvas({
 
       if (op.type === 'pass_through') {
         // ================= PASSA-PRATOS COM BANCADA DE MÁRMORE OU GRANITO =================
+        const cLenM = op.countertopLength || op.width;
+        const cLenPx = cLenM * zoom;
         const depthM = op.countertopDepth || 0.38;
         const depthPx = depthM * zoom;
         const stoneColor = op.countertopColor || (op.countertopMaterial === 'marble' ? '#F8FAFC' : '#1E293B');
@@ -469,7 +471,7 @@ export function Planner2DCanvas({
         ctx.strokeStyle = isSelected ? '#38BDF8' : '#CBD5E1';
         ctx.lineWidth = isSelected ? 2.5 : 1.5;
         ctx.beginPath();
-        ctx.roundRect(-widthPx / 2 - 3, -depthPx / 2, widthPx + 6, depthPx, 4);
+        ctx.roundRect(-cLenPx / 2, -depthPx / 2, cLenPx, depthPx, 4);
         ctx.fill();
         ctx.stroke();
 
@@ -477,14 +479,14 @@ export function Planner2DCanvas({
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.40)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(-widthPx / 2, -depthPx / 2 + 3);
-        ctx.lineTo(widthPx / 2, -depthPx / 2 + 3);
+        ctx.moveTo(-cLenPx / 2, -depthPx / 2 + 3);
+        ctx.lineTo(cLenPx / 2, -depthPx / 2 + 3);
         ctx.stroke();
 
         // Efeito pontilhado sutil de granito
         if (op.countertopMaterial === 'granite') {
           ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-          const dots = [-widthPx / 3, 0, widthPx / 3];
+          const dots = [-cLenPx / 3, 0, cLenPx / 3];
           dots.forEach(dotX => {
             ctx.beginPath();
             ctx.arc(dotX, 0, 1.5, 0, Math.PI * 2);
@@ -604,7 +606,8 @@ export function Planner2DCanvas({
       let dimText = '';
       if (op.type === 'pass_through') {
         const mat = op.countertopMaterial === 'marble' ? 'Mármore' : op.countertopMaterial === 'granite' ? 'Granito' : '';
-        dimText = `Passa-Pratos ${op.width.toFixed(2)}x${op.height.toFixed(2)} / p:${(op.elevation || 0.95).toFixed(2)}m${mat ? ` • ${mat}` : ''}`;
+        const cLen = (op.countertopLength || op.width).toFixed(2);
+        dimText = `Passa-Pratos Comp: ${cLen}m (Alt: ${op.height.toFixed(2)}m / Peit: ${(op.elevation || 0.95).toFixed(2)}m)${mat ? ` • ${mat}` : ''}`;
       } else if (op.type === 'door_glass_sliding') {
         dimText = `P. Vidro Correr ${op.width.toFixed(2)}x${op.height.toFixed(2)}m`;
       } else if (op.type === 'opening_passage') {
