@@ -54,7 +54,8 @@ import {
   Eye,
   EyeOff,
   ArrowUpRight,
-  Trash2
+  Trash2,
+  Hand,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -633,10 +634,21 @@ export function PlannerStudio({
             className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
               toolMode === 'select' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
             }`}
-            title="Selecionar / Mover elemento"
+            title="Selecionar e arrastar cômodos, paredes ou móveis"
           >
             <MousePointer className="h-3.5 w-3.5" />
             <span>Selecionar</span>
+          </button>
+
+          <button
+            onClick={() => handleActivateTool('pan')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition ${
+              toolMode === 'pan' ? 'bg-sky-500/20 text-sky-400 font-semibold' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Mover Tela / Rolagem Panorâmica (ou arraste o fundo com botão direito ou do meio)"
+          >
+            <Hand className="h-3.5 w-3.5" />
+            <span>Mover Tela</span>
           </button>
 
           <button

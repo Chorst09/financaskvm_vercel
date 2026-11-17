@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import type { 
   Renovation3DProject, 
   Wall, 
@@ -53,6 +54,23 @@ export function Planner2DCanvas({
   // Dragging wall vertex (ponta A ou B) para redimensionar comprimento interativamente
   const [draggingWallVertex, setDraggingWallVertex] = useState<{ wallId: string; vertex: 'start' | 'end' } | null>(null);
 
+  // Dragging whole room (polygon, perimeter walls and enclosed items)
+  const [draggingRoom, setDraggingRoom] = useState<{
+    roomId: string;
+    startPos: Point2D;
+    initialPolygon: Point2D[];
+    initialWalls: { id: string; start: Point2D; end: Point2D }[];
+    initialItems: { id: string; pos: Point2D }[];
+  } | null>(null);
+
+  // Dragging whole wall
+  const [draggingWall, setDraggingWall] = useState<{
+    wallId: string;
+    startPos: Point2D;
+    initialStart: Point2D;
+    initialEnd: Point2D;
+  } | null>(null);
+
   // Convert screen coordinates to meters
   const screenToMeters = useCallback((screenX: number, screenY: number): Point2D => {
     return {
@@ -74,6 +92,90 @@ export function Planner2DCanvas({
     if (!project.settings?.snapToGrid) return val;
     return Math.round(val / step) * step;
   }, [project.settings?.snapToGrid]);
+
+  // Centralizar visualização da planta no centro da tela
+  const handleCenterView = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const width = canvas.width || 800;
+    const height = canvas.height || 600;
+
+    const activeFloor = project.activeFloorIndex || 0;
+    const currentWalls = project.walls.filter(w => (w.floorIndex ?? 0) === activeFloor);
+    const currentRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
+    const currentItems = project.items.filter(it => (it.floorIndex ?? 0) === activeFloor);
+
+    const allPoints: Point2D[] = [];
+    currentWalls.forEach(w => {
+      allPoints.push(w.start, w.end);
+    });
+    currentRooms.forEach(r => {
+      if (r.polygon) allPoints.push(...r.polygon);
+    });
+    currentItems.forEach(it => {
+      allPoints.push({ x: it.position.x, y: it.position.y });
+    });
+
+    if (allPoints.length === 0) {
+      setZoom(65);
+      setOffset({ x: width / 2 - 150, y: height / 2 - 150 });
+      return;
+    }
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    allPoints.forEach(p => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    });
+
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+    const spanX = Math.max(maxX - minX, 4);
+    const spanY = Math.max(maxY - minY, 4);
+
+    const targetZoom = Math.min((width * 0.70) / spanX, (height * 0.70) / spanY);
+    const clampedZoom = Math.max(25, Math.min(targetZoom, 110));
+
+    setZoom(clampedZoom);
+    setOffset({
+      x: width / 2 - midX * clampedZoom,
+      y: height / 2 - midY * clampedZoom,
+    });
+  }, [project.activeFloorIndex, project.walls, project.rooms, project.items]);
+
+  const handleZoomIn = () => {
+    const canvas = canvasRef.current;
+    const width = canvas?.width || 800;
+    const height = canvas?.height || 600;
+    const newZoom = Math.min(zoom * 1.25, 250);
+    setOffset({
+      x: width / 2 - (width / 2 - offset.x) * (newZoom / zoom),
+      y: height / 2 - (height / 2 - offset.y) * (newZoom / zoom),
+    });
+    setZoom(newZoom);
+  };
+
+  const handleZoomOut = () => {
+    const canvas = canvasRef.current;
+    const width = canvas?.width || 800;
+    const height = canvas?.height || 600;
+    const newZoom = Math.max(zoom * 0.80, 20);
+    setOffset({
+      x: width / 2 - (width / 2 - offset.x) * (newZoom / zoom),
+      y: height / 2 - (height / 2 - offset.y) * (newZoom / zoom),
+    });
+    setZoom(newZoom);
+  };
+
+  const getCursorClass = () => {
+    if (isPanning) return 'cursor-grabbing';
+    if (toolMode === 'pan') return 'cursor-grab';
+    if (draggingWallVertex || draggingWall || draggingRoom || isDraggingItem) return 'cursor-move';
+    if (toolMode === 'wall' || toolMode === 'room_rect' || toolMode === 'door' || toolMode === 'window') return 'cursor-crosshair';
+    return 'cursor-default';
+  };
 
   // Redraw canvas
   useEffect(() => {
@@ -691,8 +793,8 @@ export function Planner2DCanvas({
     const snappedPos = { x: snap(mPos.x), y: snap(mPos.y) };
     const activeFloor = project.activeFloorIndex || 0;
 
-    // Middle click or Alt/Space -> Pan
-    if (e.button === 1 || e.altKey || e.shiftKey) {
+    // Middle click, Right click, Alt/Shift ou modo 'pan' -> Pan da tela
+    if (toolMode === 'pan' || e.button === 1 || e.button === 2 || e.altKey || e.shiftKey) {
       setIsPanning(true);
       setPanStart({ x: clientX - offset.x, y: clientY - offset.y });
       return;
@@ -875,29 +977,58 @@ export function Planner2DCanvas({
       const dx = wall.end.x - wall.start.x;
       const dy = wall.end.y - wall.start.y;
       const length = Math.sqrt(dx * dx + dy * dy);
+      if (length < 0.05) continue;
       const u = ((mPos.x - wall.start.x) * dx + (mPos.y - wall.start.y) * dy) / (length * length);
       if (u >= 0 && u <= 1) {
         const projX = wall.start.x + u * dx;
         const projY = wall.start.y + u * dy;
         const dist = Math.sqrt((mPos.x - projX) ** 2 + (mPos.y - projY) ** 2);
-        if (dist <= (wall.thickness || 0.15) * 1.5) {
+        if (dist <= Math.max(0.20, (wall.thickness || 0.15) * 1.5)) {
           onSelect('wall', wall.id);
+          setDraggingWall({
+            wallId: wall.id,
+            startPos: { x: snappedPos.x, y: snappedPos.y },
+            initialStart: { ...wall.start },
+            initialEnd: { ...wall.end },
+          });
           return;
         }
       }
     }
 
-    // 3. Check rooms no pavimento ativo
+    // 3. Check rooms no pavimento ativo (Arrastar cômodo inteiro)
     const floorRooms = project.rooms.filter(r => (r.floorIndex ?? 0) === activeFloor);
     for (const room of floorRooms) {
       if (isPointInsidePolygon(mPos, room.polygon)) {
         onSelect('room', room.id);
+
+        // Identificar paredes que formam o perímetro deste cômodo
+        const roomWalls = floorWalls.filter(w => {
+          const isStartOnPoly = room.polygon.some(p => Math.hypot(p.x - w.start.x, p.y - w.start.y) < 0.20);
+          const isEndOnPoly = room.polygon.some(p => Math.hypot(p.x - w.end.x, p.y - w.end.y) < 0.20);
+          return isStartOnPoly && isEndOnPoly;
+        });
+
+        // Identificar móveis / escadas dentro deste cômodo
+        const containedItems = floorItems.filter(it => 
+          isPointInsidePolygon({ x: it.position.x, y: it.position.y }, room.polygon)
+        );
+
+        setDraggingRoom({
+          roomId: room.id,
+          startPos: { x: snappedPos.x, y: snappedPos.y },
+          initialPolygon: room.polygon.map(p => ({ ...p })),
+          initialWalls: roomWalls.map(w => ({ id: w.id, start: { ...w.start }, end: { ...w.end } })),
+          initialItems: containedItems.map(it => ({ id: it.id, pos: { ...it.position } })),
+        });
         return;
       }
     }
 
-    // Clicked empty space
+    // Clicou no espaço vazio: desseleciona e inicia pan se o usuário arrastar
     onSelect(null, null);
+    setIsPanning(true);
+    setPanStart({ x: clientX - offset.x, y: clientY - offset.y });
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -917,6 +1048,90 @@ export function Planner2DCanvas({
     const mPos = screenToMeters(clientX, clientY);
     const snapped = { x: snap(mPos.x), y: snap(mPos.y) };
     setCursorMeters(snapped);
+
+    // Arrastar cômodo completo (polígono, paredes do contorno e móveis internos)
+    if (draggingRoom) {
+      const dx = snapped.x - draggingRoom.startPos.x;
+      const dy = snapped.y - draggingRoom.startPos.y;
+
+      const updatedRooms = project.rooms.map(room => {
+        if (room.id !== draggingRoom.roomId) return room;
+        return {
+          ...room,
+          polygon: draggingRoom.initialPolygon.map(p => ({
+            x: Number((p.x + dx).toFixed(2)),
+            y: Number((p.y + dy).toFixed(2)),
+          })),
+        };
+      });
+
+      const wallMap = new Map(draggingRoom.initialWalls.map(w => [w.id, w]));
+      const updatedWalls = project.walls.map(w => {
+        const init = wallMap.get(w.id);
+        if (!init) return w;
+        return {
+          ...w,
+          start: {
+            x: Number((init.start.x + dx).toFixed(2)),
+            y: Number((init.start.y + dy).toFixed(2)),
+          },
+          end: {
+            x: Number((init.end.x + dx).toFixed(2)),
+            y: Number((init.end.y + dy).toFixed(2)),
+          },
+        };
+      });
+
+      const itemMap = new Map(draggingRoom.initialItems.map(it => [it.id, it]));
+      const updatedItems = project.items.map(it => {
+        const init = itemMap.get(it.id);
+        if (!init) return it;
+        return {
+          ...it,
+          position: {
+            ...it.position,
+            x: Number((init.pos.x + dx).toFixed(2)),
+            y: Number((init.pos.y + dy).toFixed(2)),
+          },
+        };
+      });
+
+      onUpdateProject({
+        ...project,
+        rooms: updatedRooms,
+        walls: updatedWalls,
+        items: updatedItems,
+      });
+      return;
+    }
+
+    // Arrastar parede completa
+    if (draggingWall) {
+      const dx = snapped.x - draggingWall.startPos.x;
+      const dy = snapped.y - draggingWall.startPos.y;
+
+      const newStart = {
+        x: Number((draggingWall.initialStart.x + dx).toFixed(2)),
+        y: Number((draggingWall.initialStart.y + dy).toFixed(2)),
+      };
+      const newEnd = {
+        x: Number((draggingWall.initialEnd.x + dx).toFixed(2)),
+        y: Number((draggingWall.initialEnd.y + dy).toFixed(2)),
+      };
+
+      const updatedWalls = project.walls.map(w => {
+        if (w.id === draggingWall.wallId) {
+          return { ...w, start: newStart, end: newEnd };
+        }
+        return w;
+      });
+
+      onUpdateProject({
+        ...project,
+        walls: updatedWalls,
+      });
+      return;
+    }
 
     // Dragging wall vertex (redimensionamento interativo de parede via Ponta A ou B)
     if (draggingWallVertex) {
@@ -994,47 +1209,88 @@ export function Planner2DCanvas({
     setIsPanning(false);
     setIsDraggingItem(false);
     setDraggingWallVertex(null);
+    setDraggingRoom(null);
+    setDraggingWall(null);
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
     e.preventDefault();
-    const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
-    const newZoom = Math.min(Math.max(zoom * zoomFactor, 20), 220);
 
-    // Zoom towards mouse cursor
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+    // Zoom via Ctrl/Meta (gesto de pinch no trackpad do Mac ou Ctrl+Scroll)
+    if (e.ctrlKey || e.metaKey) {
+      const zoomFactor = e.deltaY < 0 ? 1.10 : 0.90;
+      const newZoom = Math.min(Math.max(zoom * zoomFactor, 20), 250);
 
-    setOffset({
-      x: mouseX - (mouseX - offset.x) * (newZoom / zoom),
-      y: mouseY - (mouseY - offset.y) * (newZoom / zoom),
-    });
-    setZoom(newZoom);
+      // Zoom em direção ao cursor do mouse
+      const rect = canvasRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      setOffset({
+        x: mouseX - (mouseX - offset.x) * (newZoom / zoom),
+        y: mouseY - (mouseY - offset.y) * (newZoom / zoom),
+      });
+      setZoom(newZoom);
+    } else {
+      // Rolagem suave e intuitiva (Pan da tela / Rolar o cômodo na tela)
+      setOffset(prev => ({
+        x: prev.x - e.deltaX,
+        y: prev.y - e.deltaY,
+      }));
+    }
   };
 
   return (
     <div className="relative w-full h-full overflow-hidden select-none bg-slate-950">
       <canvas
         ref={canvasRef}
-        className="w-full h-full cursor-crosshair"
+        className={`w-full h-full ${getCursorClass()}`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         onWheel={handleWheel}
+        onContextMenu={e => e.preventDefault()}
       />
 
-      {/* Floating HUD info */}
-      <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-3">
-        <span className="font-semibold text-sky-400 bg-sky-950/60 px-2 py-0.5 rounded border border-sky-800/60">
-          {(project.activeFloorIndex || 0) === 0 ? 'Térreo' : `${project.activeFloorIndex}º Pavimento`}
-        </span>
-        <span>X: {cursorMeters.x.toFixed(2)} m</span>
-        <span>Y: {cursorMeters.y.toFixed(2)} m</span>
-        <span>Zoom: {Math.round((zoom / 65) * 100)}%</span>
-        <span className="text-slate-500 hidden sm:inline">| Shift + Arrastar para mover visão</span>
+      {/* Floating HUD info & Navigation Controls */}
+      <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-auto">
+        <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-300 flex items-center gap-3 shadow-lg">
+          <span className="font-semibold text-sky-400 bg-sky-950/60 px-2 py-0.5 rounded border border-sky-800/60">
+            {(project.activeFloorIndex || 0) === 0 ? 'Térreo' : `${project.activeFloorIndex}º Pavimento`}
+          </span>
+          <span>X: {cursorMeters.x.toFixed(2)} m</span>
+          <span>Y: {cursorMeters.y.toFixed(2)} m</span>
+          <span>Zoom: {Math.round((zoom / 65) * 100)}%</span>
+        </div>
+
+        {/* Quick Zoom & Reset Controls */}
+        <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-lg p-1 flex items-center gap-1 shadow-lg">
+          <button
+            onClick={handleZoomIn}
+            className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition"
+            title="Aumentar Zoom (+)"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </button>
+          <button
+            onClick={handleZoomOut}
+            className="p-1 hover:bg-slate-800 text-slate-300 hover:text-white rounded transition"
+            title="Diminuir Zoom (-)"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </button>
+          <div className="h-3.5 w-px bg-slate-800 mx-0.5" />
+          <button
+            onClick={handleCenterView}
+            className="px-2 py-0.5 hover:bg-slate-800 text-sky-400 hover:text-sky-300 font-medium text-xs rounded transition flex items-center gap-1"
+            title="Centralizar planta na tela"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span>Centralizar</span>
+          </button>
+        </div>
       </div>
     </div>
   );

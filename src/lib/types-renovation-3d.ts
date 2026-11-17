@@ -2,6 +2,7 @@ export type ViewMode = '2d' | '3d' | '360';
 
 export type ToolMode = 
   | 'select' 
+  | 'pan'
   | 'wall' 
   | 'room_rect' 
   | 'door' 
