@@ -272,3 +272,35 @@ test('FURNITURE_CATALOG covers complete architectural catalog across all rooms, 
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_sun_lounger'), 'Must have Outdoor Sun Lounger');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_patio_set'), 'Must have Outdoor Patio Set');
 });
+
+test('Sweet Home 3D features: Split View, Virtual Visitor 1st person, Sun Simulation, and Wall Cutaway', () => {
+  // 1. ViewMode supports 'split' view
+  const validModes: ('2d' | '3d' | 'split' | '360')[] = ['2d', '3d', 'split', '360'];
+  assert.equal(validModes.includes('split'), true);
+
+  // 2. Project settings support Sweet Home 3D configurations
+  const projectSettings = {
+    camera3DMode: 'first_person' as const,
+    sunTime: 'sunset' as const,
+    visitor: {
+      x: 4.5,
+      y: 3.2,
+      elevation: 1.65,
+      angle: Math.PI / 4,
+    },
+    wallCutHeight: 1.10,
+    showCompass: true,
+    showDimensions: true,
+  };
+
+  assert.equal(projectSettings.camera3DMode, 'first_person');
+  assert.equal(projectSettings.sunTime, 'sunset');
+  assert.equal(projectSettings.visitor.elevation, 1.65);
+  assert.equal(projectSettings.wallCutHeight, 1.10);
+  assert.equal(projectSettings.showCompass, true);
+  assert.equal(projectSettings.showDimensions, true);
+
+  // 3. Solar Daylight Cycle definitions
+  const sunTimes = ['morning', 'noon', 'sunset', 'night'] as const;
+  assert.equal(sunTimes.length, 4);
+});

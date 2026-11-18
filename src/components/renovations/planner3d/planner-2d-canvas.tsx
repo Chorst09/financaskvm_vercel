@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, Ruler, Compass, Eye } from 'lucide-react';
 import type { 
   Renovation3DProject, 
   Wall, 
@@ -21,6 +21,7 @@ interface Planner2DCanvasProps {
   onUpdateProject: (updated: Renovation3DProject) => void;
   activeItemToPlace?: PlacedFurnitureItem | null;
   onItemPlaced?: () => void;
+  isSplitView?: boolean;
 }
 
 export function Planner2DCanvas({
@@ -31,6 +32,7 @@ export function Planner2DCanvas({
   onUpdateProject,
   activeItemToPlace,
   onItemPlaced,
+  isSplitView = false,
 }: Planner2DCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -39,6 +41,9 @@ export function Planner2DCanvas({
   const [offset, setOffset] = useState<Point2D>({ x: 120, y: 120 });
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const [panStart, setPanStart] = useState<Point2D>({ x: 0, y: 0 });
+
+  // Sweet Home 3D: Arrastar Visitante Virtual na planta 2D
+  const [isDraggingVisitor, setIsDraggingVisitor] = useState<boolean>(false);
 
   // Wall drawing state
   const [wallStartPoint, setWallStartPoint] = useState<Point2D | null>(null);
@@ -169,10 +174,21 @@ export function Planner2DCanvas({
     setZoom(newZoom);
   };
 
+  const handleToggleDimensions = () => {
+    const current = project.settings?.showDimensions !== false;
+    onUpdateProject({
+      ...project,
+      settings: {
+        ...project.settings,
+        showDimensions: !current,
+      },
+    });
+  };
+
   const getCursorClass = () => {
     if (isPanning) return 'cursor-grabbing';
     if (toolMode === 'pan') return 'cursor-grab';
-    if (draggingWallVertex || draggingWall || draggingRoom || isDraggingItem) return 'cursor-move';
+    if (isDraggingVisitor || draggingWallVertex || draggingWall || draggingRoom || isDraggingItem) return 'cursor-move';
     if (
       toolMode === 'wall' || 
       toolMode === 'mureta' || 
@@ -325,7 +341,7 @@ export function Planner2DCanvas({
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Room Center Label
+      // Room Center Label & Selo Arquitetônico Sweet Home 3D (Nome, Área m² e Perímetro m)
       let cx = 0;
       let cy = 0;
       room.polygon.forEach(p => { cx += p.x; cy += p.y; });
@@ -333,14 +349,62 @@ export function Planner2DCanvas({
       cy /= room.polygon.length;
       const screenCenter = metersToScreen(cx, cy);
 
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(room.name, screenCenter.x, screenCenter.y - 4);
+      // Calcular perímetro real em metros
+      let perimM = 0;
+      for (let i = 0; i < room.polygon.length; i++) {
+        const p1 = room.polygon[i];
+        const p2 = room.polygon[(i + 1) % room.polygon.length];
+        perimM += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      }
 
+      const roomName = room.name || 'Cômodo';
+      const areaText = `${(room.areaM2 || 0).toFixed(1)} m²`;
+      const perimText = `Perím: ${perimM.toFixed(1)} m`;
+
+      ctx.save();
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      const nameW = ctx.measureText(roomName).width;
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      const areaW = ctx.measureText(areaText).width;
+      ctx.font = '9px system-ui, sans-serif';
+      const perimW = ctx.measureText(perimText).width;
+      const badgeW = Math.max(nameW, areaW, perimW, 70) + 18;
+      const badgeH = 46;
+
+      const rx = screenCenter.x - badgeW / 2;
+      const ry = screenCenter.y - badgeH / 2;
+
+      ctx.fillStyle = room.id === selectedId ? 'rgba(15, 23, 42, 0.95)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(rx, ry, badgeW, badgeH, 6);
+      } else {
+        ctx.rect(rx, ry, badgeW, badgeH);
+      }
+      ctx.fill();
+
+      ctx.strokeStyle = room.id === selectedId ? '#38BDF8' : 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = room.id === selectedId ? 1.5 : 1;
+      ctx.stroke();
+
+      // Linha 1: Nome do Cômodo
+      ctx.fillStyle = room.id === selectedId ? '#38BDF8' : '#F8FAFC';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(roomName, screenCenter.x, ry + 5);
+
+      // Linha 2: Área m²
       ctx.fillStyle = '#38BDF8';
-      ctx.font = '11px system-ui, sans-serif';
-      ctx.fillText(`${(room.areaM2 || 0).toFixed(1)} m²`, screenCenter.x, screenCenter.y + 14);
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.fillText(areaText, screenCenter.x, ry + 18);
+
+      // Linha 3: Perímetro m
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '9px system-ui, sans-serif';
+      ctx.fillText(perimText, screenCenter.x, ry + 31);
+
+      ctx.restore();
     });
 
     // 3. Draw Walls do Pavimento Ativo
@@ -386,40 +450,81 @@ export function Planner2DCanvas({
         }
       }
 
-      // Dimension text (medida cotada)
-      if (project.settings?.showDimensions) {
+      // Sweet Home 3D: Cota Arquitetônica Automática (Linhas auxiliares, cota paralela e ticks a 45°)
+      if (project.settings?.showDimensions !== false) {
         const dx = wall.end.x - wall.start.x;
         const dy = wall.end.y - wall.start.y;
         const lengthM = Math.sqrt(dx * dx + dy * dy);
 
-        if (lengthM > 0.4) {
+        if (lengthM > 0.35) {
           const midX = (p1.x + p2.x) / 2;
           const midY = (p1.y + p2.y) / 2;
           const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
 
+          // Vetor normal perpendicular à parede para afastar a linha de cota
+          const offsetDistPx = thicknessPx / 2 + 15;
+          const nx = -Math.sin(angle);
+          const ny = Math.cos(angle);
+
+          // Pontos da linha de cota paralela
+          const c1x = p1.x + nx * offsetDistPx;
+          const c1y = p1.y + ny * offsetDistPx;
+          const c2x = p2.x + nx * offsetDistPx;
+          const c2y = p2.y + ny * offsetDistPx;
+
           ctx.save();
-          ctx.translate(midX, midY);
-          // Keep text readable right side up
+          ctx.strokeStyle = isSelected ? '#38BDF8' : 'rgba(148, 163, 184, 0.65)';
+          ctx.lineWidth = 1;
+
+          // 1. Linhas de extensão / testemunha (witness lines)
+          ctx.beginPath();
+          ctx.moveTo(p1.x + nx * (thicknessPx / 2 + 2), p1.y + ny * (thicknessPx / 2 + 2));
+          ctx.lineTo(p1.x + nx * (offsetDistPx + 4), p1.y + ny * (offsetDistPx + 4));
+          ctx.moveTo(p2.x + nx * (thicknessPx / 2 + 2), p2.y + ny * (thicknessPx / 2 + 2));
+          ctx.lineTo(p2.x + nx * (offsetDistPx + 4), p2.y + ny * (offsetDistPx + 4));
+          ctx.stroke();
+
+          // 2. Linha de cota principal
+          ctx.beginPath();
+          ctx.moveTo(c1x, c1y);
+          ctx.lineTo(c2x, c2y);
+          ctx.stroke();
+
+          // 3. Ticks arquitetônicos a 45° nas extremidades (estilo clássico Sweet Home 3D / CAD)
+          const tickSize = 4.5;
+          const tickDx = Math.cos(angle + Math.PI / 4) * tickSize;
+          const tickDy = Math.sin(angle + Math.PI / 4) * tickSize;
+
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = isSelected ? '#38BDF8' : '#94A3B8';
+          ctx.beginPath();
+          ctx.moveTo(c1x - tickDx, c1y - tickDy);
+          ctx.lineTo(c1x + tickDx, c1y + tickDy);
+          ctx.moveTo(c2x - tickDx, c2y - tickDy);
+          ctx.lineTo(c2x + tickDx, c2y + tickDy);
+          ctx.stroke();
+
+          // 4. Selo com medida centralizada
+          ctx.translate((c1x + c2x) / 2, (c1y + c2y) / 2);
           const rot = angle > Math.PI / 2 || angle < -Math.PI / 2 ? angle + Math.PI : angle;
           ctx.rotate(rot);
 
-          // Dimension badge
           const label = isMureta 
             ? `${lengthM.toFixed(2)} m (Mureta h: ${(wall.height || 1.00).toFixed(2)}m)` 
             : `${lengthM.toFixed(2)} m`;
           ctx.font = 'bold 11px system-ui, sans-serif';
           const textWidth = ctx.measureText(label).width;
 
-          ctx.fillStyle = isMureta ? 'rgba(30, 41, 59, 0.92)' : 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(-textWidth / 2 - 4, -thicknessPx / 2 - 14, textWidth + 8, 16);
-          if (isMureta) {
-            ctx.strokeStyle = isSelected ? '#38BDF8' : 'rgba(245, 158, 11, 0.5)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(-textWidth / 2 - 4, -thicknessPx / 2 - 14, textWidth + 8, 16);
-          }
+          ctx.fillStyle = isMureta ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.90)';
+          ctx.fillRect(-textWidth / 2 - 4, -8, textWidth + 8, 16);
+          ctx.strokeStyle = isSelected ? '#38BDF8' : (isMureta ? 'rgba(245, 158, 11, 0.5)' : 'rgba(148, 163, 184, 0.4)');
+          ctx.lineWidth = 1;
+          ctx.strokeRect(-textWidth / 2 - 4, -8, textWidth + 8, 16);
+
           ctx.fillStyle = isSelected ? '#38BDF8' : (isMureta ? '#FDE68A' : '#F8FAFC');
           ctx.textAlign = 'center';
-          ctx.fillText(label, 0, -thicknessPx / 2 - 2);
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, 0, 0);
 
           ctx.restore();
         }
@@ -1479,7 +1584,138 @@ export function Planner2DCanvas({
         ctx.restore();
       }
     }
-  }, [project, toolMode, selectedId, zoom, offset, wallStartPoint, rectStartPoint, cursorMeters, activeItemToPlace, metersToScreen]);
+
+    // 10. Sweet Home 3D: Avatar do Visitante Virtual (1ª Pessoa Walkthrough com Cone de Visão)
+    const visitor = project.settings?.visitor || { x: 3.5, y: 3.0, elevation: 1.65, angle: 0 };
+    const visitorScreen = metersToScreen(visitor.x, visitor.y);
+    const coneRadiusPx = 2.5 * zoom; // 2.5 metros de alcance de visão
+    const fovHalfAngle = Math.PI / 5; // ~36 graus para cada lado
+    const visitorAngle = visitor.angle || 0;
+
+    ctx.save();
+    // 10.1 Cone de visão dourado/translúcido
+    const coneGrad = ctx.createRadialGradient(
+      visitorScreen.x, visitorScreen.y, 6,
+      visitorScreen.x, visitorScreen.y, coneRadiusPx
+    );
+    coneGrad.addColorStop(0, 'rgba(250, 204, 21, 0.35)');
+    coneGrad.addColorStop(0.7, 'rgba(250, 204, 21, 0.12)');
+    coneGrad.addColorStop(1, 'rgba(250, 204, 21, 0.0)');
+
+    ctx.beginPath();
+    ctx.moveTo(visitorScreen.x, visitorScreen.y);
+    ctx.arc(
+      visitorScreen.x,
+      visitorScreen.y,
+      coneRadiusPx,
+      visitorAngle - fovHalfAngle,
+      visitorAngle + fovHalfAngle
+    );
+    ctx.closePath();
+    ctx.fillStyle = coneGrad;
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 10.2 Halo do corpo do visitante
+    ctx.beginPath();
+    ctx.arc(visitorScreen.x, visitorScreen.y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = isDraggingVisitor ? 'rgba(56, 189, 248, 0.45)' : 'rgba(56, 189, 248, 0.20)';
+    ctx.fill();
+
+    // Círculo principal
+    ctx.beginPath();
+    ctx.arc(visitorScreen.x, visitorScreen.y, 9, 0, Math.PI * 2);
+    ctx.fillStyle = '#0284C7';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+
+    // Indicador dos olhos / direção do olhar
+    const eyeX = visitorScreen.x + Math.cos(visitorAngle) * 9;
+    const eyeY = visitorScreen.y + Math.sin(visitorAngle) * 9;
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#FBBF24';
+    ctx.fill();
+
+    // Badge do visitante
+    const visitorBadge = 'Visitante 3D (1.65m)';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    const vbW = ctx.measureText(visitorBadge).width;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fillRect(visitorScreen.x - vbW / 2 - 4, visitorScreen.y + 13, vbW + 8, 16);
+    ctx.strokeStyle = '#0284C7';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(visitorScreen.x - vbW / 2 - 4, visitorScreen.y + 13, vbW + 8, 16);
+    ctx.fillStyle = '#38BDF8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(visitorBadge, visitorScreen.x, visitorScreen.y + 21);
+
+    ctx.restore();
+
+    // 11. Sweet Home 3D: Rosa dos Ventos (Orientação Solar Norte/Sul/Leste/Oeste)
+    if (project.settings?.showCompass !== false) {
+      const compX = width - 48;
+      const compY = 48;
+      const compR = 24;
+
+      ctx.save();
+      // Fundo circular glassmorphism
+      ctx.beginPath();
+      ctx.arc(compX, compY, compR + 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Círculo interno
+      ctx.beginPath();
+      ctx.arc(compX, compY, compR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Agulha Norte (vermelha)
+      ctx.beginPath();
+      ctx.moveTo(compX, compY - compR + 4);
+      ctx.lineTo(compX - 5, compY);
+      ctx.lineTo(compX, compY - 2);
+      ctx.closePath();
+      ctx.fillStyle = '#EF4444';
+      ctx.fill();
+
+      // Agulha Sul (branca/cinza)
+      ctx.beginPath();
+      ctx.moveTo(compX, compY + compR - 4);
+      ctx.lineTo(compX + 5, compY);
+      ctx.lineTo(compX, compY + 2);
+      ctx.closePath();
+      ctx.fillStyle = '#94A3B8';
+      ctx.fill();
+
+      // Letras N, S, L, O
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#EF4444';
+      ctx.fillText('N', compX, compY - compR + 10);
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('S', compX, compY + compR - 10);
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('L', compX + compR - 10, compY);
+      ctx.fillText('O', compX - compR + 10, compY);
+
+      ctx.restore();
+    }
+  }, [project, toolMode, selectedId, zoom, offset, wallStartPoint, rectStartPoint, cursorMeters, activeItemToPlace, metersToScreen, isDraggingVisitor]);
 
   // Handle Mouse Events
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -1697,6 +1933,17 @@ export function Planner2DCanvas({
     }
 
     // Default: Selection mode
+    // -1. Intercepta clique no Avatar do Visitante Virtual (Sweet Home 3D)
+    if (toolMode === 'select') {
+      const visitor = project.settings?.visitor || { x: 3.5, y: 3.0, elevation: 1.65, angle: 0 };
+      const visitorScreen = metersToScreen(visitor.x, visitor.y);
+      const distVisitor = Math.hypot(clientX - visitorScreen.x, clientY - visitorScreen.y);
+      if (distVisitor <= 20) {
+        setIsDraggingVisitor(true);
+        return;
+      }
+    }
+
     // 0. Intercepta clique nos manípulos A ou B da parede selecionada
     if (selectedId && toolMode === 'select') {
       const activeWall = project.walls.find(w => w.id === selectedId);
@@ -1814,6 +2061,22 @@ export function Planner2DCanvas({
     const mPos = screenToMeters(clientX, clientY);
     const snapped = { x: snap(mPos.x), y: snap(mPos.y) };
     setCursorMeters(snapped);
+
+    // Sweet Home 3D: Arrastar Visitante Virtual pela planta 2D
+    if (isDraggingVisitor) {
+      onUpdateProject({
+        ...project,
+        settings: {
+          ...project.settings,
+          visitor: {
+            ...(project.settings?.visitor || { elevation: 1.65, angle: 0 }),
+            x: snapped.x,
+            y: snapped.y,
+          },
+        },
+      });
+      return;
+    }
 
     // Arrastar cômodo completo (polígono, paredes do contorno e móveis internos)
     if (draggingRoom) {
@@ -1974,6 +2237,7 @@ export function Planner2DCanvas({
   const handleMouseUp = () => {
     setIsPanning(false);
     setIsDraggingItem(false);
+    setIsDraggingVisitor(false);
     setDraggingWallVertex(null);
     setDraggingRoom(null);
     setDraggingWall(null);
@@ -2182,6 +2446,19 @@ export function Planner2DCanvas({
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span className="text-[11px] sm:text-xs">Centralizar</span>
+          </button>
+          <div className="h-3.5 w-px bg-slate-800 mx-0.5" />
+          <button
+            onClick={handleToggleDimensions}
+            className={`px-2 py-1 rounded text-xs font-semibold transition flex items-center gap-1 touch-manipulation ${
+              project.settings?.showDimensions !== false
+                ? 'bg-sky-600/90 text-white shadow'
+                : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+            }`}
+            title="Ligar/Desligar cotas de medidas automáticas (Sweet Home 3D)"
+          >
+            <Ruler className="h-3.5 w-3.5" />
+            <span className="text-[11px] sm:text-xs">Cotas: {project.settings?.showDimensions !== false ? 'ON' : 'OFF'}</span>
           </button>
         </div>
       </div>

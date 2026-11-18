@@ -502,7 +502,8 @@ export function buildSceneFromProject(
 
       const isMureta = wall.isHalfWall || (wall.height !== undefined && wall.height <= 1.40);
       const effectiveWallHeight = wall.height || (isMureta ? 1.00 : defaultWallHeight);
-      const renderedWallHeight = isMureta ? effectiveWallHeight : (isCutaway ? Math.min(effectiveWallHeight, 1.80) : effectiveWallHeight);
+      const wallCutH = project.settings?.wallCutHeight || 1.10;
+      const renderedWallHeight = isMureta ? effectiveWallHeight : (isCutaway ? Math.min(effectiveWallHeight, wallCutH) : effectiveWallHeight);
 
       const wallOpenings = floorOpenings.filter(op => op.wallId === wall.id);
       const wallFinish = WALL_FINISHES_CATALOG.find(w => w.id === wall.finishId);

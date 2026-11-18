@@ -1,4 +1,15 @@
-export type ViewMode = '2d' | '3d' | '360';
+export type ViewMode = '2d' | '3d' | 'split' | '360';
+
+export type Camera3DMode = 'aerial' | 'first_person';
+
+export type SunTimeOfDay = 'morning' | 'noon' | 'sunset' | 'night';
+
+export interface VirtualVisitor {
+  x: number;
+  y: number;
+  elevation: number; // Altura dos olhos em metros (default 1.65)
+  angle: number;     // Ângulo de rotação em graus (0 - 360)
+}
 
 export type ToolMode = 
   | 'select' 
@@ -221,6 +232,12 @@ export interface Renovation3DProject {
     showBaseboards?: boolean;
     baseboardHeight?: number;
     lightingMode?: 'day' | 'night' | 'warm';
+    sunTime?: SunTimeOfDay;           // Sweet Home 3D: Posição do sol ('morning', 'noon', 'sunset', 'night')
+    camera3DMode?: Camera3DMode;      // Sweet Home 3D: 'aerial' (Visão Aérea) ou 'first_person' (Visitante Virtual)
+    visitor?: VirtualVisitor;          // Sweet Home 3D: Posição e orientação da pessoa na planta
+    showCompass?: boolean;             // Rosa dos ventos na planta 2D
+    wallCutHeight?: number;            // Altura do corte de paredes estilo maquete (ex: 1.10m)
+    splitLayout?: 'horizontal' | 'vertical'; // Layout da visualização dividida 2D + 3D
     viewFloorMode?: 'all' | 'active'; // 'all' (Sobrado completo montado) ou 'active' (Apenas pavimento selecionado)
     ghostLowerFloor?: boolean;        // Exibir pavimento inferior como gabarito semitransparente na planta 2D
   };

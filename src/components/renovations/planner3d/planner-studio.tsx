@@ -354,9 +354,9 @@ export function PlannerStudio({
     });
   };
 
-  // Switch to tool and ensure we are in 2D for drawing
+  // Switch to tool and ensure we are in 2D or Split for drawing
   const handleActivateTool = (tool: ToolMode) => {
-    if (viewMode !== '2d') {
+    if (viewMode !== '2d' && viewMode !== 'split') {
       setViewMode('2d');
     }
     setToolMode(tool);
@@ -700,7 +700,7 @@ export function PlannerStudio({
           </div>
         </div>
 
-        {/* Center: View Mode Switcher (2D / 3D / 360°) */}
+        {/* Center: View Mode Switcher (2D / 3D / Split / 360°) */}
         <div className="flex items-center bg-slate-800/90 p-0.5 sm:p-1 rounded-xl border border-slate-700/80 shadow-inner shrink-0">
           <button
             onClick={() => { setViewMode('2d'); setToolMode('select'); }}
@@ -724,6 +724,19 @@ export function PlannerStudio({
           >
             <Box className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Visão </span>3D
+          </button>
+
+          <button
+            onClick={() => setViewMode('split')}
+            className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold transition ${
+              viewMode === 'split'
+                ? 'bg-gradient-to-r from-sky-500 to-emerald-500 text-white shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+            title="Sweet Home 3D: Visão Simultânea (Planta 2D e Maquete 3D Lado a Lado)"
+          >
+            <Columns className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">2D+3D </span>Split
           </button>
 
           <button
@@ -1100,7 +1113,7 @@ export function PlannerStudio({
             </>
           )}
 
-          {viewMode === '3d' && (
+          {(viewMode === '3d' || viewMode === 'split') && (
             <button
               onClick={handleToggleViewFloorMode}
               className="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-950/70 border border-indigo-700/60 text-indigo-200 hover:bg-indigo-900/60 flex items-center gap-1.5 transition"
@@ -1233,6 +1246,41 @@ export function PlannerStudio({
               onSelect={handleSelect}
               onUpdateProject={handleUpdateProject}
             />
+          )}
+
+          {viewMode === 'split' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 h-full w-full overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+              <div className="relative h-1/2 lg:h-full w-full overflow-hidden">
+                <div className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-md bg-slate-900/85 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-sky-400 flex items-center gap-1.5 shadow-md pointer-events-none">
+                  <Layers className="h-3.5 w-3.5" /> Planta Baixa 2D
+                </div>
+                <Planner2DCanvas
+                  project={project}
+                  toolMode={toolMode}
+                  selectedId={selectedId}
+                  onSelect={handleSelect}
+                  onUpdateProject={handleUpdateProject}
+                  activeItemToPlace={activeItemToPlace}
+                  onItemPlaced={() => {
+                    setActiveItemToPlace(null);
+                    setToolMode('select');
+                  }}
+                  isSplitView={true}
+                />
+              </div>
+              <div className="relative h-1/2 lg:h-full w-full overflow-hidden">
+                <div className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-md bg-slate-900/85 backdrop-blur-md border border-slate-700/80 text-[11px] font-semibold text-emerald-400 flex items-center gap-1.5 shadow-md pointer-events-none">
+                  <Box className="h-3.5 w-3.5" /> Maquete 3D Simultânea
+                </div>
+                <Planner3DCanvas
+                  project={project}
+                  selectedId={selectedId}
+                  onSelect={handleSelect}
+                  onUpdateProject={handleUpdateProject}
+                  isSplitView={true}
+                />
+              </div>
+            </div>
           )}
 
           {viewMode === '360' && (
