@@ -957,7 +957,13 @@ export function PlannerPropertiesPanel({
           <Label className="text-xs font-semibold text-slate-300">Revestimento de Piso</Label>
           <Select 
             value={room.floorFinishId || 'floor_porcelain_white'} 
-            onValueChange={val => updateRoom({ floorFinishId: val })}
+            onValueChange={val => {
+              const finish = FLOOR_FINISHES_CATALOG.find(f => f.id === val);
+              updateRoom({ 
+                floorFinishId: val,
+                floorColor: finish?.color || room.floorColor 
+              });
+            }}
           >
             <SelectTrigger className="h-8 bg-slate-800 border-slate-700 text-xs">
               <SelectValue />
@@ -971,6 +977,116 @@ export function PlannerPropertiesPanel({
             </SelectContent>
           </Select>
         </div>
+
+        {/* Cor Personalizada do Piso */}
+        <div className="space-y-2 p-2.5 bg-slate-800/60 rounded-xl border border-slate-700/60">
+          <Label className="text-xs font-semibold text-slate-300">Cor / Tonalidade do Piso</Label>
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={room.floorColor || '#FAF9F6'}
+              onChange={e => updateRoom({ floorColor: e.target.value })}
+              className="h-8 w-10 bg-transparent cursor-pointer rounded border border-slate-700"
+            />
+            <span className="text-xs font-mono text-slate-300">{room.floorColor || '#FAF9F6'}</span>
+          </div>
+          {/* Paleta rápida de pisos */}
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {[
+              { hex: '#FAF9F6', label: 'Branco Calacatta' },
+              { hex: '#E8D8C8', label: 'Travertino Navona' },
+              { hex: '#D4A373', label: 'Carvalho Claro' },
+              { hex: '#9A6B3C', label: 'Freijó Natural' },
+              { hex: '#5C3D2E', label: 'Nogueira Escura' },
+              { hex: '#94A3B8', label: 'Cinza Cimento' },
+              { hex: '#64748B', label: 'Concreto Urbano' },
+              { hex: '#111827', label: 'Mármore Nero' },
+              { hex: '#2E7D32', label: 'Grama / Jardim' },
+            ].map(p => (
+              <button
+                key={p.hex}
+                title={p.label}
+                onClick={() => updateRoom({ floorColor: p.hex })}
+                className="w-5 h-5 rounded-full border border-slate-600 hover:scale-110 transition"
+                style={{ backgroundColor: p.hex }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Brilho do Piso (Sweet Home 3D) */}
+        <div className="space-y-1.5">
+          <Label className="text-xs font-semibold text-slate-300">Brilho do Revestimento</Label>
+          <div className="grid grid-cols-3 gap-1">
+            {[
+              { id: 'polished', label: 'Polido (Brilho)' },
+              { id: 'satin', label: 'Acetinado' },
+              { id: 'matte', label: 'Fosco' },
+            ].map(gloss => (
+              <button
+                key={gloss.id}
+                type="button"
+                onClick={() => updateRoom({ floorGloss: gloss.id as any })}
+                className={`py-1 px-1 rounded text-[11px] font-medium border text-center transition ${
+                  (room.floorGloss || 'polished') === gloss.id
+                    ? 'bg-sky-600 border-sky-500 text-white font-bold'
+                    : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                {gloss.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Teto / Forro de Gesso (Sweet Home 3D) */}
+        <div className="space-y-2 p-2.5 bg-slate-800/60 rounded-xl border border-slate-700/60">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-semibold text-slate-300">Forro de Gesso / Teto</Label>
+            <input
+              type="checkbox"
+              id="toggle-ceiling"
+              checked={room.showCeiling || false}
+              onChange={e => updateRoom({ showCeiling: e.target.checked })}
+              className="h-4 w-4 rounded accent-sky-500 cursor-pointer"
+            />
+          </div>
+          {room.showCeiling && (
+            <div className="flex items-center gap-2 pt-1">
+              <span className="text-[11px] text-slate-400">Cor do Teto:</span>
+              <input
+                type="color"
+                value={room.ceilingColor || '#FFFFFF'}
+                onChange={e => updateRoom({ ceilingColor: e.target.value })}
+                className="h-7 w-8 bg-transparent cursor-pointer rounded border border-slate-700"
+              />
+              <span className="text-[11px] font-mono text-slate-300">{room.ceilingColor || '#FFFFFF'}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Botão para aplicar piso em todos os cômodos */}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const updated = project.rooms.map(r => ({
+              ...r,
+              floorFinishId: room.floorFinishId,
+              floorColor: room.floorColor,
+              floorGloss: room.floorGloss,
+            }));
+            onUpdateProject({ ...project, rooms: updated });
+            toast({
+              title: 'Piso Padronizado',
+              description: `O piso de ${room.name} foi aplicado a todos os ${project.rooms.length} cômodos.`,
+            });
+          }}
+          className="w-full h-7 text-[11px] border-sky-600/40 bg-sky-950/30 text-sky-300 hover:bg-sky-900/40"
+        >
+          <CheckCheck className="h-3 w-3 mr-1" />
+          Aplicar este piso a todos os cômodos
+        </Button>
 
         {/* Acabamento das Paredes deste cômodo */}
         <div className="space-y-2">

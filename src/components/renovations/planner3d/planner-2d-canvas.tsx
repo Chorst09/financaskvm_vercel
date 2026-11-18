@@ -335,7 +335,13 @@ export function Planner2DCanvas({
       ctx.closePath();
 
       // Floor tint
-      ctx.fillStyle = room.id === selectedId ? 'rgba(56, 189, 248, 0.25)' : 'rgba(30, 41, 59, 0.55)';
+      if (room.id === selectedId) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.30)';
+      } else if (room.floorColor) {
+        ctx.fillStyle = `${room.floorColor}33`;
+      } else {
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+      }
       ctx.fill();
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
       ctx.lineWidth = 1;

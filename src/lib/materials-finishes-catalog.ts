@@ -91,6 +91,42 @@ export const FLOOR_FINISHES_CATALOG: FloorFinish[] = [
     estimatedCostPerM2: 145.0,
     description: 'Padrão geométrico colonial artesanal, ideal para varandas gourmet e cozinhas.',
   },
+  {
+    id: 'floor_wood_deck',
+    name: 'Deck de Madeira Ripada Teca / Cumaru',
+    category: 'wood',
+    color: '#A0522D',
+    texturePattern: 'plank',
+    estimatedCostPerM2: 185.0,
+    description: 'Ripas de madeira maciça tratada para áreas externas, varandas gourmet, decks e bordas de piscina.',
+  },
+  {
+    id: 'floor_grass_synthetic',
+    name: 'Grama Esmeralda Natural / Paisagismo',
+    category: 'concrete',
+    color: '#2E7D32',
+    texturePattern: 'concrete',
+    estimatedCostPerM2: 45.0,
+    description: 'Grama verde densa e uniforme para quintais, jardins de inverno e áreas externas.',
+  },
+  {
+    id: 'floor_porcelain_travertine',
+    name: 'Porcelanato Travertino Navona 100x100 Acetinado',
+    category: 'porcelain',
+    color: '#E8D8C8',
+    texturePattern: 'carrara',
+    estimatedCostPerM2: 135.0,
+    description: 'Textura acetinada elegante com nuances de rocha calcária travertino clássica.',
+  },
+  {
+    id: 'floor_hexagonal_tile',
+    name: 'Pastilha Hexagonal Bianco & Grafite 30x30',
+    category: 'tile',
+    color: '#E2E8F0',
+    texturePattern: 'grid',
+    estimatedCostPerM2: 110.0,
+    description: 'Mosaico geométrico moderno, ideal para lavabos, banheiros e cozinhas de estilo escandinavo.',
+  },
 ];
 
 export const WALL_FINISHES_CATALOG: WallFinish[] = [

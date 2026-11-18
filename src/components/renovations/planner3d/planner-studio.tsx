@@ -22,6 +22,7 @@ import { PlannerPropertiesPanel } from './planner-properties-panel';
 import { PlannerCatalogPanel } from './planner-catalog-panel';
 import { PlannerFinishesPanel } from './planner-finishes-panel';
 import { PlannerBudgetPanel } from './planner-budget-panel';
+import { PlannerPlacedItemsPanel } from './planner-placed-items-panel';
 import { PlannerTemplatesDialog } from './planner-templates-dialog';
 import { PlannerImportDrawingDialog } from './planner-import-drawing-dialog';
 import { PlannerProjectsDialog } from './planner-projects-dialog';
@@ -63,6 +64,7 @@ import {
   Maximize2,
   Minimize2,
   LayoutDashboard,
+  Package,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -97,8 +99,8 @@ export function PlannerStudio({
   const [viewMode, setViewMode] = useState<ViewMode>('2d');
   const [toolMode, setToolMode] = useState<ToolMode>('select');
 
-  // Left Drawer (catalog, finishes, budget)
-  const [activeDrawer, setActiveDrawer] = useState<'catalog' | 'finishes' | 'budget' | null>(null);
+  // Left Drawer (catalog, finishes, budget, placed_items)
+  const [activeDrawer, setActiveDrawer] = useState<'catalog' | 'finishes' | 'budget' | 'placed_items' | null>(null);
   const [catalogCategory, setCatalogCategory] = useState<string>('all');
 
   // Selection
@@ -961,6 +963,22 @@ export function PlannerStudio({
           </button>
 
           <button
+            onClick={() => setActiveDrawer(activeDrawer === 'placed_items' ? null : 'placed_items')}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border transition shadow-sm ${
+              activeDrawer === 'placed_items'
+                ? 'bg-sky-600 border-sky-500 text-white font-semibold'
+                : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
+            }`}
+            title="Gerenciar lista de móveis no projeto (editar dimensões, girar, duplicar ou excluir) - Sweet Home 3D"
+          >
+            <Package className="h-3.5 w-3.5 text-sky-400" />
+            <span>Móveis no Projeto</span>
+            <Badge className="bg-sky-500/30 text-sky-200 border-none text-[10px] px-1.5 py-0 h-4">
+              {project.items.length}
+            </Badge>
+          </button>
+
+          <button
             onClick={() => {
               setCatalogCategory('stairs');
               setActiveDrawer(activeDrawer === 'catalog' && catalogCategory === 'stairs' ? null : 'catalog');
@@ -1205,10 +1223,24 @@ export function PlannerStudio({
           />
         )}
 
+        {activeDrawer === 'placed_items' && (
+          <PlannerPlacedItemsPanel
+            project={project}
+            selectedId={selectedId}
+            onSelect={(type, id) => {
+              setSelectedType(type);
+              setSelectedId(id);
+            }}
+            onUpdateProject={handleUpdateProject}
+            onClose={() => setActiveDrawer(null)}
+          />
+        )}
+
         {activeDrawer === 'finishes' && (
           <PlannerFinishesPanel
             project={project}
             selectedId={selectedId}
+            onSelect={handleSelect}
             onUpdateProject={handleUpdateProject}
             onClose={() => setActiveDrawer(null)}
           />

@@ -234,14 +234,18 @@ test('Structural columns and mureta properties are supported in catalog and mode
 });
 
 test('FURNITURE_CATALOG covers complete architectural catalog across all rooms, appliances, plants, and outdoor', () => {
-  assert.ok(FURNITURE_CATALOG.length >= 75, `Catalog must have at least 75 items (current: ${FURNITURE_CATALOG.length})`);
+  assert.ok(FURNITURE_CATALOG.length >= 150, `Catalog must have at least 150 items (current: ${FURNITURE_CATALOG.length})`);
 
   // Categorias essenciais
   const categories = new Set(FURNITURE_CATALOG.map(it => it.category));
-  const expectedCategories = ['living', 'dining', 'bedroom', 'kitchen', 'bathroom', 'appliances', 'decor', 'outdoor', 'structural', 'stairs'];
+  const expectedCategories = ['living', 'dining', 'bedroom', 'kitchen', 'bathroom', 'office', 'appliances', 'decor', 'outdoor', 'structural', 'stairs'];
   for (const cat of expectedCategories) {
     assert.ok(categories.has(cat as any), `Must contain category: ${cat}`);
   }
+
+  // Sala de Estar e Jantar
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'sofa_chesterfield_classic'), 'Must have Chesterfield Sofa');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'dining_table_round_6'), 'Must have 6-seater Round Table');
 
   // Quarto
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'bed_king_suite'), 'Must have King Bed Suite');
@@ -251,6 +255,7 @@ test('FURNITURE_CATALOG covers complete architectural catalog across all rooms, 
 
   // Cozinha & Eletros
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'refrigerator_french_door'), 'Must have French Door Refrigerator');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'kitchen_counter_island_waterfall'), 'Must have Waterfall Island Counter');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'laundry_washer_dryer'), 'Must have Washer Dryer Front Load');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'laundry_sink_cabinet'), 'Must have Laundry Sink Cabinet');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'kitchen_range_hood'), 'Must have Kitchen Range Hood');
@@ -258,8 +263,13 @@ test('FURNITURE_CATALOG covers complete architectural catalog across all rooms, 
 
   // Banheiro
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'vanity_double_sink'), 'Must have Double Sink Vanity');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'bathtub_jacuzzi_double'), 'Must have Double Jacuzzi Bathtub');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'shower_corner_box'), 'Must have Corner Shower Box');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'toilet_bidet_combo'), 'Must have Toilet Bidet Combo');
+
+  // Home Office
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'desk_standing_electric'), 'Must have Electric Standing Desk');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'office_chair_executive_leather'), 'Must have Executive Leather Chair');
 
   // Plantas & Paisagismo
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_ficus_lyrata'), 'Must have Ficus Lyrata');
@@ -267,10 +277,33 @@ test('FURNITURE_CATALOG covers complete architectural catalog across all rooms, 
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_monstera'), 'Must have Monstera Plant');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'plant_orchid_table'), 'Must have Orchid Plant');
 
-  // Varanda & Gourmet (Outdoor)
+  // Varanda & Gourmet (Outdoor) & Lazer
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_bbq_grill'), 'Must have Outdoor BBQ Grill');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_pizza_oven_wood'), 'Must have Outdoor Wood Pizza Oven');
+  assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_hot_tub_spa_6'), 'Must have Outdoor 6-person SPA Hot Tub');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_sun_lounger'), 'Must have Outdoor Sun Lounger');
   assert.ok(FURNITURE_CATALOG.some(it => it.id === 'outdoor_patio_set'), 'Must have Outdoor Patio Set');
+});
+
+test('RoomZone floor and ceiling Sweet Home 3D customization properties', () => {
+  const roomWithCustomFlooring = {
+    id: 'room-master',
+    name: 'Suíte Master',
+    polygon: [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 4 }, { x: 0, y: 4 }],
+    areaM2: 20,
+    perimeterM: 18,
+    floorFinishId: 'floor_porcelain_carrara',
+    floorColor: '#F8FAFC',
+    floorGloss: 'polished' as const,
+    showCeiling: true,
+    ceilingColor: '#FFFFFF',
+    height: 2.85,
+  };
+
+  assert.equal(roomWithCustomFlooring.floorGloss, 'polished');
+  assert.equal(roomWithCustomFlooring.showCeiling, true);
+  assert.equal(roomWithCustomFlooring.ceilingColor, '#FFFFFF');
+  assert.equal(roomWithCustomFlooring.height, 2.85);
 });
 
 test('Sweet Home 3D features: Split View, Virtual Visitor 1st person, Sun Simulation, and Wall Cutaway', () => {

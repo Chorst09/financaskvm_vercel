@@ -452,7 +452,7 @@ export function buildSceneFromProject(
       floorGeometry.rotateX(-Math.PI / 2);
 
       const floorFinish = FLOOR_FINISHES_CATALOG.find(f => f.id === room.floorFinishId);
-      const floorColor = floorFinish?.color || '#FAF9F6';
+      const floorColor = room.floorColor || floorFinish?.color || '#FAF9F6';
       const pattern = floorFinish?.texturePattern || 'carrara';
 
       let texture: THREE.CanvasTexture | null = null;
@@ -463,11 +463,24 @@ export function buildSceneFromProject(
       }
 
       const isMarble = floorFinish?.category === 'porcelain' || floorFinish?.category === 'marble';
+      let roughness = isMarble ? 0.15 : 0.52;
+      let metalness = isMarble ? 0.12 : 0.04;
+      if (room.floorGloss === 'polished') {
+        roughness = 0.08;
+        metalness = 0.22;
+      } else if (room.floorGloss === 'satin') {
+        roughness = 0.35;
+        metalness = 0.08;
+      } else if (room.floorGloss === 'matte') {
+        roughness = 0.85;
+        metalness = 0.02;
+      }
+
       const floorMaterial = new THREE.MeshStandardMaterial({
-        color: texture ? 0xffffff : new THREE.Color(floorColor),
+        color: texture ? (room.floorColor ? new THREE.Color(room.floorColor) : 0xffffff) : new THREE.Color(floorColor),
         map: texture || null,
-        roughness: isMarble ? 0.15 : 0.52,
-        metalness: isMarble ? 0.12 : 0.04,
+        roughness,
+        metalness,
       });
 
       const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
@@ -477,6 +490,22 @@ export function buildSceneFromProject(
 
       scene.add(floorMesh);
       interactiveObjects.push(floorMesh);
+
+      // Sweet Home 3D: Teto / Forro de Gesso caso habilitado
+      if (room.showCeiling && !project.settings?.ceilingCutout) {
+        const ceilingGeom = new THREE.ShapeGeometry(shape);
+        ceilingGeom.rotateX(Math.PI / 2);
+        const ceilingH = room.height || fl.height || project.settings?.wallDefaultHeight || 2.80;
+        const ceilingMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(room.ceilingColor || '#FFFFFF'),
+          roughness: 0.85,
+          side: THREE.DoubleSide,
+        });
+        const ceilingMesh = new THREE.Mesh(ceilingGeom, ceilingMat);
+        ceilingMesh.position.y = baseElev + ceilingH;
+        ceilingMesh.userData = { isProjectElement: true, type: 'ceiling', id: `ceiling-${room.id}`, floorIndex };
+        scene.add(ceilingMesh);
+      }
     });
 
     // ================= PAREDES, RODAPÉS E VÃOS DESTE ANDAR =================

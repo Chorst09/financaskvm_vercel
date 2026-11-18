@@ -92,11 +92,16 @@ export interface RoomZone {
   name: string;
   polygon: Point2D[];
   floorFinishId: string;
+  floorColor?: string;         // Cor personalizada do piso (RGB/HEX)
+  floorGloss?: 'polished' | 'satin' | 'matte'; // Brilho do piso
   wallFinishId: string;
   wallColor: string;
   areaM2: number;
   perimeterM: number;
   floorIndex?: number;
+  ceilingColor?: string;       // Cor do forro/teto (Sweet Home 3D)
+  showCeiling?: boolean;       // Exibir teto/forro de gesso
+  height?: number;             // Pé-direito do cômodo em metros
 }
 
 export type FurnitureCategory = 
