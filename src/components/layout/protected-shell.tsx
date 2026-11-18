@@ -11,6 +11,7 @@ import { ProtectedRoute } from "@/components/auth/protected-route";
 import { ClientProviders } from "@/components/layout/client-providers";
 import { useUserIsolation } from "@/hooks/useUserIsolation";
 import { Button } from "@/components/ui/button";
+import { ZenLotusLogo } from "@/components/v2/zen-lotus-logo";
 
 function getSectionTitle(pathname: string | null): string {
   if (!pathname) return "Painel";
@@ -73,44 +74,40 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
   return (
     <ProtectedRoute>
       <ClientProviders>
-        <div className="relative flex min-h-screen w-full flex-col lg:flex-row overflow-hidden bg-[radial-gradient(circle_at_top_right,#e0f2fe_0%,#f8fafc_45%,#f1f5f9_100%)] dark:bg-[radial-gradient(circle_at_top_right,#0f172a_0%,#020617_45%,#020617_100%)]">
+        <div className="relative flex min-h-screen w-full flex-col lg:flex-row overflow-hidden bg-[#f8fafc] dark:bg-[#04080D] text-slate-900 dark:text-slate-100 selection:bg-emerald-500 selection:text-white">
+          {/* Luzes neon sutis flutuantes no fundo */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -top-20 left-[20%] h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl dark:bg-cyan-500/15 animate-float" />
+            <div className="absolute -top-32 left-[15%] h-96 w-96 rounded-full bg-emerald-500/10 blur-[120px] dark:bg-emerald-500/15" />
             <div
-              className="absolute top-[38%] -right-24 h-80 w-80 rounded-full bg-blue-500/15 blur-3xl dark:bg-blue-600/15 animate-float"
-              style={{ animationDelay: "1.2s" }}
+              className="absolute top-[35%] -right-20 h-96 w-96 rounded-full bg-cyan-500/10 blur-[130px] dark:bg-cyan-500/10"
+              style={{ animationDelay: "1.5s" }}
             />
             <div
-              className="absolute -bottom-16 left-[35%] h-72 w-72 rounded-full bg-indigo-400/15 blur-3xl dark:bg-indigo-500/15 animate-float"
-              style={{ animationDelay: "2.4s" }}
+              className="absolute -bottom-24 left-[40%] h-80 w-80 rounded-full bg-indigo-500/10 blur-[120px] dark:bg-indigo-500/10"
+              style={{ animationDelay: "3s" }}
             />
           </div>
 
           {/* Barra de Navegação Mobile & Tablet (visível em telas < 1024px) */}
-          <header className="sticky top-0 z-30 flex lg:hidden items-center justify-between h-14 px-3 sm:px-4 border-b border-white/20 bg-white/80 dark:bg-slate-950/85 backdrop-blur-xl dark:border-slate-800/80 shadow-sm shrink-0">
+          <header className="sticky top-0 z-30 flex lg:hidden items-center justify-between h-14 px-3 sm:px-4 border-b border-slate-200/60 dark:border-emerald-500/10 bg-white/80 dark:bg-[#060B10]/90 backdrop-blur-xl shadow-sm shrink-0">
             <div className="flex items-center gap-2 sm:gap-3">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setMobileMenuOpen(true)}
-                className="h-9 w-9 rounded-xl border border-white/40 bg-white/60 text-foreground hover:bg-white/90 dark:border-slate-800 dark:bg-slate-900/60 dark:hover:bg-slate-900"
+                className="h-9 w-9 rounded-xl border border-slate-200 dark:border-white/10 bg-white/60 dark:bg-slate-900/60 text-foreground hover:bg-slate-100 dark:hover:bg-slate-800"
                 aria-label="Abrir menu de navegação"
               >
                 <Menu className="h-5 w-5" />
               </Button>
 
               <Link href="/home" className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded-lg overflow-hidden flex items-center justify-center">
-                  <img src="/logo.svg" alt="Finanças Zen" className="h-full w-full object-contain" />
-                </div>
-                <span className="font-bold text-sm sm:text-base tracking-tight text-foreground">
-                  Finanças Zen
-                </span>
+                <ZenLotusLogo size="sm" showText={true} />
               </Link>
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 capitalize hidden xs:inline-block truncate max-w-[130px]">
+              <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize hidden xs:inline-block truncate max-w-[130px]">
                 {getSectionTitle(pathname)}
               </span>
 
@@ -139,7 +136,6 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 
           <main className="relative z-10 flex-1 min-w-0 overflow-auto smooth-scroll custom-scrollbar">
             <div className="relative h-full w-full">
-              <div className="pointer-events-none absolute inset-x-4 top-3 h-14 rounded-full bg-gradient-to-r from-cyan-400/20 via-blue-500/15 to-indigo-500/20 blur-2xl dark:from-cyan-500/10 dark:via-blue-500/10 dark:to-indigo-500/10" />
               <div className="relative z-10">{children}</div>
             </div>
           </main>
