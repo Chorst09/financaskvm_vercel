@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Search, Bell, Calendar, ChevronDown, Menu } from 'lucide-react';
 import { format, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { HEADER_BANNER_BASE64 } from './header-banner-image';
 
 interface ZenV2HeaderBannerProps {
   currentDate?: Date;
@@ -29,7 +30,7 @@ export function ZenV2HeaderBanner({
       {/* Imagem Panorâmica Real de Alta Resolução do Cabeçalho (Pôr do Sol, Família e Caligrafia) */}
       <div className="relative w-full h-[150px] sm:h-[160px] lg:h-[170px] select-none">
         <img
-          src="/images/v2/header-banner.jpg"
+          src={HEADER_BANNER_BASE64}
           alt="Cabeçalho Página Principal Finanças Zen"
           className="w-full h-full object-cover object-center pointer-events-none"
         />
