@@ -1,8 +1,7 @@
 name: Deploy Produção (FinancasZen)
 
 on:
-  push:
-    branches: [main, master]
+  # Deploy apenas manual quando solicitado
   workflow_dispatch:
     inputs:
       domain:
