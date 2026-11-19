@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { ZenV2Header } from './zen-v2-header';
-import { ZenV2Banner } from './zen-v2-banner';
+import { ZenV2HeaderBanner } from './zen-v2-header-banner';
 import { ZenV2KpiCards } from './zen-v2-kpi-cards';
 import { ZenV2CashflowChart } from './zen-v2-cashflow-chart';
 import { ZenV2GoalsCard } from './zen-v2-goals-card';
@@ -24,18 +23,11 @@ export function ZenV2Dashboard() {
       <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-cyan-500/10 blur-[120px]" />
       <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-indigo-600/10 blur-[140px]" />
 
-      {/* 1. Header do Topo: Botão [ ☰ ], Pesquisar lançamentos, Novembro de 2026, Notificações (2) e Avatar */}
-      <ZenV2Header
+      {/* 1. Cabeçalho Panorâmico da Página Principal com a Imagem da Família ao Pôr do Sol e Controles */}
+      <ZenV2HeaderBanner
         currentDate={currentDate}
         onDateChange={setCurrentDate}
         onSearch={setSearchTerm}
-        userName="Família"
-      />
-
-      {/* 2. Banner de Boas-Vindas com Família ao Pôr do Sol e "Planejar hoje, realizar amanhã!" */}
-      <ZenV2Banner
-        greetingName="Família"
-        phrase="Planejar hoje,\nrealizar amanhã!"
       />
 
       {/* 3. 4 Cards KPI Neon Glass (Saldo: R$ 12.450,30 | Receitas: R$ 8.750,00 | Despesas: R$ 6.320,70 | Patrimônio: R$ 48.920,15) */}
