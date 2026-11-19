@@ -42,6 +42,7 @@ import { useToast } from '@/hooks/use-toast';
 import { format, differenceInMonths, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 
 export default function FinancialGoalsPage() {
   const { toast } = useToast();
@@ -149,6 +150,22 @@ export default function FinancialGoalsPage() {
 
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
+      <ZenV2ModuleHeader
+        title="Minhas Metas Financeiras"
+        subtitle="Acompanhe seus sonhos, progresso acumulado e projeções mensais"
+        icon={Target}
+        iconColor="amber"
+        badge="Planejamento"
+      >
+        <button
+          onClick={() => handleOpenGoalForm(null)}
+          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-600 hover:from-amber-300 hover:to-yellow-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+        >
+          <PlusCircle className="h-4 w-4 stroke-[2.5]" />
+          <span>Nova Meta</span>
+        </button>
+      </ZenV2ModuleHeader>
+
       {!goalsLoading && goals.length > 0 && <ChartPanel3D title="Progresso de todas as metas" description="Percentual já acumulado em relação ao valor desejado de cada meta. Compare o avanço dos seus objetivos." unit="percent" allowPie={false} data={goals.map(goal => ({ name: goal.name, value: goal.targetAmount > 0 ? (goal.currentAmount || 0) / goal.targetAmount * 100 : 0 }))} />}
       <Dialog open={isGoalFormOpen} onOpenChange={setGoalFormOpen}>
         <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">

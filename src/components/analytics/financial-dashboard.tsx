@@ -27,6 +27,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ZenV2ModuleHeader } from "@/components/v2/zen-v2-module-header";
 import {
   Select,
   SelectContent,
@@ -159,51 +160,45 @@ export function FinancialDashboard({
       className="mx-auto w-full max-w-[1600px] space-y-6 p-4 pb-12 md:p-6 lg:p-8"
       aria-busy={loading}
     >
-      <section className="overflow-hidden rounded-2xl border bg-gradient-to-br from-indigo-500/10 via-background to-teal-500/10 p-5 md:p-7">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-300">
-              <BarChart3 className="h-4 w-4" />
-              Inteligência financeira
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-              {title}
-            </h1>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              {monthly
-                ? "Entenda o resultado do mês, acompanhe o caixa e confira suas contas e reservas."
-                : "Encontre padrões, compare períodos e transforme seus dados em decisões melhores."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={refresh}
-              disabled={loading || refreshing}
-              className="gap-2"
-            >
-              <RefreshCw
-                className={cn("h-4 w-4", refreshing && "animate-spin")}
-              />
-              Atualizar
-            </Button>
-            <Button
-              onClick={() =>
-                downloadCsv(
-                  comparisonCsv(analysis.rows),
-                  `${mode}-categorias-${months[0]}-a-${selectedMonth}.csv`,
-                )
-              }
-              disabled={loading || analysis.rows.length === 0}
-              className="gap-2"
-            >
-              <Download className="h-4 w-4" />
-              Exportar categorias
-            </Button>
-          </div>
+      <ZenV2ModuleHeader
+        title={title}
+        subtitle={
+          monthly
+            ? "Entenda o resultado do mês, acompanhe o fluxo de caixa e confira suas contas e reservas."
+            : "Encontre padrões, compare períodos e tome decisões inteligentes com gráficos 3D modernos."
+        }
+        icon={BarChart3}
+        iconColor="cyan"
+        badge="Inteligência Financeira"
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={refresh}
+            disabled={loading || refreshing}
+            className="gap-2 rounded-xl border-white/10 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white backdrop-blur-md"
+          >
+            <RefreshCw
+              className={cn("h-4 w-4", refreshing && "animate-spin")}
+            />
+            Atualizar
+          </Button>
+          <Button
+            onClick={() =>
+              downloadCsv(
+                comparisonCsv(analysis.rows),
+                `${mode}-categorias-${months[0]}-a-${selectedMonth}.csv`,
+              )
+            }
+            disabled={loading || analysis.rows.length === 0}
+            className="gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+          >
+            <Download className="h-4 w-4 stroke-[2.5]" />
+            Exportar categorias
+          </Button>
         </div>
-      </section>
-      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-center">
+      </ZenV2ModuleHeader>
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#07131D]/80 backdrop-blur-xl p-3 sm:flex-row sm:items-center shadow-md">
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="ghost"
@@ -211,11 +206,12 @@ export function FinancialDashboard({
             aria-label="Mês anterior"
             disabled={!month}
             onClick={() => setMonth(subMonths(month!, 1))}
+            className="rounded-xl text-slate-300 hover:text-white hover:bg-white/10"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span
-            className="text-center text-sm font-semibold capitalize"
+            className="text-center text-sm font-bold capitalize text-white px-2"
             aria-live="polite"
           >
             {periodLabel}
@@ -226,6 +222,7 @@ export function FinancialDashboard({
             aria-label="Próximo mês"
             disabled={!month}
             onClick={() => setMonth(addMonths(month!, 1))}
+            className="rounded-xl text-slate-300 hover:text-white hover:bg-white/10"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -233,17 +230,18 @@ export function FinancialDashboard({
         <div className="flex items-center gap-2">
           <Button
             size="sm"
-            variant="ghost"
+            variant="outline"
             onClick={() => setMonth(startOfMonth(new Date()))}
+            className="rounded-xl border-emerald-500/30 bg-emerald-500/10 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20"
           >
             Mês atual
           </Button>
           {!monthly && (
             <Select value={length} onValueChange={setLength}>
-              <SelectTrigger className="w-44" aria-label="Período de análise">
+              <SelectTrigger className="w-44 rounded-xl border-white/10 bg-slate-950/60 text-slate-200" aria-label="Período de análise">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="rounded-xl border-white/10 bg-[#07131D] text-white">
                 <SelectItem value="1">Mensal</SelectItem>
                 <SelectItem value="3">Últimos 3 meses</SelectItem>
                 <SelectItem value="6">Últimos 6 meses</SelectItem>

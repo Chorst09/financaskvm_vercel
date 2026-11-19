@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils';
 import { BankAccountForm } from '@/components/bank-accounts/bank-account-form';
 import type { BankAccount, BankAccountFormData } from '@/lib/types';
 import { Progress } from '@/components/ui/progress';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 
 export default function BankAccounts() {
   const { data: session, status } = useSession();
@@ -179,22 +180,21 @@ export default function BankAccounts() {
 
   return (
     <div className="w-full space-y-5 p-3 sm:space-y-6 sm:p-4 md:p-6 lg:p-8">
-      <Card className="relative overflow-hidden border-cyan-200/70 bg-gradient-to-br from-cyan-600 via-blue-600 to-indigo-700 text-white shadow-2xl dark:border-cyan-500/20 dark:from-cyan-700 dark:via-blue-700 dark:to-indigo-900">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.3),transparent_40%)]" />
-        <CardHeader className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 animate-pulse" />
-              <CardTitle className="text-2xl font-bold text-white sm:text-3xl">Contas Bancárias</CardTitle>
-            </div>
-            <CardDescription className="text-cyan-50/90">Gerencie suas contas e acompanhe uso de limites.</CardDescription>
-          </div>
-          <Button onClick={handleOpenFormForAdd} className="w-full gap-2 border border-white/40 bg-white/15 text-white shadow-lg backdrop-blur hover:bg-white/25 sm:w-auto">
-            <Plus className="h-4 w-4" />
-            <span>Nova Conta</span>
-          </Button>
-        </CardHeader>
-      </Card>
+      <ZenV2ModuleHeader
+        title="Contas Bancárias"
+        subtitle="Gerencie suas contas, saldos correntes e acompanhe o uso inteligente de limites."
+        icon={Wallet}
+        iconColor="emerald"
+        badge="Instituições"
+      >
+        <button
+          onClick={handleOpenFormForAdd}
+          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+        >
+          <Plus className="h-4 w-4 stroke-[3]" />
+          <span>Nova Conta</span>
+        </button>
+      </ZenV2ModuleHeader>
 
       {error && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">

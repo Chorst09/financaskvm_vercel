@@ -27,11 +27,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CreditCardForm } from '@/components/credit-cards/credit-card-form';
 import type { CreditCard } from '@/lib/types';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, CreditCard as CardIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { BankLogo } from '@/components/layout/BankLogo';
 import { getCategoryByName } from '@/components/transactions/categories';
 import { Progress } from '@/components/ui/progress';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 
 export default function CreditCardsPage() {
   const {
@@ -131,23 +132,29 @@ export default function CreditCardsPage() {
 
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold font-headline">Gerenciar Cartões de Crédito</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Visualize e gerencie seus cartões</p>
-        </div>
+      <ZenV2ModuleHeader
+        title="Cartões de Crédito"
+        subtitle="Gerencie limites, faturas, fechamentos e acompanhe seus cartões."
+        icon={CardIcon}
+        iconColor="rose"
+        badge="Faturas & Limites"
+      >
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
-            <Button onClick={handleOpenFormForAdd} className="w-full sm:w-auto">
-              <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Novo Cartão
-            </Button>
+            <button
+              onClick={handleOpenFormForAdd}
+              className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-bold text-xs shadow-[0_0_20px_rgba(244,63,94,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4 stroke-[2.5]" />
+              <span>Novo Cartão</span>
+            </button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto rounded-3xl border-white/10 bg-[#07131D]">
             <DialogHeader>
-              <DialogTitle className="font-headline">
+              <DialogTitle className="font-headline text-white">
                 {editingCreditCard ? 'Editar Cartão de Crédito' : 'Adicionar Novo Cartão de Crédito'}
               </DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-slate-300">
                 {editingCreditCard ? 'Atualize os detalhes do cartão.' : 'Preencha os detalhes do novo cartão.'}
               </DialogDescription>
             </DialogHeader>
@@ -160,7 +167,7 @@ export default function CreditCardsPage() {
             />
           </DialogContent>
         </Dialog>
-      </div>
+      </ZenV2ModuleHeader>
 
       <Card className="w-full">
         <CardHeader>

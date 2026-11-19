@@ -22,6 +22,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 import { calculateTransactionMonthSummary } from '@/lib/transaction-month-summary';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 export default function Transactions() {
   const { data: session, status } = useSession();
@@ -219,116 +221,69 @@ export default function Transactions() {
 
   return (
     <div className="w-full space-y-5 p-3 sm:space-y-6 sm:p-4 md:p-6 lg:p-8">
-      <Card className="relative overflow-hidden border-cyan-200/70 bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-700 text-white shadow-2xl dark:border-cyan-500/20 dark:from-cyan-600 dark:via-blue-700 dark:to-indigo-900">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.3),transparent_40%)]" />
-        <CardHeader className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 animate-pulse" />
-              <CardTitle className="text-2xl font-bold text-white sm:text-3xl">Suas Transações</CardTitle>
-            </div>
-            <CardDescription className="text-cyan-50/90">
-              Controle completo das receitas e despesas do mês.
-            </CardDescription>
-          </div>
-          <Button
-            onClick={() => setShowForm(!showForm)}
-            className="w-full gap-2 border border-white/40 bg-white/15 text-white shadow-lg backdrop-blur hover:bg-white/25 sm:w-auto"
-            size="sm"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Adicionar Nova</span>
-          </Button>
-        </CardHeader>
-      </Card>
-
-      <Card className="border-primary/20 bg-gradient-to-r from-cyan-50/70 to-blue-100/70 dark:from-slate-900/70 dark:to-slate-800/70">
-        <CardContent className="flex flex-wrap items-center justify-center gap-2 p-3 sm:gap-4 sm:p-4">
+      {/* Header no Padrão V2 Neon Glass */}
+      <ZenV2ModuleHeader
+        title="Gestão de Transações"
+        subtitle="Controle completo e inteligente das receitas, despesas e transferências"
+        icon={Wallet}
+        iconColor="emerald"
+        badge="Lançamentos"
+      >
+        {/* Seletor de Mês */}
+        <div className="flex items-center gap-1.5 bg-slate-950/60 backdrop-blur-md rounded-2xl p-1 border border-white/10 shadow-inner">
           <Button
             variant="ghost"
             size="icon"
             onClick={handlePreviousMonth}
-            className="rounded-xl text-primary hover:bg-primary/10 hover:text-primary"
+            className="h-8 w-8 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white"
             title="Mês anterior"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="min-w-[150px] sm:min-w-[210px] text-center text-base font-semibold text-foreground sm:text-lg">
+          <span className="w-36 text-center font-bold text-xs capitalize px-1 text-white">
             {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
           </span>
           <Button
             variant="ghost"
             size="icon"
             onClick={handleNextMonth}
-            className="rounded-xl text-primary hover:bg-primary/10 hover:text-primary"
+            className="h-8 w-8 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white"
             title="Próximo mês"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-4 w-4" />
           </Button>
           {!isCurrentMonth && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCurrentDate(new Date())}
-              className="ml-2 h-8 rounded-lg border-primary/30 bg-background/60 text-xs font-medium text-primary hover:bg-primary/15"
+              className="h-7 rounded-xl border-emerald-500/30 bg-emerald-500/10 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20"
             >
-              Ir para o mês atual
+              Mês atual
             </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
-        <Card className="finance-glass finance-glass--wallet">
-          <CardHeader className="pb-3">
-            <div className="finance-glass__icon mb-3"><Wallet className="h-5 w-5" /></div>
-            <CardTitle className="finance-glass__label">Saldo Anterior</CardTitle>
-            <CardDescription className="finance-glass__caption">Resultado do mês anterior transferido para este mês.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="finance-glass__value">
-              R$ {openingBalance.toFixed(2)}
-            </div>
-          </CardContent>
-        </Card>
+        <button
+          onClick={() => setShowForm(!showForm)}
+          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+        >
+          <Plus className="h-4 w-4 stroke-[3]" />
+          <span>Nova Transação</span>
+        </button>
+      </ZenV2ModuleHeader>
 
-        <Card className="finance-glass finance-glass--income">
-          <CardHeader className="pb-3">
-            <div className="finance-glass__icon mb-3"><TrendingUp className="h-5 w-5" /></div>
-            <CardTitle className="finance-glass__label">Total de Receitas</CardTitle>
-            <CardDescription className="finance-glass__caption">Receitas realizadas no mês.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="finance-glass__value">R$ {totalIncome.toFixed(2)}</div>
-          </CardContent>
-        </Card>
-
-        <Card className="finance-glass finance-glass--expense">
-          <CardHeader className="pb-3">
-            <div className="finance-glass__icon mb-3"><TrendingDown className="h-5 w-5" /></div>
-            <CardTitle className="finance-glass__label">Total de Despesas</CardTitle>
-            <CardDescription className="finance-glass__caption">Despesas realizadas no mês.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="finance-glass__value">R$ {totalExpenses.toFixed(2)}</div>
-          </CardContent>
-        </Card>
-
-        <Card className="finance-glass finance-glass--balance">
-          <CardHeader className="pb-3">
-            <div className="finance-glass__icon mb-3"><Scale className="h-5 w-5" /></div>
-            <CardTitle className="finance-glass__label">Saldo do Mês</CardTitle>
-            <CardDescription className="finance-glass__caption">
-              Saldo anterior ({openingBalance >= 0 ? `+R$ ${openingBalance.toFixed(2)}` : `-R$ ${Math.abs(openingBalance).toFixed(2)}`}) + resultado do mês ({monthlyNet >= 0 ? `+R$ ${monthlyNet.toFixed(2)}` : `-R$ ${Math.abs(monthlyNet).toFixed(2)}`})
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="finance-glass__value">
-              R$ {balance.toFixed(2)}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {/* 4 Cards Neon Glass Exatos do Padrão Oficial */}
+      <ZenV2KpiCards
+        saldoTotal={balance}
+        saldoDelta={balance >= openingBalance ? `+${(((balance - openingBalance) / (Math.abs(openingBalance) || 1)) * 100).toFixed(1)}%` : `${(((balance - openingBalance) / (Math.abs(openingBalance) || 1)) * 100).toFixed(1)}%`}
+        receitasMes={totalIncome}
+        receitasDelta="+100%"
+        despesasMes={totalExpenses}
+        despesasDelta="-100%"
+        patrimonioTotal={openingBalance}
+        patrimonioDelta="Saldo Inicial"
+      />
 
       {error && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">

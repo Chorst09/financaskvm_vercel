@@ -33,6 +33,7 @@ import * as apiClient from '@/lib/api-client';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calculator, Edit, FileText, PlusCircle, Trash2, TrendingUp } from 'lucide-react';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 
 function formatBRL(amount: number) {
   return `R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -416,21 +417,16 @@ export default function FinancialPlanningPage() {
 
   return (
     <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <div className="p-3 rounded-xl bg-gradient-to-br from-sky-100 to-blue-100 dark:from-sky-900/20 dark:to-blue-900/20">
-            <TrendingUp className="h-6 w-6 text-sky-700 dark:text-sky-300" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold text-sky-700 dark:text-sky-300">Planejamento Financeiro</h1>
-            <p className="text-muted-foreground text-sm sm:text-base">
-              Planeje despesas e receitas futuras por mês e categoria (ex: "Troca de carro"), e compare com o realizado.
-            </p>
-          </div>
-        </div>
+      {/* Header no Padrão V2 Neon Glass */}
+      <ZenV2ModuleHeader
+        title="Planejamento Financeiro"
+        subtitle="Planeje despesas e receitas futuras por mês e categoria, e compare metas com o realizado."
+        icon={TrendingUp}
+        iconColor="emerald"
+        badge="Planejamento & Orçamento"
+      />
 
-        <div className="flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between">
+      <div className="flex flex-col lg:flex-row gap-3 lg:items-end lg:justify-between rounded-2xl border border-white/10 bg-[#07131D]/80 backdrop-blur-xl p-4 shadow-md">
           <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
             <div className="w-full sm:w-auto sm:min-w-[240px]">
               <label className="text-sm font-medium">Planejamento</label>
@@ -502,7 +498,6 @@ export default function FinancialPlanningPage() {
             )}
           </div>
         </div>
-      </div>
 
       <Card>
         <CardHeader className="space-y-3">

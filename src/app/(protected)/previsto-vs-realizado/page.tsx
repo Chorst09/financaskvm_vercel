@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useForecasts } from "@/hooks/useForecasts";
+import { ZenV2ModuleHeader } from "@/components/v2/zen-v2-module-header";
 import {
   Card,
   CardContent,
@@ -225,45 +226,37 @@ export default function PlannedVsActualPage() {
       className="mx-auto w-full max-w-[1600px] space-y-6 p-4 pb-12 md:p-6 lg:p-8"
       aria-busy={loading}
     >
-      <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-indigo-500/10 via-background to-teal-500/10 p-5 md:p-7">
-        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-300">
-              <GitCompare className="h-4 w-4" /> Inteligência financeira
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-              Previsto vs. Realizado
-            </h1>
-            <p className="max-w-xl text-sm text-muted-foreground">
-              Transforme seu planejamento em decisões. Acompanhe resultados,
-              descubra desvios e entenda cada categoria.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={refresh}
-              disabled={loading || isRefreshing}
-              className="gap-2"
-            >
-              <RefreshCw
-                className={cn("h-4 w-4", isRefreshing && "animate-spin")}
-              />
-              Atualizar
-            </Button>
-            <Button
-              onClick={exportCsv}
-              disabled={loading || visibleRows.length === 0}
-              className="gap-2"
-            >
-              <Download className="h-4 w-4" />
-              Exportar CSV
-            </Button>
-          </div>
+      <ZenV2ModuleHeader
+        title="Previsto vs. Realizado"
+        subtitle="Acompanhe resultados, descubra desvios com precisão e entenda cada categoria planejada."
+        icon={GitCompare}
+        iconColor="purple"
+        badge="Comparativo Avançado"
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={refresh}
+            disabled={loading || isRefreshing}
+            className="gap-2 rounded-xl border-white/10 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white backdrop-blur-md"
+          >
+            <RefreshCw
+              className={cn("h-4 w-4", isRefreshing && "animate-spin")}
+            />
+            Atualizar
+          </Button>
+          <Button
+            onClick={exportCsv}
+            disabled={loading || visibleRows.length === 0}
+            className="gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-bold shadow-[0_0_15px_rgba(168,85,247,0.4)]"
+          >
+            <Download className="h-4 w-4" />
+            Exportar CSV
+          </Button>
         </div>
-      </section>
+      </ZenV2ModuleHeader>
 
-      <div className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/10 bg-[#07131D]/80 backdrop-blur-xl p-3 sm:flex-row sm:items-center shadow-md">
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="ghost"
@@ -271,11 +264,12 @@ export default function PlannedVsActualPage() {
             aria-label="Mês anterior"
             disabled={!currentMonth}
             onClick={() => setCurrentMonth(subMonths(currentMonth!, 1))}
+            className="rounded-xl text-slate-300 hover:text-white hover:bg-white/10"
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <span
-            className="text-center text-sm font-semibold capitalize"
+            className="text-center text-sm font-bold capitalize text-white px-2"
             aria-live="polite"
           >
             {periodLabel}
@@ -286,6 +280,7 @@ export default function PlannedVsActualPage() {
             aria-label="Próximo mês"
             disabled={!currentMonth}
             onClick={() => setCurrentMonth(addMonths(currentMonth!, 1))}
+            className="rounded-xl text-slate-300 hover:text-white hover:bg-white/10"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

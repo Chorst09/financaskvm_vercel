@@ -48,6 +48,7 @@ import { forecastMonthKey, forecastMagnitude, isCardForecast } from '@/lib/forec
 import { forecastCurrency } from '@/components/forecasts/forecast-chart-utils';
 import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
 import { PredictionsSummaryCard } from '@/components/forecasts/predictions-summary-card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -479,17 +480,20 @@ export default function ForecastsPage() {
   return (
     <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 space-y-8">
       <div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 sm:mb-6 animate-fade-in">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl sm:text-3xl font-headline font-bold tracking-tight">Previsões financeiras</h1>
-            <p className="text-sm text-muted-foreground">Entenda o que entra, o que sai e quanto pode sobrar no mês.</p>
-          </div>
+        <ZenV2ModuleHeader
+          title="Previsões Financeiras"
+          subtitle="Entenda o que entra, o que sai e quanto pode sobrar no mês com projeções inteligentes."
+          icon={TrendingUp}
+          iconColor="emerald"
+          badge="Projeções"
+          className="mb-6"
+        >
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <div className="flex items-center gap-2 bg-muted rounded-lg p-1">
+            <div className="flex items-center gap-1.5 bg-slate-950/60 backdrop-blur-md rounded-2xl p-1 border border-white/10 shadow-inner">
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 rounded-xl text-slate-300 hover:text-white"
                 onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
                 title="Mês anterior"
               >
@@ -500,14 +504,14 @@ export default function ForecastsPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="gap-2 min-w-[140px] sm:min-w-[160px] justify-center"
+                    className="gap-2 min-w-[140px] sm:min-w-[160px] justify-center text-xs font-bold text-white hover:text-white"
                   >
-                    <CalendarIcon className="h-4 w-4" />
-                    <span className="hidden sm:inline text-sm font-medium">{format(selectedMonth, 'MMMM yyyy', { locale: ptBR })}</span>
-                    <span className="sm:hidden text-sm font-medium">{format(selectedMonth, 'MMM/yy', { locale: ptBR })}</span>
+                    <CalendarIcon className="h-4 w-4 text-emerald-400" />
+                    <span className="hidden sm:inline font-bold">{format(selectedMonth, 'MMMM yyyy', { locale: ptBR })}</span>
+                    <span className="sm:hidden font-bold">{format(selectedMonth, 'MMM/yy', { locale: ptBR })}</span>
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="center">
+                <PopoverContent className="w-auto p-0 rounded-2xl border-white/10 bg-[#07131D]" align="center">
                   <Calendar
                     mode="single"
                     selected={selectedMonth}
@@ -527,7 +531,7 @@ export default function ForecastsPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 rounded-xl text-slate-300 hover:text-white"
                 onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
                 title="Próximo mês"
               >
@@ -539,13 +543,13 @@ export default function ForecastsPage() {
               size="default"
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="gap-2 button-modern"
+              className="gap-2 rounded-xl border-white/10 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white backdrop-blur-md"
             >
               <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-              Atualizar Dashboard
+              Atualizar
             </Button>
           </div>
-        </div>
+        </ZenV2ModuleHeader>
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { title: 'Receitas previstas', value: income, description: 'Entradas planejadas para o mês.', icon: TrendingUp, color: 'text-emerald-600 dark:text-emerald-400', background: 'bg-emerald-500/10' },
