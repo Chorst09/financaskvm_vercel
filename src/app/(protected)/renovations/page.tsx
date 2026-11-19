@@ -46,6 +46,8 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 const statusLabels: Record<Renovation['status'], { label: string; variant: any; icon: any }> = {
   planned: { label: 'Planejada', variant: 'secondary', icon: Clock },
@@ -104,27 +106,68 @@ export default function RenovationsPage() {
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col gap-4">
-        <div>
-          <h1 className="text-3xl font-bold font-headline">Planejamento de Reformas</h1>
-          <p className="text-muted-foreground mt-2">
-            Gerencie seus projetos de reforma, controle orçamentos e acompanhe o progresso
-          </p>
-        </div>
-        
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <ZenV2ModuleHeader
+        title="Planejamento de Reformas"
+        subtitle="Gerencie seus projetos de reforma, controle orçamentos, etapas de obra e compras de materiais."
+        icon={Hammer}
+        iconColor="amber"
+        badge="Obras & Reformas"
+      >
+        <div className="flex items-center gap-2">
           <Button 
             variant="outline" 
             onClick={() => router.push('/projetos-3d')}
-            className="border-sky-500/40 text-sky-400 hover:bg-sky-950/20"
+            className="border-white/10 bg-slate-900/60 text-slate-200 hover:text-white rounded-xl text-xs"
           >
-            <Box className="mr-2 h-4 w-4" /> Projetos 3D / 360°
+            <Box className="mr-1.5 h-4 w-4 text-cyan-400" /> Projetos 3D
           </Button>
-          <Button onClick={() => router.push('/renovations/new')}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Nova Reforma
+          <Button
+            onClick={() => router.push('/renovations/new')}
+            className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold text-xs rounded-xl shadow-md"
+          >
+            <PlusCircle className="mr-1.5 h-4 w-4 stroke-[3]" /> Nova Reforma
           </Button>
         </div>
-      </div>
+      </ZenV2ModuleHeader>
+
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Orçamento Global de Obras",
+            value: `R$ ${renovations.reduce((acc, r) => acc + (r.totalBudget || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: `${renovations.length} reformas cadastradas`,
+            foot: "Total planejado para reformas",
+            icon: DollarSign,
+            variant: "cyan",
+          },
+          {
+            title: "Total Executado / Gasto",
+            value: `R$ ${renovations.reduce((acc, r) => acc + getTotalSpent(r.id), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Materiais e mão de obra",
+            foot: "Gastos consolidados",
+            icon: TrendingDown,
+            variant: "rose",
+          },
+          {
+            title: "Saldo de Contingência",
+            value: `R$ ${(renovations.reduce((acc, r) => acc + (r.totalBudget || 0), 0) - renovations.reduce((acc, r) => acc + getTotalSpent(r.id), 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Margem livre da obra",
+            isPositiveDelta: (renovations.reduce((acc, r) => acc + (r.totalBudget || 0), 0) - renovations.reduce((acc, r) => acc + getTotalSpent(r.id), 0)) >= 0,
+            foot: "Disponível para etapas futuras",
+            icon: TrendingUp,
+            variant: (renovations.reduce((acc, r) => acc + (r.totalBudget || 0), 0) - renovations.reduce((acc, r) => acc + getTotalSpent(r.id), 0)) >= 0 ? "emerald" : "rose",
+          },
+          {
+            title: "Obras em Andamento",
+            value: renovations.filter(r => r.status === 'in_progress' || r.status === 'planned').length.toString(),
+            delta: "Cronogramas ativos",
+            foot: "Projetos em execução",
+            icon: Hammer,
+            variant: "amber",
+          },
+        ]}
+      />
 
       {/* Featured 3D Planner Card */}
       <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-r from-sky-950/70 via-indigo-950/50 to-slate-900 border border-sky-500/40 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

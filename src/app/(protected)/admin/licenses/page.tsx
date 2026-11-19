@@ -1,6 +1,7 @@
 'use client';
 
 import { Bar3DShape, Pie3DShape } from "@/components/ui/chart-shapes-3d";
+import { ZenV2KpiCards } from "@/components/v2/zen-v2-kpi-cards";
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -267,67 +268,45 @@ export default function AdminLicensesPage() {
       </div>
 
       {/* Cards de Estatísticas */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Licenças Ativas</CardTitle>
-            <div className="p-2 bg-green-500 rounded-full">
-              <CheckCircle className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-700 dark:text-green-300">{stats.active}</div>
-            <p className="text-xs text-green-600 dark:text-green-400">
-              {((stats.active / stats.total) * 100 || 0).toFixed(1)}% do total
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-orange-800 dark:text-orange-200">A Vencer (30 dias)</CardTitle>
-            <div className="p-2 bg-orange-500 rounded-full">
-              <AlertTriangle className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">{stats.expiringSoon}</div>
-            <p className="text-xs text-orange-600 dark:text-orange-400">
-              Requerem atenção em breve
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Licenças Expiradas</CardTitle>
-            <div className="p-2 bg-red-500 rounded-full">
-              <XCircle className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-700 dark:text-red-300">{stats.expired}</div>
-            <p className="text-xs text-red-600 dark:text-red-400">
-              {((stats.expired / stats.total) * 100 || 0).toFixed(1)}% do total
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total de Licenças</CardTitle>
-            <div className="p-2 bg-blue-500 rounded-full">
-              <Key className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{stats.total}</div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">
-              Todas as licenças cadastradas
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Licenças Ativas",
+            value: stats.active.toString(),
+            delta: `${((stats.active / stats.total) * 100 || 0).toFixed(1)}% do total`,
+            isPositiveDelta: true,
+            foot: "Usuários com acesso regular",
+            icon: CheckCircle,
+            variant: "emerald",
+          },
+          {
+            title: "Total de Licenças",
+            value: stats.total.toString(),
+            delta: "Base contratada",
+            foot: "Todas as licenças cadastradas",
+            icon: Key,
+            variant: "cyan",
+          },
+          {
+            title: "A Vencer (30 dias)",
+            value: stats.expiringSoon.toString(),
+            delta: "Atenção em breve",
+            foot: "Renovações necessárias",
+            icon: AlertTriangle,
+            variant: "amber",
+          },
+          {
+            title: "Licenças Expiradas",
+            value: stats.expired.toString(),
+            delta: `${((stats.expired / stats.total) * 100 || 0).toFixed(1)}% do total`,
+            isPositiveDelta: false,
+            foot: "Acesso suspenso por validade",
+            icon: XCircle,
+            variant: "rose",
+          },
+        ]}
+      />
 
       {/* Gráficos */}
       <div className="grid gap-4 md:grid-cols-2">

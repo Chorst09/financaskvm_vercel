@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Calculator, DollarSign, Percent, Calendar, TrendingUp, Info, Settings } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 interface CalculationResult {
   monthlyRate: number;
@@ -186,15 +188,13 @@ export default function InterestCalculatorPage() {
   return (
     <div className="w-full p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6">
       {/* Header */}
-      <div className="text-center space-y-2">
-        <div className="flex items-center justify-center gap-2 mb-3 sm:mb-4">
-          <Calculator className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
-          <h1 className="text-2xl sm:text-3xl font-bold">Calculadora de Juros</h1>
-        </div>
-        <p className="text-muted-foreground text-sm sm:text-base lg:text-lg px-2">
-          Calcule juros reais ou simule financiamentos com taxa personalizada
-        </p>
-      </div>
+      <ZenV2ModuleHeader
+        title="Calculadora de Juros"
+        subtitle="Calcule juros reais em compras parceladas ou simule financiamentos com taxa personalizada."
+        icon={Calculator}
+        iconColor="cyan"
+        badge="Simulador Financeiro"
+      />
 
       <Tabs defaultValue="discover" className="w-full">
         <TabsList className="grid w-full grid-cols-2 h-auto">

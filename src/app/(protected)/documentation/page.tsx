@@ -4,6 +4,8 @@ import * as React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { ZenV2ModuleHeader } from "@/components/v2/zen-v2-module-header";
+import { ZenV2KpiCards } from "@/components/v2/zen-v2-kpi-cards";
 import { 
   Home, 
   LayoutDashboard, 
@@ -27,12 +29,51 @@ import {
 export default function DocumentationPage() {
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-headline font-bold">📚 Documentação do Sistema</h1>
-        <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-          Guia completo de todas as funcionalidades do Finanças Zen
-        </p>
-      </div>
+      <ZenV2ModuleHeader
+        title="Documentação do Sistema"
+        subtitle="Guia completo de arquitetura, módulos e funcionalidades integradas do Finanças Zen."
+        icon={FileText}
+        iconColor="cyan"
+        badge="Base de Conhecimento"
+      />
+
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Módulos Integrados",
+            value: "14 Módulos",
+            delta: "100% integrados",
+            foot: "Dashboard, Transações, 3D e mais",
+            icon: LayoutDashboard,
+            variant: "emerald",
+          },
+          {
+            title: "Segurança de Tenancy",
+            value: "Multilocatário",
+            delta: "Dados isolados por família",
+            foot: "Prisma multi-tenant schema",
+            icon: Shield,
+            variant: "cyan",
+          },
+          {
+            title: "Design System",
+            value: "Neon Glass V2",
+            delta: "Dark mode de alto contraste",
+            foot: "Tailwind CSS + Lucide Icons",
+            icon: Target,
+            variant: "purple",
+          },
+          {
+            title: "Engine Gráfica 3D",
+            value: "Tridimensional",
+            delta: "Prismas e iluminação vetorial",
+            foot: "Suporta projeção Sweet Home 3D",
+            icon: TrendingUp,
+            variant: "amber",
+          },
+        ]}
+      />
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto gap-1 p-1">

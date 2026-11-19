@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CategoryForm } from '@/components/categories/category-form';
 import type { CustomCategory } from '@/lib/types';
-import { PlusCircle, Edit, Trash2, Lock, ChevronLeft } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Lock, ChevronLeft, Tag, Layers, TrendingDown, TrendingUp, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +43,8 @@ import { TRANSACTION_CATEGORIES } from '@/components/transactions/categories';
 import { getIconComponent } from '@/components/categories/category-icons';
 import { useAllCategories } from '@/hooks/useAllCategories';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 
 export default function CategoriesPage() {
@@ -81,24 +83,30 @@ export default function CategoriesPage() {
     toast({ title: "Categoria excluída", description: "A categoria foi removida com sucesso." });
   };
 
+  const totalExpenseCategories = allCategories.filter(c => c.type === 'expense').length;
+  const totalIncomeCategories = allCategories.filter(c => c.type === 'income').length;
+  const customCount = customCategories.length;
+
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Link href="/settings">
-            <Button variant="outline" size="icon">
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <h1 className="text-2xl font-headline font-semibold">Gerenciar Categorias</h1>
-        </div>
+      <ZenV2ModuleHeader
+        title="Gerenciar Categorias"
+        subtitle="Organize e classifique seus lançamentos para relatórios precisos"
+        icon={Tag}
+        iconColor="emerald"
+        badge="Classificação"
+      >
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
-            <Button onClick={handleOpenFormForAdd} className="w-full sm:w-auto">
-              <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Nova Categoria
-            </Button>
+            <button
+              onClick={handleOpenFormForAdd}
+              className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4 stroke-[3]" />
+              <span>Nova Categoria</span>
+            </button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
+          <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto border-border/70 bg-background/95 text-foreground backdrop-blur-2xl dark:border-slate-700/80 dark:bg-slate-950/95">
             <DialogHeader>
               <DialogTitle className="font-headline">
                 {editingCategory ? 'Editar Categoria' : 'Adicionar Nova Categoria'}
@@ -116,12 +124,52 @@ export default function CategoriesPage() {
             />
           </DialogContent>
         </Dialog>
-      </div>
+      </ZenV2ModuleHeader>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Suas Categorias</CardTitle>
-          <CardDescription>Visualize e gerencie suas categorias de transações. Categorias padrão não podem ser editadas.</CardDescription>
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: 'Total de Categorias',
+            value: allCategories.length.toString(),
+            color: 'emerald',
+            badge: `${allCategories.length} cadastradas`,
+            badgePositive: true,
+            icon: Layers,
+            footNote: 'Categorias ativas no sistema',
+          },
+          {
+            title: 'Despesas',
+            value: totalExpenseCategories.toString(),
+            color: 'rose',
+            badge: `${totalExpenseCategories} categorias`,
+            icon: TrendingDown,
+            footNote: 'Saídas e custos recorrentes',
+          },
+          {
+            title: 'Receitas',
+            value: totalIncomeCategories.toString(),
+            color: 'cyan',
+            badge: `${totalIncomeCategories} categorias`,
+            badgePositive: true,
+            icon: TrendingUp,
+            footNote: 'Entradas, salários e rendas',
+          },
+          {
+            title: 'Personalizadas',
+            value: customCount.toString(),
+            color: 'purple',
+            badge: `${customCount} criadas`,
+            badgePositive: true,
+            icon: Sparkles,
+            footNote: 'Criadas exclusivamente por você',
+          },
+        ]}
+      />
+
+      <Card className="rounded-3xl border border-white/10 bg-slate-900/50 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] overflow-hidden">
+        <CardHeader className="border-b border-white/5 pb-4">
+          <CardTitle className="font-headline text-lg text-white">Suas Categorias</CardTitle>
+          <CardDescription className="text-xs text-slate-400">Visualize e gerencie suas categorias de transações. Categorias padrão não podem ser editadas.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">

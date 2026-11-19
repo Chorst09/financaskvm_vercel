@@ -41,6 +41,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 const PROJECT_TYPE_LABELS: Record<string, { label: string; icon: any; color: string }> = {
   interior_design: { label: 'Design de Interiores', icon: Paintbrush, color: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
@@ -219,29 +221,58 @@ export default function Projetos3DHubPage() {
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 space-y-6">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge className="bg-sky-500/20 text-sky-400 border-sky-500/30">
-                Módulo Independente
-              </Badge>
-            </div>
-            <h1 className="text-3xl font-bold font-headline">Projetos 3D / 360°</h1>
-            <p className="text-muted-foreground text-sm">
-              Planejamento arquitetônico completo: desenhe paredes com medidas reais, portas, janelas, pisos, móveis e faça tour 360°.
-            </p>
-          </div>
+        <ZenV2ModuleHeader
+          title="Projetos 3D / 360°"
+          subtitle="Planejamento arquitetônico completo: desenhe paredes com medidas reais, portas, janelas, pisos, móveis e faça tour 360°."
+          icon={Box}
+          iconColor="cyan"
+          badge="Arquitetura 3D"
+        >
+          <Button
+            onClick={() => setNewProjectOpen(true)}
+            className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs rounded-xl shadow-md"
+          >
+            <Plus className="h-4 w-4 mr-1.5 stroke-[3]" />
+            Novo Projeto 3D
+          </Button>
+        </ZenV2ModuleHeader>
 
-          <div className="flex items-center gap-3">
-            <Button
-              onClick={() => setNewProjectOpen(true)}
-              className="bg-sky-600 hover:bg-sky-500 text-white shadow"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Projeto 3D
-            </Button>
-          </div>
-        </div>
+        <ZenV2KpiCards
+          cards={[
+            {
+              title: "Projetos 3D Criados",
+              value: (allProjects || []).length.toString(),
+              delta: "Plantas e ambientes",
+              foot: "Projetos salvos no sistema",
+              icon: Box,
+              variant: "cyan",
+            },
+            {
+              title: "Reformas Vinculadas",
+              value: (allProjects || []).filter(p => !!p.renovationId).length.toString(),
+              delta: "Obras em planejamento",
+              foot: "Integrados a cronogramas",
+              icon: Hammer,
+              variant: "purple",
+            },
+            {
+              title: "Tour 360° e Imersão",
+              value: "Disponível",
+              delta: "Visualizador virtual 1ª pessoa",
+              foot: "Renderização Sweet Home 3D",
+              icon: Sparkles,
+              variant: "emerald",
+            },
+            {
+              title: "Catálogo de Móveis",
+              value: "Completo",
+              delta: "Portas, janelas e mobília",
+              foot: "Biblioteca de objetos arquitetônicos",
+              icon: Layers,
+              variant: "amber",
+            },
+          ]}
+        />
 
       {/* Feature Showcase Banner */}
       <div className="p-6 rounded-2xl bg-gradient-to-r from-sky-950/60 via-indigo-950/40 to-slate-900 border border-sky-500/30 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">

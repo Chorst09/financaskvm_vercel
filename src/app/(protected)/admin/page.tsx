@@ -19,6 +19,9 @@ import {
 import Link from 'next/link';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { AdminMenu } from '@/components/admin/admin-menu';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
+import { ShieldCheck } from 'lucide-react';
 import {
   LineChart,
   Line,
@@ -170,79 +173,65 @@ export default function AdminDashboardPage() {
   ];
 
   return (
-    <div className="w-full px-6 py-8 space-y-6">
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">ADMINISTRAÇÃO</h1>
-        <p className="text-muted-foreground mt-2">
-          Painel de controle administrativo
-        </p>
-      </div>
+      <ZenV2ModuleHeader
+        title="Painel Administrativo"
+        subtitle="Controle global de usuários, licenças ativas, faturamento e planos do SaaS"
+        icon={ShieldCheck}
+        iconColor="purple"
+        badge="Master Admin"
+      />
 
       {/* Admin Menu */}
-      <div className="mb-8">
+      <div className="mb-2">
         <AdminMenu />
       </div>
 
       {/* Dashboard Content */}
       <div className="space-y-6">
 
-      {/* Main Stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total de Usuários</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.totalUsers}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {stats.activeUsers} ativos
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Licenças Ativas</CardTitle>
-            <Key className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.activeLicenses}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              de {stats.totalLicenses} total
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Receita Total</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              R$ {stats.totalRevenue.toFixed(2)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              R$ {stats.monthlyRevenue.toFixed(2)} este mês
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Expirando em 30 dias</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.expiringLicenses}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Licenças a renovar
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Main Stats no Padrão V2 Neon */}
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: 'Total de Usuários',
+            value: stats.totalUsers.toString(),
+            color: 'emerald',
+            badge: `${stats.activeUsers} ativos`,
+            badgePositive: true,
+            icon: Users,
+            footNote: `${stats.pendingUsers} pendentes | ${stats.suspendedUsers} suspensos`,
+          },
+          {
+            title: 'Licenças Ativas',
+            value: stats.activeLicenses.toString(),
+            color: 'cyan',
+            badge: `de ${stats.totalLicenses} emitidas`,
+            badgePositive: true,
+            icon: Key,
+            footNote: `${stats.expiredLicenses} licenças expiradas`,
+          },
+          {
+            title: 'Receita Total',
+            value: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.totalRevenue),
+            color: 'purple',
+            badge: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(stats.monthlyRevenue),
+            badgePositive: true,
+            icon: DollarSign,
+            footNote: 'Faturamento acumulado na plataforma',
+          },
+          {
+            title: 'A Vencer em 30 Dias',
+            value: stats.expiringLicenses.toString(),
+            color: 'amber',
+            badge: stats.expiringLicenses > 0 ? 'Atenção' : 'Tudo em dia',
+            badgePositive: stats.expiringLicenses === 0,
+            icon: AlertTriangle,
+            footNote: 'Licenças próximas da renovação',
+          },
+        ]}
+      />
 
       {/* Action Cards */}
       <div className="grid gap-4 md:grid-cols-3">

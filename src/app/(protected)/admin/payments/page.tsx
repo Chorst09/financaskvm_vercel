@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/select';
 import { Search, DollarSign, Calendar, User, CreditCard, Filter, Download, TrendingUp } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
+import { CheckCircle, Clock } from 'lucide-react';
 
 interface Payment {
   id: string;
@@ -193,83 +195,43 @@ export default function PaymentsManagementPage() {
       </div>
 
       {/* Cards de Estatísticas */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-l-4 border-l-green-500">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Receita Total
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-green-100 dark:bg-green-900/20 flex items-center justify-center">
-              <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-              R$ {stats.totalRevenue.toFixed(2)}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Total arrecadado
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-blue-500">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Total de Pagamentos
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center">
-              <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-              {stats.totalPayments}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Pagamentos processados
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-yellow-500">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Pagamentos Pendentes
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center">
-              <Calendar className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
-              {stats.pendingPayments}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Aguardando confirmação
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-purple-500">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Assinaturas Ativas
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-purple-100 dark:bg-purple-900/20 flex items-center justify-center">
-              <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-              {stats.activeSubscriptions}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              Licenças ativas
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Receita Total",
+            value: `R$ ${stats.totalRevenue.toFixed(2)}`,
+            delta: "Total arrecadado",
+            foot: "Pagamentos processados com sucesso",
+            icon: DollarSign,
+            variant: "emerald",
+          },
+          {
+            title: "Total de Pagamentos",
+            value: stats.totalPayments.toString(),
+            delta: "Transações registradas",
+            foot: "Histórico consolidado",
+            icon: CreditCard,
+            variant: "cyan",
+          },
+          {
+            title: "Pagamentos Pendentes",
+            value: stats.pendingPayments.toString(),
+            delta: "Aguardando confirmação",
+            foot: "Em processamento",
+            icon: Clock,
+            variant: "amber",
+          },
+          {
+            title: "Assinaturas Ativas",
+            value: stats.activeSubscriptions.toString(),
+            delta: "Licenças ativas",
+            foot: "Assinantes recorrentes",
+            icon: TrendingUp,
+            variant: "purple",
+          },
+        ]}
+      />
 
       {/* Filtros e Busca */}
       <Card>

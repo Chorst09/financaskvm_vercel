@@ -56,6 +56,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 const travelCategoryLabels: Record<TravelCategory, string> = {
   hospedagem: 'Hospedagem',
@@ -283,6 +285,45 @@ export default function TravelPage() {
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
       <TravelHero />
+
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Orçamento Global",
+            value: `R$ ${travelEvents.reduce((acc, t) => acc + (t.totalBudget || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: `${travelEvents.length} viagens`,
+            foot: "Total planejado para lazer",
+            icon: DollarSign,
+            variant: "cyan",
+          },
+          {
+            title: "Total Gasto",
+            value: `R$ ${travelEvents.reduce((acc, t) => acc + getTotalSpent(t), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Passagens, hospedagem e despesas",
+            foot: "Lançamentos realizados",
+            icon: TrendingDown,
+            variant: "rose",
+          },
+          {
+            title: "Saldo Restante",
+            value: `R$ ${(travelEvents.reduce((acc, t) => acc + (t.totalBudget || 0), 0) - travelEvents.reduce((acc, t) => acc + getTotalSpent(t), 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Margem orçamentária",
+            isPositiveDelta: (travelEvents.reduce((acc, t) => acc + (t.totalBudget || 0), 0) - travelEvents.reduce((acc, t) => acc + getTotalSpent(t), 0)) >= 0,
+            foot: "Saldo livre para curtir",
+            icon: TrendingUp,
+            variant: (travelEvents.reduce((acc, t) => acc + (t.totalBudget || 0), 0) - travelEvents.reduce((acc, t) => acc + getTotalSpent(t), 0)) >= 0 ? "emerald" : "rose",
+          },
+          {
+            title: "Destinos Cadastrados",
+            value: travelEvents.length.toString(),
+            delta: "Roteiros e experiências",
+            foot: "Viagens no planejamento",
+            icon: Plane,
+            variant: "purple",
+          },
+        ]}
+      />
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

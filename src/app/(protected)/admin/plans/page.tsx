@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Pencil, Save, X, Loader2, Check } from 'lucide-react';
+import { Pencil, Save, X, Loader2, Check, Package, Sparkles, ShoppingBag, ShieldCheck, Tag } from 'lucide-react';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 interface Plan {
   id: string;
@@ -134,22 +136,68 @@ export default function AdminPlansPage() {
     );
   }
 
+  const activePlansCount = plans.filter(p => p.isActive).length;
+  const avgPrice = plans.length > 0 ? plans.reduce((s, p) => s + p.price, 0) / plans.length : 0;
+  const lifetimePlansCount = plans.filter(p => p.durationDays >= 3650).length;
+
   return (
-    <div className="w-full p-8 space-y-6">
-      <div>
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold">Gestão de Planos</h1>
-            <p className="text-muted-foreground">Edite os planos de licença disponíveis</p>
-          </div>
-          <Button 
-            onClick={() => window.open('/purchase', '_blank')}
-            className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
-          >
-            🛒 Comprar Licença
-          </Button>
-        </div>
-      </div>
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
+      <ZenV2ModuleHeader
+        title="Gestão de Planos & Assinaturas"
+        subtitle="Gerencie preços, ciclos de faturamento e benefícios das licenças ativas"
+        icon={Package}
+        iconColor="emerald"
+        badge="Catálogo Comercial"
+      >
+        <button 
+          onClick={() => window.open('/purchase', '_blank')}
+          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+        >
+          <ShoppingBag className="h-4 w-4 stroke-[3]" />
+          <span>Ver Página de Compra</span>
+        </button>
+      </ZenV2ModuleHeader>
+
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: 'Planos Ativos',
+            value: activePlansCount.toString(),
+            color: 'emerald',
+            badge: `${plans.length} no catálogo`,
+            badgePositive: true,
+            icon: Package,
+            footNote: 'Disponíveis para contratação pública',
+          },
+          {
+            title: 'Ticket Médio',
+            value: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(avgPrice),
+            color: 'cyan',
+            badge: 'Média de Preço',
+            badgePositive: true,
+            icon: Tag,
+            footNote: 'Média ponderada entre planos',
+          },
+          {
+            title: 'Planos Vitalícios',
+            value: lifetimePlansCount.toString(),
+            color: 'purple',
+            badge: 'Vitalício',
+            badgePositive: true,
+            icon: Sparkles,
+            footNote: 'Planos sem vencimento periódico',
+          },
+          {
+            title: 'Status da Plataforma',
+            value: 'Online',
+            color: 'amber',
+            badge: '100% Ativo',
+            badgePositive: true,
+            icon: ShieldCheck,
+            footNote: 'Integração MercadoPago ativa',
+          },
+        ]}
+      />
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2">
         {plans.map((plan, index) => {

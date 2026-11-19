@@ -52,6 +52,9 @@ import { VehicleHistoryCard } from '@/components/vehicles/vehicle-history-card';
 import { VehicleCostDashboard } from '@/components/vehicles/vehicle-cost-dashboard';
 import { BankLogo } from '@/components/layout/BankLogo';
 import { useVehicleHistoryDB } from '@/hooks/useVehicleHistoryDB';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
+import { ShieldCheck, Wrench, Gauge } from 'lucide-react';
 
 export default function VehiclesPage() {
   const router = useRouter();
@@ -176,6 +179,9 @@ export default function VehiclesPage() {
     }
   };
 
+  const allExpensesTotal = vehicleExpenses.reduce((s, e) => s + Math.abs(e.amount), 0);
+  const vehicleExpensesTotal = expensesForSelectedVehicle.reduce((s, e) => s + Math.abs(e.amount), 0);
+
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
        <Dialog open={isVehicleFormOpen} onOpenChange={setVehicleFormOpen}>
@@ -211,30 +217,28 @@ export default function VehiclesPage() {
         </DialogContent>
       </Dialog>
       
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-headline font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Gestão de Veículos
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Controle completo dos seus veículos e despesas
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+      <ZenV2ModuleHeader
+        title="Gestão de Veículos"
+        subtitle="Controle completo dos seus veículos, abastecimentos, manutenções e custos"
+        icon={Car}
+        iconColor="emerald"
+        badge="Frota & Mobilidade"
+      >
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             onClick={() => router.push('/vehicles/trip-simulator')}
-            className="gap-2"
+            className="rounded-2xl border-white/10 bg-slate-900/60 backdrop-blur-md text-slate-300 hover:text-white hover:bg-white/10 text-xs font-semibold"
           >
-            <Calculator className="h-4 w-4" />
+            <Calculator className="mr-2 h-4 w-4 text-emerald-400" />
             Simulador de Viagem
           </Button>
           {vehicles.length > 0 && (
             <Select onValueChange={setSelectedVehicleId} value={selectedVehicleId || ''}>
-              <SelectTrigger className="w-full sm:w-[280px] bg-gradient-to-r from-green-600 to-green-700 text-white border-green-500 shadow-sm">
+              <SelectTrigger className="w-full sm:w-[240px] rounded-2xl bg-slate-950/70 border-white/15 text-white shadow-inner text-xs">
                 <SelectValue placeholder="Selecione um veículo" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-slate-950 border-white/10 text-white">
                 {vehicles.map(vehicle => (
                   <SelectItem key={vehicle.id} value={vehicle.id}>
                     <div className="flex items-center gap-2">
@@ -246,11 +250,55 @@ export default function VehiclesPage() {
               </SelectContent>
             </Select>
           )}
-          <Button onClick={() => handleOpenVehicleForm(null)} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg">
-            <PlusCircle className="mr-2 h-4 w-4" /> Novo Veículo
-          </Button>
+          <button
+            onClick={() => handleOpenVehicleForm(null)}
+            className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+          >
+            <PlusCircle className="h-4 w-4 stroke-[3]" />
+            <span>Novo Veículo</span>
+          </button>
         </div>
-      </div>
+      </ZenV2ModuleHeader>
+
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: 'Veículos Cadastrados',
+            value: vehicles.length.toString(),
+            color: 'emerald',
+            badge: `${vehicles.length} na garagem`,
+            badgePositive: true,
+            icon: Car,
+            footNote: selectedVehicle ? `Ativo: ${selectedVehicle.name}` : 'Nenhum selecionado',
+          },
+          {
+            title: 'Custo Total da Frota',
+            value: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(allExpensesTotal),
+            color: 'rose',
+            badge: `${vehicleExpenses.length} lançamentos`,
+            icon: Fuel,
+            footNote: 'Combustível, manutenção e taxas',
+          },
+          {
+            title: selectedVehicle ? `Gastos: ${selectedVehicle.name}` : 'Veículo Selecionado',
+            value: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(vehicleExpensesTotal),
+            color: 'cyan',
+            badge: selectedVehicle?.plate || 'Sem placa',
+            badgePositive: true,
+            icon: Gauge,
+            footNote: 'Gastos acumulados neste veículo',
+          },
+          {
+            title: 'Manutenções Agendadas',
+            value: maintenancesForSelectedVehicle.length.toString(),
+            color: 'amber',
+            badge: nextMaintenance ? 'Revisão pendente' : 'Em dia',
+            badgePositive: !nextMaintenance,
+            icon: Wrench,
+            footNote: nextMaintenance ? `Próxima: ${nextMaintenance.description}` : 'Tudo em dia',
+          },
+        ]}
+      />
       
       {!selectedVehicle ? (
         <Card className="text-center py-16 bg-gradient-to-br from-slate-50 to-slate-100 border-0 shadow-xl">

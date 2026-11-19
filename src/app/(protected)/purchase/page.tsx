@@ -4,8 +4,10 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MercadoPagoCheckout } from '@/components/payments/mercadopago-checkout';
-import { Loader2, Check, Crown, Zap, Shield, Star } from 'lucide-react';
+import { Loader2, Check, Crown, Zap, Shield, Star, ShieldCheck, Sparkles } from 'lucide-react';
 import type { LicensePlan } from '@/lib/types';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 export default function PurchasePage() {
   const [plans, setPlans] = useState<LicensePlan[]>([]);
@@ -166,17 +168,55 @@ export default function PurchasePage() {
   }
 
   return (
-    <div className="min-h-screen p-4 md:p-8">
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            Escolha seu Plano
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Desbloqueie todo o potencial do Finanças Neon com acesso completo a todas as funcionalidades
-          </p>
-        </div>
+    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
+      <ZenV2ModuleHeader
+        title="Planos & Licenciamento"
+        subtitle="Desbloqueie todo o potencial do Finanças Zen com acesso completo a todas as funcionalidades"
+        icon={Crown}
+        iconColor="emerald"
+        badge="Planos Oficiais"
+      />
+
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: 'Recursos Premium',
+            value: 'Ilimitado',
+            color: 'emerald',
+            badge: '100% Liberado',
+            badgePositive: true,
+            icon: Sparkles,
+            footNote: 'Sem limite de transações e contas',
+          },
+          {
+            title: 'Garantia Zen',
+            value: '7 Dias',
+            color: 'cyan',
+            badge: 'Incondicional',
+            badgePositive: true,
+            icon: ShieldCheck,
+            footNote: 'Devolução garantida sem burocracia',
+          },
+          {
+            title: 'Segurança Total',
+            value: 'SSL 256-bit',
+            color: 'purple',
+            badge: 'Mercado Pago',
+            badgePositive: true,
+            icon: Shield,
+            footNote: 'Pagamentos criptografados de ponta a ponta',
+          },
+          {
+            title: 'Liberação da Licença',
+            value: 'Instantânea',
+            color: 'amber',
+            badge: 'Pix ou Cartão',
+            badgePositive: true,
+            icon: Zap,
+            footNote: 'Acesso imediato após confirmação',
+          },
+        ]}
+      />
 
         {/* Planos */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -274,7 +314,6 @@ export default function PurchasePage() {
             </div>
           </div>
         </div>
-      </div>
     </div>
   );
 }

@@ -19,6 +19,8 @@ import {
   CreditCard,
 } from 'lucide-react';
 import Link from 'next/link';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 interface UserProfile {
   id: string;
@@ -161,12 +163,53 @@ export default function ProfilePage() {
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">Meu Perfil</h1>
-        <p className="text-muted-foreground mt-2">
-          Informações da conta e licença
-        </p>
-      </div>
+      <ZenV2ModuleHeader
+        title="Meu Perfil"
+        subtitle="Gerencie suas credenciais de acesso, dados cadastrais e acompanhe a vigência do seu plano."
+        icon={User}
+        iconColor="cyan"
+        badge="Conta & Assinatura"
+      />
+
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Status da Conta",
+            value: profile.status === 'active' ? 'Ativo' : 'Pendente',
+            delta: "Acesso liberado",
+            isPositiveDelta: profile.status === 'active',
+            foot: "Autenticação verificada",
+            icon: CheckCircle,
+            variant: "emerald",
+          },
+          {
+            title: "Plano Atual",
+            value: activeLicense?.plan.displayName || 'Finanças Zen Pro',
+            delta: profile.licenseStatus === 'active' ? 'Licença Ativa' : 'Período de Teste',
+            foot: "Recursos ilimitados",
+            icon: CreditCard,
+            variant: "cyan",
+          },
+          {
+            title: "Dias Restantes",
+            value: `${daysRemaining} dias`,
+            delta: daysRemaining > 15 ? 'Vigência regular' : 'Renovação próxima',
+            isPositiveDelta: daysRemaining > 15,
+            foot: "Até a próxima renovação",
+            icon: Clock,
+            variant: daysRemaining > 15 ? "purple" : "amber",
+          },
+          {
+            title: "Perfil de Acesso",
+            value: profile.role === 'admin' ? 'Administrador' : 'Membro Familiar',
+            delta: "Permissão total",
+            foot: "Controle e gestão familiar",
+            icon: Key,
+            variant: "purple",
+          },
+        ]}
+      />
 
       {/* Profile Card */}
       <Card>

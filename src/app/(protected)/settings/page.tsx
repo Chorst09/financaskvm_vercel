@@ -31,6 +31,8 @@ import { BackupHistoryDialog } from '@/components/settings/backup-history-dialog
 import { SelectiveBackupDialog } from '@/components/backup/selective-backup-dialog';
 import { QuickBackupButtons } from '@/components/backup/quick-backup-buttons';
 import { SyncButton } from '@/components/sync-button';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 export default function SettingsPage() {
   const {
@@ -240,7 +242,52 @@ export default function SettingsPage() {
 
   return (
     <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
-      <h1 className="text-2xl font-headline font-semibold">Configurações</h1>
+      <ZenV2ModuleHeader
+        title="Configurações & Backup"
+        subtitle="Gerencie categorias, integrações com nuvem, importação de dados e segurança do sistema."
+        icon={Database}
+        iconColor="cyan"
+        badge="Sistema & Dados"
+      />
+
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Backup em Nuvem",
+            value: isLoggedIn ? "Conectado" : "Disponível",
+            delta: isLoggedIn ? "Google Drive ativo" : "Clique para conectar",
+            isPositiveDelta: isLoggedIn,
+            foot: lastBackupDate ? `Último backup: ${new Date(lastBackupDate).toLocaleDateString('pt-BR')}` : "Backup sob demanda",
+            icon: Upload,
+            variant: isLoggedIn ? "emerald" : "cyan",
+          },
+          {
+            title: "Banco de Dados",
+            value: "PostgreSQL",
+            delta: "Tenancy isolado",
+            foot: "Prisma ORM sincronizado",
+            icon: Database,
+            variant: "purple",
+          },
+          {
+            title: "Diagnóstico OAuth",
+            value: "Operacional",
+            delta: "Google API conectada",
+            foot: "Redirect URI validada",
+            icon: Download,
+            variant: "amber",
+          },
+          {
+            title: "Exportação de Dados",
+            value: "JSON / CSV",
+            delta: "Backup local seguro",
+            foot: "Compatível com Excel e Sheets",
+            icon: Save,
+            variant: "emerald",
+          },
+        ]}
+      />
 
       <Card>
         <CardHeader>

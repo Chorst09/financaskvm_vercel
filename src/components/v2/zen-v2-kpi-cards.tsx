@@ -8,11 +8,15 @@ export interface ZenV2KpiCardItem {
   title: string;
   value: string | number;
   delta?: string;
+  badge?: string;
   isPositiveDelta?: boolean;
+  badgePositive?: boolean;
   description?: string;
   foot?: string;
+  footNote?: string;
   icon?: any;
   variant?: 'emerald' | 'cyan' | 'rose' | 'purple' | 'amber';
+  color?: 'emerald' | 'cyan' | 'rose' | 'purple' | 'amber';
 }
 
 interface ZenV2KpiCardsProps {
@@ -157,9 +161,12 @@ export function ZenV2KpiCards({
       )}
     >
       {itemsToRender.map((card, idx) => {
-        const variant = card.variant || (['emerald', 'cyan', 'rose', 'purple', 'amber'][idx % 5] as keyof typeof variantStyles);
+        const variant = card.variant || card.color || (['emerald', 'cyan', 'rose', 'purple', 'amber'][idx % 5] as keyof typeof variantStyles);
         const style = variantStyles[variant] || variantStyles.emerald;
         const IconComponent = card.icon || Wallet;
+        const delta = card.delta || card.badge;
+        const isPositive = card.isPositiveDelta !== undefined ? card.isPositiveDelta : card.badgePositive;
+        const foot = card.foot || card.footNote;
 
         return (
           <div
@@ -198,18 +205,18 @@ export function ZenV2KpiCards({
                 </div>
 
                 {/* Subtítulo / Delta / Foot */}
-                {(card.delta || card.description || card.foot) && (
+                {(delta || card.description || foot) && (
                   <div className="flex flex-col gap-0.5 mt-1">
-                    {card.delta && (
+                    {delta && (
                       <span className={cn("text-[11px] font-bold flex items-center gap-1", style.deltaText)}>
-                        {card.isPositiveDelta !== undefined ? (
-                          card.isPositiveDelta ? (
+                        {isPositive !== undefined ? (
+                          isPositive ? (
                             <TrendingUp className="h-3 w-3 inline" />
                           ) : (
                             <TrendingDown className="h-3 w-3 inline" />
                           )
                         ) : null}
-                        {card.delta}
+                        {delta}
                       </span>
                     )}
                     {card.description && (
@@ -217,9 +224,9 @@ export function ZenV2KpiCards({
                         {card.description}
                       </span>
                     )}
-                    {card.foot && (
+                    {foot && (
                       <span className="text-[10px] text-slate-400/90 line-clamp-1 font-medium">
-                        {card.foot}
+                        {foot}
                       </span>
                     )}
                   </div>

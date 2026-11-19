@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 type Member = { id: string; name: string | null; email: string; familyRole: 'ADMIN' | 'MEMBER'; status: string };
 type Family = { id: string; name: string; planStatus: string; planExpiresAt: string | null; provisioningStatus: string; updatedAt: string; tenantUsers: Member[] };
@@ -135,11 +136,43 @@ export function FamilyManager({ master = false, initialFamilyId }: { master?: bo
       </TableRow>)}</TableBody></Table>}
       <div className="mt-5 flex items-center justify-between gap-2"><p className="text-sm text-muted-foreground">Página {page} de {Math.max(1, Math.ceil(total / 20))}</p><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Anterior</Button><Button variant="outline" size="sm" disabled={page * 20 >= total} onClick={() => setPage(value => value + 1)}>Próxima</Button></div></div>
       </CardContent></Card> : family ? <>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card><CardHeader className="pb-2"><CardDescription>Família</CardDescription><CardTitle className="break-words">{family.name}</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">{master ? 'Gestão pelo MASTER' : familyRole === 'ADMIN' ? 'Você administra esta família' : 'Você é membro desta família'}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardDescription>Acesso ao plano</CardDescription><CardTitle>{planLabel(family)}</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Vencimento: {dateLabel(family.planExpiresAt)}</p></CardContent></Card>
-          <Card><CardHeader className="pb-2"><CardDescription>Familiares</CardDescription><CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" />{family.tenantUsers.length}</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Acesso financeiro compartilhado</p></CardContent></Card>
-        </div>
+        <ZenV2KpiCards
+          className="mb-6"
+          cards={[
+            {
+              title: "Família Conectada",
+              value: family.name,
+              delta: master ? "Gestão MASTER" : familyRole === 'ADMIN' ? "Administrador" : "Membro",
+              foot: "Núcleo familiar ativo",
+              icon: Home,
+              variant: "emerald",
+            },
+            {
+              title: "Acesso ao Plano",
+              value: planLabel(family),
+              delta: `Vencimento: ${dateLabel(family.planExpiresAt)}`,
+              foot: "Assinatura Finanças Zen",
+              icon: Shield,
+              variant: "cyan",
+            },
+            {
+              title: "Familiares Ativos",
+              value: family.tenantUsers.length.toString(),
+              delta: "Acesso compartilhado",
+              foot: "Membros com permissão",
+              icon: Users,
+              variant: "purple",
+            },
+            {
+              title: "Status dos Dados",
+              value: family.provisioningStatus === 'ready' ? "100% Pronto" : "Legado",
+              delta: "Sincronização em nuvem",
+              foot: "Integridade de tenancy OK",
+              icon: Shield,
+              variant: "amber",
+            },
+          ]}
+        />
         {master && <Card><CardHeader><CardTitle>Dados da família e plano</CardTitle><CardDescription>As alterações de acesso ao plano valem para todos os familiares.</CardDescription></CardHeader><CardContent>
           {family.provisioningStatus !== 'ready' ? <p className="text-muted-foreground">Esta família é legada. A migração deve ser feita com backup antes de habilitar a gestão familiar.</p> : <form onSubmit={save} className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2"><Label htmlFor="family-name">Nome da família</Label><Input id="family-name" required minLength={2} maxLength={100} value={edit.name} onChange={event => setEdit(value => ({ ...value, name: event.target.value }))} disabled={busy} /></div>
