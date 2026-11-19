@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { Search, Bell, Calendar, ChevronDown, Menu } from 'lucide-react';
 import { format, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -11,6 +12,8 @@ interface ZenV2HeaderBannerProps {
   onDateChange?: (newDate: Date) => void;
   onSearch?: (term: string) => void;
   onMenuToggle?: () => void;
+  userName?: string;
+  greetingName?: string;
 }
 
 export function ZenV2HeaderBanner({
@@ -18,9 +21,18 @@ export function ZenV2HeaderBanner({
   onDateChange,
   onSearch,
   onMenuToggle,
+  userName,
+  greetingName,
 }: ZenV2HeaderBannerProps) {
+  const { data: session } = useSession();
   const [searchTerm, setSearchTerm] = useState('');
   const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
+
+  // Identificação do Usuário Conectado
+  const resolvedName = greetingName || userName || session?.user?.name || "Carlos Horst";
+  const firstName = resolvedName.trim().split(' ')[0] || "Família";
+  const firstLetter = firstName.charAt(0);
+  const restOfName = firstName.slice(1);
 
   const formattedMonth = format(currentDate, "MMMM 'de' yyyy", { locale: ptBR });
   const displayMonth = formattedMonth.charAt(0).toUpperCase() + formattedMonth.slice(1);
@@ -131,14 +143,15 @@ export function ZenV2HeaderBanner({
                 </span>
               </button>
 
-              {/* Avatar da Família */}
+              {/* Avatar do Usuário Conectado */}
               <div 
                 className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-full p-[2px] bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-500 shadow-lg cursor-pointer hover:scale-105 transition-transform"
-                title="Perfil da Família"
+                title={`Perfil de ${resolvedName}`}
+                onClick={() => window.location.href = '/profile'}
               >
                 <img
-                  src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"
-                  alt="Família"
+                  src={session?.user?.image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face"}
+                  alt={resolvedName}
                   className="h-full w-full rounded-full object-cover"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';
@@ -148,8 +161,20 @@ export function ZenV2HeaderBanner({
             </div>
           </div>
 
-          {/* Linha Inferior: A foto de fundo já exibe perfeitamente a família, "Olá, Família!", a saudação e a caligrafia */}
-          <div className="w-full pointer-events-none" />
+          {/* Linha Inferior: Saudação Dinâmica com o Nome do Usuário Conectado */}
+          <div className="pl-1 sm:pl-2 pb-0.5 sm:pb-1 max-w-lg select-none">
+            <h1 className="text-xl sm:text-2xl lg:text-[28px] font-black tracking-tight text-white flex items-center gap-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+              <span>Olá,</span>
+              <span>
+                <span className="text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.8)] font-extrabold">{firstLetter}</span>
+                {restOfName}!
+              </span>
+              <span className="inline-block animate-wiggle">👋</span>
+            </h1>
+            <p className="text-[11px] sm:text-xs lg:text-[13px] text-slate-300 font-medium drop-shadow-md">
+              Que tal conferir como estão suas finanças hoje?
+            </p>
+          </div>
         </div>
       </div>
     </div>
