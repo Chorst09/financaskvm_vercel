@@ -64,8 +64,8 @@ const mainSections: MenuSection[] = [
   {
     title: 'Financeiro',
     items: [
+      { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: TrendingUp },
       { id: 'transactions', label: 'Transações', href: '/transactions', icon: ArrowLeftRight },
-      { id: 'bank-accounts', label: 'Contas', href: '/bank-accounts', icon: Landmark },
       { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
     ],
   },
@@ -73,26 +73,7 @@ const mainSections: MenuSection[] = [
     title: 'Planejamento',
     items: [
       { id: 'financial-goals', label: 'Metas', href: '/financial-goals', icon: Target },
-      { id: 'forecasts', label: 'Orçamentos', href: '/forecasts', icon: LineChart },
-      { id: 'financial-planning', label: 'Planejamento', href: '/planejamento-financeiro', icon: TrendingUp },
-    ],
-  },
-  {
-    title: 'Família',
-    items: [
-      { id: 'my-family', label: 'Membros & Família', href: '/family', icon: Users },
-      { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
-    ],
-  },
-  {
-    title: 'Módulos Zen',
-    items: [
-      { id: 'projetos-3d', label: 'Projetos 3D / 360°', href: '/projetos-3d', icon: Box },
-      { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
-      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car },
-      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane },
-      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
-      { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
+      { id: 'budgets', label: 'Orçamentos', href: '/forecasts', icon: LineChart },
     ],
   },
 ];
@@ -114,7 +95,7 @@ const adminItems: MenuItem[] = [
 ];
 
 const DESKTOP_COLLAPSED_WIDTH = 'w-[4.75rem]';
-const DESKTOP_EXPANDED_WIDTH = 'w-[20.5rem]';
+const DESKTOP_EXPANDED_WIDTH = 'w-[16.5rem]';
 const LOGO_BACKGROUND_SLIDES = [
   'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&h=400&fit=crop',
   'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=400&fit=crop',
@@ -203,6 +184,12 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
     return () => window.removeEventListener('branding-updated', loadBranding);
   }, []);
 
+  useEffect(() => {
+    const handleToggle = () => setIsOpen((prev) => !prev);
+    window.addEventListener('toggle-sidebar', handleToggle);
+    return () => window.removeEventListener('toggle-sidebar', handleToggle);
+  }, []);
+
   const visibleLabel = isOpen || isMobile;
 
   const allSections = useMemo(() => {
@@ -263,13 +250,23 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
           <div className="absolute -right-16 bottom-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
         </div>
 
-        {/* Topo com Logo Zen Flor de Lótus */}
-        <div className="relative z-10 border-b border-emerald-500/10 px-4 py-4">
-          <div className={cn('flex items-center', visibleLabel ? 'justify-between' : 'justify-center')}>
+        {/* Topo com Logo Zen Flor de Lótus Centralizado */}
+        <div className="relative z-10 border-b border-emerald-500/10 px-4 pt-5 pb-4">
+          <div className="flex flex-col items-center justify-center relative">
+            {isMobile && (
+              <button
+                aria-label="Fechar menu lateral"
+                onClick={closeMobileMenu}
+                className="absolute right-0 top-0 rounded-xl border border-white/10 bg-slate-900/60 p-1.5 text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+
             <Link
               href="/home"
               onClick={closeMobileMenu}
-              className="flex items-center gap-2 group transition-transform duration-300 hover:scale-[1.02]"
+              className="flex flex-col items-center group transition-transform duration-300 hover:scale-[1.02]"
             >
               {visibleLabel ? (
                 <ZenLotusLogo size="md" />
@@ -277,29 +274,15 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
                 <ZenLotusLogo size="sm" showText={false} />
               )}
             </Link>
-
-            <button
-              aria-label={isMobile ? "Fechar menu lateral" : "Alternar menu lateral"}
-              onClick={() => {
-                if (isMobile) {
-                  closeMobileMenu();
-                } else {
-                  setIsOpen((prev) => !prev);
-                }
-              }}
-              className="rounded-xl border border-white/10 bg-slate-900/60 p-2 text-slate-400 transition-all duration-200 hover:text-white hover:border-emerald-500/30 hover:bg-slate-800/80"
-            >
-              {isMobile ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
           </div>
         </div>
 
         {/* Navegação */}
-        <nav className="relative z-10 flex-1 space-y-4 overflow-y-auto px-3 py-3 custom-scrollbar">
+        <nav className="relative z-10 flex-1 space-y-3 overflow-y-auto px-3 py-3 custom-scrollbar">
           {allSections.map((section) => (
             <div key={section.title} className="space-y-1">
               {visibleLabel && (
-                <div className="px-2 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   {section.title}
                 </div>
               )}
@@ -321,7 +304,13 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
                     title={visibleLabel ? undefined : item.label}
                   >
                     <span
-                      className={menuItemClass(active)}
+                      className={cn(
+                        'group/menu relative flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-2.5 text-xs font-medium transition-all duration-200',
+                        visibleLabel ? 'justify-start' : 'justify-center',
+                        active
+                          ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold shadow-[0_0_20px_rgba(16,185,129,0.55)] border border-emerald-400/40'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800/40 border border-transparent'
+                      )}
                       style={{ transitionDelay: `${Math.min(index, 6) * 20}ms` }}
                     >
                       <Icon
@@ -340,28 +329,31 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
         </nav>
 
         {/* Rodapé da Sidebar - Perfil Carlos Horst e Ações */}
-        <div className="relative z-10 border-t border-emerald-500/10 p-3 bg-[#04080D]/80">
+        <div className="relative z-10 border-t border-emerald-500/10 p-3 bg-[#04080D]/90">
           {visibleLabel ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-500/15 bg-slate-900/70 p-2.5 backdrop-blur-md">
+            <div className="flex flex-col gap-2.5">
+              {/* Card de Usuário com Foto de Família, Nome e Email */}
+              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md hover:border-emerald-500/30 transition-colors cursor-pointer group">
                 <img
-                  src={session?.user?.image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face"}
-                  alt={session?.user?.name || "Carlos Horst"}
-                  className="h-9 w-9 rounded-full object-cover ring-2 ring-emerald-500/40"
+                  src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"
+                  alt="Carlos Horst"
+                  className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-500/40 group-hover:ring-emerald-400"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';
                   }}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-white">
-                    {session?.user?.name || 'Carlos Horst'}
+                  <p className="truncate text-xs font-bold text-white">
+                    Carlos Horst
                   </p>
                   <p className="truncate text-[10px] text-slate-400">
-                    {session?.user?.email || 'chorstconsult@gmail.com'}
+                    chorstson.sul@gmail.com
                   </p>
                 </div>
+                <span className="text-slate-400 text-xs">⌄</span>
               </div>
 
+              {/* Botões Tema e Sair lado a lado */}
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -369,19 +361,29 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
                   className="flex-1 rounded-xl border-white/10 bg-slate-900/60 text-xs text-slate-300 hover:text-white hover:bg-slate-800 hover:border-emerald-500/30"
                   onClick={toggleTheme}
                 >
-                  {mounted && resolvedTheme === 'dark' ? <Sun className="h-3.5 w-3.5 mr-1.5" /> : <Moon className="h-3.5 w-3.5 mr-1.5" />}
+                  <Sun className="h-3.5 w-3.5 mr-1.5 text-amber-400" />
                   Tema
                 </Button>
 
                 <Button
                   variant="outline"
                   size="sm"
-                  className="flex-1 rounded-xl border-rose-500/20 bg-rose-950/20 text-xs text-rose-300 hover:bg-rose-900/30 hover:border-rose-500/40"
+                  className="flex-1 rounded-xl border-white/10 bg-slate-900/60 text-xs text-slate-300 hover:text-rose-300 hover:bg-rose-950/20 hover:border-rose-500/30"
                   onClick={() => signOut({ callbackUrl: '/auth/signin' })}
                 >
                   <LogOut className="h-3.5 w-3.5 mr-1.5" />
                   Sair
                 </Button>
+              </div>
+
+              {/* Assinatura inferior Finanças Zen v2.0 */}
+              <div className="text-center pt-1 pb-0.5 space-y-0.5 text-slate-500">
+                <p className="text-[10px] font-semibold text-slate-400">
+                  Finanças Zen v2.0
+                </p>
+                <p className="text-[9px] text-slate-500">
+                  Construindo um futuro mais tranquilo ♡
+                </p>
               </div>
             </div>
           ) : (
@@ -393,7 +395,7 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
                 onClick={toggleTheme}
                 title="Alternar Tema"
               >
-                {mounted && resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                <Sun className="h-4 w-4 text-amber-400" />
               </Button>
               <Button
                 variant="ghost"
@@ -406,6 +408,14 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
               </Button>
             </div>
           )}
+        </div>
+
+        {/* Folhas tropicais decorativas neon no canto inferior esquerdo */}
+        <div className="pointer-events-none absolute -bottom-4 -left-4 w-28 h-28 opacity-30 overflow-hidden">
+          <svg viewBox="0 0 100 100" fill="none" className="w-full h-full text-emerald-500">
+            <path d="M0 100 C20 60 60 40 100 0 C60 40 40 60 0 100 Z" fill="currentColor" />
+            <path d="M0 80 C30 50 50 30 80 0 C50 40 30 60 0 80 Z" fill="#34D399" opacity="0.6" />
+          </svg>
         </div>
       </aside>
     </>

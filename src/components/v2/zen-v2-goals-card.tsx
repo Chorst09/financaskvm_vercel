@@ -112,17 +112,17 @@ export function ZenV2GoalsCard({ goals = DEFAULT_GOALS }: ZenV2GoalsCardProps) {
 
               {/* Informações e Barra de Progresso */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs mb-1">
+                <div className="flex items-center justify-between text-xs mb-0.5">
                   <span className="font-bold text-white truncate group-hover:text-emerald-300 transition">
                     {goal.title}
                   </span>
-                  <span className={`font-mono font-extrabold ${textColorClass}`}>
+                  <span className="font-mono font-bold text-slate-300 text-xs">
                     {goal.percentage}%
                   </span>
                 </div>
 
                 {/* Subtítulo: Faltam: R$ ... */}
-                <div className="text-[11px] text-slate-400 mb-1.5 font-medium">
+                <div className="text-[10px] text-slate-400 mb-1.5 font-medium">
                   {goal.remainingText}
                 </div>
 

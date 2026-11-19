@@ -14,11 +14,11 @@ interface ZenV2CashflowChartProps {
 }
 
 const DEFAULT_DATA: CashflowPoint[] = [
-  { month: 'Jun', receitas: 6500, despesas: 4800 },
-  { month: 'Jul', receitas: 7200, despesas: 5600 },
-  { month: 'Ago', receitas: 8100, despesas: 6400 },
-  { month: 'Set', receitas: 7800, despesas: 5900 },
-  { month: 'Out', receitas: 8400, despesas: 6200 },
+  { month: 'Jun', receitas: 5200, despesas: 3200 },
+  { month: 'Jul', receitas: 6000, despesas: 5500 },
+  { month: 'Ago', receitas: 8200, despesas: 7200 },
+  { month: 'Set', receitas: 7200, despesas: 5400 },
+  { month: 'Out', receitas: 7500, despesas: 5800 },
   { month: 'Nov', receitas: 8750, despesas: 6320 },
 ];
 
