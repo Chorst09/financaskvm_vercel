@@ -33,25 +33,27 @@ export function ForecastOverviewChart({ forecastItems, timelineItems, month }: {
   const hasData = data.some(item => item.income > 0 || item.expenses > 0);
 
   return (
-    <Card className="overflow-hidden rounded-2xl border-border/60 shadow-sm">
+    <Card className="overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-xl">
       <CardHeader className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
         <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium text-blue-600 dark:text-blue-400"><TrendingUp className="h-4 w-4" /> VISÃO DO MÊS</div>
-          <CardTitle className="text-xl">Seu planejamento dos próximos meses</CardTitle>
-          <CardDescription>Projeção de 6 meses a partir de {format(month, 'MMMM yyyy', { locale: ptBR })}.</CardDescription>
+          <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-cyan-400"><TrendingUp className="h-4 w-4" /> VISÃO DO MÊS</div>
+          <CardTitle className="text-xl font-bold text-white">Seu planejamento dos próximos meses</CardTitle>
+          <CardDescription className="text-slate-400">Projeção de 6 meses a partir de {format(month, 'MMMM yyyy', { locale: ptBR })}.</CardDescription>
         </div>
-        <div className={`flex items-center gap-3 rounded-xl px-4 py-3 ${balance < 0 ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}`}>
-          <Wallet className="h-5 w-5 shrink-0" />
-          <div><p className="text-xs">Saldo previsto ao final do mês</p><p className="text-xl font-semibold tracking-tight tabular-nums">{forecastCurrency(balance)}</p></div>
+        <div className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${balance < 0 ? 'bg-rose-500/15 border-rose-500/30 text-rose-200 shadow-[0_0_15px_rgba(244,63,94,0.2)]' : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.2)]'}`}>
+          <div className={`p-2 rounded-xl ${balance < 0 ? 'bg-rose-500 text-white' : 'bg-emerald-500 text-slate-950'} font-bold shadow-md`}>
+            <Wallet className="h-5 w-5 shrink-0" />
+          </div>
+          <div><p className="text-[11px] font-medium text-slate-300">Saldo previsto ao final do mês</p><p className="text-xl font-black tracking-tight tabular-nums text-white">{forecastCurrency(balance)}</p></div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2">
-          {[{ label: 'Receitas previstas', value: totals.income, icon: ArrowDownLeft, color: 'text-emerald-600 dark:text-emerald-400', fill: '#10b981' }, { label: 'Despesas previstas', value: totals.expenses, icon: ArrowUpRight, color: 'text-rose-600 dark:text-rose-400', fill: '#f43f5e' }].map(item => (
-            <div key={item.label} className="rounded-xl border bg-muted/10 p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground"><item.icon className={`h-4 w-4 ${item.color}`} />{item.label}</div>
-              <div className="mb-3 text-xl font-semibold tabular-nums">{forecastCurrency(item.value)}</div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${item.value / (Math.max(totals.income, totals.expenses) || 1) * 100}%`, backgroundColor: item.fill }} /></div>
+          {[{ label: 'Receitas previstas', value: totals.income, icon: ArrowDownLeft, color: 'text-emerald-400', fill: '#10b981', border: 'border-emerald-500/30 bg-emerald-950/20' }, { label: 'Despesas previstas', value: totals.expenses, icon: ArrowUpRight, color: 'text-rose-400', fill: '#f43f5e', border: 'border-rose-500/30 bg-rose-950/20' }].map(item => (
+            <div key={item.label} className={`rounded-2xl border p-4 backdrop-blur-md ${item.border}`}>
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-300"><item.icon className={`h-4 w-4 ${item.color}`} />{item.label}</div>
+              <div className="mb-3 text-xl font-black tabular-nums text-white">{forecastCurrency(item.value)}</div>
+              <div className="h-2 overflow-hidden rounded-full bg-slate-950/80" aria-hidden="true"><div className="h-full rounded-full transition-all duration-500 shadow-sm" style={{ width: `${item.value / (Math.max(totals.income, totals.expenses) || 1) * 100}%`, backgroundColor: item.fill }} /></div>
             </div>
           ))}
         </div>

@@ -19,6 +19,8 @@ import { FixedIncomeForm } from '@/components/investments/fixed-income-form';
 import { VariableIncomeForm } from '@/components/investments/variable-income-form';
 import { cn } from '@/lib/utils';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 
 const fixedIncomeTypeLabels: Record<FixedIncomeAsset['type'], string> = {
@@ -99,61 +101,52 @@ export default function InvestmentsPage() {
         <DialogContent className="sm:max-w-[425px]"><DialogHeader><DialogTitle>{editingVariableAsset ? 'Editar' : 'Adicionar'} Ativo de Renda Variável</DialogTitle></DialogHeader><VariableIncomeForm onSubmitSuccess={() => setVariableFormOpen(false)} initialData={editingVariableAsset} onAddAsset={addVariableIncomeAsset} onUpdateAsset={updateVariableIncomeAsset} /></DialogContent>
       </Dialog>
 
-      <h1 className="text-2xl font-headline font-semibold">Meus Investimentos</h1>
+      <ZenV2ModuleHeader
+        title="Meus Investimentos"
+        subtitle="Gerencie sua carteira de renda fixa e variável com projeção patrimonial e rentabilidade em tempo real."
+        icon={LineChart}
+        iconColor="purple"
+        badge="Carteira V2"
+      />
 
-      <div className="w-full grid gap-4 md:grid-cols-3">
-        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Total Investido</CardTitle>
-            <div className="p-2 bg-blue-500 rounded-full">
-              <Wallet className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">R$ {totals.totalInvested.toFixed(2)}</div>
-            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-              Capital total aplicado
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Posição Atual</CardTitle>
-            <div className="p-2 bg-purple-500 rounded-full">
-              <LineChart className="h-4 w-4 text-white" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-700 dark:text-purple-300">R$ {totals.totalCurrentValue.toFixed(2)}</div>
-            <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">
-              Valor atual da carteira
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className={`border-l-4 ${totals.totalProfitLoss >= 0 ? 'border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20' : 'border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20'}`}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className={`text-sm font-medium ${totals.totalProfitLoss >= 0 ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200'}`}>
-              Lucro/Prejuízo
-            </CardTitle>
-            <div className={`p-2 rounded-full ${totals.totalProfitLoss >= 0 ? 'bg-green-500' : 'bg-red-500'}`}>
-              {totals.totalProfitLoss >= 0 ? 
-                <TrendingUp className="h-4 w-4 text-white" /> : 
-                <TrendingDown className="h-4 w-4 text-white" />
-              }
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${totals.totalProfitLoss >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}>
-              R$ {totals.totalProfitLoss.toFixed(2)}
-            </div>
-            <p className={`text-xs mt-1 ${totals.totalProfitLoss >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-              {totals.totalProfitLoss >= 0 ? 'Ganho total' : 'Perda total'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Total Investido",
+            value: `R$ ${totals.totalInvested.toFixed(2)}`,
+            delta: "Capital aplicado",
+            foot: "Total aportado em ativos",
+            icon: Wallet,
+            variant: "cyan",
+          },
+          {
+            title: "Posição Atual",
+            value: `R$ ${totals.totalCurrentValue.toFixed(2)}`,
+            delta: "Valor de mercado",
+            foot: "Patrimônio líquido em custódia",
+            icon: LineChart,
+            variant: "purple",
+          },
+          {
+            title: "Lucro / Prejuízo",
+            value: `R$ ${totals.totalProfitLoss.toFixed(2)}`,
+            delta: totals.totalProfitLoss >= 0 ? "+ Rentabilidade" : "- Rentabilidade",
+            isPositiveDelta: totals.totalProfitLoss >= 0,
+            foot: totals.totalProfitLoss >= 0 ? "Resultado nominal positivo" : "Resultado nominal negativo",
+            icon: totals.totalProfitLoss >= 0 ? TrendingUp : TrendingDown,
+            variant: totals.totalProfitLoss >= 0 ? "emerald" : "rose",
+          },
+          {
+            title: "Retorno da Carteira",
+            value: totals.totalInvested > 0 ? `${((totals.totalProfitLoss / totals.totalInvested) * 100).toFixed(2)}%` : "0,00%",
+            delta: "Rendimento percentual",
+            foot: "Rentabilidade consolidada",
+            icon: TrendingUp,
+            variant: "amber",
+          },
+        ]}
+      />
       
       <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <ChartPanel3D title="Composição da carteira" description="Distribuição do valor atual dos ativos por tipo de investimento." defaultView="pie" data={portfolioData} />

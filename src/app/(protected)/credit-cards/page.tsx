@@ -33,6 +33,7 @@ import { BankLogo } from '@/components/layout/BankLogo';
 import { getCategoryByName } from '@/components/transactions/categories';
 import { Progress } from '@/components/ui/progress';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 export default function CreditCardsPage() {
   const {
@@ -168,6 +169,44 @@ export default function CreditCardsPage() {
           </DialogContent>
         </Dialog>
       </ZenV2ModuleHeader>
+
+      <ZenV2KpiCards
+        className="mb-6"
+        cards={[
+          {
+            title: "Limite Total",
+            value: `R$ ${creditCards.reduce((acc, card) => acc + (card.creditLimit || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Limite de crédito global",
+            foot: "Soma de todos os cartões",
+            icon: CardIcon,
+            variant: "cyan",
+          },
+          {
+            title: "Faturas do Mês",
+            value: `R$ ${creditCards.reduce((acc, card) => acc + (cardForecasts[card.id] || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Gastos comprometidos",
+            foot: "Total previsto em faturas",
+            icon: CardIcon,
+            variant: "rose",
+          },
+          {
+            title: "Limite Disponível",
+            value: `R$ ${Math.max(0, creditCards.reduce((acc, card) => acc + (card.creditLimit || 0), 0) - creditCards.reduce((acc, card) => acc + (cardForecasts[card.id] || 0), 0)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Margem livre para compras",
+            foot: "Disponível para uso imediato",
+            icon: CardIcon,
+            variant: "emerald",
+          },
+          {
+            title: "Cartões Ativos",
+            value: creditCards.length.toString(),
+            delta: "Emissores cadastrados",
+            foot: "Bandeiras e bancos integrados",
+            icon: CardIcon,
+            variant: "purple",
+          },
+        ]}
+      />
 
       <Card className="w-full">
         <CardHeader>

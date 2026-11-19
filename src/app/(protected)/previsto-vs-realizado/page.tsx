@@ -26,6 +26,7 @@ import {
 import { useTransactions } from "@/hooks/useTransactions";
 import { useForecasts } from "@/hooks/useForecasts";
 import { ZenV2ModuleHeader } from "@/components/v2/zen-v2-module-header";
+import { ZenV2KpiCards } from "@/components/v2/zen-v2-kpi-cards";
 import {
   Card,
   CardContent,
@@ -326,133 +327,42 @@ export default function PlannedVsActualPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
+          <ZenV2KpiCards
+            cards={[
               {
                 title: "Receitas realizadas",
-                value: analysis.realizedIncome,
-                planned: analysis.forecastedIncome,
-                variance: analysis.realizedIncome - analysis.forecastedIncome,
+                value: currency(analysis.realizedIncome),
+                delta: `Previsto: ${currency(analysis.forecastedIncome)}`,
+                foot: `${percent(analysis.realizedIncome, analysis.forecastedIncome)} atingido`,
                 icon: ArrowDownLeft,
-                color: "bg-teal-500/10 text-teal-600 dark:text-teal-300",
-                detail: `${percent(analysis.realizedIncome, analysis.forecastedIncome)} da receita prevista`,
+                variant: "emerald",
               },
               {
                 title: "Despesas realizadas",
-                value: analysis.realizedExpense,
-                planned: analysis.forecastedExpense,
-                variance: expenseVariance,
+                value: currency(analysis.realizedExpense),
+                delta: `Previsto: ${currency(analysis.forecastedExpense)}`,
+                foot: `${percent(analysis.realizedExpense, analysis.forecastedExpense)} do orçamento`,
                 icon: ArrowUpRight,
-                color: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
-                detail: `${percent(analysis.realizedExpense, analysis.forecastedExpense)} do orçamento utilizado`,
+                variant: "rose",
               },
               {
                 title: "Saldo do período",
-                value: analysis.realizedBalance,
-                planned: analysis.forecastedBalance,
-                variance: balanceVariance,
+                value: currency(analysis.realizedBalance),
+                delta: analysis.realizedBalance >= 0 ? "Superávit no período" : "Déficit no período",
+                foot: `Planejado: ${currency(analysis.forecastedBalance)}`,
                 icon: Wallet,
-                color: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
-                detail: "Receitas realizadas − despesas realizadas",
+                variant: analysis.realizedBalance >= 0 ? "cyan" : "rose",
               },
-            ].map((item) => (
-              <Card key={item.title} className="overflow-hidden">
-                <CardContent className="space-y-4 p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-muted-foreground">
-                      {item.title}
-                    </span>
-                    <div className={cn("rounded-xl p-2", item.color)}>
-                      <item.icon className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold tabular-nums tracking-tight">
-                      {currency(item.value)}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Previsto: {currency(item.planned)}
-                    </p>
-                  </div>
-                  <div className="border-t pt-3">
-                    <p
-                      className={cn(
-                        "text-sm font-semibold tabular-nums",
-                        item.variance >= 0
-                          ? "text-teal-700 dark:text-teal-300"
-                          : "text-rose-700 dark:text-rose-300",
-                      )}
-                    >
-                      {item.variance > 0 ? "+" : ""}
-                      {currency(item.variance)}{" "}
-                      <span className="text-xs font-normal">
-                        de desvio favorável
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {item.detail.startsWith("Sem previsão")
-                        ? "Sem previsão para este indicador"
-                        : item.detail}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            <Card>
-              <CardContent className="space-y-4 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Execução das despesas
-                  </span>
-                  <div className="rounded-xl bg-amber-500/10 p-2 text-amber-600 dark:text-amber-300">
-                    <Target className="h-5 w-5" />
-                  </div>
-                </div>
-                <div>
-                  <p className="text-2xl font-bold tabular-nums">
-                    {analysis.forecastedExpense > 0
-                      ? percent(
-                          analysis.realizedExpense,
-                          analysis.forecastedExpense,
-                        )
-                      : "—"}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {analysis.forecastedExpense > 0
-                      ? expenseVariance >= 0
-                        ? `${currency(expenseVariance)} ainda disponíveis`
-                        : `${currency(-expenseVariance)} acima do orçamento`
-                      : "Cadastre previsões para acompanhar a execução"}
-                  </p>
-                </div>
-                <div className="space-y-2 border-t pt-3">
-                  <Progress
-                    aria-label="Execução do orçamento de despesas"
-                    value={
-                      analysis.forecastedExpense > 0
-                        ? Math.min(
-                            100,
-                            (analysis.realizedExpense /
-                              analysis.forecastedExpense) *
-                              100,
-                          )
-                        : 0
-                    }
-                    className="h-2"
-                    indicatorClassName={
-                      expenseVariance < 0 ? "bg-rose-500" : "bg-teal-500"
-                    }
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {overBudget.length}{" "}
-                    {overBudget.length === 1
-                      ? "categoria acima do previsto"
-                      : "categorias acima do previsto"}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              {
+                title: "Execução do Orçamento",
+                value: analysis.forecastedExpense > 0 ? percent(analysis.realizedExpense, analysis.forecastedExpense) : "—",
+                delta: analysis.forecastedExpense > 0 ? (expenseVariance >= 0 ? `${currency(expenseVariance)} disponíveis` : `${currency(-expenseVariance)} acima`) : "Sem previsão cadastrada",
+                foot: `${overBudget.length} ${overBudget.length === 1 ? "categoria acima" : "categorias acima"}`,
+                icon: Target,
+                variant: expenseVariance >= 0 ? "purple" : "amber",
+              },
+            ]}
+          />
 
           {!hasData ? (
             <Card className="border-dashed">

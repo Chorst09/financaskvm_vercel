@@ -49,6 +49,7 @@ import { forecastCurrency } from '@/components/forecasts/forecast-chart-utils';
 import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
 import { PredictionsSummaryCard } from '@/components/forecasts/predictions-summary-card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -550,25 +551,39 @@ export default function ForecastsPage() {
             </Button>
           </div>
         </ZenV2ModuleHeader>
-        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { title: 'Receitas previstas', value: income, description: 'Entradas planejadas para o mês.', icon: TrendingUp, color: 'text-emerald-600 dark:text-emerald-400', background: 'bg-emerald-500/10' },
-            { title: 'Despesas previstas', value: expenses, description: 'Saídas planejadas para o mês.', icon: DollarSign, color: 'text-rose-600 dark:text-rose-400', background: 'bg-rose-500/10' },
-            { title: 'Saldo previsto', value: balance, description: 'Receitas menos despesas do mês.', icon: Scale, color: balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400', background: balance >= 0 ? 'bg-blue-500/10' : 'bg-rose-500/10' },
-            { title: 'Despesas de cartão', value: cardExpenses, description: 'Já incluídas nas despesas previstas.', icon: CreditCardIconLucide, color: 'text-violet-600 dark:text-violet-400', background: 'bg-violet-500/10' },
-          ].map(item => (
-            <Card key={item.title} className="min-w-0 rounded-2xl border-border/60 shadow-sm">
-              <CardContent className="p-5">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-muted-foreground">{item.title}</span>
-                  <div className={`rounded-xl p-2.5 ${item.background} ${item.color}`}><item.icon className="h-4 w-4" /></div>
-                </div>
-                <p className={`break-words text-2xl font-semibold tracking-tight tabular-nums ${item.color}`}>{forecastCurrency(item.value)}</p>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{item.description}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <ZenV2KpiCards
+          className="mb-6"
+          cards={[
+            {
+              title: 'Receitas previstas',
+              value: forecastCurrency(income),
+              description: 'Entradas planejadas para o mês.',
+              icon: TrendingUp,
+              variant: 'emerald',
+            },
+            {
+              title: 'Despesas previstas',
+              value: forecastCurrency(expenses),
+              description: 'Saídas planejadas para o mês.',
+              icon: DollarSign,
+              variant: 'rose',
+            },
+            {
+              title: 'Saldo previsto',
+              value: forecastCurrency(balance),
+              description: 'Receitas menos despesas do mês.',
+              icon: Scale,
+              variant: balance >= 0 ? 'cyan' : 'rose',
+            },
+            {
+              title: 'Despesas de cartão',
+              value: forecastCurrency(cardExpenses),
+              description: 'Já incluídas nas despesas previstas.',
+              icon: CreditCardIconLucide,
+              variant: 'purple',
+            },
+          ]}
+        />
 
         {loading && <p role="status" className="mb-4 text-sm text-muted-foreground">Carregando previsões...</p>}
         <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2" aria-busy={loading}>

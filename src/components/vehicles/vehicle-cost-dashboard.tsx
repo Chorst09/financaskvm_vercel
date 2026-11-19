@@ -1,6 +1,7 @@
 "use client";
 
 import { ChartPanel3D } from "@/components/ui/chart-panel-3d";
+import { ZenV2KpiCards } from "@/components/v2/zen-v2-kpi-cards";
 
 import * as React from 'react';
 import { format, parseISO, getYear } from 'date-fns';
@@ -316,47 +317,42 @@ export function VehicleCostDashboard({ vehicle, expenses }: Props) {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="border-blue-200 dark:border-blue-800">
-          <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 mb-1 text-blue-600">
-              <BarChart3 className="h-4 w-4" /><span className="text-xs font-medium">Total Anual</span>
-            </div>
-            <p className="text-2xl font-bold">{fmt(totalAnnual)}</p>
-            <p className="text-xs text-muted-foreground mt-1">{selectedYear}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-green-200 dark:border-green-800">
-          <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 mb-1 text-green-600">
-              <TrendingUp className="h-4 w-4" /><span className="text-xs font-medium">Custo Mensal Médio</span>
-            </div>
-            <p className="text-2xl font-bold">{fmt(totalMonthly)}</p>
-            <p className="text-xs text-muted-foreground mt-1">÷ 12 meses</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-orange-200 dark:border-orange-800">
-          <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 mb-1 text-orange-600">
-              <Fuel className="h-4 w-4" /><span className="text-xs font-medium">Combustível</span>
-            </div>
-            <p className="text-2xl font-bold">{fmt(fuelTotal)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Dos lançamentos</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-red-200 dark:border-red-800">
-          <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 mb-1 text-red-600">
-              <Wrench className="h-4 w-4" /><span className="text-xs font-medium">Manutenções</span>
-            </div>
-            <p className="text-2xl font-bold">{fmt(maintenanceTotal)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Dos lançamentos</p>
-          </CardContent>
-        </Card>
-      </div>
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: "Total Anual",
+            value: fmt(totalAnnual),
+            delta: `Ano ${selectedYear}`,
+            foot: "Custos consolidados do veículo",
+            icon: BarChart3,
+            variant: "cyan",
+          },
+          {
+            title: "Custo Mensal Médio",
+            value: fmt(totalMonthly),
+            delta: "÷ 12 meses",
+            foot: "Média mensal de manutenção e rodagem",
+            icon: TrendingUp,
+            variant: "purple",
+          },
+          {
+            title: "Combustível",
+            value: fmt(fuelTotal),
+            delta: "Abastecimentos",
+            foot: "Dos lançamentos registrados",
+            icon: Fuel,
+            variant: "amber",
+          },
+          {
+            title: "Manutenções & Reparos",
+            value: fmt(maintenanceTotal),
+            delta: "Oficina e peças",
+            foot: "Dos lançamentos registrados",
+            icon: Wrench,
+            variant: "rose",
+          },
+        ]}
+      />
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <ChartPanel3D title={`Composição dos custos · ${selectedYear}`} description="Combustível, manutenção e custos fixos do ano selecionado." defaultView="pie" data={[

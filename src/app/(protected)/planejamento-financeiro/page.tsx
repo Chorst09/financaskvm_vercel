@@ -34,6 +34,7 @@ import { endOfMonth, format, startOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Calculator, Edit, FileText, PlusCircle, Trash2, TrendingUp } from 'lucide-react';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 function formatBRL(amount: number) {
   return `R$ ${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -864,59 +865,43 @@ export default function FinancialPlanningPage() {
 
       {/* Summary */}
       {selectedPlan && (
-        <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Receitas Planejadas</CardTitle>
-              <CardDescription className="text-xs">{monthToLabel(selectedMonth)}</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="text-2xl font-bold text-orange-700 dark:text-orange-300">
-                {formatBRL(plannedTotals.income)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Despesas Planejadas</CardTitle>
-              <CardDescription className="text-xs">{monthToLabel(selectedMonth)}</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="text-2xl font-bold text-red-700 dark:text-red-300">
-                {formatBRL(plannedTotals.expense)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-l-4 border-l-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900/20 dark:to-emerald-800/20">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Saldo Planejado</CardTitle>
-              <CardDescription className="text-xs">Receitas - Despesas</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-                {formatBRL(plannedTotals.balance)}
-              </div>
-              <div className="text-xs text-muted-foreground mt-1">
-                Planejado: {formatBRL(plannedTotals.income)} / {formatBRL(plannedTotals.expense)}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Saldo Real</CardTitle>
-              <CardDescription className="text-xs">Concluídas no mês</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">{formatBRL(actualTotals.balance)}</div>
-              <div className="text-xs text-muted-foreground mt-1">
-                Real: {formatBRL(actualTotals.income)} / {formatBRL(actualTotals.expense)}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <ZenV2KpiCards
+          className="mb-6"
+          cards={[
+            {
+              title: "Receitas Planejadas",
+              value: formatBRL(plannedTotals.income),
+              delta: monthToLabel(selectedMonth),
+              foot: "Planejado para o período",
+              icon: TrendingUp,
+              variant: "emerald",
+            },
+            {
+              title: "Despesas Planejadas",
+              value: formatBRL(plannedTotals.expense),
+              delta: monthToLabel(selectedMonth),
+              foot: "Teto de gastos estabelecido",
+              icon: TrendingUp,
+              variant: "rose",
+            },
+            {
+              title: "Saldo Planejado",
+              value: formatBRL(plannedTotals.balance),
+              delta: "Receitas - Despesas",
+              foot: `Meta de poupança: ${formatBRL(plannedTotals.balance)}`,
+              icon: Calculator,
+              variant: plannedTotals.balance >= 0 ? "cyan" : "rose",
+            },
+            {
+              title: "Saldo Realizado",
+              value: formatBRL(actualTotals.balance),
+              delta: "Concluídas no mês",
+              foot: `Real: ${formatBRL(actualTotals.income)} / ${formatBRL(actualTotals.expense)}`,
+              icon: FileText,
+              variant: "purple",
+            },
+          ]}
+        />
       )}
 
       {/* Budget */}

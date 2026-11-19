@@ -34,6 +34,7 @@ import { BankAccountForm } from '@/components/bank-accounts/bank-account-form';
 import type { BankAccount, BankAccountFormData } from '@/lib/types';
 import { Progress } from '@/components/ui/progress';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 export default function BankAccounts() {
   const { data: session, status } = useSession();
@@ -195,6 +196,45 @@ export default function BankAccounts() {
           <span>Nova Conta</span>
         </button>
       </ZenV2ModuleHeader>
+
+      <ZenV2KpiCards
+        cards={[
+          {
+            title: "Saldo Consolidado",
+            value: `R$ ${totalBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: totalBalance >= 0 ? "Saldo positivo" : "Saldo devedor",
+            isPositiveDelta: totalBalance >= 0,
+            foot: "Soma de todas as contas",
+            icon: Wallet,
+            variant: totalBalance >= 0 ? "emerald" : "rose",
+          },
+          {
+            title: "Contas Ativas",
+            value: safeAccounts.length.toString(),
+            delta: `${accountsWithLimit.length} com limite cadastrado`,
+            foot: "Instituições bancárias conectadas",
+            icon: Sparkles,
+            variant: "cyan",
+          },
+          {
+            title: "Limite Disponível",
+            value: `R$ ${totalLimitAvailable.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: "Crédito pré-aprovado",
+            foot: "Disponível para emergências",
+            icon: Wallet,
+            variant: "purple",
+          },
+          {
+            title: "Limite Utilizado",
+            value: `R$ ${totalLimitUsed.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+            delta: totalLimitUsed > 0 ? "Atenção a juros" : "Nenhum limite em uso",
+            isPositiveDelta: totalLimitUsed === 0,
+            foot: `${(accountsUsingLimit || []).length} conta(s) usando limite`,
+            icon: Wallet,
+            variant: totalLimitUsed > 0 ? "rose" : "amber",
+          },
+        ]}
+      />
 
       {error && (
         <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">

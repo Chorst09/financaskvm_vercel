@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ZenV2ModuleHeader } from "@/components/v2/zen-v2-module-header";
+import { ZenV2KpiCards } from "@/components/v2/zen-v2-kpi-cards";
 import {
   Select,
   SelectContent,
@@ -270,75 +271,51 @@ export function FinancialDashboard({
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
+          <ZenV2KpiCards
+            cards={[
               {
-                label: "Receitas realizadas",
+                title: "Receitas realizadas",
                 value: currency(analysis.realizedIncome),
-                detail: `Previsto: ${currency(analysis.forecastedIncome)}`,
+                delta: `Previsto: ${currency(analysis.forecastedIncome)}`,
                 foot: `A receber: ${currency(analysis.pendingIncome)}`,
                 icon: ArrowDownLeft,
-                color: "bg-teal-500/10 text-teal-600 dark:text-teal-300",
+                variant: "emerald",
               },
               {
-                label: "Despesas realizadas",
+                title: "Despesas realizadas",
                 value: currency(analysis.realizedExpense),
-                detail: `Previsto: ${currency(analysis.forecastedExpense)}`,
+                delta: `Previsto: ${currency(analysis.forecastedExpense)}`,
                 foot:
                   performance.expenseChange === null
                     ? "Sem base no período anterior"
                     : `${performance.expenseChange > 0 ? "+" : ""}${performance.expenseChange.toFixed(1)}% vs. período anterior`,
                 icon: ArrowUpRight,
-                color: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+                variant: "rose",
               },
               {
-                label: "Resultado do período",
+                title: "Resultado do período",
                 value: currency(analysis.realizedBalance),
-                detail: "Receitas realizadas − despesas realizadas",
+                delta: "Receitas realizadas − despesas",
                 foot:
                   previous.settledCount > 0
                     ? `Variação: ${currency(analysis.realizedBalance - previous.realizedBalance)}`
                     : "Sem realizados no período anterior",
                 icon: Wallet,
-                color: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
+                variant: analysis.realizedBalance >= 0 ? "cyan" : "rose",
               },
               {
-                label: "Taxa de economia",
+                title: "Taxa de economia",
                 value: percentage(performance.savingsRate),
-                detail:
+                delta:
                   performance.savingsRate === null
                     ? "Sem receita realizada para calcular"
                     : "Resultado ÷ receitas realizadas",
                 foot: `${analysis.settledCount} transações realizadas`,
                 icon: PiggyBank,
-                color: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+                variant: "purple",
               },
-            ].map((item) => (
-              <Card key={item.label}>
-                <CardContent className="space-y-4 p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-muted-foreground">
-                      {item.label}
-                    </span>
-                    <div className={cn("rounded-xl p-2", item.color)}>
-                      <item.icon className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold tabular-nums tracking-tight">
-                      {item.value}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {item.detail}
-                    </p>
-                  </div>
-                  <p className="border-t pt-3 text-xs text-muted-foreground">
-                    {item.foot}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+            ]}
+          />
 
           <Card className="border-indigo-500/20 bg-indigo-500/[0.03]">
             <CardHeader className="pb-3">

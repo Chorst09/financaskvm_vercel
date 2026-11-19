@@ -43,6 +43,7 @@ import { format, differenceInMonths, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
+import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 
 export default function FinancialGoalsPage() {
   const { toast } = useToast();
@@ -293,73 +294,44 @@ export default function FinancialGoalsPage() {
                     <div className="flex justify-center">
                         <GoalProgressChart progress={progress.percentage} />
                     </div>
-                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <Card className="border-l-4 border-l-purple-500 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-                            <CardHeader className="pb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="p-2 rounded-full bg-purple-500">
-                                  <Target className="h-4 w-4 text-white" />
-                                </div>
-                                <CardTitle className="text-sm font-medium text-purple-800 dark:text-purple-200">Valor Desejado</CardTitle>
-                              </div>
-                            </CardHeader>
-                            <CardContent><p className="text-2xl font-bold text-purple-700 dark:text-purple-300">R$ {progress.target.toFixed(2)}</p></CardContent>
-                        </Card>
-                         <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-                            <CardHeader className="pb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="p-2 rounded-full bg-green-500">
-                                  <TrendingUp className="h-4 w-4 text-white" />
-                                </div>
-                                <CardTitle className="text-sm font-medium text-green-800 dark:text-green-200">Valor Alcançado</CardTitle>
-                              </div>
-                            </CardHeader>
-                            <CardContent><p className="text-2xl font-bold text-green-700 dark:text-green-300">R$ {progress.current.toFixed(2)}</p></CardContent>
-                        </Card>
-                        <Card className="border-l-4 border-l-red-500 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-                            <CardHeader className="pb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="p-2 rounded-full bg-red-500">
-                                  <TrendingDown className="h-4 w-4 text-white" />
-                                </div>
-                                <CardTitle className="text-sm font-medium text-red-800 dark:text-red-200">Valor Pendente</CardTitle>
-                              </div>
-                            </CardHeader>
-                            <CardContent><p className="text-2xl font-bold text-red-700 dark:text-red-300">R$ {progress.pending.toFixed(2)}</p></CardContent>
-                        </Card>
-                        <Card className="sm:col-span-2 lg:col-span-2 border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-                            <CardHeader className="pb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="p-2 rounded-full bg-orange-500">
-                                  <Target className="h-4 w-4 text-white" />
-                                </div>
-                                <CardTitle className="text-sm font-medium text-orange-800 dark:text-orange-200">Valor Mensal Necessário</CardTitle>
-                              </div>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-2xl font-bold text-orange-700 dark:text-orange-300">R$ {progress.monthlyNeeded > 0 ? progress.monthlyNeeded.toFixed(2) : '0.00'}</p>
-                                <p className="text-xs text-orange-600 dark:text-orange-400">
-                                  {progress.remainingMonths > 0 
-                                    ? `Faltam ${progress.remainingMonths} ${progress.remainingMonths === 1 ? 'mês' : 'meses'} para atingir a meta.`
-                                    : 'Prazo expirado ou não definido.'}
-                                </p>
-                            </CardContent>
-                        </Card>
-                        <Card className="border-l-4 border-l-blue-500 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-                            <CardHeader className="pb-2">
-                              <div className="flex items-center gap-2">
-                                <div className="p-2 rounded-full bg-blue-500">
-                                  <Target className="h-4 w-4 text-white" />
-                                </div>
-                                <CardTitle className="text-sm font-medium text-blue-800 dark:text-blue-200">Progresso</CardTitle>
-                              </div>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">{progress.percentage.toFixed(1)}%</p>
-                                <p className="text-xs text-blue-600 dark:text-blue-400">Da meta alcançada</p>
-                            </CardContent>
-                        </Card>
-                     </div>
+                     <ZenV2KpiCards
+                        cards={[
+                          {
+                            title: "Valor Desejado",
+                            value: `R$ ${progress.target.toFixed(2)}`,
+                            delta: "Meta estabelecida",
+                            foot: "Objetivo final",
+                            icon: Target,
+                            variant: "purple",
+                          },
+                          {
+                            title: "Valor Alcançado",
+                            value: `R$ ${progress.current.toFixed(2)}`,
+                            delta: `${progress.percentage.toFixed(1)}% conquistado`,
+                            isPositiveDelta: true,
+                            foot: "Total já acumulado",
+                            icon: TrendingUp,
+                            variant: "emerald",
+                          },
+                          {
+                            title: "Valor Pendente",
+                            value: `R$ ${progress.pending.toFixed(2)}`,
+                            delta: `${Math.max(0, 100 - progress.percentage).toFixed(1)}% restante`,
+                            isPositiveDelta: false,
+                            foot: "Saldo para atingir a meta",
+                            icon: TrendingDown,
+                            variant: "rose",
+                          },
+                          {
+                            title: "Aporte Mensal Necessário",
+                            value: `R$ ${progress.monthlyNeeded > 0 ? progress.monthlyNeeded.toFixed(2) : '0.00'}`,
+                            delta: progress.remainingMonths > 0 ? `${progress.remainingMonths} ${progress.remainingMonths === 1 ? 'mês' : 'meses'} restantes` : "Prazo encerrado",
+                            foot: "Economia mensal sugerida",
+                            icon: Target,
+                            variant: "amber",
+                          },
+                        ]}
+                      />
                 </CardContent>
             </Card>
 
