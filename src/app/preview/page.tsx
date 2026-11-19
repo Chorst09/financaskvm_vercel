@@ -31,7 +31,17 @@ export default function PreviewPage() {
     <ClientProviders>
       <div className="relative flex min-h-screen w-full flex-col lg:flex-row overflow-hidden bg-[#04080D] text-slate-100 selection:bg-emerald-500 selection:text-white">
         {/* Sidebar fixa à esquerda */}
-        <Sidebar mobileOpen={mobileMenuOpen} onMobileClose={() => setMobileMenuOpen(false)} />
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onMobileClose={() => setMobileMenuOpen(false)}
+          currentPath={
+            activeTab === 'home'
+              ? '/home'
+              : activeTab === 'dashboard'
+              ? '/dashboard'
+              : '/transactions'
+          }
+        />
 
         {/* Conteúdo Principal com Seletor de Módulos no Topo */}
         <main className="flex-1 min-w-0 overflow-y-auto">

@@ -36,7 +36,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { ZenLotusLogo } from '@/components/v2/zen-lotus-logo';
 
 type MenuItem = {
   id: string;
@@ -67,13 +66,25 @@ const mainSections: MenuSection[] = [
       { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: TrendingUp },
       { id: 'transactions', label: 'Transações', href: '/transactions', icon: ArrowLeftRight },
       { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
+      { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Landmark },
+      { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
+      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car },
     ],
   },
   {
     title: 'Planejamento',
     items: [
       { id: 'financial-goals', label: 'Metas', href: '/financial-goals', icon: Target },
-      { id: 'budgets', label: 'Orçamentos', href: '/forecasts', icon: LineChart },
+      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
+      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane },
+    ],
+  },
+  {
+    title: 'Projetos',
+    items: [
+      { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: LineChart },
+      { id: 'projetos-3d', label: 'Projetos 3D / 360°', href: '/projetos-3d', icon: Box },
+      { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
     ],
   },
 ];
@@ -95,31 +106,30 @@ const adminItems: MenuItem[] = [
 ];
 
 const DESKTOP_COLLAPSED_WIDTH = 'w-[4.75rem]';
-const DESKTOP_EXPANDED_WIDTH = 'w-[16.5rem]';
-const LOGO_BACKGROUND_SLIDES = [
-  'https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200&h=400&fit=crop',
-  'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=1200&h=400&fit=crop',
-] as const;
+const DESKTOP_EXPANDED_WIDTH = 'w-[17rem]';
 
 function isRouteActive(pathname: string, href: string) {
+  if (href === '/home') {
+    return pathname === '/home' || pathname === '/' || pathname === '/preview';
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 interface SidebarProps {
   mobileOpen?: boolean;
   onMobileClose?: () => void;
+  currentPath?: string;
 }
 
-export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}) {
+export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: SidebarProps = {}) {
   const { data: session } = useSession();
   const pathname = usePathname();
+  const effectivePath = currentPath || pathname;
   const { resolvedTheme, setTheme } = useTheme();
 
   const [isOpen, setIsOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [currentLogoSlide, setCurrentLogoSlide] = useState(0);
   const [branding, setBranding] = useState<{ logoUrl?: string; companyName?: string }>({});
 
   const isAdmin = (session?.user as any)?.role === 'admin' || (session?.user as any)?.role === 'ADMIN';
@@ -161,13 +171,6 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
     }
   }, [isOpen, isMobile]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setCurrentLogoSlide((prev) => (prev + 1) % LOGO_BACKGROUND_SLIDES.length);
-    }, 5000);
-
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const loadBranding = () => {
@@ -250,8 +253,8 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
           <div className="absolute -right-16 bottom-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
         </div>
 
-        {/* Topo com Logo Zen Flor de Lótus Centralizado */}
-        <div className="relative z-10 border-b border-emerald-500/10 px-4 pt-5 pb-4">
+        {/* Topo com Logo Finanças Zen versão 1 (Texto estilizado em duas linhas com subtítulo) */}
+        <div className="relative z-10 border-b border-white/5 px-4 pt-6 pb-5">
           <div className="flex flex-col items-center justify-center relative">
             {isMobile && (
               <button
@@ -266,30 +269,43 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
             <Link
               href="/home"
               onClick={closeMobileMenu}
-              className="flex flex-col items-center group transition-transform duration-300 hover:scale-[1.02]"
+              className="flex flex-col items-center group transition-transform duration-300 hover:scale-[1.02] text-center select-none"
             >
               {visibleLabel ? (
-                <ZenLotusLogo size="md" />
+                <div className="flex flex-col items-center justify-center">
+                  <span className="text-[26px] font-black tracking-tight text-white leading-none">
+                    Finanças
+                  </span>
+                  <span className="text-[26px] font-black tracking-tight text-[#10b981] leading-tight mt-0.5">
+                    Zen
+                  </span>
+                  <p className="text-[11.5px] font-medium text-slate-400 mt-1.5 tracking-tight">
+                    Sua família no controle
+                  </p>
+                </div>
               ) : (
-                <ZenLotusLogo size="sm" showText={false} />
+                <div className="flex flex-col items-center justify-center py-1">
+                  <span className="text-xl font-black text-white leading-none">F</span>
+                  <span className="text-xl font-black text-[#10b981] leading-none mt-0.5">Z</span>
+                </div>
               )}
             </Link>
           </div>
         </div>
 
         {/* Navegação */}
-        <nav className="relative z-10 flex-1 space-y-3 overflow-y-auto px-3 py-3 custom-scrollbar">
+        <nav className="relative z-10 flex-1 space-y-4 overflow-y-auto px-3 py-3.5 custom-scrollbar">
           {allSections.map((section) => (
             <div key={section.title} className="space-y-1">
               {visibleLabel && (
-                <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="px-3.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400/90">
                   {section.title}
                 </div>
               )}
 
               {section.items.map((item, index) => {
                 const Icon = item.icon;
-                const active = isRouteActive(pathname, item.href);
+                const active = isRouteActive(effectivePath, item.href);
 
                 return (
                   <Link
@@ -305,17 +321,16 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps = {}
                   >
                     <span
                       className={cn(
-                        'group/menu relative flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-2.5 text-xs font-medium transition-all duration-200',
+                        'group/menu relative flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200',
                         visibleLabel ? 'justify-start' : 'justify-center',
                         active
-                          ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold shadow-[0_0_20px_rgba(16,185,129,0.55)] border border-emerald-400/40'
+                          ? 'bg-[#10b981] text-white font-semibold shadow-[0_0_22px_rgba(16,185,129,0.5)] border border-emerald-400/30'
                           : 'text-slate-400 hover:text-white hover:bg-slate-800/40 border border-transparent'
                       )}
-                      style={{ transitionDelay: `${Math.min(index, 6) * 20}ms` }}
                     >
                       <Icon
                         className={cn(
-                          'h-4 w-4 shrink-0 transition-colors',
+                          'h-[18px] w-[18px] shrink-0 transition-colors',
                           active ? 'text-white' : 'text-slate-400 group-hover/menu:text-slate-200'
                         )}
                       />
