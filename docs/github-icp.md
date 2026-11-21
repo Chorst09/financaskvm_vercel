@@ -37,3 +37,17 @@ Executar com arvore limpa e sem outro deploy simultaneo. A tag deve ser unica; u
 Nao executar bootstrap, seed ou restauracao do JSON a cada deploy. Alteracoes de banco exigem backup e revisao propria antes da publicacao; o script nao migra nem restaura o banco. Uma volta ao container anterior nao desfaz mudancas no banco.
 
 Os workflows antigos em `.github/workflows/deploy.yml` e `deploy-kvm.yml` ainda usam caminhos/PM2 de outra instalacao. Nao executa-los para publicar no ICP. Nenhum workflow automatico de publicacao Docker foi habilitado nesta preparacao.
+
+## Atualizacao com uma linha
+
+O script `tools/update-icp.sh` cria ou atualiza `/opt/financaszen-github`, verifica remoto/branch/arvore limpa, bloqueia deploys simultaneos e chama o deploy Docker existente. Requer Git, Docker, curl e flock instalados, alem da configuracao privada e da imagem administrativa ja usadas nesta VPS.
+
+O acesso anonimo ao endpoint raw do repositorio retornou 404. Usar Git autenticado na VPS; nao colocar tokens na URL nem em comandos compartilhados. O comando abaixo busca o script da branch main do repositorio oficial e o executa. O script foi verificado sintaticamente; o deploy completo depende do ambiente da VPS.
+
+Em Server -> Terminal do ICP:
+
+```sh
+bash -c 'set -e; p=/opt/financaszen-github; r=https://github.com/Chorst09/financaskvm_vercel.git; if [ ! -e "$p" ]; then git clone --branch main --single-branch "$r" "$p"; fi; test "$(git -C "$p" remote get-url origin)" = "$r"; git -C "$p" fetch origin main; git -C "$p" show FETCH_HEAD:tools/update-icp.sh > /opt/financaszen-update.sh; bash /opt/financaszen-update.sh'
+```
+
+Publica a versao atual de main, sem alterar o banco. Se a autenticacao Git falhar, configurar uma chave de deploy com acesso de leitura ao repositorio e repetir o comando.
