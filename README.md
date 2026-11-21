@@ -180,6 +180,8 @@ docker run -d \
 
 ## 🚀 Deploy
 
+Para o container no painel ICP/Integrator, consulte [docs/icp-deployment.md](docs/icp-deployment.md). Use o Dockerfile da raiz. As instruções abaixo de Vercel/KVM são históricas; não as execute para o ICP.
+
 ### GitHub Actions
 
 O repositório inclui workflow automático em `.github/workflows/deploy-kvm.yml` que:

@@ -36,6 +36,7 @@ const PUBLIC_PATHS = [
   '/license-expired',
   '/dimensionamento',
   '/api/pluggy/webhook',
+  '/api/health',
   '/welcome',
 ];
 

@@ -8,7 +8,9 @@
     "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
     "vercel-build": "npm run build",
     "build": "npm run db:generate && node tools/build-checked.mjs",
+    "build:icp": "npm run build",
     "start": "next start",
+    "start:prod": "next start -p ${PORT:-3005}",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "db:push": "prisma db push",
@@ -37,7 +39,11 @@
     "db:tenant:validate": "prisma validate --schema prisma/tenant/schema.prisma",
     "test:tenancy": "node --import tsx --test src/lib/tenancy/*.test.ts",
     "test:tenancy:integration": "tsx tools/tenancy/test-family-tenancy.ts",
-    "db:tenant:migrate-legacy": "tsx tools/tenancy/migrate-family-tenancy.ts"
+    "db:tenant:migrate-legacy": "tsx tools/tenancy/migrate-family-tenancy.ts",
+    "db:bootstrap:generate": "node tools/database/generate-bootstrap.mjs",
+    "db:bootstrap:empty": "node tools/database/bootstrap-empty.mjs",
+    "backup:restore": "node --import tsx tools/database/restore-json.ts",
+    "test:backup:integration": "NODE_ENV=test node --import tsx tools/database/test-backup-restore.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -122,5 +128,8 @@
     "tailwindcss": "^3.4.1",
     "tsx": "^4.20.3",
     "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

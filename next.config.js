@@ -1,6 +1,7 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   distDir: process.env.TENANCY_TEST_ISOLATED === '1' ? '.next-tenancy-tests' : '.next',
   outputFileTracingIncludes: {
     '/api/auth/*': ['./prisma/tenant/migrations/**/*.sql'],

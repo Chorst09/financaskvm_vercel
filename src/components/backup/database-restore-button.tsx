@@ -10,6 +10,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
 const BACKUP_ARRAY_KEYS = [
+  "financialPlans",
+  "financialPlanBudgets",
+  "planActions",
+  "familyFinancialPlannings",
+  "cashFlowProjections",
+  "vehicleHistory",
+  "vehicleFixedCosts",
   "transactions",
   "bankAccounts",
   "creditCards",
@@ -183,7 +190,7 @@ export function DatabaseRestoreButton() {
         <AlertTitle>⚠️ Atenção</AlertTitle>
         <AlertDescription>
           Por padrão, os dados do backup serão <strong>mesclados</strong> com seus dados atuais.
-          Se você marcar a opção abaixo, todos os dados atuais serão <strong>substituídos</strong>.
+          Se você marcar a opção abaixo, seus dados atuais serão <strong>substituídos</strong>. Registros de outros usuários serão preservados.
         </AlertDescription>
       </Alert>
 
@@ -197,7 +204,7 @@ export function DatabaseRestoreButton() {
           htmlFor="clearExisting" 
           className="text-sm cursor-pointer"
         >
-          Limpar dados existentes antes de importar (substituir tudo)
+          Substituir meus dados existentes pelos dados do backup
         </Label>
       </div>
 

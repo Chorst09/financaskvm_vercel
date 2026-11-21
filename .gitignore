@@ -65,7 +65,8 @@ coverage/
 .nyc_output
 
 # Backup and temporary files
-Backup/
+/Backup/
+/backups/
 debug-backup-*.json
 backup-complete.json
 exemplo-backup.json
@@ -147,3 +148,9 @@ backup-recovery-*/
 
 # Generated Prisma tenant client
 src/generated/tenant-client/
+
+# Environment variants and financial exports (tracked files require separate cleanup)
+.env.*
+!.env.*.example
+public/Backup/
+backup-d1-*.json

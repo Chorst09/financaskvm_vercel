@@ -1,29 +1,32 @@
-# Git
-.git
-.gitignore
-
-# Docker
-Dockerfile
-.dockerignore
-
-# Node
-node_modules
-npm-debug.log
-.npm
-
-# Environment
-.env
-.env.*
-!/.env.production.template
-
-# Build artifacts
-.next
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Docs and misc
-README*
-docs/
-*.md
+# Allow only build inputs; exclude local secrets, exports and legacy scripts.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!.npmrc
+!next.config.js
+!next-env.d.ts
+!tsconfig.json
+!postcss.config.mjs
+!tailwind.config.js
+!src/
+!src/**
+!public/
+!public/**
+!prisma/
+!prisma/**
+!tools/
+!tools/build-checked.mjs
+!tools/database/
+!tools/database/**
+# Generate platform-specific clients inside the image.
+src/generated/
+public/Backup/
+public/backup-recovery-*/
+**/.env
+**/.env.*
+**/*.dump
+**/*.sql.gz
+**/*.pem
+**/*.key
