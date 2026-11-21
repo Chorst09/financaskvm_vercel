@@ -70,7 +70,7 @@ const FALLBACK_USERS = [
     id: '923832c5-9db1-40ca-9137-8ec7ba3c2303',
     email: 'chorstconsult@gmail.com',
     name: 'Carlos Horst',
-    password: '$2a$10$KIakOZZMSNqJAmrp4zN12e6iFCgZTjyjGgsfrVb6BWknTkAJCP2nK',
+    password: '$2a$10$1J131CnbqiLMhjSEDVKeeuP7HI357TjpNkDgw6B6/F36VWrqAeWxe',
     role: 'admin',
     status: 'active'
   },
@@ -78,7 +78,7 @@ const FALLBACK_USERS = [
     id: '2cb87cf5-9465-405c-8fbe-1252c01c9fe0',
     email: 'chorst0918@gmail.com',
     name: 'Carlos',
-    password: '$2a$10$KIakOZZMSNqJAmrp4zN12e6iFCgZTjyjGgsfrVb6BWknTkAJCP2nK',
+    password: '$2a$10$1J131CnbqiLMhjSEDVKeeuP7HI357TjpNkDgw6B6/F36VWrqAeWxe',
     role: 'user',
     status: 'active'
   }
