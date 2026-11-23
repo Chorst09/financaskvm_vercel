@@ -20,6 +20,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
           port: 22
           script: |
             set -e
@@ -29,7 +30,7 @@ jobs:
             # 1. Clonar código atualizado
             cd /tmp
             rm -rf financaszen-deploy
-            git clone --depth 1 --branch main git@github.com:Chorst09/financaskvm_vercel.git financaszen-deploy
+            git clone --depth 1 --branch main https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Chorst09/financaskvm_vercel.git financaszen-deploy || git clone --depth 1 --branch main git@github.com:Chorst09/financaskvm_vercel.git financaszen-deploy
             
             # 2. Build da nova imagem Docker
             cd financaszen-deploy
