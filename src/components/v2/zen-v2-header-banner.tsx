@@ -30,7 +30,7 @@ export function ZenV2HeaderBanner({
 
   // Identificação do Usuário Conectado
   const resolvedName = greetingName || userName || session?.user?.name || "Carlos Horst";
-  const firstName = resolvedName.trim().split(' ')[0] || "Família";
+  const firstName = resolvedName.trim().split(' ')[0] || "Carlos";
   const firstLetter = firstName.charAt(0);
   const restOfName = firstName.slice(1);
 
