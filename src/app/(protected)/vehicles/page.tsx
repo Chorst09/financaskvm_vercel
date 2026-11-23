@@ -183,9 +183,14 @@ export default function VehiclesPage() {
   const vehicleExpensesTotal = expensesForSelectedVehicle.reduce((s, e) => s + Math.abs(e.amount), 0);
 
   return (
-    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6">
+    <div className="relative min-h-screen w-full bg-[#04080D] text-slate-100 overflow-x-hidden p-3 sm:p-5 lg:p-6 space-y-6 select-none">
+      {/* Luzes orgânicas de fundo no canvas com glow neon suave */}
+      <div className="pointer-events-none fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-orange-500/10 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-emerald-500/10 blur-[130px]" />
+      <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-cyan-600/10 blur-[140px]" />
+
        <Dialog open={isVehicleFormOpen} onOpenChange={setVehicleFormOpen}>
-        <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto rounded-3xl border-white/10 bg-[#07131D] text-white">
           <DialogHeader>
             <DialogTitle className="font-headline">{editingVehicle ? 'Editar Veículo' : 'Adicionar Novo Veículo'}</DialogTitle>
             <DialogDescription>{editingVehicle ? 'Atualize os detalhes do seu veículo.' : 'Preencha os detalhes do novo veículo.'}</DialogDescription>
@@ -301,37 +306,34 @@ export default function VehiclesPage() {
       />
       
       {!selectedVehicle ? (
-        <Card className="text-center py-16 bg-gradient-to-br from-slate-50 to-slate-100 border-0 shadow-xl">
-            <CardHeader>
-                <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full flex items-center justify-center mb-4">
-                  <Car className="h-10 w-10 text-blue-600" />
-                </div>
-                <CardTitle className="mt-4 font-headline text-2xl">
-                  {vehicles.length === 0 ? 'Nenhum veículo cadastrado' : 'Selecione um veículo'}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                <CardDescription className="text-lg mb-6">
-                  {vehicles.length === 0 
-                    ? 'Comece adicionando seu primeiro veículo para gerenciar os gastos de forma inteligente.'
-                    : 'Escolha um veículo no seletor acima para ver os detalhes e análises.'}
-                </CardDescription>
-                {vehicles.length === 0 && (
-                  <Button 
-                    className="mt-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg px-8 py-3 text-lg" 
-                    onClick={() => handleOpenVehicleForm(null)}
-                  >
-                      <PlusCircle className="mr-2 h-5 w-5" /> Adicionar Primeiro Veículo
-                  </Button>
-                )}
-            </CardContent>
-        </Card>
+        <div className="text-center py-16 rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] space-y-4">
+            <div className="mx-auto w-20 h-20 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 rounded-3xl flex items-center justify-center mb-2 shadow-[0_0_25px_rgba(16,185,129,0.2)]">
+              <Car className="h-10 w-10 text-emerald-400" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-headline text-xl sm:text-2xl font-black text-white">
+                {vehicles.length === 0 ? 'Nenhum veículo cadastrado' : 'Selecione um veículo'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+                {vehicles.length === 0 
+                  ? 'Comece adicionando seu primeiro veículo para gerenciar os gastos de combustível, seguro e manutenção.'
+                  : 'Escolha um veículo no seletor acima para ver os detalhes, gráficos e análises.'}
+              </p>
+            </div>
+            {vehicles.length === 0 && (
+              <button 
+                className="mt-4 px-6 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-lg transition-transform hover:scale-105 cursor-pointer inline-flex items-center gap-2" 
+                onClick={() => handleOpenVehicleForm(null)}
+              >
+                  <PlusCircle className="h-4 w-4 stroke-[3]" /> Adicionar Primeiro Veículo
+              </button>
+            )}
+        </div>
       ) : (
         <div>
-            <Card className="mb-6 bg-gradient-to-r from-slate-500 to-slate-600 text-white border-0 shadow-xl">
-              <CardContent className="p-6">
-                <div className="flex justify-between items-start">
-                  <div className="flex items-center gap-6">
+            <div className="mb-6 rounded-3xl border border-white/10 bg-gradient-to-br from-[#07131D]/90 via-[#0A1A28]/80 to-[#040C14]/95 backdrop-blur-xl p-5 sm:p-6 shadow-[0_12px_35px_rgba(0,0,0,0.5)]">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                  <div className="flex items-center gap-4 sm:gap-6">
                       <div className="relative">
                         {selectedVehicle.photoUrl ? (
                           <Image 
@@ -339,21 +341,21 @@ export default function VehiclesPage() {
                               alt={`Foto de ${selectedVehicle.name}`} 
                               width={80} 
                               height={80} 
-                              className="rounded-xl object-cover w-20 h-20 border-2 border-white/20 shadow-lg"
+                              className="rounded-2xl object-cover w-16 h-16 sm:w-20 sm:h-20 border-2 border-white/20 shadow-lg"
                           />
                         ) : (
-                          <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
-                            <BankLogo logoKey={selectedVehicle.logoKey} type="vehicle" className="h-10 w-10 text-white" />
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-emerald-500/20 to-teal-600/30 border border-emerald-500/30 rounded-2xl flex items-center justify-center shadow-lg">
+                            <BankLogo logoKey={selectedVehicle.logoKey} type="vehicle" className="h-8 w-8 sm:h-10 sm:w-10 text-emerald-400" />
                           </div>
                         )}
                       </div>
                       <div>
-                          <h2 className="text-2xl font-bold font-headline text-white mb-1">{selectedVehicle.name}</h2>
-                          <p className="text-slate-300 text-lg">{selectedVehicle.brand} {selectedVehicle.model}</p>
-                          <div className="flex items-center gap-4 mt-2">
-                            <span className="text-sm bg-white/10 px-3 py-1 rounded-full">Ano: {selectedVehicle.year}</span>
+                          <h2 className="text-xl sm:text-2xl font-black font-headline text-white tracking-tight">{selectedVehicle.name}</h2>
+                          <p className="text-slate-300 text-xs sm:text-sm">{selectedVehicle.brand} {selectedVehicle.model}</p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <span className="text-[11px] font-bold bg-white/10 border border-white/10 px-2.5 py-0.5 rounded-full text-slate-200">Ano: {selectedVehicle.year}</span>
                             {selectedVehicle.plate && (
-                              <span className="text-sm bg-white/10 px-3 py-1 rounded-full">Placa: {selectedVehicle.plate}</span>
+                              <span className="text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-emerald-300 font-mono">Placa: {selectedVehicle.plate}</span>
                             )}
                           </div>
                       </div>
@@ -365,38 +367,36 @@ export default function VehiclesPage() {
                         currentLogoKey={selectedVehicle.logoKey || undefined}
                         vehicleName={selectedVehicle.name}
                         onPhotoUpdated={(photoUrl) => {
-                          // Atualizar o veículo na lista
                           updateVehicle(selectedVehicle.id, { ...selectedVehicle, photoUrl });
                         }}
                       />
-                      <Button variant="ghost" size="icon" onClick={() => handleOpenVehicleForm(selectedVehicle)} className="text-white hover:bg-white/10">
-                          <Edit className="h-5 w-5" />
+                      <Button variant="ghost" size="icon" onClick={() => handleOpenVehicleForm(selectedVehicle)} className="text-slate-300 hover:text-white hover:bg-white/10 rounded-xl">
+                          <Edit className="h-4 w-4 text-cyan-400" />
                           <span className="sr-only">Editar Veículo</span>
                       </Button>
                       <AlertDialog>
                           <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="text-red-400 hover:text-red-300 hover:bg-red-500/10">
-                              <Trash2 className="h-5 w-5" />
+                          <Button variant="ghost" size="icon" className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl">
+                              <Trash2 className="h-4 w-4" />
                               <span className="sr-only">Excluir Veículo</span>
                           </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent>
+                          <AlertDialogContent className="rounded-3xl border-white/10 bg-[#07131D] text-white">
                           <AlertDialogHeader>
-                              <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
-                              <AlertDialogDescription>
+                              <AlertDialogTitle className="font-headline text-white">Confirmar Exclusão</AlertDialogTitle>
+                              <AlertDialogDescription className="text-slate-400 text-xs">
                               Tem certeza que deseja excluir o veículo "{selectedVehicle.name}"? Todas as despesas associadas a ele também serão removidas. Esta ação não pode ser desfeita.
                               </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDeleteVehicle(selectedVehicle.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                              <AlertDialogCancel className="rounded-xl border-white/10 bg-slate-900 text-slate-300">Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteVehicle(selectedVehicle.id)} className="rounded-xl bg-destructive hover:bg-destructive/90 text-white font-bold">Excluir</AlertDialogAction>
                           </AlertDialogFooter>
                           </AlertDialogContent>
                       </AlertDialog>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+            </div>
 
             {/* Alertas + imagens em transição por modelo */}
             <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 mb-6">

@@ -479,7 +479,12 @@ export default function ForecastsPage() {
   };
 
   return (
-    <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 space-y-8">
+    <div className="relative min-h-screen w-full bg-[#04080D] text-slate-100 overflow-x-hidden p-3 sm:p-5 lg:p-6 space-y-6 select-none">
+      {/* Luzes orgânicas de fundo no canvas com glow neon suave */}
+      <div className="pointer-events-none fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-emerald-500/10 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-cyan-500/10 blur-[130px]" />
+      <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-purple-600/10 blur-[140px]" />
+
       <div>
         <ZenV2ModuleHeader
           title="Previsões Financeiras"
@@ -655,33 +660,35 @@ export default function ForecastsPage() {
         {/* Cards de Gerenciamento - Empilhados Verticalmente */}
         <div className="space-y-3 sm:space-y-4">
           {/* Seção 1: Receitas Previstas */}
-          <Card className="border-l-4 border-l-green-500 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardHeader className="pb-3 sm:pb-4">
+          <div className="rounded-2xl sm:rounded-3xl border border-emerald-500/30 bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] p-5 space-y-4">
+            <div className="pb-2">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-full bg-green-500">
-                    <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-slate-950 shadow-md">
+                    <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" />
                   </div>
-                  <CardTitle className="font-headline text-base sm:text-lg text-green-800 dark:text-green-200">
-                    Receitas Previstas
-                  </CardTitle>
+                  <div>
+                    <h3 className="font-headline text-base sm:text-lg font-black text-white">
+                      Receitas Previstas
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Visualize e gerencie suas previsões de receitas e entradas financeiras.
+                    </p>
+                  </div>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => toggleSection('income')}
-                  className="h-8 w-8 p-0 rounded-full bg-green-500 hover:bg-green-600 text-white"
+                  className="h-8 w-8 p-0 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30"
                   title={expandedSections.has('income') ? "Ocultar" : "Expandir"}
                 >
                   {expandedSections.has('income') ? "▼" : "▲"}
                 </Button>
               </div>
-              <CardDescription className="text-xs sm:text-sm text-green-600 dark:text-green-400">
-                Visualize e gerencie suas previsões de receitas e entradas financeiras.
-              </CardDescription>
-            </CardHeader>
+            </div>
             {expandedSections.has('income') && (
-              <CardContent className="space-y-4">
+              <div className="space-y-4 pt-2 border-t border-white/5">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="flex items-center gap-1 sm:gap-2 bg-muted rounded-lg p-1">
                   <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}>
@@ -737,80 +744,84 @@ export default function ForecastsPage() {
                 hasFilters ? 'Nenhuma receita encontrada para o período/filtros selecionados.' : 'Nenhuma receita registrada ainda.',
                 sectionTotals.incomeTotal
               )}
-              </CardContent>
+              </div>
             )}
-          </Card>
+          </div>
 
           {/* Seção 2: Outras Despesas (Moradia, Financiamento, etc.) */}
-          <Card className="border-l-4 border-l-orange-500 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardHeader className="pb-3 sm:pb-4">
+          <div className="rounded-2xl sm:rounded-3xl border border-rose-500/30 bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] p-5 space-y-4">
+            <div className="pb-2">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-full bg-orange-500">
-                    <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-2xl bg-gradient-to-br from-rose-400 to-red-600 text-white shadow-md">
+                    <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" />
                   </div>
-                  <CardTitle className="font-headline text-base sm:text-lg text-orange-800 dark:text-orange-200">
-                    Outras Despesas
-                  </CardTitle>
+                  <div>
+                    <h3 className="font-headline text-base sm:text-lg font-black text-white">
+                      Outras Despesas
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Despesas gerais como moradia, financiamento, contas fixas e outras categorias.
+                    </p>
+                  </div>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => toggleSection('expenses')}
-                  className="h-8 w-8 p-0 rounded-full bg-orange-500 hover:bg-orange-600 text-white"
+                  className="h-8 w-8 p-0 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30"
                   title={expandedSections.has('expenses') ? "Ocultar" : "Expandir"}
                 >
                   {expandedSections.has('expenses') ? "▼" : "▲"}
                 </Button>
               </div>
-              <CardDescription className="text-xs sm:text-sm text-orange-600 dark:text-orange-400">
-                Despesas gerais como moradia, financiamento, contas fixas e outras categorias.
-              </CardDescription>
-            </CardHeader>
+            </div>
             {expandedSections.has('expenses') && (
-              <CardContent>
-              {renderForecastTable(
-                otherExpenseItems,
-                hasFilters ? 'Nenhuma despesa encontrada para o período/filtros selecionados.' : 'Nenhuma despesa registrada ainda.',
-                sectionTotals.otherExpensesTotal
-              )}
-              </CardContent>
+              <div className="pt-2 border-t border-white/5">
+                {renderForecastTable(
+                  otherExpenseItems,
+                  hasFilters ? 'Nenhuma despesa encontrada para o período/filtros selecionados.' : 'Nenhuma despesa registrada ainda.',
+                  sectionTotals.otherExpensesTotal
+                )}
+              </div>
             )}
-          </Card>
+          </div>
 
           {/* Seção 3: Compras Parceladas no Cartão */}
-          <Card className="border-l-4 border-l-indigo-500 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardHeader className="pb-3 sm:pb-4">
+          <div className="rounded-2xl sm:rounded-3xl border border-purple-500/30 bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] p-5 space-y-4">
+            <div className="pb-2">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-full bg-indigo-500">
-                    <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-2xl bg-gradient-to-br from-purple-400 to-indigo-600 text-white shadow-md">
+                    <CreditCardIconLucide className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" />
                   </div>
-                  <CardTitle className="font-headline text-base sm:text-lg text-indigo-800 dark:text-indigo-200">
-                    Compras Parceladas no Cartão
-                  </CardTitle>
+                  <div>
+                    <h3 className="font-headline text-base sm:text-lg font-black text-white">
+                      Compras Parceladas no Cartão
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
+                    </p>
+                  </div>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => toggleSection('installments')}
-                  className="h-8 w-8 p-0 rounded-full bg-indigo-500 hover:bg-indigo-600 text-white"
+                  className="h-8 w-8 p-0 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/30"
                   title={expandedSections.has('installments') ? "Ocultar" : "Expandir"}
                 >
                   {expandedSections.has('installments') ? "▼" : "▲"}
                 </Button>
               </div>
-              <CardDescription className="text-xs sm:text-sm text-indigo-600 dark:text-indigo-400">
-                Visualize e gerencie suas previsões de despesas parceladas no cartão de crédito.
-              </CardDescription>
               
               {/* Filtro por Cartão de Crédito */}
-              <div className="mt-4 flex items-center gap-2">
-                <Filter className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <div className="mt-3 flex items-center gap-2">
+                <Filter className="h-4 w-4 text-purple-400" />
                 <select
                   value={selectedCreditCard}
                   onChange={(e) => setSelectedCreditCard(e.target.value)}
-                  className="flex-1 rounded-md border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="flex-1 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-purple-400"
                 >
                   <option value="all">Todos os Cartões</option>
                   {creditCards.map((card) => (
@@ -820,55 +831,44 @@ export default function ForecastsPage() {
                   ))}
                 </select>
               </div>
-            </CardHeader>
+            </div>
             {expandedSections.has('installments') && (
-              <CardContent>
-              {renderForecastTable(
-                creditCardInstallmentItems,
-                hasFilters ? 'Nenhuma compra parcelada encontrada para o período/filtros selecionados.' : 'Nenhuma compra parcelada registrada ainda.',
-                sectionTotals.cardInstallmentTotal
-              )}
-              
-              {/* Totais por Cartão */}
-              {cardTotals.length > 0 && (
-                <div className="mt-6 space-y-3">
-                  <Separator className="my-4" />
-                  <h4 className="text-sm font-semibold text-indigo-800 dark:text-indigo-200 mb-3">
-                    Totais por Cartão
-                  </h4>
-                  <div className="space-y-2">
-                    {cardTotals.map((card) => (
-                      <div
-                        key={card.id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-800"
-                      >
-                        <div className="flex items-center gap-2">
-                          <CreditCardIconLucide className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                            {card.name}
+              <div className="pt-2 border-t border-white/5 space-y-4">
+                {renderForecastTable(
+                  creditCardInstallmentItems,
+                  hasFilters ? 'Nenhuma compra parcelada encontrada para o período/filtros selecionados.' : 'Nenhuma compra parcelada registrada ainda.',
+                  sectionTotals.cardInstallmentTotal
+                )}
+                
+                {/* Totais por Cartão */}
+                {cardTotals.length > 0 && (
+                  <div className="mt-6 space-y-3 pt-3 border-t border-white/10">
+                    <h4 className="text-xs font-bold text-purple-300 uppercase tracking-wider">
+                      Totais por Cartão
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {cardTotals.map((card) => (
+                        <div
+                          key={card.id}
+                          className="flex items-center justify-between p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20"
+                        >
+                          <div className="flex items-center gap-2">
+                            <CreditCardIconLucide className="h-4 w-4 text-purple-400" />
+                            <span className="text-xs font-bold text-white">
+                              {card.name}
+                            </span>
+                          </div>
+                          <span className="text-xs font-extrabold text-rose-400">
+                            R$ {card.total.toFixed(2)}
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-red-600 dark:text-red-400">
-                          R$ {card.total.toFixed(2)}
-                        </span>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                  
-                  {/* Total Geral */}
-                  <div className="flex items-center justify-between p-4 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 border-2 border-indigo-300 dark:border-indigo-700 mt-3">
-                    <span className="text-base font-bold text-indigo-900 dark:text-indigo-100">
-                      Total Geral
-                    </span>
-                    <span className="text-base font-bold text-red-600 dark:text-red-400">
-                      R$ {sectionTotals.cardInstallmentTotal.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              )}
-              </CardContent>
+                )}
+              </div>
             )}
-          </Card>
+          </div>
         </div>
 
         <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

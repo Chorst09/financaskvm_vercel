@@ -104,7 +104,12 @@ export default function RenovationsPage() {
   };
 
   return (
-    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
+    <div className="relative min-h-screen w-full bg-[#04080D] text-slate-100 overflow-x-hidden p-3 sm:p-5 lg:p-6 space-y-6 select-none">
+      {/* Luzes orgânicas de fundo no canvas com glow neon suave */}
+      <div className="pointer-events-none fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-amber-500/10 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-sky-500/10 blur-[130px]" />
+      <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-orange-600/10 blur-[140px]" />
+
       {/* Header */}
       <ZenV2ModuleHeader
         title="Planejamento de Reformas"
@@ -229,30 +234,30 @@ export default function RenovationsPage() {
             const isNearLimit = budgetProgress >= 80 && budgetProgress < 100;
 
             return (
-              <Card key={renovation.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                <CardHeader className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950 dark:to-amber-950">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2 flex-1">
-                      <div className="flex items-center gap-3">
-                        <CardTitle className="text-2xl font-headline">{renovation.name}</CardTitle>
+              <div key={renovation.id} className="rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] overflow-hidden space-y-4">
+                <div className="p-5 sm:p-6 bg-gradient-to-r from-amber-950/60 via-slate-900/80 to-orange-950/60 border-b border-white/10">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="space-y-1.5 flex-1">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <h3 className="text-xl sm:text-2xl font-black font-headline text-white">{renovation.name}</h3>
                         {getStatusBadge(renovation.status)}
                       </div>
-                      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          {format(parseISO(renovation.startDate), 'dd/MM/yyyy', { locale: ptBR })} - {format(parseISO(renovation.endDate), 'dd/MM/yyyy', { locale: ptBR })}
-                          <span className="ml-1">({daysCount} {daysCount === 1 ? 'dia' : 'dias'})</span>
+                      <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-slate-400">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="h-4 w-4 text-amber-400" />
+                          <span>{format(parseISO(renovation.startDate), 'dd/MM/yyyy', { locale: ptBR })} - {format(parseISO(renovation.endDate), 'dd/MM/yyyy', { locale: ptBR })}</span>
+                          <span className="ml-1 text-slate-500">({daysCount} {daysCount === 1 ? 'dia' : 'dias'})</span>
                         </div>
                       </div>
                       {renovation.description && (
-                        <p className="text-sm text-muted-foreground mt-2">{renovation.description}</p>
+                        <p className="text-xs text-slate-400 mt-1">{renovation.description}</p>
                       )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button 
                         variant="outline" 
                         size="sm" 
-                        className="border-sky-500/40 text-sky-400 hover:bg-sky-950/20"
+                        className="rounded-xl border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20 text-xs font-semibold"
                         onClick={() => router.push(`/renovations/${renovation.id}/planner-3d`)}
                         title="Abrir Projeto 3D / 360°"
                       >
@@ -262,6 +267,7 @@ export default function RenovationsPage() {
                       <Button 
                         variant="outline" 
                         size="sm" 
+                        className="rounded-xl border-white/10 bg-slate-950/60 text-slate-200 hover:text-white text-xs font-semibold"
                         onClick={() => router.push(`/renovations/${renovation.id}`)}
                       >
                         Ver Detalhes
@@ -269,23 +275,24 @@ export default function RenovationsPage() {
                       <Button 
                         variant="ghost" 
                         size="sm" 
+                        className="text-slate-300 hover:text-white rounded-xl"
                         onClick={() => router.push(`/renovations/${renovation.id}/edit`)}
                       >
-                        <Edit className="h-4 w-4" />
+                        <Edit className="h-4 w-4 text-cyan-400" />
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="sm" 
-                        className="text-destructive hover:text-destructive" 
+                        className="text-rose-400 hover:text-rose-300 rounded-xl" 
                         onClick={() => handleDeleteConfirmation(renovation)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                </CardHeader>
+                </div>
                 
-                <CardContent className="pt-6 space-y-6">
+                <div className="p-5 sm:p-6 space-y-6 pt-0">
                   {/* Resumo Financeiro */}
                   <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="space-y-2">
@@ -376,8 +383,8 @@ export default function RenovationsPage() {
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })}
         </div>

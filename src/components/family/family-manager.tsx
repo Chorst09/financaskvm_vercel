@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
+import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 
 type Member = { id: string; name: string | null; email: string; familyRole: 'ADMIN' | 'MEMBER'; status: string };
 type Family = { id: string; name: string; planStatus: string; planExpiresAt: string | null; provisioningStatus: string; updatedAt: string; tenantUsers: Member[] };
@@ -114,15 +115,30 @@ export function FamilyManager({ master = false, initialFamilyId }: { master?: bo
   }
   const canAdd = family?.provisioningStatus === 'ready' && (master || familyRole === 'ADMIN');
 
-  return <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-8">
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-slate-900 to-blue-950 p-6 text-white">
-      <div className="flex items-start gap-4"><div className="rounded-xl bg-white/10 p-3"><Home className="h-6 w-6" /></div><div>
-        <div className="mb-2 flex items-center gap-2"><span className="text-xs font-semibold uppercase tracking-widest text-blue-200">{master ? 'Administração' : 'Conta familiar'}</span>{master && <Badge className="bg-blue-600 text-white"><Shield className="mr-1 h-3 w-3" />MASTER</Badge>}</div>
-        <h1 className="text-2xl font-bold md:text-3xl">{master ? 'Gerenciar Famílias' : 'Minha família'}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-300">{master ? 'Gerencie as famílias, seus planos e o acesso dos familiares.' : 'Veja quem faz parte da sua família e compartilha a gestão financeira.'}</p>
-      </div></div>
-      {master && !selected && <Button onClick={() => openModal('family')}><Plus className="mr-2 h-4 w-4" />Nova família</Button>}
-    </div>
+  return (
+    <div className="relative min-h-screen w-full bg-[#04080D] text-slate-100 overflow-x-hidden p-3 sm:p-5 lg:p-6 space-y-6 select-none">
+      {/* Luzes orgânicas de fundo no canvas com glow neon suave */}
+      <div className="pointer-events-none fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-rose-500/10 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-emerald-500/10 blur-[130px]" />
+      <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-purple-600/10 blur-[140px]" />
+
+      <ZenV2ModuleHeader
+        title={master ? 'Gerenciar Famílias' : 'Minha Família'}
+        subtitle={master ? 'Administração dos núcleos familiares e planos do sistema.' : 'Veja quem faz parte da sua família e compartilha a gestão financeira.'}
+        icon={Users}
+        iconColor="rose"
+        badge={master ? 'Admin Master' : 'Gestão Familiar'}
+      >
+        {master && !selected && (
+          <button
+            onClick={() => openModal('family')}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-600 hover:from-rose-400 hover:to-amber-500 text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02] cursor-pointer"
+          >
+            <Plus className="h-4 w-4 stroke-[3]" />
+            <span>Nova Família</span>
+          </button>
+        )}
+      </ZenV2ModuleHeader>
     {master && selected && <Button variant="outline" onClick={() => setSelected(null)}><ArrowLeft className="mr-2 h-4 w-4" />Todas as famílias</Button>}
     {error && <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">{error}<Button variant="outline" className="ml-3" onClick={refresh}>Tentar novamente</Button></div>}
     {loading ? <div role="status" className="flex items-center justify-center gap-2 py-16"><Loader2 className="h-5 w-5 animate-spin" />Carregando famílias...</div> : !error && <>
@@ -199,5 +215,6 @@ export function FamilyManager({ master = false, initialFamilyId }: { master?: bo
       </form>
     </DialogContent></Dialog>
     <Dialog open={!!pendingStatus} onOpenChange={open => { if (!open && !busy) setPendingStatus(null); }}><DialogContent><DialogHeader><DialogTitle>{pendingStatus?.status === 'active' ? 'Suspender acesso do familiar?' : 'Reativar acesso do familiar?'}</DialogTitle><DialogDescription>{pendingStatus?.name || pendingStatus?.email}{pendingStatus?.status === 'active' ? ' deixará de acessar o sistema. Seus registros financeiros serão mantidos.' : ' voltará a acessar os dados financeiros da família.'}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" disabled={busy} onClick={() => setPendingStatus(null)}>Cancelar</Button><Button disabled={busy} onClick={changeStatus}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar</Button></DialogFooter></DialogContent></Dialog>
-  </div>;
+    </div>
+  );
 }

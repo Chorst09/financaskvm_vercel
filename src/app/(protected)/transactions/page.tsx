@@ -7,10 +7,32 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { useAllCategories } from '@/hooks/useAllCategories';
 import { useBankAccounts } from '@/hooks/useBankAccounts';
 import { useCreditCards } from '@/hooks/useCreditCards';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, ChevronLeft, ChevronRight, Edit, Trash2, Sparkles, TrendingUp, TrendingDown, Wallet, Scale } from 'lucide-react';
+import {
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  Edit,
+  Trash2,
+  Sparkles,
+  Wallet,
+  ArrowUpRight,
+  ArrowDownLeft,
+  CreditCard as CardIcon,
+  Landmark,
+  ShoppingCart,
+  Fuel,
+  Home,
+  Utensils,
+  Car,
+  Plane,
+  HeartPulse,
+  GraduationCap,
+  Briefcase,
+  Zap,
+  Tag,
+} from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -24,6 +46,64 @@ import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
 import { calculateTransactionMonthSummary } from '@/lib/transaction-month-summary';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
+import { cn } from '@/lib/utils';
+
+function getCategorySquircle(categoryName?: string, type?: string) {
+  const name = (categoryName || '').toLowerCase();
+  if (name.includes('salário') || name.includes('salario') || name.includes('renda') || type === 'income') {
+    return {
+      icon: ArrowDownLeft,
+      bg: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400',
+    };
+  }
+  if (name.includes('mercado') || name.includes('supermercado') || name.includes('compras')) {
+    return {
+      icon: ShoppingCart,
+      bg: 'bg-rose-500/20 border-rose-500/40 text-rose-400',
+    };
+  }
+  if (name.includes('combustível') || name.includes('gasolina') || name.includes('posto') || name.includes('veículo') || name.includes('carro')) {
+    return {
+      icon: Fuel,
+      bg: 'bg-amber-500/20 border-amber-500/40 text-amber-400',
+    };
+  }
+  if (name.includes('moradia') || name.includes('aluguel') || name.includes('casa') || name.includes('condomínio')) {
+    return {
+      icon: Home,
+      bg: 'bg-indigo-500/20 border-indigo-500/40 text-indigo-400',
+    };
+  }
+  if (name.includes('alimentação') || name.includes('restaurante') || name.includes('ifood') || name.includes('lanche')) {
+    return {
+      icon: Utensils,
+      bg: 'bg-orange-500/20 border-orange-500/40 text-orange-400',
+    };
+  }
+  if (name.includes('viagem') || name.includes('lazer') || name.includes('férias') || name.includes('hotel')) {
+    return {
+      icon: Plane,
+      bg: 'bg-sky-500/20 border-sky-500/40 text-sky-400',
+    };
+  }
+  if (name.includes('saúde') || name.includes('farmácia') || name.includes('médico')) {
+    return {
+      icon: HeartPulse,
+      bg: 'bg-pink-500/20 border-pink-500/40 text-pink-400',
+    };
+  }
+  if (name.includes('educação') || name.includes('curso') || name.includes('escola')) {
+    return {
+      icon: GraduationCap,
+      bg: 'bg-blue-500/20 border-blue-500/40 text-blue-400',
+    };
+  }
+  // Default
+  return {
+    icon: Tag,
+    bg: 'bg-purple-500/20 border-purple-500/40 text-purple-400',
+  };
+}
 
 export default function Transactions() {
   const { data: session, status } = useSession();
@@ -36,15 +116,12 @@ export default function Transactions() {
   const [editingTransaction, setEditingTransaction] = useState<any>(null);
   const [currentDate, setCurrentDate] = useState(() => new Date());
 
-  // Quando o usuário clica em Transações no menu lateral, vai para o mês atual
   useEffect(() => {
-    const handleNavTransactions = () => {
-      setCurrentDate(new Date());
-    };
-    window.addEventListener('nav-transactions', handleNavTransactions);
-    return () => window.removeEventListener('nav-transactions', handleNavTransactions);
-  }, []);
-  const [transactionTypeFilter, setTransactionTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
+    if (status === 'unauthenticated') {
+      router.push('/auth/signin');
+    }
+  }, [status, router]);
+
   const [formData, setFormData] = useState({
     description: '',
     amount: '',
@@ -57,63 +134,42 @@ export default function Transactions() {
     travelId: '',
   });
 
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/auth/signin');
-    }
-  }, [status, router]);
-
-  if (status === 'loading' || loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="rounded-2xl border border-border/60 bg-card/70 px-6 py-4 text-sm text-muted-foreground shadow-xl backdrop-blur-md">
-          Carregando transações...
-        </div>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return null;
-  }
+  const [transactionTypeFilter, setTransactionTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Buscar o ID da categoria pelo nome
-    const selectedCategory = allCategories.find(cat => cat.name === formData.categoryName);
-    const categoryId = selectedCategory?.isCustom ? selectedCategory.id : undefined;
-    const categoryName = selectedCategory?.isCustom ? undefined : selectedCategory?.name;
-    
+
+    if (!formData.description || !formData.amount || !formData.categoryName) {
+      alert('Por favor, preencha todos os campos obrigatórios.');
+      return;
+    }
+
+    const payload = {
+      description: formData.description,
+      amount: parseFloat(formData.amount),
+      type: formData.type,
+      status: formData.status,
+      date: new Date(formData.date + 'T12:00:00').toISOString(),
+      categoryName: formData.categoryName,
+      bankAccountId: formData.bankAccountId || undefined,
+      creditCardId: formData.creditCardId || undefined,
+      travelId: formData.travelId || undefined,
+    };
+
     let success = false;
-    
     if (editingTransaction) {
-      // Atualizar transação existente
-      success = await editTransaction(
-        editingTransaction.id,
-        {
-          description: formData.description,
-          amount: parseFloat(formData.amount),
-          type: formData.type,
-          date: new Date(formData.date).toISOString(),
-          categoryId,
-          categoryName,
-          bankAccountId: formData.bankAccountId || undefined,
-          creditCardId: formData.creditCardId || undefined,
-          status: formData.status
-        }
-      );
+      success = await editTransaction(editingTransaction.id, payload);
     } else {
-      // Criar nova transação
       success = await addTransaction(
-        formData.description,
-        parseFloat(formData.amount),
-        formData.type,
-        new Date(formData.date).toISOString(),
-        categoryId,
-        categoryName,
-        formData.bankAccountId || undefined,
-        formData.creditCardId || undefined
+        payload.description,
+        payload.amount,
+        payload.type,
+        payload.date,
+        undefined,
+        payload.categoryName,
+        payload.bankAccountId,
+        payload.creditCardId,
+        payload.status
       );
     }
 
@@ -172,7 +228,6 @@ export default function Transactions() {
     });
   };
 
-  // Filtrar categorias por tipo
   const filteredCategories = getCategoriesByType(formData.type);
 
   const monthNames = [
@@ -197,18 +252,7 @@ export default function Transactions() {
     return isInMonth && t.type === transactionTypeFilter;
   });
 
-  // Debug
-  if (typeof window !== 'undefined') {
-    console.log('📅 currentDate:', currentDate.toISOString(), 'mês:', currentDate.getMonth(), 'ano:', currentDate.getFullYear());
-    console.log('💰 Total transações:', transactions.length, '| Filtradas:', filteredTransactions.length);
-    if (transactions.length > 0) {
-      const sample = transactions[0];
-      const d = new Date(sample.date);
-      console.log('📌 Primeira transação:', sample.date, '-> mês:', d.getMonth(), 'ano:', d.getFullYear());
-    }
-  }
-
-  const { openingBalance, totalIncome, totalExpenses, monthlyNet, balance } =
+  const { openingBalance, totalIncome, totalExpenses, balance } =
     calculateTransactionMonthSummary(transactions, currentDate);
 
   const now = new Date();
@@ -216,15 +260,20 @@ export default function Transactions() {
     currentDate.getMonth() === now.getMonth() &&
     currentDate.getFullYear() === now.getFullYear();
 
-  const fieldClass = 'border-border/70 bg-background/70 text-foreground placeholder:text-muted-foreground focus-visible:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary/25 dark:bg-slate-950/60';
-  const selectClass = 'w-full rounded-xl border border-border/70 bg-background/70 px-3 py-2 text-sm text-foreground shadow-sm transition focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/25 dark:bg-slate-950/60';
+  const fieldClass = 'border-white/10 bg-slate-950/70 text-white placeholder:text-slate-500 rounded-xl focus-visible:border-emerald-500/50';
+  const selectClass = 'w-full rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-sm text-white shadow-sm focus:border-emerald-500/50 focus:outline-none';
 
   return (
-    <div className="w-full space-y-5 p-3 sm:space-y-6 sm:p-4 md:p-6 lg:p-8">
+    <div className="relative min-h-screen w-full bg-[#04080D] text-slate-100 overflow-x-hidden p-3 sm:p-5 lg:p-6 space-y-6 select-none">
+      {/* Luzes orgânicas de fundo no canvas com glow neon suave */}
+      <div className="pointer-events-none fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-emerald-500/10 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-teal-500/10 blur-[130px]" />
+      <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-cyan-600/10 blur-[140px]" />
+
       {/* Header no Padrão V2 Neon Glass */}
       <ZenV2ModuleHeader
         title="Gestão de Transações"
-        subtitle="Controle completo e inteligente das receitas, despesas e transferências"
+        subtitle="Controle completo e inteligente das receitas, despesas e transferências com visual glassmorphism."
         icon={Wallet}
         iconColor="emerald"
         badge="Lançamentos"
@@ -266,7 +315,7 @@ export default function Transactions() {
 
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-[0_0_20px_rgba(16,185,129,0.4)] transition-all hover:scale-[1.02] cursor-pointer"
         >
           <Plus className="h-4 w-4 stroke-[3]" />
           <span>Nova Transação</span>
@@ -286,30 +335,31 @@ export default function Transactions() {
       />
 
       {error && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive">
+        <div className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-destructive backdrop-blur-md">
           {error}
         </div>
       )}
 
+      {/* Modal Dialog Form */}
       <Dialog open={showForm} onOpenChange={handleCloseForm}>
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-border/70 bg-background/95 text-foreground backdrop-blur-2xl dark:border-slate-700/80 dark:bg-slate-950/95">
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-3xl border-white/10 bg-[#07131D] text-white backdrop-blur-2xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-bold">
+            <DialogTitle className="text-xl font-bold font-headline text-white">
               {editingTransaction ? 'Editar Transação' : 'Adicionar Nova Transação'}
             </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
+            <DialogDescription className="text-slate-400 text-xs">
               {editingTransaction ? 'Atualize os detalhes da transação.' : 'Preencha os detalhes da nova transação.'}
             </DialogDescription>
           </DialogHeader>
           
-          <form onSubmit={handleSubmit} className="space-y-6 mt-4">
+          <form onSubmit={handleSubmit} className="space-y-5 mt-3">
             {/* Descrição */}
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-foreground">Descrição</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="description" className="text-slate-300 text-xs font-semibold">Descrição *</Label>
               <Input
                 id="description"
                 type="text"
-                placeholder="Ex: Almoço, Salário"
+                placeholder="Ex: Salário, Almoço, Supermercado..."
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 className={fieldClass}
@@ -318,12 +368,12 @@ export default function Transactions() {
             </div>
 
             {/* Valor */}
-            <div className="space-y-2">
-              <Label htmlFor="amount" className="text-foreground">Valor (R$)</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="amount" className="text-slate-300 text-xs font-semibold">Valor (R$) *</Label>
               <Input
                 id="amount"
                 type="number"
-                placeholder="0"
+                placeholder="0.00"
                 step="0.01"
                 value={formData.amount}
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
@@ -333,71 +383,72 @@ export default function Transactions() {
             </div>
 
             {/* Tipo */}
-            <div className="space-y-2">
-              <Label className="text-foreground">Tipo</Label>
+            <div className="space-y-1.5">
+              <Label className="text-slate-300 text-xs font-semibold">Tipo</Label>
               <RadioGroup
                 value={formData.type}
                 onValueChange={(value) => setFormData({ ...formData, type: value as 'income' | 'expense', categoryName: '' })}
                 className="flex gap-4"
               >
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="expense" id="expense" className="border-border/70 text-primary" />
-                  <Label htmlFor="expense" className="cursor-pointer text-foreground">Despesa</Label>
+                  <RadioGroupItem value="expense" id="expense" className="border-white/20 text-rose-500" />
+                  <Label htmlFor="expense" className="cursor-pointer text-slate-300 text-xs font-medium">Despesa</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="income" id="income" className="border-border/70 text-primary" />
-                  <Label htmlFor="income" className="cursor-pointer text-foreground">Receita</Label>
+                  <RadioGroupItem value="income" id="income" className="border-white/20 text-emerald-500" />
+                  <Label htmlFor="income" className="cursor-pointer text-slate-300 text-xs font-medium">Receita</Label>
                 </div>
               </RadioGroup>
             </div>
 
             {/* Status */}
-            <div className="space-y-2">
-              <Label className="text-foreground">Status</Label>
+            <div className="space-y-1.5">
+              <Label className="text-slate-300 text-xs font-semibold">Status</Label>
               <RadioGroup
                 value={formData.status}
                 onValueChange={(value) => setFormData({ ...formData, status: value as 'completed' | 'pending' })}
                 className="flex gap-4"
               >
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="completed" id="completed" className="border-border/70 text-primary" />
-                  <Label htmlFor="completed" className="cursor-pointer text-foreground">Pago</Label>
+                  <RadioGroupItem value="completed" id="completed" className="border-white/20 text-emerald-500" />
+                  <Label htmlFor="completed" className="cursor-pointer text-slate-300 text-xs font-medium">Pago / Liquidado</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="pending" id="pending" className="border-border/70 text-primary" />
-                  <Label htmlFor="pending" className="cursor-pointer text-foreground">Pendente</Label>
+                  <RadioGroupItem value="pending" id="pending" className="border-white/20 text-amber-500" />
+                  <Label htmlFor="pending" className="cursor-pointer text-slate-300 text-xs font-medium">Pendente</Label>
                 </div>
               </RadioGroup>
             </div>
 
             {/* Categoria */}
-            <div className="space-y-2">
-              <Label htmlFor="category" className="text-foreground">Categoria</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="category" className="text-slate-300 text-xs font-semibold">Categoria *</Label>
               <select
                 id="category"
                 value={formData.categoryName}
                 onChange={(e) => setFormData({ ...formData, categoryName: e.target.value })}
                 className={selectClass}
+                required
               >
                 <option value="">Selecione uma categoria</option>
                 {filteredCategories.map((category) => (
-                  <option key={category.name} value={category.name}>
+                  <option key={category.id} value={category.name}>
                     {category.name}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Conta Bancária Associada */}
-            <div className="space-y-2">
-              <Label htmlFor="bankAccount" className="text-foreground">Conta Bancária Associada (Opcional)</Label>
+            {/* Conta Bancária */}
+            <div className="space-y-1.5">
+              <Label htmlFor="bankAccount" className="text-slate-300 text-xs font-semibold">Conta Bancária (Opcional)</Label>
               <select
                 id="bankAccount"
                 value={formData.bankAccountId}
-                onChange={(e) => setFormData({ ...formData, bankAccountId: e.target.value, creditCardId: '' })}
+                onChange={(e) => setFormData({ ...formData, bankAccountId: e.target.value })}
                 className={selectClass}
               >
-                <option value="">Nenhuma</option>
+                <option value="">Nenhuma conta</option>
                 {accounts?.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.bankName}
@@ -406,49 +457,27 @@ export default function Transactions() {
               </select>
             </div>
 
-            {/* Cartão de Crédito Associado */}
-            <div className="space-y-2">
-              <Label htmlFor="creditCard" className="text-foreground">Cartão de Crédito Associado (Opcional)</Label>
+            {/* Cartão de Crédito */}
+            <div className="space-y-1.5">
+              <Label htmlFor="creditCard" className="text-slate-300 text-xs font-semibold">Cartão de Crédito (Opcional)</Label>
               <select
                 id="creditCard"
                 value={formData.creditCardId}
-                onChange={(e) => setFormData({ ...formData, creditCardId: e.target.value, bankAccountId: '' })}
+                onChange={(e) => setFormData({ ...formData, creditCardId: e.target.value })}
                 className={selectClass}
-                disabled={!!formData.bankAccountId}
               >
-                <option value="">Nenhuma</option>
+                <option value="">Nenhum cartão</option>
                 {cards?.map((card) => (
                   <option key={card.id} value={card.id}>
-                    {card.name}
+                    {card.bankName} ({card.cardFlag})
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* Viagem Associada */}
-            <div className="space-y-2">
-              <Label htmlFor="travel" className="text-foreground">Viagem Associada (Opcional)</Label>
-              <select
-                id="travel"
-                value={formData.travelId}
-                onChange={(e) => setFormData({ ...formData, travelId: e.target.value })}
-                className={selectClass}
-              >
-                <option value="">Nenhuma viagem</option>
-              </select>
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-2 w-full border-border/70 bg-background/60 text-foreground hover:bg-accent/40"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Nova Viagem/Lazer
-              </Button>
-            </div>
-
             {/* Data */}
-            <div className="space-y-2">
-              <Label htmlFor="date" className="text-foreground">Data</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="date" className="text-slate-300 text-xs font-semibold">Data *</Label>
               <Input
                 id="date"
                 type="date"
@@ -463,7 +492,7 @@ export default function Transactions() {
             <div className="flex gap-3 pt-4">
               <Button 
                 type="submit" 
-                className="flex-1 py-6 text-lg font-semibold"
+                className="flex-1 py-3 text-sm font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 rounded-2xl shadow-lg"
               >
                 {editingTransaction ? 'Atualizar Transação' : 'Adicionar Transação'}
               </Button>
@@ -472,144 +501,173 @@ export default function Transactions() {
         </DialogContent>
       </Dialog>
 
-      {/* Histórico de Transações */}
-      <Card className="border-primary/20 bg-gradient-to-br from-white/90 to-cyan-50/70 dark:from-slate-900/80 dark:to-slate-800/80">
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <div>
-              <CardTitle>Histórico de Transações</CardTitle>
-              <CardDescription>
-                Visualize e gerencie suas receitas e despesas do mês selecionado.
-              </CardDescription>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant={transactionTypeFilter === 'all' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setTransactionTypeFilter('all')}
-                className={transactionTypeFilter === 'all' ? '' : 'border-border/70 bg-background/70 text-foreground hover:bg-accent/40'}
-              >
-                Todos
-              </Button>
-              <Button
-                variant={transactionTypeFilter === 'income' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setTransactionTypeFilter('income')}
-                className={transactionTypeFilter === 'income' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'border-emerald-300/70 bg-background/70 text-emerald-700 hover:bg-emerald-100/70 dark:text-emerald-300 dark:hover:bg-emerald-500/10'}
-              >
-                Receitas
-              </Button>
-              <Button
-                variant={transactionTypeFilter === 'expense' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setTransactionTypeFilter('expense')}
-                className={transactionTypeFilter === 'expense' ? 'bg-rose-600 text-white hover:bg-rose-700' : 'border-rose-300/70 bg-background/70 text-rose-700 hover:bg-rose-100/70 dark:text-rose-300 dark:hover:bg-rose-500/10'}
-              >
-                Despesas
-              </Button>
-            </div>
+      {/* Histórico de Transações em Container Glassmorphic */}
+      <div className="rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl p-4 sm:p-6 lg:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.36)] space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/10 pb-4">
+          <div>
+            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-emerald-400" />
+              Lançamentos do Mês
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400">
+              Extrato detalhado de receitas e despesas com categorização inteligente.
+            </p>
           </div>
-        </CardHeader>
-        <CardContent>
-          {filteredTransactions.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              Nenhuma transação registrada neste mês
+
+          {/* Filtros em Neon Pills */}
+          <div className="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-2xl border border-white/10">
+            <button
+              onClick={() => setTransactionTypeFilter('all')}
+              className={cn(
+                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer",
+                transactionTypeFilter === 'all'
+                  ? "bg-white/20 text-white border border-white/20 shadow-sm"
+                  : "text-slate-400 hover:text-white"
+              )}
+            >
+              Todos ({transactions.filter(t => new Date(t.date).getMonth() === currentDate.getMonth() && new Date(t.date).getFullYear() === currentDate.getFullYear()).length})
+            </button>
+            <button
+              onClick={() => setTransactionTypeFilter('income')}
+              className={cn(
+                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer",
+                transactionTypeFilter === 'income'
+                  ? "bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.3)]"
+                  : "text-slate-400 hover:text-emerald-300"
+              )}
+            >
+              Receitas
+            </button>
+            <button
+              onClick={() => setTransactionTypeFilter('expense')}
+              className={cn(
+                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer",
+                transactionTypeFilter === 'expense'
+                  ? "bg-rose-500/25 text-rose-300 border border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.3)]"
+                  : "text-slate-400 hover:text-rose-300"
+              )}
+            >
+              Despesas
+            </button>
+          </div>
+        </div>
+
+        {filteredTransactions.length === 0 ? (
+          <div className="py-16 text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-3xl bg-slate-800/50 border border-white/10 flex items-center justify-center text-slate-400">
+              <Wallet className="h-7 w-7" />
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/70 bg-background/50 dark:bg-slate-950/40">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border/70 bg-gradient-to-r from-cyan-50/80 to-blue-50/80 dark:from-slate-900/70 dark:to-slate-800/70">
-                    <th className="px-4 py-3 text-left font-medium text-foreground/90">Data</th>
-                    <th className="px-4 py-3 text-left font-medium text-foreground/90">Descrição</th>
-                    <th className="px-4 py-3 text-left font-medium text-foreground/90">Categoria</th>
-                    <th className="px-4 py-3 text-left font-medium text-foreground/90">Conta/Cartão</th>
-                    <th className="px-4 py-3 text-left font-medium text-foreground/90">Status</th>
-                    <th className="px-4 py-3 text-right font-medium text-foreground/90">Valor</th>
-                    <th className="px-4 py-3 text-center font-medium text-foreground/90">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTransactions.map((transaction) => (
-                    <tr
-                      key={transaction.id}
-                      className="border-b border-border/60 transition-colors hover:bg-cyan-50/60 dark:hover:bg-slate-800/45"
+            <p className="text-sm font-bold text-white">Nenhuma transação encontrada</p>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">
+              Não há lançamentos registrados para este período com o filtro selecionado.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {filteredTransactions.map((tx) => {
+              const isIncome = tx.type === 'income';
+              const squircle = getCategorySquircle(tx.category?.name, tx.type);
+              const IconComponent = squircle.icon;
+              const dateObj = new Date(tx.date);
+              const formattedDate = dateObj.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+
+              return (
+                <div
+                  key={tx.id}
+                  className="group flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border border-white/5 bg-[#07131D]/80 hover:bg-[#0A1A27]/90 hover:border-white/15 transition-all duration-200 shadow-sm"
+                >
+                  {/* Lado Esquerdo: Ícone Squircle 3D + Título + Subtítulo */}
+                  <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                    <div
+                      className={cn(
+                        "w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-md transition-transform duration-300 group-hover:scale-105",
+                        squircle.bg
+                      )}
                     >
-                      <td className="px-4 py-4 text-muted-foreground">
-                        {new Date(transaction.date).toLocaleDateString('pt-BR')}
-                      </td>
-                      <td className="px-4 py-4 font-medium text-foreground">
-                        {transaction.description}
-                      </td>
-                      <td className="px-4 py-4">
-                        {transaction.category ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-cyan-100 px-2 py-1 text-xs text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300">
-                            <span className="h-2 w-2 rounded-full bg-cyan-600 dark:bg-cyan-400"></span>
-                            {transaction.category.name}
+                      <IconComponent className="h-5 w-5 stroke-[2.2]" />
+                    </div>
+
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-extrabold text-sm text-white truncate group-hover:text-emerald-300 transition-colors">
+                          {tx.description}
+                        </span>
+                        {tx.category && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-slate-300">
+                            {tx.category.name}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 text-[11px] text-slate-400 flex-wrap">
+                        <span>{formattedDate}</span>
+                        <span>•</span>
+                        {tx.bankAccount ? (
+                          <span className="flex items-center gap-1 text-emerald-400">
+                            <Landmark className="h-3 w-3" />
+                            {tx.bankAccount.name}
+                          </span>
+                        ) : tx.creditCard ? (
+                          <span className="flex items-center gap-1 text-purple-400">
+                            <CardIcon className="h-3 w-3" />
+                            {tx.creditCard.name}
                           </span>
                         ) : (
-                          <span className="text-sm text-muted-foreground">-</span>
+                          <span>Carteira</span>
                         )}
-                      </td>
-                      <td className="px-4 py-4">
-                        {transaction.bankAccount ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-xs text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
-                            {transaction.bankAccount.name}
-                          </span>
-                        ) : transaction.creditCard ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-1 text-xs text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">
-                            <span className="h-2 w-2 rounded-full bg-violet-600 dark:bg-violet-400"></span>
-                            {transaction.creditCard.name}
-                          </span>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">-</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-4">
-                        <span className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-                          isCompletedLikeStatus(transaction.status)
-                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                            : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
-                        }`}>
-                          {isCompletedLikeStatus(transaction.status) ? 'Pago' : 'Pendente'}
+                        <span>•</span>
+                        <span className={cn(
+                          "px-2 py-0.2 rounded-full text-[10px] font-bold border",
+                          isCompletedLikeStatus(tx.status)
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                            : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                        )}>
+                          {isCompletedLikeStatus(tx.status) ? 'Pago' : 'Pendente'}
                         </span>
-                      </td>
-                      <td className="px-4 py-4 text-right">
-                        <span className={`font-bold ${
-                          transaction.type === 'income' ? 'text-emerald-600 dark:text-emerald-300' : 'text-foreground'
-                        }`}>
-                          R$ {Math.abs(transaction.amount).toFixed(2)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-cyan-600 hover:bg-cyan-100 dark:text-cyan-300 dark:hover:bg-cyan-500/10"
-                            onClick={() => handleEdit(transaction)}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-rose-600 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-500/10"
-                            onClick={() => handleDelete(transaction.id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Lado Direito: Valor Luminoso + Ações Rápidas */}
+                  <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
+                    <span
+                      className={cn(
+                        "text-base sm:text-lg font-black tracking-tight",
+                        isIncome
+                          ? "text-emerald-400 drop-shadow-[0_0_12px_rgba(16,185,129,0.35)]"
+                          : "text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.35)]"
+                      )}
+                    >
+                      {isIncome ? '+ ' : '- '}R$ {Math.abs(tx.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/10"
+                        onClick={() => handleEdit(tx)}
+                        title="Editar transação"
+                      >
+                        <Edit className="w-4 h-4 text-cyan-400" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
+                        onClick={() => handleDelete(tx.id)}
+                        title="Excluir transação"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

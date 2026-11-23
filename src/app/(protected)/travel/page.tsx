@@ -283,7 +283,12 @@ export default function TravelPage() {
   };
 
   return (
-    <div className="w-full p-3 sm:p-6 md:p-8 space-y-6 sm:space-y-8">
+    <div className="relative min-h-screen w-full bg-[#04080D] text-slate-100 overflow-x-hidden p-3 sm:p-5 lg:p-6 space-y-6 select-none">
+      {/* Luzes orgânicas de fundo no canvas com glow neon suave */}
+      <div className="pointer-events-none fixed top-0 left-1/4 w-[500px] h-[500px] rounded-full bg-sky-500/10 blur-[140px]" />
+      <div className="pointer-events-none fixed bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-blue-500/10 blur-[130px]" />
+      <div className="pointer-events-none fixed top-1/2 -right-20 w-[400px] h-[400px] rounded-full bg-indigo-600/10 blur-[140px]" />
+
       <TravelHero />
 
       <ZenV2KpiCards
@@ -377,45 +382,45 @@ export default function TravelPage() {
             );
 
             return (
-              <Card key={travel.id} className="overflow-hidden">
+              <div key={travel.id} className="rounded-2xl sm:rounded-3xl border border-white/10 bg-slate-900/60 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.36)] overflow-hidden">
                 {/* ── Cabeçalho ── */}
-                <CardHeader className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950">
+                <div className="p-5 sm:p-6 bg-gradient-to-r from-sky-950/60 via-slate-900/80 to-indigo-950/60 border-b border-white/10">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-2 flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-3">
-                        <CardTitle className="text-2xl font-headline">{travel.name}</CardTitle>
+                        <h3 className="text-xl sm:text-2xl font-black font-headline text-white">{travel.name}</h3>
                         {getStatusBadge(travel.status)}
                       </div>
-                      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <MapPin className="h-4 w-4" />
-                          {travel.destination}
+                      <div className="flex flex-wrap gap-4 text-xs sm:text-sm text-slate-400">
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="h-4 w-4 text-sky-400" />
+                          <span className="text-slate-200 font-semibold">{travel.destination}</span>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          {format(parseISO(travel.startDate), 'dd/MM/yyyy', { locale: ptBR })} –{' '}
-                          {format(parseISO(travel.endDate), 'dd/MM/yyyy', { locale: ptBR })}
-                          <span className="ml-1">({daysCount} {daysCount === 1 ? 'dia' : 'dias'})</span>
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="h-4 w-4 text-amber-400" />
+                          <span>{format(parseISO(travel.startDate), 'dd/MM/yyyy', { locale: ptBR })} –{' '}
+                          {format(parseISO(travel.endDate), 'dd/MM/yyyy', { locale: ptBR })}</span>
+                          <span className="ml-1 text-slate-400">({daysCount} {daysCount === 1 ? 'dia' : 'dias'})</span>
                         </div>
                       </div>
                       {travel.description && (
-                        <p className="text-sm text-muted-foreground">{travel.description}</p>
+                        <p className="text-xs text-slate-400">{travel.description}</p>
                       )}
 
                       {/* Custos de Transporte */}
                       {travel.transportCosts && (
-                        <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-900/40 rounded-lg border border-blue-200 dark:border-blue-800 text-xs">
+                        <div className="mt-2 p-3 bg-[#07131D]/80 rounded-2xl border border-white/10 text-xs text-slate-300">
                           <div className="flex items-center gap-2 mb-2">
                             <span>{travel.travelType === 'car' ? '🚗' : travel.travelType === 'plane' ? '✈️' : '🚌'}</span>
-                            <span className="font-semibold text-blue-800 dark:text-blue-200">Custos de Transporte Calculados</span>
+                            <span className="font-bold text-sky-300">Custos de Transporte Calculados</span>
                           </div>
-                          <div className="grid grid-cols-2 gap-1">
-                            <span className="text-muted-foreground">Veículo: <span className="font-medium text-foreground">{travel.transportCosts.vehicleName}</span></span>
-                            <span className="text-muted-foreground">Distância: <span className="font-medium text-foreground">{travel.transportCosts.distance} km</span></span>
-                            <span className="text-muted-foreground">Combustível: <span className="font-medium text-blue-600">R$ {travel.transportCosts.fuelCost?.toFixed(2)}</span></span>
-                            <span className="text-muted-foreground">Pedágios: <span className="font-medium text-orange-600">R$ {travel.transportCosts.tollCost?.toFixed(2)}</span></span>
-                            <span className="col-span-2 text-muted-foreground">Total Transporte: <span className="font-semibold text-green-600">R$ {travel.transportCosts.totalCost?.toFixed(2)}</span>
-                              {travel.transportCosts.isRoundTrip && <Badge variant="secondary" className="ml-2 text-xs">Ida e Volta</Badge>}
+                          <div className="grid grid-cols-2 gap-1 text-[11px]">
+                            <span className="text-slate-400">Veículo: <span className="font-semibold text-white">{travel.transportCosts.vehicleName}</span></span>
+                            <span className="text-slate-400">Distância: <span className="font-semibold text-white">{travel.transportCosts.distance} km</span></span>
+                            <span className="text-slate-400">Combustível: <span className="font-bold text-sky-300">R$ {travel.transportCosts.fuelCost?.toFixed(2)}</span></span>
+                            <span className="text-slate-400">Pedágios: <span className="font-bold text-amber-300">R$ {travel.transportCosts.tollCost?.toFixed(2)}</span></span>
+                            <span className="col-span-2 text-slate-400">Total Transporte: <span className="font-black text-emerald-400">R$ {travel.transportCosts.totalCost?.toFixed(2)}</span>
+                              {travel.transportCosts.isRoundTrip && <Badge variant="secondary" className="ml-2 text-[10px]">Ida e Volta</Badge>}
                             </span>
                           </div>
                         </div>
@@ -424,22 +429,22 @@ export default function TravelPage() {
 
                     {/* Ações do card */}
                     <div className="flex flex-wrap gap-2 shrink-0">
-                      <Button variant="outline" size="sm" onClick={() => router.push(`/travel/${travel.id}/routes`)}>
-                        <Navigation className="h-4 w-4 mr-1" /> Rotas
+                      <Button variant="outline" size="sm" onClick={() => router.push(`/travel/${travel.id}/routes`)} className="rounded-xl border-white/10 bg-slate-950/60 text-slate-200 hover:text-white text-xs">
+                        <Navigation className="h-4 w-4 mr-1 text-sky-400" /> Rotas
                       </Button>
                       <AddExpenseDialog travel={travel} onAdd={addExpenseToTravel} />
-                      <Button variant="ghost" size="sm" onClick={() => handleOpenFormForEdit(travel)}>
-                        <Edit className="h-4 w-4" />
+                      <Button variant="ghost" size="sm" onClick={() => handleOpenFormForEdit(travel)} className="text-slate-300 hover:text-white rounded-xl">
+                        <Edit className="h-4 w-4 text-cyan-400" />
                       </Button>
-                      <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive"
+                      <Button variant="ghost" size="sm" className="text-rose-400 hover:text-rose-300 rounded-xl"
                         onClick={() => setDeleteTarget(travel)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                </CardHeader>
+                </div>
 
-                <CardContent className="pt-6 space-y-6">
+                <div className="p-5 sm:p-6 space-y-6">
                   {/* ── Resumo Financeiro ── */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-1">
@@ -580,8 +585,8 @@ export default function TravelPage() {
                       </button>
                     </div>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             );
           })}
         </div>
