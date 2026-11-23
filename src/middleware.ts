@@ -19,6 +19,7 @@ import { getToken } from 'next-auth/jwt';
 // Rotas completamente públicas — nunca requerem autenticação
 const PUBLIC_PATHS = [
   '/',
+  '/preview',
   '/plans',
   '/auth/signin',
   '/auth/signup',
