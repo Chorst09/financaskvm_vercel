@@ -33,6 +33,7 @@ import {
   Users,
   X,
   ArrowLeftRight,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -42,6 +43,11 @@ type MenuItem = {
   label: string;
   href: string;
   icon: any;
+  gradient: string;
+  shadow: string;
+  badge?: string;
+  badgeColor?: string;
+  avatarImg?: string;
 };
 
 type MenuSection = {
@@ -53,60 +59,60 @@ const mainSections: MenuSection[] = [
   {
     title: 'Visão Geral',
     items: [
-      { id: 'home', label: 'Página Principal', href: '/home', icon: Home },
-      { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-      { id: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: ClipboardCheck },
-      { id: 'previsto-vs-realizado', label: 'Previsto vs Realizado', href: '/previsto-vs-realizado', icon: GitCompare },
+      { id: 'home', label: 'Página Principal', href: '/home', icon: Home, gradient: 'from-emerald-400 to-teal-600', shadow: 'rgba(16,185,129,0.35)' },
+      { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, gradient: 'from-cyan-400 to-blue-600', shadow: 'rgba(6,182,212,0.35)' },
+      { id: 'analytics', label: 'Analytics', href: '/analytics', icon: BarChart3, gradient: 'from-purple-400 to-indigo-600', shadow: 'rgba(168,85,247,0.35)', badge: 'IA', badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-400/30' },
+      { id: 'monthly-analysis', label: 'Análise Mensal', href: '/monthly-analysis', icon: ClipboardCheck, gradient: 'from-teal-400 to-cyan-600', shadow: 'rgba(20,184,166,0.35)' },
+      { id: 'previsto-vs-realizado', label: 'Previsto vs Realizado', href: '/previsto-vs-realizado', icon: GitCompare, gradient: 'from-amber-400 to-rose-500', shadow: 'rgba(245,158,11,0.35)' },
     ],
   },
   {
     title: 'Financeiro',
     items: [
-      { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: TrendingUp },
-      { id: 'transactions', label: 'Transações', href: '/transactions', icon: ArrowLeftRight },
-      { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard },
-      { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Landmark },
-      { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator },
-      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car },
+      { id: 'forecasts', label: 'Previsões', href: '/forecasts', icon: TrendingUp, gradient: 'from-emerald-400 to-teal-600', shadow: 'rgba(16,185,129,0.35)', badge: 'PRO', badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' },
+      { id: 'transactions', label: 'Transações', href: '/transactions', icon: ArrowLeftRight, gradient: 'from-teal-400 to-emerald-600', shadow: 'rgba(20,184,166,0.35)' },
+      { id: 'credit-cards', label: 'Cartões de Crédito', href: '/credit-cards', icon: CreditCard, gradient: 'from-rose-400 to-pink-600', shadow: 'rgba(244,63,94,0.35)' },
+      { id: 'bank-accounts', label: 'Contas Bancárias', href: '/bank-accounts', icon: Landmark, gradient: 'from-blue-400 to-indigo-600', shadow: 'rgba(59,130,246,0.35)' },
+      { id: 'interest-calculator', label: 'Cálculos de Juros', href: '/interest-calculator', icon: Calculator, gradient: 'from-amber-400 to-orange-600', shadow: 'rgba(245,158,11,0.35)' },
+      { id: 'vehicles', label: 'Veículos', href: '/vehicles', icon: Car, gradient: 'from-orange-500 to-red-600', shadow: 'rgba(249,115,22,0.35)' },
     ],
   },
   {
     title: 'Planejamento',
     items: [
-      { id: 'financial-goals', label: 'Metas', href: '/financial-goals', icon: Target },
-      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp },
-      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane },
+      { id: 'financial-goals', label: 'Metas', href: '/financial-goals', icon: Target, gradient: 'from-lime-400 to-emerald-600', shadow: 'rgba(132,204,22,0.35)' },
+      { id: 'investments', label: 'Investimentos', href: '/investments', icon: TrendingUp, gradient: 'from-emerald-400 to-cyan-600', shadow: 'rgba(16,185,129,0.35)' },
+      { id: 'travel', label: 'Viagens e Lazer', href: '/travel', icon: Plane, gradient: 'from-sky-400 to-blue-600', shadow: 'rgba(14,165,233,0.35)' },
     ],
   },
   {
     title: 'Projetos',
     items: [
-      { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: LineChart },
-      { id: 'projetos-3d', label: 'Projetos 3D / 360°', href: '/projetos-3d', icon: Box },
-      { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer },
+      { id: 'financial-planning', label: 'Planejamento Financeiro', href: '/planejamento-financeiro', icon: LineChart, gradient: 'from-purple-400 to-fuchsia-600', shadow: 'rgba(168,85,247,0.35)' },
+      { id: 'projetos-3d', label: 'Projetos 3D / 360°', href: '/projetos-3d', icon: Box, gradient: 'from-violet-500 to-indigo-700', shadow: 'rgba(139,92,246,0.4)', badge: '3D', badgeColor: 'bg-violet-500/25 text-violet-200 border-violet-400/40 shadow-[0_0_8px_rgba(139,92,246,0.5)]' },
+      { id: 'renovations', label: 'Reformas', href: '/renovations', icon: Hammer, gradient: 'from-amber-400 to-yellow-600', shadow: 'rgba(245,158,11,0.35)' },
     ],
   },
 ];
 
 const accountItems: MenuItem[] = [
-  { id: 'my-family', label: 'Minha família', href: '/family', icon: Users },
-  { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: UserRound },
-  { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings },
-  { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen },
+  { id: 'my-family', label: 'Minha família', href: '/family', icon: Users, gradient: 'from-rose-400 to-amber-500', shadow: 'rgba(244,63,94,0.35)', avatarImg: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face' },
+  { id: 'profile', label: 'Meu Perfil', href: '/profile', icon: UserRound, gradient: 'from-emerald-400 to-teal-600', shadow: 'rgba(16,185,129,0.35)' },
+  { id: 'settings', label: 'Configurações', href: '/settings', icon: Settings, gradient: 'from-slate-400 to-zinc-600', shadow: 'rgba(148,163,184,0.35)' },
+  { id: 'documentation', label: 'Documentação', href: '/documentation', icon: BookOpen, gradient: 'from-indigo-400 to-blue-600', shadow: 'rgba(99,102,241,0.35)', badge: 'DOC', badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30' },
 ];
 
 const adminItems: MenuItem[] = [
-  { id: 'admin-families', label: 'Gerenciar Famílias', href: '/admin/families', icon: Home },
-  { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users },
-  { id: 'admin-licenses', label: 'Gerenciar Licenças', href: '/admin/licenses', icon: Key },
-  { id: 'admin-plans', label: 'Gestão de Planos', href: '/admin/plans', icon: CreditCard },
-  { id: 'admin-payments', label: 'Gerenciar Pagamentos', href: '/admin/payments', icon: Landmark },
-  { id: 'admin-diagnostics', label: 'Diagnóstico OAuth', href: '/admin/diagnostics', icon: Settings },
+  { id: 'admin-families', label: 'Gerenciar Famílias', href: '/admin/families', icon: Home, gradient: 'from-amber-400 to-orange-600', shadow: 'rgba(245,158,11,0.35)' },
+  { id: 'admin-users', label: 'Gerenciar Usuários', href: '/admin/users', icon: Users, gradient: 'from-cyan-400 to-blue-600', shadow: 'rgba(6,182,212,0.35)' },
+  { id: 'admin-licenses', label: 'Gerenciar Licenças', href: '/admin/licenses', icon: Key, gradient: 'from-emerald-400 to-teal-600', shadow: 'rgba(16,185,129,0.35)' },
+  { id: 'admin-plans', label: 'Gestão de Planos', href: '/admin/plans', icon: CreditCard, gradient: 'from-purple-400 to-pink-600', shadow: 'rgba(168,85,247,0.35)' },
+  { id: 'admin-payments', label: 'Gerenciar Pagamentos', href: '/admin/payments', icon: Landmark, gradient: 'from-blue-400 to-indigo-600', shadow: 'rgba(59,130,246,0.35)' },
+  { id: 'admin-diagnostics', label: 'Diagnóstico OAuth', href: '/admin/diagnostics', icon: Settings, gradient: 'from-slate-400 to-slate-600', shadow: 'rgba(148,163,184,0.35)' },
 ];
 
 const DESKTOP_COLLAPSED_WIDTH = 'w-[4.75rem]';
-const DESKTOP_EXPANDED_WIDTH = 'w-[17rem]';
+const DESKTOP_EXPANDED_WIDTH = 'w-[17.5rem]';
 
 function isRouteActive(pathname: string, href: string) {
   if (href === '/home') {
@@ -272,15 +278,18 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
               className="flex flex-col items-center group transition-transform duration-300 hover:scale-[1.02] text-center select-none"
             >
               {visibleLabel ? (
-                <div className="flex flex-col items-center justify-center">
-                  <span className="text-[26px] font-black tracking-tight text-white leading-none">
+                <div className="flex flex-col items-center justify-center relative">
+                  {/* Glow sutil atrás do Zen */}
+                  <div className="pointer-events-none absolute top-4 h-12 w-28 rounded-full bg-emerald-500/20 blur-xl opacity-75 group-hover:opacity-100 transition-opacity" />
+                  <span className="text-[26px] font-black tracking-tight text-white leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
                     Finanças
                   </span>
-                  <span className="text-[26px] font-black tracking-tight text-[#10b981] leading-tight mt-0.5">
+                  <span className="text-[26px] font-black tracking-tight text-[#10b981] leading-tight mt-0.5 drop-shadow-[0_0_16px_rgba(16,185,129,0.7)] group-hover:drop-shadow-[0_0_22px_rgba(16,185,129,0.95)] transition-all">
                     Zen
                   </span>
-                  <p className="text-[11.5px] font-medium text-slate-400 mt-1.5 tracking-tight">
-                    Sua família no controle
+                  <p className="text-[11.5px] font-medium text-slate-300 mt-1.5 tracking-tight flex items-center gap-1.5">
+                    <span>Sua família no controle</span>
+                    <span className="inline-block animate-pulse text-emerald-400">✨</span>
                   </p>
                 </div>
               ) : (
@@ -298,8 +307,10 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
           {allSections.map((section) => (
             <div key={section.title} className="space-y-1">
               {visibleLabel && (
-                <div className="px-3.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400/90">
-                  {section.title}
+                <div className="flex items-center gap-2 px-3 pt-3 pb-1 text-[10.5px] font-black uppercase tracking-widest text-slate-400/90 select-none">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
+                  <span>{section.title}</span>
+                  <div className="h-[1px] flex-1 bg-gradient-to-r from-white/10 to-transparent ml-1" />
                 </div>
               )}
 
@@ -318,24 +329,90 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
                       }
                     }}
                     title={visibleLabel ? undefined : item.label}
+                    className="block"
                   >
-                    <span
+                    <div
                       className={cn(
-                        'group/menu relative flex items-center gap-3 overflow-hidden rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200',
+                        'group/menu relative flex items-center gap-2.5 overflow-hidden rounded-2xl px-2.5 py-2 text-sm font-medium transition-all duration-300',
                         visibleLabel ? 'justify-start' : 'justify-center',
                         active
-                          ? 'bg-[#10b981] text-white font-semibold shadow-[0_0_22px_rgba(16,185,129,0.5)] border border-emerald-400/30'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-800/40 border border-transparent'
+                          ? 'bg-gradient-to-r from-emerald-500 via-emerald-600 to-teal-600 text-white font-semibold shadow-[0_0_24px_rgba(16,185,129,0.5),inset_0_1px_1px_rgba(255,255,255,0.35)] border border-emerald-400/40 translate-x-1'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-800/60 hover:border-white/10 border border-transparent hover:translate-x-1 hover:shadow-[0_4px_20px_rgba(0,0,0,0.4)]'
                       )}
                     >
-                      <Icon
+                      {/* Glow de fundo sutil no hover */}
+                      {!active && (
+                        <div
+                          className="pointer-events-none absolute -left-10 -top-10 h-24 w-24 rounded-full opacity-0 group-hover/menu:opacity-35 blur-xl transition-opacity duration-300"
+                          style={{ backgroundColor: item.shadow }}
+                        />
+                      )}
+
+                      {/* Squircle Icon / Imagem com Degradê Vibrante */}
+                      <div
                         className={cn(
-                          'h-[18px] w-[18px] shrink-0 transition-colors',
-                          active ? 'text-white' : 'text-slate-400 group-hover/menu:text-slate-200'
+                          'relative h-8 w-8 rounded-xl shrink-0 flex items-center justify-center transition-all duration-300 overflow-hidden shadow-md',
+                          active
+                            ? 'bg-white/20 text-white shadow-[0_0_12px_rgba(255,255,255,0.4)] ring-1 ring-white/40'
+                            : `bg-gradient-to-br ${item.gradient} text-white group-hover/menu:scale-110 group-hover/menu:rotate-2 group-hover/menu:shadow-[0_0_15px_${item.shadow}]`
                         )}
-                      />
-                      {visibleLabel && <span className="truncate">{item.label}</span>}
-                    </span>
+                      >
+                        {item.avatarImg && !active ? (
+                          <img
+                            src={item.avatarImg}
+                            alt={item.label}
+                            className="h-full w-full object-cover rounded-xl"
+                            onError={(e) => {
+                              (e.target as HTMLElement).style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <Icon
+                            className={cn(
+                              'h-4 w-4 shrink-0 transition-transform duration-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]',
+                              active ? 'text-white' : 'text-white stroke-[2.2]'
+                            )}
+                          />
+                        )}
+                      </div>
+
+                      {visibleLabel && (
+                        <div className="flex-1 min-w-0 flex items-center justify-between gap-1.5">
+                          <span
+                            className={cn(
+                              'truncate text-[13px] transition-colors duration-200',
+                              active
+                                ? 'text-white font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]'
+                                : 'text-slate-300 group-hover/menu:text-white'
+                            )}
+                          >
+                            {item.label}
+                          </span>
+
+                          {/* Badges e Indicadores */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            {item.badge && (
+                              <span
+                                className={cn(
+                                  'px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shadow-sm transition-transform duration-200 group-hover/menu:scale-105',
+                                  active
+                                    ? 'bg-white/20 text-white border-white/30'
+                                    : item.badgeColor || 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+                                )}
+                              >
+                                {item.badge}
+                              </span>
+                            )}
+
+                            {active ? (
+                              <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_#ffffff] animate-pulse ml-0.5" />
+                            ) : (
+                              <ChevronRight className="h-3.5 w-3.5 text-slate-500 opacity-0 -translate-x-1 group-hover/menu:opacity-70 group-hover/menu:translate-x-0 transition-all duration-200" />
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </Link>
                 );
               })}
@@ -348,25 +425,38 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
           {visibleLabel ? (
             <div className="flex flex-col gap-2.5">
               {/* Card de Usuário com Foto de Família, Nome e Email */}
-              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900/70 p-2.5 backdrop-blur-md hover:border-emerald-500/30 transition-colors cursor-pointer group">
-                <img
-                  src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"
-                  alt="Carlos Horst"
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-500/40 group-hover:ring-emerald-400"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';
-                  }}
-                />
+              <Link
+                href="/profile"
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 rounded-2xl border border-white/10 bg-gradient-to-br from-slate-900/80 to-slate-950/80 p-2.5 backdrop-blur-md hover:border-emerald-500/40 hover:shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all duration-300 cursor-pointer group"
+              >
+                <div className="relative">
+                  <img
+                    src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"
+                    alt="Carlos Horst"
+                    className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-500/50 group-hover:ring-emerald-400 transition-all"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';
+                    }}
+                  />
+                  {/* Status dot Online */}
+                  <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-slate-950 shadow-[0_0_8px_#10b981]" />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-white">
-                    Carlos Horst
-                  </p>
-                  <p className="truncate text-[10px] text-slate-400">
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">
+                      Carlos Horst
+                    </p>
+                    <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                      PRO
+                    </span>
+                  </div>
+                  <p className="truncate text-[10.5px] text-slate-400">
                     chorstson.sul@gmail.com
                   </p>
                 </div>
-                <span className="text-slate-400 text-xs">⌄</span>
-              </div>
+                <ChevronRight className="text-slate-400 group-hover:text-emerald-400 transition-all group-hover:translate-x-0.5 h-4 w-4" />
+              </Link>
 
               {/* Botões Tema e Sair lado a lado */}
               <div className="flex items-center gap-2">
