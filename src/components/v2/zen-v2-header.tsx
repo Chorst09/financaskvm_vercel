@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { useSession } from 'next-auth/react';
 import { Search, Bell, Calendar, ChevronDown, Menu } from 'lucide-react';
 import { format, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -20,10 +21,14 @@ export function ZenV2Header({
   onSearch,
   onMenuToggle,
   userImage,
-  userName = "Família",
+  userName,
 }: ZenV2HeaderProps) {
+  const { data: session } = useSession();
   const [searchTerm, setSearchTerm] = useState('');
   const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
+
+  const resolvedUserName = userName || session?.user?.name || "Carlos Horst";
+  const resolvedUserImage = userImage || session?.user?.image || "https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face";
 
   const formattedMonth = format(currentDate, "MMMM 'de' yyyy", { locale: ptBR });
   const displayMonth = formattedMonth.charAt(0).toUpperCase() + formattedMonth.slice(1);
@@ -120,12 +125,12 @@ export function ZenV2Header({
           </span>
         </button>
 
-        {/* Avatar Circular da Família com Anel Dourado */}
-        <div className="relative group cursor-pointer">
+        {/* Avatar Circular do Usuário Conectado com Anel Dourado */}
+        <div className="relative group cursor-pointer" title={`Perfil de ${resolvedUserName}`}>
           <div className="h-10 w-10 rounded-full p-[2px] bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-500 shadow-lg">
             <img
-              src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"
-              alt="Família"
+              src={resolvedUserImage}
+              alt={resolvedUserName}
               className="h-full w-full rounded-full object-cover"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';

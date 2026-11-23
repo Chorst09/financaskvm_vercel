@@ -432,8 +432,8 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
               >
                 <div className="relative">
                   <img
-                    src="https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"
-                    alt="Carlos Horst"
+                    src={session?.user?.image || "https://images.unsplash.com/photo-1511895426328-dc8714191300?w=100&h=100&fit=crop&crop=face"}
+                    alt={session?.user?.name || "Carlos Horst"}
                     className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-500/50 group-hover:ring-emerald-400 transition-all"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';
@@ -445,14 +445,14 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <p className="truncate text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">
-                      Carlos Horst
+                      {session?.user?.name || "Carlos Horst"}
                     </p>
                     <span className="px-1.5 py-0.2 rounded-full text-[8.5px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                       PRO
                     </span>
                   </div>
                   <p className="truncate text-[10.5px] text-slate-400">
-                    chorstson.sul@gmail.com
+                    {session?.user?.email || "chorstson.sul@gmail.com"}
                   </p>
                 </div>
                 <ChevronRight className="text-slate-400 group-hover:text-emerald-400 transition-all group-hover:translate-x-0.5 h-4 w-4" />
