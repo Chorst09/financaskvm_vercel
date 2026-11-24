@@ -104,3 +104,34 @@ test('November carries October deficit and December pulls November closing balan
   assert.equal(jan.openingBalance, -283.66);
   assert.equal(jan.balance, -283.66);
 });
+
+test('December 2025 empty and January 2026 starts with 0 opening balance and carries deficit to February 2026', () => {
+  const janTxs = [
+    entry('2026-01-05', 'income', 18793.59, 'completed', 'Receitas diversas'),
+    entry('2026-01-10', 'expense', 20957.92, 'completed', 'Despesas diversas'),
+  ];
+
+  // Dezembro 2025: tudo zerado
+  const dec25 = calculateTransactionMonthSummary(janTxs, new Date(2025, 11, 1));
+  assert.equal(dec25.openingBalance, 0);
+  assert.equal(dec25.totalIncome, 0);
+  assert.equal(dec25.totalExpenses, 0);
+  assert.equal(dec25.monthlyNet, 0);
+  assert.equal(dec25.balance, 0);
+
+  // Janeiro 2026: saldo anterior é 0.00 (vindo de dez/2025 zerado)
+  const jan26 = calculateTransactionMonthSummary(janTxs, new Date(2026, 0, 1));
+  assert.equal(jan26.openingBalance, 0);
+  assert.equal(jan26.totalIncome, 18793.59);
+  assert.equal(jan26.totalExpenses, 20957.92);
+  assert.equal(jan26.monthlyNet, -2164.33);
+  assert.equal(jan26.balance, -2164.33);
+
+  // Fevereiro 2026: saldo anterior herda o saldo final de janeiro (-2164.33)
+  const feb26 = calculateTransactionMonthSummary(janTxs, new Date(2026, 1, 1));
+  assert.equal(feb26.openingBalance, -2164.33);
+  assert.equal(feb26.totalIncome, 0);
+  assert.equal(feb26.totalExpenses, 0);
+  assert.equal(feb26.monthlyNet, 0);
+  assert.equal(feb26.balance, -2164.33);
+});

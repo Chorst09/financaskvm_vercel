@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { Landmark, ArrowDownToLine, ArrowUp, Wallet } from 'lucide-react';
 import { ZenV2HeaderBanner } from './zen-v2-header-banner';
 import { ZenV2KpiCards } from './zen-v2-kpi-cards';
 import { ZenV2CashflowChart } from './zen-v2-cashflow-chart';
@@ -30,16 +31,46 @@ export function ZenV2Dashboard() {
         onSearch={setSearchTerm}
       />
 
-      {/* 3. 4 Cards KPI Neon Glass (Saldo: R$ 12.450,30 | Receitas: R$ 8.750,00 | Despesas: R$ 6.320,70 | Patrimônio: R$ 48.920,15) */}
+      {/* 3. 4 Cards KPI Neon Glass - Fluxo Contábil: Saldo Anterior -> Receitas -> Despesas -> Saldo Final */}
       <ZenV2KpiCards
-        saldoTotal={12450.30}
-        saldoDelta="+3,2%"
-        receitasMes={8750.00}
-        receitasDelta="+12,5%"
-        despesasMes={6320.70}
-        despesasDelta="-8,1%"
-        patrimonioTotal={48920.15}
-        patrimonioDelta="+5,7%"
+        cards={[
+          {
+            title: "Saldo Anterior",
+            value: "R$ 10.021,00",
+            delta: "+ Saldo positivo",
+            isPositiveDelta: true,
+            foot: "Posição inicial de Novembro",
+            icon: Landmark,
+            variant: "cyan",
+          },
+          {
+            title: "Receitas do Mês",
+            value: "R$ 8.750,00",
+            delta: "14 entradas",
+            isPositiveDelta: true,
+            foot: "Total creditado no período",
+            icon: ArrowDownToLine,
+            variant: "emerald",
+          },
+          {
+            title: "Despesas do Mês",
+            value: "R$ 6.320,70",
+            delta: "32 saídas",
+            isPositiveDelta: false,
+            foot: "Total debitado no período",
+            icon: ArrowUp,
+            variant: "rose",
+          },
+          {
+            title: "Saldo Final",
+            value: "R$ 12.450,30",
+            delta: "+ R$ 2.429,30 (Superávit)",
+            isPositiveDelta: true,
+            foot: "Saldo Anterior + Receitas − Despesas",
+            icon: Wallet,
+            variant: "emerald",
+          },
+        ]}
       />
 
       {/* 4. Linha do Meio: Fluxo Financeiro Últimos 6 meses (65%) e Minhas Metas (35%) */}

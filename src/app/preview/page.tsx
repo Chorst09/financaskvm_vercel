@@ -20,7 +20,10 @@ import {
   Calendar,
   Layers,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Landmark,
+  ArrowDownToLine,
+  ArrowUp
 } from 'lucide-react';
 
 export default function PreviewPage() {
@@ -110,16 +113,46 @@ export default function PreviewPage() {
                 </div>
               </ZenV2ModuleHeader>
 
-              {/* 4 Cards Neon KPI */}
+              {/* 4 Cards Neon KPI - Fluxo Contábil: Saldo Anterior -> Receitas -> Despesas -> Saldo Final */}
               <ZenV2KpiCards
-                saldoTotal={12450.30}
-                saldoDelta="+3,2%"
-                receitasMes={8750.00}
-                receitasDelta="+12,5%"
-                despesasMes={6320.70}
-                despesasDelta="-8,1%"
-                patrimonioTotal={48920.15}
-                patrimonioDelta="+5,7%"
+                cards={[
+                  {
+                    title: "Saldo Anterior",
+                    value: "R$ 10.021,00",
+                    delta: "+ Saldo positivo",
+                    isPositiveDelta: true,
+                    foot: "Posição inicial de Novembro",
+                    icon: Landmark,
+                    variant: "cyan",
+                  },
+                  {
+                    title: "Receitas do Mês",
+                    value: "R$ 8.750,00",
+                    delta: "14 entradas",
+                    isPositiveDelta: true,
+                    foot: "Total creditado no período",
+                    icon: ArrowDownToLine,
+                    variant: "emerald",
+                  },
+                  {
+                    title: "Despesas do Mês",
+                    value: "R$ 6.320,70",
+                    delta: "32 saídas",
+                    isPositiveDelta: false,
+                    foot: "Total debitado no período",
+                    icon: ArrowUp,
+                    variant: "rose",
+                  },
+                  {
+                    title: "Saldo Final",
+                    value: "R$ 12.450,30",
+                    delta: "+ R$ 2.429,30 (Superávit)",
+                    isPositiveDelta: true,
+                    foot: "Saldo Anterior + Receitas − Despesas",
+                    icon: Wallet,
+                    variant: "emerald",
+                  },
+                ]}
               />
 
               {/* Grid com Gráficos 3D Modernos */}
@@ -199,16 +232,46 @@ export default function PreviewPage() {
                 </div>
               </ZenV2ModuleHeader>
 
-              {/* 4 Cards Neon KPI */}
+              {/* 4 Cards Neon KPI - Fluxo Contábil: Saldo Anterior -> Receitas -> Despesas -> Saldo Final */}
               <ZenV2KpiCards
-                saldoTotal={12450.30}
-                saldoDelta="+3,2%"
-                receitasMes={8750.00}
-                receitasDelta="+12,5%"
-                despesasMes={6320.70}
-                despesasDelta="-8,1%"
-                patrimonioTotal={48920.15}
-                patrimonioDelta="+5,7%"
+                cards={[
+                  {
+                    title: "Saldo Anterior",
+                    value: "R$ 10.021,00",
+                    delta: "+ Saldo positivo",
+                    isPositiveDelta: true,
+                    foot: "Posição inicial de Novembro",
+                    icon: Landmark,
+                    variant: "cyan",
+                  },
+                  {
+                    title: "Receitas do Mês",
+                    value: "R$ 8.750,00",
+                    delta: "14 entradas",
+                    isPositiveDelta: true,
+                    foot: "Total creditado no período",
+                    icon: ArrowDownToLine,
+                    variant: "emerald",
+                  },
+                  {
+                    title: "Despesas do Mês",
+                    value: "R$ 6.320,70",
+                    delta: "32 saídas",
+                    isPositiveDelta: false,
+                    foot: "Total debitado no período",
+                    icon: ArrowUp,
+                    variant: "rose",
+                  },
+                  {
+                    title: "Saldo Final",
+                    value: "R$ 12.450,30",
+                    delta: "+ R$ 2.429,30 (Superávit)",
+                    isPositiveDelta: true,
+                    foot: "Saldo Anterior + Receitas − Despesas",
+                    icon: Wallet,
+                    variant: "emerald",
+                  },
+                ]}
               />
 
               {/* Tabela de Lançamentos Estilo Dark Neon Glass */}

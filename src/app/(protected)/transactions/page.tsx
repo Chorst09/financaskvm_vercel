@@ -19,6 +19,8 @@ import {
   Wallet,
   ArrowUpRight,
   ArrowDownLeft,
+  ArrowDownToLine,
+  ArrowUp,
   CreditCard as CardIcon,
   Landmark,
   ShoppingCart,
@@ -252,8 +254,22 @@ export default function Transactions() {
     return isInMonth && t.type === transactionTypeFilter;
   });
 
-  const { openingBalance, totalIncome, totalExpenses, balance } =
+  const { openingBalance, totalIncome, totalExpenses, monthlyNet, balance } =
     calculateTransactionMonthSummary(transactions, currentDate);
+
+  const monthCompletedTransactions = transactions.filter(t => {
+    const match = /^(\d{4})-(\d{2})-\d{2}/.exec(t.date);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    return (
+      year === currentDate.getFullYear() &&
+      month === currentDate.getMonth() &&
+      isCompletedLikeStatus(t.status)
+    );
+  });
+  const incomeCount = monthCompletedTransactions.filter(t => t.type === 'income').length;
+  const expenseCount = monthCompletedTransactions.filter(t => t.type === 'expense').length;
 
   const now = new Date();
   const isCurrentMonth =
@@ -322,16 +338,56 @@ export default function Transactions() {
         </button>
       </ZenV2ModuleHeader>
 
-      {/* 4 Cards Neon Glass Exatos do Padrão Oficial */}
+      {/* 4 Cards Neon Glass Exatos do Padrão Oficial - Fluxo Contábil: Saldo Anterior -> Receitas -> Despesas -> Saldo Final */}
       <ZenV2KpiCards
-        saldoTotal={balance}
-        saldoDelta={balance >= openingBalance ? `+${(((balance - openingBalance) / (Math.abs(openingBalance) || 1)) * 100).toFixed(1)}%` : `${(((balance - openingBalance) / (Math.abs(openingBalance) || 1)) * 100).toFixed(1)}%`}
-        receitasMes={totalIncome}
-        receitasDelta="+100%"
-        despesasMes={totalExpenses}
-        despesasDelta="-100%"
-        patrimonioTotal={openingBalance}
-        patrimonioDelta="Saldo Inicial"
+        cards={[
+          {
+            title: 'Saldo Anterior',
+            value: openingBalance,
+            delta:
+              openingBalance > 0
+                ? '+ Saldo positivo'
+                : openingBalance < 0
+                ? '- Saldo devedor'
+                : 'Saldo zerado',
+            isPositiveDelta: openingBalance >= 0,
+            foot: `Posição inicial de ${monthNames[currentDate.getMonth()]}`,
+            icon: Landmark,
+            variant: openingBalance > 0 ? 'cyan' : openingBalance < 0 ? 'rose' : 'cyan',
+          },
+          {
+            title: 'Receitas do Mês',
+            value: totalIncome,
+            delta: `${incomeCount} entrada${incomeCount === 1 ? '' : 's'}`,
+            isPositiveDelta: true,
+            foot: 'Total creditado no período',
+            icon: ArrowDownToLine,
+            variant: 'emerald',
+          },
+          {
+            title: 'Despesas do Mês',
+            value: totalExpenses,
+            delta: `${expenseCount} saída${expenseCount === 1 ? '' : 's'}`,
+            isPositiveDelta: false,
+            foot: 'Total debitado no período',
+            icon: ArrowUp,
+            variant: 'rose',
+          },
+          {
+            title: 'Saldo Final',
+            value: balance,
+            delta:
+              monthlyNet > 0
+                ? `+ R$ ${monthlyNet.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Superávit)`
+                : monthlyNet < 0
+                ? `- R$ ${Math.abs(monthlyNet).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Déficit)`
+                : 'R$ 0,00 (Neutro)',
+            isPositiveDelta: balance >= 0,
+            foot: 'Saldo Anterior + Receitas − Despesas',
+            icon: Wallet,
+            variant: balance >= 0 ? 'emerald' : 'rose',
+          },
+        ]}
       />
 
       {error && (

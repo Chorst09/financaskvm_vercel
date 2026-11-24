@@ -6,11 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Scale, Wallet, Plus, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Scale, Wallet, Plus, Sparkles, Landmark, ArrowDownToLine, ArrowUp } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useTransactions } from '@/hooks/useTransactions';
 import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
+import { calculateTransactionMonthSummary } from '@/lib/transaction-month-summary';
 
 // Importar componentes modernos
 import { PageTransition, StaggerContainer, StaggerItem } from '@/components/ui/page-transition';
@@ -73,35 +74,20 @@ export default function Dashboard() {
     return transaction.amount;
   };
 
+  // Calcular resumo contábil do mês com histórico cumulativo correto
+  const { openingBalance, totalIncome, totalExpenses, monthlyNet, balance } =
+    calculateTransactionMonthSummary(transactions, currentMonth);
+
   const monthCompletedTransactions = completedTransactions.filter((t) => {
-    const date = new Date(t.date);
-    return date >= monthStart && date < nextMonthStart;
+    const match = /^(\d{4})-(\d{2})-\d{2}/.exec(t.date);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    return year === currentMonth.getFullYear() && month === currentMonth.getMonth();
   });
 
-  // Calcular totais do mês
-  const monthlyIncome = monthCompletedTransactions
-    .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
-
-  const monthlyExpenses = monthCompletedTransactions
-    .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + Math.abs(t.amount), 0);
-
-  const monthlyBalance = monthlyIncome - monthlyExpenses;
-
-  const openingBalance = completedTransactions
-    .filter((t) => {
-      const date = new Date(t.date);
-      return date >= yearStart && date < monthStart;
-    })
-    .reduce((sum, t) => sum + getSignedAmount(t), 0);
-
-  const accumulatedBalance = completedTransactions
-    .filter((t) => {
-      const date = new Date(t.date);
-      return date >= yearStart && date <= monthEnd;
-    })
-    .reduce((sum, t) => sum + getSignedAmount(t), 0);
+  const incomeCount = monthCompletedTransactions.filter(t => t.type === 'income').length;
+  const expenseCount = monthCompletedTransactions.filter(t => t.type === 'expense').length;
 
   // Pegar as 5 transações mais recentes
   const recentTransactions = transactions
@@ -206,16 +192,56 @@ export default function Dashboard() {
           </button>
         </ZenV2ModuleHeader>
 
-        {/* 4 Cards Neon Glass Exatos como no Mockup Oficial */}
+        {/* 4 Cards Neon Glass Exatos como no Mockup Oficial - Fluxo Contábil: Saldo Anterior -> Receitas -> Despesas -> Saldo Final */}
         <ZenV2KpiCards
-          saldoTotal={accumulatedBalance}
-          saldoDelta="+3,2%"
-          receitasMes={monthlyIncome}
-          receitasDelta="+12,5%"
-          despesasMes={monthlyExpenses}
-          despesasDelta="-8,1%"
-          patrimonioTotal={accumulatedBalance > 0 ? accumulatedBalance * 1.8 + 25000 : 48920.15}
-          patrimonioDelta="+5,7%"
+          cards={[
+            {
+              title: 'Saldo Anterior',
+              value: openingBalance,
+              delta:
+                openingBalance > 0
+                  ? '+ Saldo positivo'
+                  : openingBalance < 0
+                  ? '- Saldo devedor'
+                  : 'Saldo zerado',
+              isPositiveDelta: openingBalance >= 0,
+              foot: `Posição inicial de ${format(currentMonth, 'MMMM', { locale: ptBR })}`,
+              icon: Landmark,
+              variant: openingBalance > 0 ? 'cyan' : openingBalance < 0 ? 'rose' : 'cyan',
+            },
+            {
+              title: 'Receitas do Mês',
+              value: totalIncome,
+              delta: `${incomeCount} entrada${incomeCount === 1 ? '' : 's'}`,
+              isPositiveDelta: true,
+              foot: 'Total creditado no período',
+              icon: ArrowDownToLine,
+              variant: 'emerald',
+            },
+            {
+              title: 'Despesas do Mês',
+              value: totalExpenses,
+              delta: `${expenseCount} saída${expenseCount === 1 ? '' : 's'}`,
+              isPositiveDelta: false,
+              foot: 'Total debitado no período',
+              icon: ArrowUp,
+              variant: 'rose',
+            },
+            {
+              title: 'Saldo Final',
+              value: balance,
+              delta:
+                monthlyNet > 0
+                  ? `+ R$ ${monthlyNet.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Superávit)`
+                  : monthlyNet < 0
+                  ? `- R$ ${Math.abs(monthlyNet).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Déficit)`
+                  : 'R$ 0,00 (Neutro)',
+              isPositiveDelta: balance >= 0,
+              foot: 'Saldo Anterior + Receitas − Despesas',
+              icon: Wallet,
+              variant: balance >= 0 ? 'emerald' : 'rose',
+            },
+          ]}
         />
 
         {/* Alertas de Vencimento */}
