@@ -190,7 +190,11 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
 
     loadBranding();
     window.addEventListener('branding-updated', loadBranding);
-    return () => window.removeEventListener('branding-updated', loadBranding);
+    window.addEventListener('storage', loadBranding);
+    return () => {
+      window.removeEventListener('branding-updated', loadBranding);
+      window.removeEventListener('storage', loadBranding);
+    };
   }, []);
 
   useEffect(() => {
@@ -278,25 +282,60 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
               className="flex flex-col items-center group transition-transform duration-300 hover:scale-[1.02] text-center select-none"
             >
               {visibleLabel ? (
-                <div className="flex flex-col items-center justify-center relative">
-                  {/* Glow sutil atrás do Zen */}
-                  <div className="pointer-events-none absolute top-4 h-12 w-28 rounded-full bg-emerald-500/20 blur-xl opacity-75 group-hover:opacity-100 transition-opacity" />
-                  <span className="text-[26px] font-black tracking-tight text-white leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
-                    Finanças
-                  </span>
-                  <span className="text-[26px] font-black tracking-tight text-[#10b981] leading-tight mt-0.5 drop-shadow-[0_0_16px_rgba(16,185,129,0.7)] group-hover:drop-shadow-[0_0_22px_rgba(16,185,129,0.95)] transition-all">
-                    Zen
-                  </span>
-                  <p className="text-[11.5px] font-medium text-slate-300 mt-1.5 tracking-tight flex items-center gap-1.5">
-                    <span>Sua família no controle</span>
-                    <span className="inline-block animate-pulse text-emerald-400">✨</span>
-                  </p>
-                </div>
+                branding?.logoUrl ? (
+                  <div className="flex flex-col items-center justify-center relative py-1 px-2">
+                    {/* Glow neon sutil atrás do logo */}
+                    <div className="pointer-events-none absolute h-16 w-32 rounded-full bg-emerald-500/20 blur-xl opacity-75 group-hover:opacity-100 transition-opacity" />
+                    <img
+                      src={branding.logoUrl}
+                      alt={branding.companyName || "Logo"}
+                      className="max-h-16 max-w-[200px] w-auto h-auto object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] transition-transform duration-300 group-hover:scale-105"
+                      onError={() => {
+                        setBranding((prev) => ({ ...prev, logoUrl: undefined }));
+                      }}
+                    />
+                    {branding.companyName && branding.companyName.trim() !== '' && branding.companyName !== 'Finanças Zen' && (
+                      <span className="text-[11.5px] font-semibold text-slate-300 mt-1.5 tracking-tight truncate max-w-[200px]">
+                        {branding.companyName}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center relative">
+                    {/* Glow sutil atrás do Zen */}
+                    <div className="pointer-events-none absolute top-4 h-12 w-28 rounded-full bg-emerald-500/20 blur-xl opacity-75 group-hover:opacity-100 transition-opacity" />
+                    <span className="text-[26px] font-black tracking-tight text-white leading-none drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+                      {branding?.companyName ? branding.companyName.split(' ')[0] : 'Finanças'}
+                    </span>
+                    <span className="text-[26px] font-black tracking-tight text-[#10b981] leading-tight mt-0.5 drop-shadow-[0_0_16px_rgba(16,185,129,0.7)] group-hover:drop-shadow-[0_0_22px_rgba(16,185,129,0.95)] transition-all">
+                      {branding?.companyName && branding.companyName.split(' ').length > 1
+                        ? branding.companyName.split(' ').slice(1).join(' ')
+                        : (!branding?.companyName ? 'Zen' : '')}
+                    </span>
+                    <p className="text-[11.5px] font-medium text-slate-300 mt-1.5 tracking-tight flex items-center gap-1.5">
+                      <span>Sua família no controle</span>
+                      <span className="inline-block animate-pulse text-emerald-400">✨</span>
+                    </p>
+                  </div>
+                )
               ) : (
-                <div className="flex flex-col items-center justify-center py-1">
-                  <span className="text-xl font-black text-white leading-none">F</span>
-                  <span className="text-xl font-black text-[#10b981] leading-none mt-0.5">Z</span>
-                </div>
+                branding?.logoUrl ? (
+                  <div className="flex flex-col items-center justify-center py-1">
+                    <img
+                      src={branding.logoUrl}
+                      alt={branding.companyName || "Logo"}
+                      className="h-9 w-9 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+                      onError={() => {
+                        setBranding((prev) => ({ ...prev, logoUrl: undefined }));
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-1">
+                    <span className="text-xl font-black text-white leading-none">F</span>
+                    <span className="text-xl font-black text-[#10b981] leading-none mt-0.5">Z</span>
+                  </div>
+                )
               )}
             </Link>
           </div>

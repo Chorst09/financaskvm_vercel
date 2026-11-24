@@ -60,7 +60,16 @@ export function BrandingCustomization() {
         const base64 = e.target?.result as string;
         const newBranding = { ...tempBranding, logoUrl: base64 };
         setTempBranding(newBranding);
-        setSaved(false);
+        // Salvar imediatamente no localStorage e sincronizar a sidebar em tempo real
+        localStorage.setItem('branding-settings', JSON.stringify(newBranding));
+        setSaved(true);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('branding-updated'));
+        }
+        toast({
+          title: 'Logo atualizado',
+          description: 'Seu logo foi salvo e aplicado na barra lateral.',
+        });
       };
       reader.readAsDataURL(file);
     } catch (error) {
@@ -101,11 +110,21 @@ export function BrandingCustomization() {
   const handleRemoveLogo = () => {
     const newBranding = { ...tempBranding, logoUrl: undefined };
     setTempBranding(newBranding);
-    setSaved(false);
+    localStorage.setItem('branding-settings', JSON.stringify(newBranding));
+    setSaved(true);
     
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('branding-updated'));
+    }
+
+    toast({
+      title: 'Logo removido',
+      description: 'O logo padrão Finanças Zen foi restaurado.',
+    });
   };
 
   return (
