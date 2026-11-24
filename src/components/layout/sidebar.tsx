@@ -283,19 +283,19 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
             >
               {visibleLabel ? (
                 branding?.logoUrl ? (
-                  <div className="flex flex-col items-center justify-center relative py-1 px-2">
-                    {/* Glow neon sutil atrás do logo */}
-                    <div className="pointer-events-none absolute h-16 w-32 rounded-full bg-emerald-500/20 blur-xl opacity-75 group-hover:opacity-100 transition-opacity" />
+                  <div className="flex flex-col items-center justify-center relative py-1 px-1">
+                    {/* Glow neon sutil atrás do logo aumentado */}
+                    <div className="pointer-events-none absolute h-28 w-44 rounded-full bg-emerald-500/20 blur-2xl opacity-75 group-hover:opacity-100 transition-opacity" />
                     <img
                       src={branding.logoUrl}
                       alt={branding.companyName || "Logo"}
-                      className="max-h-16 max-w-[200px] w-auto h-auto object-contain drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] transition-transform duration-300 group-hover:scale-105"
+                      className="max-h-[118px] sm:max-h-[124px] max-w-[215px] w-auto h-auto object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)] transition-transform duration-300 group-hover:scale-105"
                       onError={() => {
                         setBranding((prev) => ({ ...prev, logoUrl: undefined }));
                       }}
                     />
                     {branding.companyName && branding.companyName.trim() !== '' && branding.companyName !== 'Finanças Zen' && (
-                      <span className="text-[11.5px] font-semibold text-slate-300 mt-1.5 tracking-tight truncate max-w-[200px]">
+                      <span className="text-[11.5px] font-semibold text-slate-300 mt-2 tracking-tight truncate max-w-[210px]">
                         {branding.companyName}
                       </span>
                     )}
@@ -324,7 +324,7 @@ export default function Sidebar({ mobileOpen, onMobileClose, currentPath }: Side
                     <img
                       src={branding.logoUrl}
                       alt={branding.companyName || "Logo"}
-                      className="h-9 w-9 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
+                      className="h-12 w-12 object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"
                       onError={() => {
                         setBranding((prev) => ({ ...prev, logoUrl: undefined }));
                       }}
