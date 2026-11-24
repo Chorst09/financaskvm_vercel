@@ -113,7 +113,8 @@ export default function BankAccounts() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { accounts, loading, error, refetch } = useBankAccounts();
-  const { criticalAccounts, accountsUsingLimit } = useLimitAlerts();
+  const safeAccounts = Array.isArray(accounts) ? accounts.filter(Boolean) : [];
+  const { criticalAccounts, accountsUsingLimit } = useLimitAlerts(safeAccounts);
   const [showForm, setShowForm] = useState(false);
   const [editingAccount, setEditingAccount] = useState<BankAccount | null>(null);
   const { toast } = useToast();
@@ -123,8 +124,6 @@ export default function BankAccounts() {
       router.push('/auth/signin');
     }
   }, [status, router]);
-
-  const safeAccounts = Array.isArray(accounts) ? accounts.filter(Boolean) : [];
 
   const handleOpenFormForAdd = () => {
     setEditingAccount(null);
