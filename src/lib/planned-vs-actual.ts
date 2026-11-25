@@ -113,12 +113,17 @@ export function analyzeComparison(
   };
   forecasts.forEach((item) => process(item, true));
   transactions.forEach((item) => process(item, false));
+  const roundCents = (value: number) => Math.round(value * 100) / 100;
   const rows = Array.from(categories.values())
     .map((row) => {
-      row.variance =
+      row.forecasted = roundCents(row.forecasted);
+      row.realized = roundCents(row.realized);
+      row.pending = roundCents(row.pending);
+      row.variance = roundCents(
         row.type === "income"
           ? row.realized - row.forecasted
-          : row.forecasted - row.realized;
+          : row.forecasted - row.realized,
+      );
       row.execution =
         row.forecasted > 0 ? (row.realized / row.forecasted) * 100 : null;
       row.status =
@@ -135,8 +140,12 @@ export function analyzeComparison(
         a.category.localeCompare(b.category, "pt-BR"),
     );
   monthly.forEach((item) => {
-    item.forecastedBalance = item.forecastedIncome - item.forecastedExpense;
-    item.realizedBalance = item.realizedIncome - item.realizedExpense;
+    item.forecastedIncome = roundCents(item.forecastedIncome);
+    item.realizedIncome = roundCents(item.realizedIncome);
+    item.forecastedExpense = roundCents(item.forecastedExpense);
+    item.realizedExpense = roundCents(item.realizedExpense);
+    item.forecastedBalance = roundCents(item.forecastedIncome - item.forecastedExpense);
+    item.realizedBalance = roundCents(item.realizedIncome - item.realizedExpense);
   });
   const total = (
     type: "income" | "expense",

@@ -172,7 +172,8 @@ export function ChartPanel3D({
                         activeIndex={0}
                         activeShape={<Pie3DShape />}
                         inactiveShape={<Pie3DShape />}
-                        isAnimationActive={false}
+                        isAnimationActive={true}
+                        animationDuration={700}
                       >
                         {slices.map((row, i) => (
                           <Cell key={`${row.name}-${i}`} fill={row.color} />
@@ -239,7 +240,8 @@ export function ChartPanel3D({
                         maxBarSize={52}
                         shape={<Bar3DShape />}
                         activeBar={<Bar3DShape />}
-                        isAnimationActive={false}
+                        isAnimationActive={true}
+                        animationDuration={700}
                       >
                         {colored.map((row, i) => (
                           <Cell key={`${row.name}-${i}`} fill={row.color} />

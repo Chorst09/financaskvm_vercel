@@ -44,10 +44,12 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
+import { getTransactionSortTime, isCompletedLikeStatus, isTransactionInMonth } from '@/lib/transaction-helpers';
 import { calculateTransactionMonthSummary } from '@/lib/transaction-month-summary';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
+import { AccountingWaterfall2DChart, MonthlyPulse2DChart } from '@/components/analytics/financial-2d-charts';
+import { dailyCashFlow } from '@/lib/financial-analysis';
 import { cn } from '@/lib/utils';
 
 function getCategorySquircle(categoryName?: string, type?: string) {
@@ -245,29 +247,20 @@ export default function Transactions() {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
   };
 
-  const filteredTransactions = transactions.filter(t => {
-    const transactionDate = new Date(t.date);
-    const isInMonth = transactionDate.getMonth() === currentDate.getMonth() &&
-           transactionDate.getFullYear() === currentDate.getFullYear();
-    
-    if (transactionTypeFilter === 'all') return isInMonth;
-    return isInMonth && t.type === transactionTypeFilter;
-  });
+  const filteredTransactions = transactions
+    .filter(t => {
+      const isInMonth = isTransactionInMonth(t.date, currentDate);
+      if (transactionTypeFilter === 'all') return isInMonth;
+      return isInMonth && t.type === transactionTypeFilter;
+    })
+    .sort((a, b) => getTransactionSortTime(b.date) - getTransactionSortTime(a.date));
 
   const { openingBalance, totalIncome, totalExpenses, monthlyNet, balance } =
     calculateTransactionMonthSummary(transactions, currentDate);
 
-  const monthCompletedTransactions = transactions.filter(t => {
-    const match = /^(\d{4})-(\d{2})-\d{2}/.exec(t.date);
-    if (!match) return false;
-    const year = Number(match[1]);
-    const month = Number(match[2]) - 1;
-    return (
-      year === currentDate.getFullYear() &&
-      month === currentDate.getMonth() &&
-      isCompletedLikeStatus(t.status)
-    );
-  });
+  const monthCompletedTransactions = transactions.filter(
+    t => isTransactionInMonth(t.date, currentDate) && isCompletedLikeStatus(t.status)
+  );
   const incomeCount = monthCompletedTransactions.filter(t => t.type === 'income').length;
   const expenseCount = monthCompletedTransactions.filter(t => t.type === 'expense').length;
 
@@ -395,6 +388,22 @@ export default function Transactions() {
           {error}
         </div>
       )}
+
+      {/* Gráficos 2D de Apoio Contábil e Pulso Diário */}
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <AccountingWaterfall2DChart
+          openingBalance={openingBalance}
+          totalIncome={totalIncome}
+          totalExpenses={totalExpenses}
+          balance={balance}
+        />
+        <MonthlyPulse2DChart
+          data={dailyCashFlow(
+            transactions,
+            `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`
+          )}
+        />
+      </div>
 
       {/* Modal Dialog Form */}
       <Dialog open={showForm} onOpenChange={handleCloseForm}>

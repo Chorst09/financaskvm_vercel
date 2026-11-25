@@ -44,10 +44,12 @@ import { getCategoryIcon, getCategoryByName, TRANSACTION_CATEGORIES } from '@/co
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { ForecastOverviewChart } from '@/components/forecasts/forecast-overview-chart';
-import { forecastMonthKey, forecastMagnitude, isCardForecast } from '@/lib/forecast-analysis';
+import { forecastMonthKey, forecastMagnitude, forecastMonthlyProjection, isCardForecast } from '@/lib/forecast-analysis';
 import { forecastCurrency } from '@/components/forecasts/forecast-chart-utils';
 import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
+import { Financial3DScene } from '@/components/ui/financial-3d-scene';
+import { AccountingWaterfall2DChart } from '@/components/analytics/financial-2d-charts';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
 import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
@@ -608,6 +610,30 @@ export default function ForecastsPage() {
             { name: 'Despesas', value: expenses, color: '#f43f5e' },
             { name: 'Resultado', value: balance, color: balance < 0 ? '#f59e0b' : '#0ea5e9' },
           ]} />
+          <AccountingWaterfall2DChart
+            title="Cascata da Previsão do Mês (2D)"
+            description="Fluxo previsto entre entradas, saídas planejadas e saldo projetado do mês selecionado."
+            openingBalance={0}
+            totalIncome={income}
+            totalExpenses={expenses}
+            balance={balance}
+          />
+          <div className="lg:col-span-2">
+            <Financial3DScene
+              title="Projeção 3D WebGL · Próximos 6 Meses"
+              description="Compare em 3D as receitas, despesas e saldos previstos para os próximos 6 meses."
+              data={forecastMonthlyProjection(
+                forecastItems.filter(item => selectedCategories.size === 0 || selectedCategories.has(item.category)),
+                selectedMonth,
+                6
+              ).map((p) => ({
+                label: format(p.date, 'MMM/yy', { locale: ptBR }),
+                income: p.income,
+                expense: p.expenses,
+                net: p.income - p.expenses,
+              }))}
+            />
+          </div>
         </div>
       </div>
 

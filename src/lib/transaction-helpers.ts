@@ -119,3 +119,40 @@ export function normalizeTransactionDateForUi(dateValue: string): string {
 
   return `${datePart}T12:00:00.000Z`;
 }
+
+/**
+ * Extrai a chave de mês calendário (YYYY-MM) independente de fuso horário.
+ */
+export function getTransactionMonthKey(dateValue?: string | null): string | null {
+  if (!dateValue) return null;
+  const match = /^(\d{4})-(\d{2})-\d{2}/.exec(dateValue.trim());
+  if (match) {
+    return `${match[1]}-${match[2]}`;
+  }
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return `${parsed.getUTCFullYear()}-${pad(parsed.getUTCMonth() + 1)}`;
+}
+
+/**
+ * Verifica se a transação pertence ao mês/ano selecionado sem sofrer deslocamento de fuso horário.
+ */
+export function isTransactionInMonth(dateValue: string | null | undefined, month: Date): boolean {
+  const key = getTransactionMonthKey(dateValue);
+  if (!key) return false;
+  const targetKey = `${month.getFullYear()}-${pad(month.getMonth() + 1)}`;
+  return key === targetKey;
+}
+
+/**
+ * Retorna timestamp seguro (meio-dia UTC para datas YYYY-MM-DD) para ordenação consistente.
+ */
+export function getTransactionSortTime(dateValue?: string | null): number {
+  if (!dateValue) return 0;
+  const prefix = extractDatePrefix(dateValue);
+  if (prefix) {
+    return Date.parse(`${prefix}T12:00:00.000Z`);
+  }
+  const parsed = Date.parse(dateValue);
+  return Number.isFinite(parsed) ? parsed : 0;
+}

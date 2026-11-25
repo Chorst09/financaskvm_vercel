@@ -15,7 +15,7 @@ export function Bar3DShape({ x = 0, y = 0, width = 0, height = 0, fill = "#0ea5e
   const geometry = prismGeometry(x, y, width, height, layout === "vertical");
   if (!geometry) return null;
   return (
-    <g className="chart-prism" data-chart-shape="bar-3d">
+    <g className="chart-prism transition-all duration-200 hover:brightness-125" data-chart-shape="bar-3d">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor={fill} />
@@ -44,7 +44,7 @@ export function Pie3DShape({ cx = 0, cy = 0, innerRadius = 0, outerRadius = 0, s
   const walls = pieWallPaths(cx, cy, innerRadius, outerRadius, startAngle, endAngle, depth);
   if (!walls) return null;
   return (
-    <g className="chart-slice" data-chart-shape="pie-3d">
+    <g className="chart-slice transition-all duration-200 hover:brightness-125" data-chart-shape="pie-3d">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0.8" y2="1">
           <stop offset="0" stopColor={fill} stopOpacity={0.82} />

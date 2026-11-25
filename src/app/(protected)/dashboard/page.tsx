@@ -10,7 +10,7 @@ import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Scale, Wallet, Plu
 import { format, startOfMonth, endOfMonth, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useTransactions } from '@/hooks/useTransactions';
-import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
+import { getTransactionSortTime, isCompletedLikeStatus, isTransactionInMonth } from '@/lib/transaction-helpers';
 import { calculateTransactionMonthSummary } from '@/lib/transaction-month-summary';
 
 // Importar componentes modernos
@@ -22,6 +22,9 @@ import { PageSkeleton } from '@/components/ui/loading-states';
 // Importar componentes de dashboard
 import { AiTips } from '@/components/dashboard/ai-tips';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
+import { Financial3DScene } from '@/components/ui/financial-3d-scene';
+import { AccountingWaterfall2DChart, MonthlyPulse2DChart } from '@/components/analytics/financial-2d-charts';
+import { dailyCashFlow } from '@/lib/financial-analysis';
 import { CreditCardLimitsOverview } from '@/components/dashboard/credit-card-limits-overview';
 import { UpcomingCreditCardBills } from '@/components/dashboard/upcoming-credit-card-bills';
 import { CreditCardForecastChart } from '@/components/dashboard/credit-card-forecast-chart';
@@ -78,30 +81,22 @@ export default function Dashboard() {
   const { openingBalance, totalIncome, totalExpenses, monthlyNet, balance } =
     calculateTransactionMonthSummary(transactions, currentMonth);
 
-  const monthCompletedTransactions = completedTransactions.filter((t) => {
-    const match = /^(\d{4})-(\d{2})-\d{2}/.exec(t.date);
-    if (!match) return false;
-    const year = Number(match[1]);
-    const month = Number(match[2]) - 1;
-    return year === currentMonth.getFullYear() && month === currentMonth.getMonth();
-  });
+  const monthCompletedTransactions = completedTransactions.filter((t) =>
+    isTransactionInMonth(t.date, currentMonth)
+  );
 
   const incomeCount = monthCompletedTransactions.filter(t => t.type === 'income').length;
   const expenseCount = monthCompletedTransactions.filter(t => t.type === 'expense').length;
 
-  // Pegar as 5 transações mais recentes
+  // Pegar as 5 transações mais recentes do mês (independente de fuso horário)
   const recentTransactions = transactions
-    .filter((t) => {
-      const date = new Date(t.date);
-      return date >= monthStart && date < nextMonthStart;
-    })
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .filter((t) => isTransactionInMonth(t.date, currentMonth))
+    .sort((a, b) => getTransactionSortTime(b.date) - getTransactionSortTime(a.date))
     .slice(0, 5);
 
-  const monthlyVehicleExpenses = vehicleExpenses.filter((expense) => {
-    const date = new Date(expense.date);
-    return date >= monthStart && date < nextMonthStart;
-  });
+  const monthlyVehicleExpenses = vehicleExpenses.filter((expense) =>
+    isTransactionInMonth(expense.date, currentMonth)
+  );
   const vehicleExpenseTotal = monthlyVehicleExpenses.reduce(
     (sum, expense) => sum + Math.abs(expense.amount),
     0
@@ -141,13 +136,30 @@ export default function Dashboard() {
     }, {});
   const monthlyResults = Array.from({ length: 6 }, (_, index) => {
     const month = subMonths(currentMonth, 5 - index);
-    const start = startOfMonth(month);
-    const end = startOfMonth(addMonths(month, 1));
     const value = completedTransactions
-      .filter(transaction => { const date = new Date(transaction.date); return date >= start && date < end; })
+      .filter(transaction => isTransactionInMonth(transaction.date, month))
       .reduce((sum, transaction) => sum + getSignedAmount(transaction), 0);
-    return { name: format(month, 'MMM/yy', { locale: ptBR }), value, color: value < 0 ? '#f43f5e' : '#0ea5e9' };
+    return { name: format(month, 'MMM/yy', { locale: ptBR }), value: Math.round(value * 100) / 100, color: value < 0 ? '#f43f5e' : '#0ea5e9' };
   });
+
+  const sixMonthMatrix = Array.from({ length: 6 }, (_, index) => {
+    const month = subMonths(currentMonth, 5 - index);
+    const monthTxs = completedTransactions.filter((t) => isTransactionInMonth(t.date, month));
+    const income = monthTxs
+      .filter((t) => t.type === 'income')
+      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+    const expense = monthTxs
+      .filter((t) => t.type === 'expense')
+      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+    return {
+      label: format(month, 'MMM/yy', { locale: ptBR }),
+      income: Math.round(income * 100) / 100,
+      expense: Math.round(expense * 100) / 100,
+      net: Math.round((income - expense) * 100) / 100,
+    };
+  });
+
+  const dailyPulseData = dailyCashFlow(transactions, format(currentMonth, 'yyyy-MM'));
 
   return (
     <PageTransition>
@@ -264,6 +276,24 @@ export default function Dashboard() {
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           <ChartPanel3D title="Resultado dos últimos 6 meses" description="Receitas menos despesas concluídas em cada mês, até o mês selecionado. Valores negativos indicam déficit." data={monthlyResults} allowPie={false} />
           <ChartPanel3D title="Composição das despesas" description="Participação de cada categoria nas despesas concluídas do mês selecionado." data={Object.entries(categoryTotals).sort(([, a], [, b]) => b - a).map(([name, value]) => ({ name, value }))} defaultView="pie" />
+        </div>
+
+        {/* Matriz 3D WebGL Interativa (Three.js) */}
+        <Financial3DScene
+          title="Matriz Financeira 3D · Últimos 6 Meses"
+          description="Explore em 3D a relação entre Receitas, Despesas e Resultado mensal. Arraste para rotacionar a cena."
+          data={sixMonthMatrix}
+        />
+
+        {/* Gráficos 2D com Efeitos Neon: Cascata Contábil + Pulso Diário */}
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <AccountingWaterfall2DChart
+            openingBalance={openingBalance}
+            totalIncome={totalIncome}
+            totalExpenses={totalExpenses}
+            balance={balance}
+          />
+          <MonthlyPulse2DChart data={dailyPulseData} />
         </div>
 
         {/* Transações Recentes */}

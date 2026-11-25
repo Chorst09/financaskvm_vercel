@@ -31,9 +31,10 @@ import Link from 'next/link';
 import { useForecasts } from '@/hooks/useForecasts';
 import { useTransactions } from '@/hooks/useTransactions';
 import type { Transaction } from '@/lib/api-client';
-import { startOfMonth, endOfMonth, subMonths, format, parseISO, isWithinInterval } from 'date-fns';
+import { startOfMonth, endOfMonth, subMonths, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { isCompletedLikeStatus } from '@/lib/transaction-helpers';
+import { getTransactionMonthKey, isCompletedLikeStatus, isTransactionInMonth } from '@/lib/transaction-helpers';
+import { forecastMonthKey } from '@/lib/forecast-analysis';
 
 interface AnalyticsSummaryProps {
     className?: string;
@@ -65,33 +66,20 @@ export function AnalyticsSummary({
 
     // Calcular dados reais
     const summaryData = React.useMemo(() => {
-        const currentMonthStart = startOfMonth(selectedMonth);
-        const currentMonthEnd = endOfMonth(selectedMonth);
-        const previousMonthStart = startOfMonth(subMonths(selectedMonth, 1));
-        const previousMonthEnd = endOfMonth(subMonths(selectedMonth, 1));
+        const previousMonth = subMonths(selectedMonth, 1);
 
-        const currentMonthTransactions = transactions.filter(t => {
-            try {
-                const transactionDate = parseISO(t.date);
-                return isWithinInterval(transactionDate, { start: currentMonthStart, end: currentMonthEnd });
-            } catch {
-                return false;
-            }
-        });
+        const currentMonthTransactions = transactions.filter(t =>
+            isTransactionInMonth(t.date, selectedMonth)
+        );
 
-        const previousMonthTransactions = transactions.filter(t => {
-            try {
-                const transactionDate = parseISO(t.date);
-                return isWithinInterval(transactionDate, { start: previousMonthStart, end: previousMonthEnd });
-            } catch {
-                return false;
-            }
-        });
+        const previousMonthTransactions = transactions.filter(t =>
+            isTransactionInMonth(t.date, previousMonth)
+        );
 
         // Calcular receitas e despesas do mês
         const monthlyIncome = currentMonthTransactions
             .filter(t => t.type === 'income' && isCompletedLikeStatus(t.status))
-            .reduce((sum, t) => sum + t.amount, 0);
+            .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
         const monthlyExpenses = currentMonthTransactions
             .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
@@ -103,22 +91,13 @@ export function AnalyticsSummary({
 
         const monthlySavings = monthlyIncome - monthlyExpenses;
 
-        // Calcular previsões do mês
-        const monthStart = currentMonthStart;
-        const monthEnd = currentMonthEnd;
-        
-        const monthForecasts = forecastItems.filter(f => {
-            try {
-                const forecastDate = parseISO(f.date);
-                return isWithinInterval(forecastDate, { start: monthStart, end: monthEnd });
-            } catch {
-                return false;
-            }
-        });
+        // Calcular previsões do mês (independente de fuso horário)
+        const selectedMonthKey = `${selectedMonth.getFullYear()}-${String(selectedMonth.getMonth() + 1).padStart(2, '0')}`;
+        const monthForecasts = forecastItems.filter(f => forecastMonthKey(f.date) === selectedMonthKey);
 
         const forecastedIncome = monthForecasts
             .filter(f => f.type === 'income')
-            .reduce((sum, f) => sum + f.amount, 0);
+            .reduce((sum, f) => sum + Math.abs(f.amount), 0);
 
         const forecastedExpenses = monthForecasts
             .filter(f => f.type === 'expense')
@@ -184,32 +163,16 @@ export function AnalyticsSummary({
         for (let i = 5; i >= 0; i--) {
             const month = subMonths(selectedMonth, i);
             const monthName = format(month, 'MMM', { locale: ptBR });
-            const monthStart = startOfMonth(month);
-            const monthEnd = endOfMonth(month);
+            const targetMonthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
             
-            // Calcular gastos do mês específico
-            const monthTransactions = transactions.filter(t => {
-                try {
-                    const transactionDate = parseISO(t.date);
-                    return isWithinInterval(transactionDate, { start: monthStart, end: monthEnd });
-                } catch {
-                    return false;
-                }
-            });
+            const monthTransactions = transactions.filter(t => isTransactionInMonth(t.date, month));
             
             const actual = monthTransactions
                 .filter(t => t.type === 'expense' && isCompletedLikeStatus(t.status))
                 .reduce((sum, t) => sum + Math.abs(t.amount), 0);
 
             const forecast = forecastItems
-                .filter(f => {
-                    try {
-                        return f.type === 'expense'
-                            && isWithinInterval(parseISO(f.date), { start: monthStart, end: monthEnd });
-                    } catch {
-                        return false;
-                    }
-                })
+                .filter(f => f.type === 'expense' && forecastMonthKey(f.date) === targetMonthKey)
                 .reduce((sum, f) => sum + Math.abs(f.amount), 0);
             
             data.push({ month: monthName, actual, forecast });
@@ -220,18 +183,12 @@ export function AnalyticsSummary({
     // Dados por categoria
     const categoryData = React.useMemo(() => {
         const categoryTotals: Record<string, number> = {};
-        
-        const currentMonthStart = startOfMonth(selectedMonth);
-        const currentMonthEnd = endOfMonth(selectedMonth);
-        const monthTransactions = transactions.filter(t => {
-            try {
-                return t.type === 'expense'
-                    && isCompletedLikeStatus(t.status)
-                    && isWithinInterval(parseISO(t.date), { start: currentMonthStart, end: currentMonthEnd });
-            } catch {
-                return false;
-            }
-        });
+        const selectedMonthKey = `${selectedMonth.getFullYear()}-${String(selectedMonth.getMonth() + 1).padStart(2, '0')}`;
+        const monthTransactions = transactions.filter(t =>
+            t.type === 'expense'
+            && isCompletedLikeStatus(t.status)
+            && isTransactionInMonth(t.date, selectedMonth)
+        );
 
         monthTransactions
             .filter(t => t.category?.name)
@@ -242,15 +199,11 @@ export function AnalyticsSummary({
 
         if (Object.keys(categoryTotals).length === 0) {
             forecastItems
-                .filter(f => {
-                    try {
-                        return f.type === 'expense'
-                            && Boolean(f.category)
-                            && isWithinInterval(parseISO(f.date), { start: currentMonthStart, end: currentMonthEnd });
-                    } catch {
-                        return false;
-                    }
-                })
+                .filter(f =>
+                    f.type === 'expense'
+                    && Boolean(f.category)
+                    && forecastMonthKey(f.date) === selectedMonthKey
+                )
                 .forEach(f => {
                     categoryTotals[f.category] = (categoryTotals[f.category] || 0) + Math.abs(f.amount);
                 });

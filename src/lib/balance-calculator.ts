@@ -36,13 +36,22 @@ export async function calculateBankAccountBalance(
       params
     );
 
-    let calculatedBalance = Number(account.balance || 0);
+    let calculatedBalanceCents = Math.round(Number(account.balance || 0) * 100);
 
     for (const transaction of transactions) {
-      calculatedBalance += Number(transaction.amount || 0);
+      const rawAmount = Number(transaction.amount || 0);
+      if (!Number.isFinite(rawAmount)) continue;
+      const cents = Math.round(Math.abs(rawAmount) * 100);
+      if (transaction.type === 'income') {
+        calculatedBalanceCents += cents;
+      } else if (transaction.type === 'expense') {
+        calculatedBalanceCents -= cents;
+      } else {
+        calculatedBalanceCents += Math.round(rawAmount * 100);
+      }
     }
 
-    return calculatedBalance;
+    return calculatedBalanceCents / 100;
   } catch (error) {
     console.error('Erro ao calcular saldo da conta (D1):', error);
     throw error;
