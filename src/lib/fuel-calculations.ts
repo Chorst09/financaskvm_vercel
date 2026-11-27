@@ -1,7 +1,8 @@
 import { format, isValid, parseISO } from 'date-fns';
 import type { VehicleExpense } from './types';
 
-export const FUEL_CALCULATION_NOTE = 'Consumo estimado: distância desde o abastecimento anterior ÷ litros repostos no atual. A estimativa pressupõe tanque completo nos dois registros. O primeiro registro serve de referência. Trechos entre meses entram no mês do abastecimento atual.';
+export const FUEL_CALCULATION_NOTE =
+  'Consumo calculado pela distância percorrida desde este abastecimento até o próximo (Km Final − Km Inicial) ÷ litros abastecidos neste registro. O abastecimento mais recente aguarda o próximo registro para fechar o trecho.';
 
 export const isPositiveFinite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -29,41 +30,72 @@ export interface FuelRecord {
   originalExpense: VehicleExpense;
 }
 
-/** Each interval uses the refill at its end. Never bridge missing refills/readings. */
+/**
+ * Calcula cada abastecimento usando os litros e o valor deste registro
+ * divididos pela distância percorrida até o próximo abastecimento.
+ */
 export function calculateFuelRecords(expenses: VehicleExpense[], vehicleId?: string): FuelRecord[] {
-  const sorted = expenses.filter(e => e.expenseType === 'fuel' && (!vehicleId || e.vehicleId === vehicleId));
-  const previousByVehicle = new Map<string, { expense: VehicleExpense; valid: boolean; highWater: number }>();
+  const filtered = expenses.filter(
+    (e) => e.expenseType === 'fuel' && (!vehicleId || e.vehicleId === vehicleId)
+  );
   // A record without a date cannot be placed in the timeline safely.
-  const undatedVehicles = new Set(sorted.filter(e => !isValid(parseISO(e.date))).map(e => e.vehicleId));
+  const undatedVehicles = new Set(
+    filtered.filter((e) => !isValid(parseISO(e.date))).map((e) => e.vehicleId)
+  );
 
-  return [...sorted].sort(compareFuelExpenses).map(expense => {
-    const previous = previousByVehicle.get(expense.vehicleId);
-    const odometerValid = validOdometer(expense.odometer)
-      && (!previous || expense.odometer >= previous.highWater);
-    const dateValid = isValid(parseISO(expense.date));
-    const kmInitial = previous && validOdometer(previous.expense.odometer) ? previous.expense.odometer : null;
-    const distance = odometerValid && previous?.valid && kmInitial !== null
-      && dateValid && !undatedVehicles.has(expense.vehicleId) ? expense.odometer - kmInitial : 0;
-    const liters = isPositiveFinite(expense.liters) ? expense.liters : 0;
-    const totalCost = isPositiveFinite(expense.amount) ? expense.amount : 0;
-    const validInterval = distance > 0 && liters > 0 && totalCost > 0;
+  const byVehicle = new Map<string, VehicleExpense[]>();
+  for (const expense of [...filtered].sort(compareFuelExpenses)) {
+    const list = byVehicle.get(expense.vehicleId) ?? [];
+    list.push(expense);
+    byVehicle.set(expense.vehicleId, list);
+  }
 
-    previousByVehicle.set(expense.vehicleId, {
-      expense,
-      valid: odometerValid && dateValid,
-      highWater: Math.max(previous?.highWater ?? 0, validOdometer(expense.odometer) ? expense.odometer : 0),
-    });
+  const records: FuelRecord[] = [];
 
-    return {
-      id: expense.id, date: expense.date, kmInitial,
-      kmFinal: validOdometer(expense.odometer) ? expense.odometer : null,
-      kmDriven: distance > 0 ? distance : null, liters, totalCost,
-      costPerLiter: liters > 0 && totalCost > 0 ? totalCost / liters : null,
-      kmPerLiter: validInterval ? distance / liters : null,
-      costPerKm: validInterval ? totalCost / distance : null,
-      originalExpense: expense,
-    };
-  });
+  for (const [vId, list] of byVehicle.entries()) {
+    const hasInvalidTimeline = undatedVehicles.has(vId);
+
+    for (let i = 0; i < list.length; i++) {
+      const expense = list[i];
+      const nextExpense = i + 1 < list.length ? list[i + 1] : null;
+
+      const dateValid = isValid(parseISO(expense.date));
+      const nextDateValid = nextExpense ? isValid(parseISO(nextExpense.date)) : false;
+
+      const kmInitial = validOdometer(expense.odometer) ? expense.odometer : null;
+      const kmFinal = nextExpense && validOdometer(nextExpense.odometer) ? nextExpense.odometer : null;
+
+      const distance =
+        !hasInvalidTimeline &&
+        dateValid &&
+        nextDateValid &&
+        kmInitial !== null &&
+        kmFinal !== null &&
+        kmFinal > kmInitial
+          ? kmFinal - kmInitial
+          : 0;
+
+      const liters = isPositiveFinite(expense.liters) ? expense.liters : 0;
+      const totalCost = isPositiveFinite(expense.amount) ? expense.amount : 0;
+      const validInterval = distance > 0 && liters > 0 && totalCost > 0;
+
+      records.push({
+        id: expense.id,
+        date: expense.date,
+        kmInitial,
+        kmFinal,
+        kmDriven: distance > 0 ? distance : null,
+        liters,
+        totalCost,
+        costPerLiter: liters > 0 && totalCost > 0 ? totalCost / liters : null,
+        kmPerLiter: validInterval ? distance / liters : null,
+        costPerKm: validInterval ? totalCost / distance : null,
+        originalExpense: expense,
+      });
+    }
+  }
+
+  return records.sort((a, b) => compareFuelExpenses(a.originalExpense, b.originalExpense));
 }
 
 export function summarizeFuelRecords(records: FuelRecord[]) {
@@ -77,7 +109,8 @@ export function summarizeFuelRecords(records: FuelRecord[]) {
   const measuredLiters = intervals.reduce((sum, r) => sum + r.liters, 0);
   const measuredCost = intervals.reduce((sum, r) => sum + Math.round(r.totalCost * 100), 0) / 100;
   return {
-    totalCost, totalLiters,
+    totalCost,
+    totalLiters,
     totalKmDriven: records.reduce((sum, r) => sum + (r.kmDriven ?? 0), 0),
     avgCostPerLiter: pricedLiters > 0 ? pricedCost / pricedLiters : null,
     avgKmPerLiter: measuredLiters > 0 ? measuredKm / measuredLiters : null,

@@ -245,17 +245,22 @@ export function VehicleCostDashboard({ vehicle, expenses }: Props) {
   // ── Compute fuel & maintenance from existing expenses ─────────────────────
   const yearExpenses = React.useMemo(() => {
     return expenses.filter(e => {
+      const yearMatch = /^(\d{4})-/.exec(e.date);
+      if (yearMatch) return Number(yearMatch[1]) === selectedYear;
       try { return getYear(parseISO(e.date)) === selectedYear; } catch { return false; }
     });
   }, [expenses, selectedYear]);
 
+  const sumCents = (items: { amount: number }[]) =>
+    items.reduce((s, item) => s + Math.round(Math.abs(Number(item.amount) || 0) * 100), 0) / 100;
+
   const fuelTotal = React.useMemo(
-    () => yearExpenses.filter(e => e.expenseType === 'fuel').reduce((s, e) => s + e.amount, 0),
+    () => sumCents(yearExpenses.filter(e => e.expenseType === 'fuel')),
     [yearExpenses]
   );
 
   const maintenanceTotal = React.useMemo(
-    () => yearExpenses.filter(e => e.expenseType === 'maintenance').reduce((s, e) => s + e.amount, 0),
+    () => sumCents(yearExpenses.filter(e => e.expenseType === 'maintenance')),
     [yearExpenses]
   );
 
@@ -271,14 +276,14 @@ export function VehicleCostDashboard({ vehicle, expenses }: Props) {
     });
   }, [costs, selectedYear]);
 
-  const ipvaTotal    = yearCosts.filter(c => c.costType === 'ipva').reduce((s, c) => s + c.amount, 0);
-  const licTotal     = yearCosts.filter(c => c.costType === 'licensing').reduce((s, c) => s + c.amount, 0);
-  const finTotal     = yearCosts.filter(c => c.costType === 'financing').reduce((s, c) => s + c.amount, 0);
-  const insTotal     = yearCosts.filter(c => c.costType === 'insurance_annual').reduce((s, c) => s + c.amount, 0);
-  const otherFixed   = yearCosts.filter(c => c.costType === 'other').reduce((s, c) => s + c.amount, 0);
+  const ipvaTotal    = sumCents(yearCosts.filter(c => c.costType === 'ipva'));
+  const licTotal     = sumCents(yearCosts.filter(c => c.costType === 'licensing'));
+  const finTotal     = sumCents(yearCosts.filter(c => c.costType === 'financing'));
+  const insTotal     = sumCents(yearCosts.filter(c => c.costType === 'insurance_annual'));
+  const otherFixed   = sumCents(yearCosts.filter(c => c.costType === 'other'));
 
-  const totalAnnual = fuelTotal + maintenanceTotal + ipvaTotal + licTotal + finTotal + insTotal + otherFixed;
-  const totalMonthly = totalAnnual / 12;
+  const totalAnnual = Math.round((fuelTotal + maintenanceTotal + ipvaTotal + licTotal + finTotal + insTotal + otherFixed) * 100) / 100;
+  const totalMonthly = Math.round((totalAnnual / 12) * 100) / 100;
 
   // All-time costs for the list
   const allCostsSorted = [...costs].sort((a, b) => {

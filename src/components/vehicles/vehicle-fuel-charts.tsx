@@ -135,7 +135,7 @@ export function VehicleFuelCharts({ expenses }: VehicleFuelChartsProps) {
             </div>
             Km/Litro Médio por Mês
           </CardTitle>
-          <CardDescription className="text-slate-700 dark:text-slate-300">Consumo estimado pelos totais de km e litros dos trechos válidos. Cada trecho entra no mês do abastecimento atual.</CardDescription>
+          <CardDescription className="text-slate-700 dark:text-slate-300">Consumo calculado pelos km rodados até o próximo abastecimento ÷ litros abastecidos no registro. Cada trecho entra no mês do abastecimento que o iniciou.</CardDescription>
         </CardHeader>
         <CardContent className="pl-2">
           <ChartContainer config={chartConfigKmPerLiter} className="h-[250px] w-full">
