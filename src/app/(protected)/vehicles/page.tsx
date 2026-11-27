@@ -410,31 +410,31 @@ export default function VehiclesPage() {
               </div>
             </div>
 
-            <Tabs defaultValue="dashboard" className="w-full">
-                <TabsList className="grid w-full grid-cols-6 bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-slate-700 dark:to-slate-800 p-1 rounded-xl shadow-inner border border-blue-200 dark:border-slate-700">
-                    <TabsTrigger value="dashboard" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
-                      <Fuel className="h-4 w-4 mr-2" />
+            <Tabs defaultValue="dashboard" className="w-full space-y-6">
+                <TabsList className="flex flex-wrap lg:grid lg:grid-cols-6 w-full h-auto gap-1.5 bg-slate-950/75 backdrop-blur-xl p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.45)] border border-white/10">
+                    <TabsTrigger value="dashboard" className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-600 data-[state=active]:text-slate-950 data-[state=active]:font-bold data-[state=active]:shadow-[0_0_18px_rgba(16,185,129,0.4)]">
+                      <Fuel className="h-4 w-4 mr-2 shrink-0" />
                       Abastecimentos
                     </TabsTrigger>
-                    <TabsTrigger value="maintenanceControl" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
-                      <Car className="h-4 w-4 mr-2" />
-                      Controle de Manutenções
+                    <TabsTrigger value="maintenanceControl" className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-600 data-[state=active]:text-slate-950 data-[state=active]:font-bold data-[state=active]:shadow-[0_0_18px_rgba(6,182,212,0.4)]">
+                      <Car className="h-4 w-4 mr-2 shrink-0" />
+                      Manutenções
                     </TabsTrigger>
-                    <TabsTrigger value="maintenanceSchedule" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
-                      <PlusCircle className="h-4 w-4 mr-2" />
-                      Agendar Manutenções
+                    <TabsTrigger value="maintenanceSchedule" className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-600 data-[state=active]:text-slate-950 data-[state=active]:font-bold data-[state=active]:shadow-[0_0_18px_rgba(245,158,11,0.4)]">
+                      <PlusCircle className="h-4 w-4 mr-2 shrink-0" />
+                      Agendar
                     </TabsTrigger>
-                    <TabsTrigger value="manuals" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
-                      <BookOpen className="h-4 w-4 mr-2" />
-                      Manual do Veículo
+                    <TabsTrigger value="manuals" className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:font-bold data-[state=active]:shadow-[0_0_18px_rgba(168,85,247,0.4)]">
+                      <BookOpen className="h-4 w-4 mr-2 shrink-0" />
+                      Manual
                     </TabsTrigger>
-                    <TabsTrigger value="history" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
-                      <HistoryIcon className="h-4 w-4 mr-2" />
+                    <TabsTrigger value="history" className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-sky-500 data-[state=active]:to-indigo-500 data-[state=active]:text-slate-950 data-[state=active]:font-bold data-[state=active]:shadow-[0_0_18px_rgba(14,165,233,0.4)]">
+                      <HistoryIcon className="h-4 w-4 mr-2 shrink-0" />
                       Histórico
                     </TabsTrigger>
-                    <TabsTrigger value="costs" className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:shadow-md rounded-lg font-medium text-slate-700 dark:text-slate-300">
-                      <BarChart3 className="h-4 w-4 mr-2" />
-                      Custo do Veículo
+                    <TabsTrigger value="costs" className="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/5 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-rose-500 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:font-bold data-[state=active]:shadow-[0_0_18px_rgba(244,63,94,0.4)]">
+                      <BarChart3 className="h-4 w-4 mr-2 shrink-0" />
+                      Custos
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard">
