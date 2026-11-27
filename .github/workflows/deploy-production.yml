@@ -6,15 +6,48 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Deploy to VPS
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image in GitHub Actions (offload VPS)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: financaszen:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Export compressed image
+        run: |
+          docker save financaszen:latest | gzip -1 > /tmp/financaszen-image.tar.gz
+          ls -lh /tmp/financaszen-image.tar.gz
+
+      - name: Upload image to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          password: ${{ secrets.VPS_PASSWORD }}
+          port: 22
+          source: "/tmp/financaszen-image.tar.gz"
+          target: "/tmp"
+          strip_components: 1
+
+      - name: Load image and restart container on VPS
         uses: appleboy/ssh-action@v1.0.0
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -24,26 +57,20 @@ jobs:
           port: 22
           script: |
             set -e
-            
-            echo "🚀 Iniciando deploy do financaszen..."
-            
-            # 1. Clonar código atualizado
-            cd /tmp
-            rm -rf financaszen-deploy
-            git clone --depth 1 --branch main https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/Chorst09/financaskvm_vercel.git financaszen-deploy || git clone --depth 1 --branch main git@github.com:Chorst09/financaskvm_vercel.git financaszen-deploy
-            
-            # 2. Build da nova imagem Docker
-            cd financaszen-deploy
-            docker build -t financaszen:latest .
-            
-            # 3. Parar container atual
+
+            echo "🚀 Carregando nova imagem financaszen:latest na VPS..."
+            docker load -i /tmp/financaszen-image.tar.gz
+            rm -f /tmp/financaszen-image.tar.gz
+
+            # Troca rápida do container (downtime mínimo)
             docker stop financaszen || true
             docker rm financaszen || true
-            
-            # 4. Iniciar novo container
+
             docker run -d \
               --name financaszen \
               --restart unless-stopped \
+              --memory=1536m \
+              --memory-swap=2g \
               --network icontainer-network \
               -p 127.0.0.1:3005:3000 \
               -e DATABASE_URL="postgresql://Chorst:Double%40%402026@postgresql_17:5432/financaszen" \
@@ -51,11 +78,10 @@ jobs:
               -e NEXTAUTH_URL="https://financaszen.com.br" \
               -e NODE_ENV="production" \
               financaszen:latest
-            
-            # 5. Aguardar container inicializar
-            sleep 10
-            
-            # 6. Verificar se está rodando
+
+            # Aguardar container inicializar e checar saúde
+            sleep 8
+
             if docker ps | grep -q financaszen; then
               echo "✅ Deploy concluído com sucesso!"
               docker logs --tail 5 financaszen
@@ -64,8 +90,9 @@ jobs:
               docker logs --tail 20 financaszen
               exit 1
             fi
-            
-            # 7. Limpar imagens antigas (manter últimas 3)
+
+            # Limpar imagens antigas/órfãs
+            docker image prune -f || true
             docker images financaszen --format "{{.ID}}" | tail -n +4 | xargs -r docker rmi || true
-            
+
             echo "🎉 Deploy finalizado!"
