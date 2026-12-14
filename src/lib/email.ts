@@ -129,7 +129,7 @@ export function getApprovalEmailTemplate(name: string, options: ApprovalEmailOpt
                 : `<p>Agora você pode acessar o sistema e começar a gerenciar suas finanças.</p>
                    <p>Seu <strong>trial de 7 dias</strong> está disponível para explorar todas as funcionalidades.</p>`
             }
-            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br'}/home" class="button">Acessar o Sistema</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br'}/home" class="button">Acessar o Sistema</a>
             <p>Aproveite!</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -175,7 +175,7 @@ export function getLicenseExpiringEmailTemplate(name: string, daysRemaining: num
               <li>Previsões financeiras</li>
               <li>E muito mais!</li>
             </ul>
-            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br'}/profile" class="button">Renovar Licença</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br'}/profile" class="button">Renovar Licença</a>
             <p>Se tiver alguma dúvida, estamos aqui para ajudar.</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -221,7 +221,7 @@ export function getLicenseExpiredEmailTemplate(name: string) {
               <li><strong>24 Meses</strong> - R$ 499,90 (20% de desconto)</li>
               <li><strong>36 Meses</strong> - R$ 699,90 (30% de desconto)</li>
             </ul>
-            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br'}/license-expired" class="button">Renovar Agora</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br'}/license-expired" class="button">Renovar Agora</a>
             <p>Estamos aqui para ajudar se tiver alguma dúvida.</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -264,7 +264,7 @@ export function getNewLicenseEmailTemplate(name: string, licenseKey: string, exp
               <p style="margin-top: 15px; color: #6b7280;">Válida até: <strong>${expiryDate.toLocaleDateString('pt-BR')}</strong></p>
             </div>
             <p>Agora você tem acesso completo a todas as funcionalidades do sistema.</p>
-            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br'}/home" class="button">Acessar o Sistema</a>
+            <a href="${process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br'}/home" class="button">Acessar o Sistema</a>
             <p>Aproveite ao máximo sua experiência!</p>
             <p>Atenciosamente,<br>Equipe Finanças Zen</p>
           </div>
@@ -290,7 +290,7 @@ export function getAdminNewUserNotificationTemplate(
   const modalityLabel = signupMode === 'paid-with-trial' ? `Plano Pago (${planLabel}) com ${trialDays} dias gratuitos` : signupMode === 'paid' ? `Plano Pago (${planLabel})` : `Trial (${trialDays} dias)`;
 
   // Usar a URL de produção ou fallback para localhost
-  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br';
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br';
   const approveUrl = `${baseUrl}/admin/users`;
   
   return `
@@ -376,7 +376,7 @@ export function getAdminPaymentNotificationTemplate(
   expiryDate: Date
 ) {
   // Usar a URL de produção ou fallback para localhost
-  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br';
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br';
   const licensesUrl = `${baseUrl}/admin/licenses`;
   
   return `
@@ -520,7 +520,7 @@ export function getSharedAccessInviteTemplate(
   role: 'viewer' | 'editor' | 'admin',
   inviteToken: string
 ) {
-  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br';
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br';
   const acceptUrl = `${baseUrl}/shared-access/accept/${inviteToken}`;
   
   const roleLabels = {
@@ -635,7 +635,7 @@ export function getSharedAccessAcceptedTemplate(
   granteeEmail: string,
   role: 'viewer' | 'editor' | 'admin'
 ) {
-  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://www.financaszen.com.br';
+  const baseUrl = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_URL || 'https://financaszen.chorstconsult.com.br';
   const manageUrl = `${baseUrl}/settings/shared-access`;
   
   const roleLabels = {

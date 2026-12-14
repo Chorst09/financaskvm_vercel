@@ -75,7 +75,7 @@ jobs:
               -p 127.0.0.1:3005:3000 \
               -e DATABASE_URL="postgresql://Chorst:Double%40%402026@postgresql_17:5432/financaszen" \
               -e NEXTAUTH_SECRET="f5SPbas+2lBHoCeaoQo/RgmkyN8KAyEkQQfnrTACtJM=" \
-              -e NEXTAUTH_URL="https://financaszen.com.br" \
+              -e NEXTAUTH_URL="https://financaszen.chorstconsult.com.br" \
               -e NODE_ENV="production" \
               financaszen:latest
 

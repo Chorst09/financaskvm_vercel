@@ -7,7 +7,7 @@ on:
       domain:
         description: "Domínio de destino (opcional)"
         required: false
-        default: "https://www.financaszen.com.br"
+        default: "https://financaszen.chorstconsult.com.br"
 
 env:
   HOST: ${{ secrets.DEPLOY_HOST }}
@@ -15,7 +15,7 @@ env:
   APP_DIR: /var/www/financaszen
   RELEASES_DIR: /var/www/releases
   PM2_APP: financaszen
-  DEFAULT_DOMAIN: https://www.financaszen.com.br
+  DEFAULT_DOMAIN: https://financaszen.chorstconsult.com.br
 
 jobs:
   deploy:
