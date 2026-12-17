@@ -115,7 +115,7 @@ const features = [
     gradient: 'from-violet-500 to-purple-500',
     iconBg: 'bg-gradient-to-br from-violet-100 to-purple-100',
     iconColor: 'text-violet-600',
-    image: 'https://images.unsplash.com/photo-1556742212-5b321f3c261d?w=600&h=400&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1613243555988-441166d4d6fd?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Contas Bancárias',
@@ -435,11 +435,11 @@ export default function HomePage() {
                 />
               </div>
               
-              <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">
+              <p className="text-xl md:text-2xl font-semibold text-white mb-4 animate-slide-up delay-100">
                 Transforme sua relação com o dinheiro
               </p>
               
-              <p className="text-lg text-blue-100 mb-10 animate-slide-up delay-200">
+              <p className="text-lg text-blue-50 mb-10 animate-slide-up delay-200">
                 Plataforma completa para gerenciar suas finanças pessoais com inteligência, 
                 simplicidade e segurança. Tome decisões financeiras mais inteligentes.
               </p>
@@ -492,6 +492,7 @@ export default function HomePage() {
                       <img
                         src={image.src}
                         alt={image.alt}
+                        data-fx-zoom
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-blue-900/70 via-blue-900/30 to-transparent"></div>
@@ -519,19 +520,19 @@ export default function HomePage() {
               </div>
               
               {/* Floating Stats Cards */}
-              <div className="absolute -bottom-6 -left-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float">
+              <div data-fx-depth="near" className="absolute -bottom-6 -left-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
                     <TrendingUp className="w-6 h-6 text-green-400" />
                   </div>
                   <div>
                     <p className="text-sm text-white/70">Economia</p>
-                    <p className="text-xl font-bold text-green-400">+32%</p>
+                    <p data-fx-count className="text-xl font-bold text-green-400">+32%</p>
                   </div>
                 </div>
               </div>
               
-              <div className="absolute -top-6 -right-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float delay-500">
+              <div data-fx-depth="far" className="absolute -top-6 -right-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float delay-500">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-blue-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
                     <PiggyBank className="w-6 h-6 text-blue-400" />
@@ -547,9 +548,11 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Features Section */}
-        <section data-sc-act="flow" className="mb-20">
-          <div className="text-center mb-12" data-sc-in>
+        {/* Features Section: trilho horizontal guiado pela rolagem (Scrollcraft "pan").
+            Sem o motor ou com movimento reduzido, continua sendo a grade de sempre. */}
+        <section data-sc-act="pan" data-sc-span="3.2" className="fx-pan mb-20">
+          <div data-sc-stage className="fx-pan__stage">
+          <div className="fx-pan__head text-center mb-12" data-sc-in>
             <h2 className="text-4xl font-bold text-white mb-4">
               Funcionalidades Principais
             </h2>
@@ -558,14 +561,14 @@ export default function HomePage() {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6" data-sc-in data-sc-stagger="70">
+          <div className="fx-pan__rail grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6" data-sc-pan data-sc-in data-sc-stagger="70">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
                 <Link 
                   key={feature.href} 
                   href={status === 'authenticated' ? feature.href : '/auth/signin'}
-                  className="group"
+                  className="group fx-pan__item"
                   style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md overflow-hidden">
@@ -579,6 +582,7 @@ export default function HomePage() {
                       <img
                         src={feature.image}
                         alt={feature.title}
+                        data-fx-drift
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80"
                         onError={(event) => {
                           event.currentTarget.style.opacity = '0';
@@ -603,6 +607,7 @@ export default function HomePage() {
               );
             })}
           </div>
+          </div>
         </section>
 
         {/* Benefits Section with Images */}
@@ -613,6 +618,7 @@ export default function HomePage() {
                 <img
                   src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80"
                   alt="Economize Mais"
+                  data-fx-reveal
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-blue-600 to-transparent"></div>
@@ -633,6 +639,7 @@ export default function HomePage() {
                 <img
                   src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop&q=80"
                   alt="Cresça Financeiramente"
+                  data-fx-reveal
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-green-600 to-transparent"></div>
@@ -863,7 +870,7 @@ export default function HomePage() {
             <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 md:p-8">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6" data-sc-in data-sc-stagger="70">
                 <div className="text-center">
-                  <div className="text-3xl md:text-4xl font-bold text-blue-400 mb-2">99.9%</div>
+                  <div data-fx-count className="text-3xl md:text-4xl font-bold text-blue-400 mb-2">99.9%</div>
                   <div className="text-sm text-blue-100">Disponibilidade</div>
                 </div>
                 <div className="text-center">
@@ -945,7 +952,7 @@ export default function HomePage() {
                       
                       <div className="mt-4">
                         <div className="flex items-baseline justify-center gap-1">
-                          <span className="text-4xl font-black text-white drop-shadow-lg">
+                          <span data-fx-count className="text-4xl font-black text-white drop-shadow-lg">
                             R$ {plan.price.toFixed(2).replace('.', ',')}
                           </span>
                           <span className="text-white/75">
