@@ -27,7 +27,6 @@ Hash: ac3b5b60df61be6cd21e888b49f10bfb0273a730
 Mudanças pendentes: 0
 ```
 
-### 3. ✅ Vercel Deployments
 ```
 Status: MÚLTIPLAS VERSÕES PRONTAS
 Versões ativas: 5+
@@ -90,7 +89,6 @@ www.financaszen.com.br:
   Banco de dados: Production Neon
   Sincronização: ✅ Completa
 
-financas-neon.vercel.app:
   Status: ✅ Ativo
   Banco de dados: Production Neon
   Sincronização: ✅ Completa
@@ -126,7 +124,6 @@ Planos de licença: 4 ✅
 
 - ✅ Código compilado sem erros
 - ✅ Git sincronizado com GitHub
-- ✅ Vercel com múltiplas versões prontas
 - ✅ NextAuth sem URLs hardcoded
 - ✅ Logo com fallback funcional
 - ✅ Banco de dados centralizado
@@ -180,7 +177,6 @@ Todos os componentes foram verificados e estão funcionando corretamente. O sist
 
 **Domínios:**
 - https://www.financaszen.com.br
-- https://financas-neon.vercel.app/
 
 ---
 

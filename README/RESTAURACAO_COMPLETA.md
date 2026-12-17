@@ -44,7 +44,6 @@ Data: 21 de Janeiro de 2026
 ## 🔗 DOMÍNIOS SINCRONIZADOS
 
 - ✅ https://www.financaszen.com.br
-- ✅ https://financas-neon.vercel.app/
 
 Ambos apontam para o mesmo banco de dados e compartilham todos os dados em tempo real.
 

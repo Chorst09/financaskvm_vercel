@@ -38,9 +38,6 @@ Adicione no arquivo `.env.local`:
 RESEND_API_KEY=re_sua_chave_aqui
 ```
 
-#### Produção (Vercel)
-
-1. Acesse: https://vercel.com/chorstconsult-6872s-projects/financas-neon
 2. Vá em **Settings** → **Environment Variables**
 3. Adicione nova variável:
    - **Name**: `RESEND_API_KEY`
@@ -212,7 +209,6 @@ Todos os envios são logados no console:
 
 2. **Verificar logs**:
    - Desenvolvimento: Console do terminal
-   - Produção: Vercel → Logs
 
 3. **Testar API Key**:
    ```bash

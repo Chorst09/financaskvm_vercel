@@ -17,7 +17,6 @@ Suas credenciais do Cloudflare D1 foram configuradas com sucesso.
 - ✅ `src/lib/d1-examples.ts` - 13 exemplos de uso
 
 ### Documentação
-- ✅ `D1_ADICIONAR_VARIAVEIS_VERCEL.md` - Guia para Vercel
 - ✅ `D1_PROXIMOS_PASSOS.md` - Próximos passos detalhados
 
 ### Scripts
@@ -51,10 +50,7 @@ getD1TableInfo(table)       // Info da tabela
 
 ## 🎯 Próximos Passos (Ordem)
 
-### 1️⃣ Adicionar Variáveis no Vercel (5 min)
 ```
-Leia: D1_ADICIONAR_VARIAVEIS_VERCEL.md
-Acesse: https://vercel.com/dashboard
 Settings → Environment Variables
 Adicione as 3 variáveis
 ```
@@ -108,7 +104,6 @@ API Token:    W9nrKPg9pVGatJ7oL_Uma_sfEMaEWQ24Fa-Xz2LK
 ✅ Já configuradas em:
 - `wrangler.toml`
 - `.env.d1.local` (local)
-- Vercel (quando você adicionar)
 
 ---
 
@@ -116,7 +111,6 @@ API Token:    W9nrKPg9pVGatJ7oL_Uma_sfEMaEWQ24Fa-Xz2LK
 
 **Comece por:**
 - `D1_PROXIMOS_PASSOS.md` - Guia passo a passo
-- `D1_ADICIONAR_VARIAVEIS_VERCEL.md` - Como adicionar variáveis
 
 **Depois:**
 - `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` - Guia completo 7 fases
@@ -146,7 +140,6 @@ API Token:    W9nrKPg9pVGatJ7oL_Uma_sfEMaEWQ24Fa-Xz2LK
 ## 🚀 Comece Agora!
 
 1. Leia: `D1_PROXIMOS_PASSOS.md`
-2. Adicione variáveis no Vercel
 3. Redeploy
 4. Teste conexão
 

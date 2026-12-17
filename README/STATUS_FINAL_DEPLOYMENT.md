@@ -12,7 +12,6 @@ Todas as tarefas foram concluídas com sucesso. O sistema está totalmente sincr
 
 ### ✅ Checklist de Conclusão
 
-- ✅ Domínios sincronizados (www.financaszen.com.br + financas-neon.vercel.app)
 - ✅ Banco de dados centralizado (Neon PostgreSQL)
 - ✅ Variáveis de ambiente corretas em produção
 - ✅ NextAuth configurado sem URLs hardcoded
@@ -32,8 +31,6 @@ Todas as tarefas foram concluídas com sucesso. O sistema está totalmente sincr
 - **Status:** ✅ Ativo e sincronizado
 - **Banco de Dados:** Neon PostgreSQL (Production)
 
-### Domínio Alternativo (Vercel)
-- **URL:** https://financas-neon.vercel.app/
 - **Status:** ✅ Ativo e sincronizado
 - **Banco de Dados:** Mesmo Neon PostgreSQL (Production)
 
@@ -162,7 +159,6 @@ GOOGLE_CLIENT_SECRET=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
 ## 🔄 SINCRONIZAÇÃO DE DADOS
 
 ### Como Funciona
-1. Ambos os domínios apontam para o mesmo Vercel project
 2. Ambos usam o mesmo banco de dados Neon
 3. Dados são sincronizados em tempo real
 4. Não há duplicação de dados

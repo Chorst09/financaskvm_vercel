@@ -246,7 +246,6 @@ Se todos os testes passaram:
 
 Execute:
 ```bash
-vercel --prod
 ```
 
 ## ❌ Algum Teste Falhou?

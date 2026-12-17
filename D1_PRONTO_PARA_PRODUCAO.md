@@ -9,7 +9,6 @@ Seu Cloudflare D1 está totalmente configurado e pronto para uso em produção.
 ## 📊 Status Atual
 
 ✅ **Conexão:** Funcionando
-✅ **Credenciais:** Configuradas no Vercel
 ✅ **Tabelas:** 14 criadas
 ✅ **Cliente D1:** Pronto em `src/lib/d1-client.ts`
 ✅ **Exemplos:** Disponíveis em `src/lib/d1-examples.ts`
@@ -247,8 +246,6 @@ export default async function handler(req, res) {
 }
 ```
 
-Acesse: `https://seu-app.vercel.app/api/d1-test`
-
 ---
 
 ## 📋 Checklist de Implementação
@@ -310,7 +307,6 @@ getD1TableInfo(table)       // Info da tabela
 
 ### Erro: "D1 credentials not configured"
 
-Verifique se as variáveis estão no Vercel:
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_D1_DATABASE_ID`
 - `CLOUDFLARE_D1_API_TOKEN`

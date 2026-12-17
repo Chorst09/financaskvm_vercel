@@ -1,4 +1,3 @@
-# ✅ Checklist: Configuração Cloudflare D1 + Vercel
 
 ## 📋 Fase 1: Preparação Inicial
 
@@ -25,10 +24,7 @@
 
 ---
 
-## 🔧 Fase 2: Configurar Vercel
-
 ### Adicionar Variáveis de Ambiente
-- [ ] Acessar: https://vercel.com/dashboard
 - [ ] Selecionar seu projeto
 - [ ] Ir para: Settings → Environment Variables
 - [ ] Adicionar variável:
@@ -93,14 +89,12 @@ ls -la src/lib/d1-examples.ts
 
 ## 🚀 Fase 4: Deploy e Teste
 
-### Deploy no Vercel
 ```bash
 git add .
 git commit -m "feat: add Cloudflare D1 configuration"
 git push
 ```
 - [ ] Código enviado para GitHub
-- [ ] Vercel iniciou deploy automaticamente
 - [ ] Deploy concluído com sucesso
 
 ### Testar Conexão
@@ -110,7 +104,6 @@ git push
 - [ ] Verificar resposta (deve retornar dados ou erro claro)
 
 ### Verificar Logs
-- [ ] Acessar: https://vercel.com/dashboard
 - [ ] Ir para: Deployments → Seu deploy → Logs
 - [ ] Procurar por erros relacionados a D1
 - [ ] Se houver erro, consultar `docs/D1_TROUBLESHOOTING.md`
@@ -170,7 +163,6 @@ wrangler d1 execute financas-zen --file=data.sql --remote
 ## 🎯 Fase 7: Produção
 
 ### Desativar PostgreSQL
-- [ ] Remover `DATABASE_URL` do Vercel (ou deixar como fallback)
 - [ ] Confirmar que todas as rotas usam D1
 - [ ] Fazer teste de carga
 
@@ -190,7 +182,6 @@ wrangler d1 execute financas-zen --file=data.sql --remote
 
 - [ ] Ler: `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md`
 - [ ] Ler: `docs/D1_TROUBLESHOOTING.md`
-- [ ] Ler: `docs/VERCEL_D1_PREPARACAO.md`
 - [ ] Consultar: [D1 Docs Oficiais](https://developers.cloudflare.com/d1/)
 
 ---
@@ -200,7 +191,6 @@ wrangler d1 execute financas-zen --file=data.sql --remote
 Se encontrar erro:
 
 1. **"D1 credentials not configured"**
-   - Verifique variáveis no Vercel
    - Redeploy após adicionar
 
 2. **"Unauthorized"**

@@ -123,7 +123,6 @@ Retorna todos os planos ativos ordenados por duração (do menor para o maior).
 
 1. ✅ Planos restaurados no banco de produção
 2. ⏳ Fazer commit das mudanças no código
-3. ⏳ Deploy para produção (Vercel)
 4. ⏳ Testar na página de gestão de planos
 
 ---

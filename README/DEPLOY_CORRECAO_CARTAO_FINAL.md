@@ -35,8 +35,6 @@
 ## 🌐 URLs de Produção
 
 - **Principal:** https://www.financaszen.com.br
-- **Vercel:** https://financas-neon-qnq3hjqbv-chorstconsult-6872s-projects.vercel.app
-- **Inspect:** https://vercel.com/chorstconsult-6872s-projects/financas-neon/CLXRHpnS9kjqc6xZ9cxXZyU8JUcS
 
 ## 🧪 Como Testar em Produção
 

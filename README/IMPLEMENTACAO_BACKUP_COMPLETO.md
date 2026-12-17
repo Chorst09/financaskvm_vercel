@@ -319,7 +319,6 @@ npm start
 
 3. **Deploy:**
 ```bash
-vercel --prod
 # ou
 git push origin main
 ```

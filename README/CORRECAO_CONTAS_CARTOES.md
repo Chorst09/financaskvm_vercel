@@ -49,7 +49,6 @@ model CreditCard {
 ## Próximos Passos
 
 ### 1. Aguardar Deploy Automático
-O Vercel vai fazer o deploy automático da correção.
 
 ### 2. Limpar Sessão
 Após o deploy, faça:

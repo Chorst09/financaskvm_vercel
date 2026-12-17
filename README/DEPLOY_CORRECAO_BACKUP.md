@@ -39,20 +39,14 @@ Resolve problema de perda de dados e backup vazio"
 git push origin main
 ```
 
-### 3. Deploy Automático Vercel
-
-A Vercel detectará o push e iniciará o deploy automaticamente.
-
 **Tempo estimado:** 2-3 minutos
 
 ### 4. Verificar Deploy
 
 ```bash
 # Acessar URL de produção
-https://seu-dominio.vercel.app
 
 # Verificar logs do deploy
-vercel logs
 ```
 
 ## 🧪 Testes Pós-Deploy
@@ -93,8 +87,6 @@ cat ~/Downloads/financas-zen-backup-2026-01-23.json
 - [ ] Build local passou sem erros
 - [ ] Commit feito com mensagem descritiva
 - [ ] Push para repositório concluído
-- [ ] Deploy Vercel iniciado
-- [ ] Deploy Vercel concluído com sucesso
 - [ ] Backup em produção funciona
 - [ ] Arquivo contém dados reais
 - [ ] Importação funciona corretamente
@@ -107,7 +99,6 @@ cat ~/Downloads/financas-zen-backup-2026-01-23.json
 
 ```bash
 # Ver logs em tempo real
-vercel logs --follow
 
 # Procurar por:
 # ✅ "💾 [BACKUP] Exportando dados para:"
@@ -138,10 +129,8 @@ Importando 3 contas bancárias...
 
 ```bash
 # Ver erro específico
-vercel logs
 
 # Fazer redeploy manual
-vercel --prod
 ```
 
 ### Backup Ainda Vazio
@@ -162,10 +151,8 @@ Cmd + Shift + R (Mac)
 **Solução:**
 ```bash
 # Verificar variáveis de ambiente
-vercel env ls
 
 # Verificar DATABASE_URL
-vercel env pull
 cat .env.local | grep DATABASE_URL
 ```
 
@@ -199,7 +186,6 @@ Após o deploy, o sistema deve:
 
 Se encontrar problemas:
 
-1. Verificar logs do servidor (`vercel logs`)
 2. Verificar console do navegador (F12)
 3. Consultar documentação:
    - SOLUCAO_DEFINITIVA_PERDA_DADOS.md

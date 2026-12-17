@@ -62,7 +62,6 @@
 - ✅ Cron job diário para verificar licenças
 - ✅ Atualização automática de status
 - ✅ Envio automático de emails
-- ✅ Configuração Vercel Cron
 
 ### 🎨 Interface
 - ✅ Dashboard admin com gráficos (Recharts)

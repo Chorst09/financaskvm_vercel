@@ -107,7 +107,6 @@
 
 ### 🌐 Deploy:
 - ✅ Push para GitHub realizado
-- ✅ Deploy automático na Vercel
 - ✅ SSL ativo e funcionando
 - ✅ CDN global configurado
 

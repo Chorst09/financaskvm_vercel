@@ -226,11 +226,9 @@ git commit -m "fix: corrigir backup para buscar do banco de dados"
 # 2. Push para produção
 git push origin main
 
-# 3. Vercel fará deploy automático
 # Aguardar ~2 minutos
 
 # 4. Testar em produção
-# https://seu-dominio.vercel.app/settings
 ```
 
 ## ✨ Conclusão

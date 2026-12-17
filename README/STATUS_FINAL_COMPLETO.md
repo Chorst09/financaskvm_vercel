@@ -47,7 +47,6 @@
 
 ### URLs Ativas:
 - **🌍 Produção:** https://www.financaszen.com.br
-- **⚡ Vercel:** https://financas-neon-f9h18q5uy-chorstconsult-6872s-projects.vercel.app
 
 ### 👤 Credenciais de Acesso:
 - **Email:** chorstconsult@gmail.com
@@ -153,7 +152,6 @@
 - ✅ `prepare-sync-file.ts` - Preparação de arquivos
 
 ### Scripts de Deploy:
-- ✅ `deploy-vercel.sh` - Deploy automatizado
 
 ---
 
@@ -191,7 +189,6 @@
 
 **Deploy:**
 - [x] Código commitado no GitHub
-- [x] Deploy realizado no Vercel
 - [x] URLs acessíveis
 - [x] Aplicação funcionando em produção
 

@@ -141,8 +141,6 @@ npm run build
 
 ### Deploy ✅
 ```bash
-vercel --prod --force --yes
-Production: https://financas-neon.vercel.app
 ```
 
 ### Commits ✅
@@ -156,7 +154,6 @@ Para confirmar que está funcionando:
 
 1. **Limpar cache do navegador** (Ctrl+Shift+Delete ou Cmd+Shift+Delete)
 2. Fazer **hard refresh** (Ctrl+F5 ou Cmd+Shift+R)
-3. Acessar https://financas-neon.vercel.app
 4. Login com `chorst0918@gmail.com`
 5. Verificar `/home` - deve mostrar "Nenhum dado disponível"
 6. Verificar `/dashboard` - deve mostrar "Nenhum dado disponível"
@@ -190,7 +187,5 @@ Sempre instruir usuário a limpar cache após deploy de correções de UI.
 ✅ Sem mais dados hardcoded  
 ✅ Build e deploy realizados com sucesso  
 ✅ Pronto para produção
-
-**URL de Produção**: https://financas-neon.vercel.app
 
 **Próximos Passos**: Usuário deve limpar cache do navegador e fazer hard refresh para ver as mudanças.
