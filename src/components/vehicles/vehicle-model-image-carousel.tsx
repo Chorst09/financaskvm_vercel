@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from 'react';
-import { Car, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Car, Images, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import type { Vehicle } from '@/hooks/useVehiclesBackend';
 import { cn } from '@/lib/utils';
+import { VehicleRav4Showcase } from '@/components/vehicles/vehicle-rav4-showcase';
 
 type VehicleImage = {
   url: string;
@@ -16,6 +17,7 @@ type VehicleImage = {
   license?: string;
   usageTerms?: string;
   source?: string;
+  objectPosition?: string;
 };
 
 interface VehicleModelImageCarouselProps {
@@ -47,6 +49,20 @@ const FALLBACK_IMAGES: VehicleImage[] = [
   },
 ];
 
+// Foto real de um RAV4 híbrido branco (geração XA50), domínio público (CC0) no Wikimedia Commons.
+const RAV4_WHITE_PHOTO: VehicleImage = {
+  url: '/images/vehicles/toyota-rav4-hibrido-branco-cc0.jpg',
+  title: 'Toyota RAV4 Hybrid branco (XA50)',
+  pageUrl: 'https://commons.wikimedia.org/wiki/File:Moscow,_Toyota_RAV4_(XA50)_white_Mar_2026_01.jpg',
+  author: 'Retired electrician',
+  license: 'Domínio público (CC0 1.0)',
+  source: 'Wikimedia Commons, foto de Retired electrician',
+  objectPosition: 'center 72%',
+};
+
+const isRav4Vehicle = (vehicle: Vehicle) =>
+  /rav\s*-?\s*4/i.test(`${vehicle.brand ?? ''} ${vehicle.model ?? ''} ${vehicle.name ?? ''}`);
+
 const getStorageKey = (vehicleId: string) => `${STORAGE_PREFIX}:${vehicleId}`;
 
 const readFileAsDataUrl = (file: File): Promise<string> =>
@@ -63,6 +79,14 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [brokenUrls, setBrokenUrls] = React.useState<string[]>([]);
+  const hasAnimatedShowcase = isRav4Vehicle(vehicle);
+  const [viewMode, setViewMode] = React.useState<'animated' | 'photos'>(hasAnimatedShowcase ? 'animated' : 'photos');
+
+  React.useEffect(() => {
+    setViewMode(hasAnimatedShowcase ? 'animated' : 'photos');
+  }, [vehicle.id, hasAnimatedShowcase]);
+
+  const showAnimated = hasAnimatedShowcase && viewMode === 'animated';
 
   React.useEffect(() => {
     setBrokenUrls([]);
@@ -170,10 +194,12 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
       : [];
 
     const sourceImages =
-      uploadedImages.length > 0 ? uploadedImages : [...vehiclePrimaryImage, ...FALLBACK_IMAGES];
+      uploadedImages.length > 0
+        ? uploadedImages
+        : [...vehiclePrimaryImage, ...(hasAnimatedShowcase ? [RAV4_WHITE_PHOTO] : []), ...FALLBACK_IMAGES];
     const validUrls = new Set(brokenUrls);
     return sourceImages.filter((img) => !validUrls.has(img.url));
-  }, [uploadedImages, vehicle.photoUrl, vehicle.brand, vehicle.model, brokenUrls]);
+  }, [uploadedImages, vehicle.photoUrl, vehicle.brand, vehicle.model, brokenUrls, hasAnimatedShowcase]);
 
   React.useEffect(() => {
     if (activeIndex >= allImages.length) {
@@ -206,10 +232,40 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
               Visual do Modelo
             </CardTitle>
             <CardDescription className="mt-1 text-slate-300">
-              Imagens em transição para {currentLabel}
+              {showAnimated
+                ? 'Role a página para ver faróis, pisca, portas e capô em ação'
+                : `Imagens em transição para ${currentLabel}`}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
+            {hasAnimatedShowcase && (
+              <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5" role="group" aria-label="Modo de visualização">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('animated')}
+                  aria-pressed={showAnimated}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors',
+                    showAnimated ? 'bg-cyan-400/25 text-cyan-50' : 'text-slate-300 hover:text-white'
+                  )}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Animação</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('photos')}
+                  aria-pressed={!showAnimated}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors',
+                    !showAnimated ? 'bg-cyan-400/25 text-cyan-50' : 'text-slate-300 hover:text-white'
+                  )}
+                >
+                  <Images className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Fotos</span>
+                </button>
+              </div>
+            )}
             <input
               ref={fileInputRef}
               type="file"
@@ -245,6 +301,10 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
       </CardHeader>
 
       <CardContent>
+        {showAnimated ? (
+          <VehicleRav4Showcase label={`${currentLabel}${vehicle.year ? ` ${vehicle.year}` : ''}`} />
+        ) : (
+        <>
         <div className="relative h-52 sm:h-64 md:h-72 overflow-hidden rounded-xl border border-white/10 bg-slate-950">
           {allImages.map((image, index) => (
             <Image
@@ -255,6 +315,7 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
               sizes="(max-width: 1280px) 100vw, 66vw"
               priority={index === 0}
               onError={() => handleImageError(image.url)}
+              style={image.objectPosition ? { objectPosition: image.objectPosition } : undefined}
               className={cn(
                 'absolute inset-0 h-full w-full object-cover transition-opacity duration-1000',
                 index === activeIndex ? 'opacity-100' : 'opacity-0'
@@ -271,7 +332,19 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3">
             <p className="text-sm font-medium text-white">{currentImage?.title || currentLabel}</p>
             <p className="text-xs text-slate-300">
-              Fonte: {currentImage?.source || 'Unsplash (fallback)'}
+              Fonte:{' '}
+              {currentImage?.pageUrl ? (
+                <a
+                  href={currentImage.pageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-white/30 underline-offset-2 hover:text-white"
+                >
+                  {currentImage.source}
+                </a>
+              ) : (
+                currentImage?.source || 'Unsplash (fallback)'
+              )}
             </p>
           </div>
         </div>
@@ -283,6 +356,8 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
           </div>
           {loadError && <span className="text-amber-300">{loadError}</span>}
         </div>
+        </>
+        )}
         <p className="mt-3 text-xs text-slate-400">
           Você pode enviar até {MAX_UPLOAD_IMAGES} fotos (máx. 1MB por foto). As fotos ficam salvas neste navegador.
         </p>
