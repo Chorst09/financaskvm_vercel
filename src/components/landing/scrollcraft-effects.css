@@ -1,0 +1,109 @@
+/* Efeitos do Scrollcraft na landing. Só valem dentro de .sc-fx-on (adicionada
+   quando o motor carrega e o usuário não pediu movimento reduzido).
+   Usa a propriedade `translate` e `animation`, que não sobrescrevem os
+   `transform`/`transition` de hover já existentes nos cards. */
+
+@keyframes sc-fx-rise {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: none; }
+}
+
+.sc-fx-on [data-sc-in]:not(.sc-in),
+.sc-fx-on [data-sc-stagger] > :not(.sc-in) {
+  opacity: 0;
+}
+.sc-fx-on [data-sc-in].sc-in {
+  animation: sc-fx-rise 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.sc-fx-on [data-sc-stagger] > .sc-in {
+  animation: sc-fx-rise 700ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.sc-fx-on [data-sc-stagger] > :nth-child(2) { animation-delay: 70ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(3) { animation-delay: 140ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(4) { animation-delay: 210ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(5) { animation-delay: 280ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(6) { animation-delay: 350ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(7) { animation-delay: 420ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(8) { animation-delay: 490ms; }
+.sc-fx-on [data-sc-stagger] > :nth-child(n + 9) { animation-delay: 560ms; }
+
+/* paralaxe: o motor escreve transform inline; só pedimos ao navegador para preparar a camada */
+.sc-fx-on [data-sc-parallax] { will-change: transform; }
+
+/* barra de progresso da leitura, no topo */
+.sc-fx-progress {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60;
+  background: linear-gradient(90deg, #22d3ee, #3b82f6);
+  transform-origin: 0 50%; transform: scaleX(0);
+  pointer-events: none;
+}
+.sc-fx-progress:not(.sc-fx-on *) { display: none; }
+
+/* ------------------------------------------------------------------------
+   Camadas e efeitos de rolagem mais fortes. Leem --sc-p, o progresso (0 a 1)
+   que o motor publica em cada <section data-sc-act>, ou --fx-hero (0 no topo
+   da página, 1 depois de uma tela de rolagem).
+   ------------------------------------------------------------------------ */
+
+/* `overflow: hidden` na raiz impede o "grudar" (sticky) do trilho. `clip`
+   recorta igual, mas deixa o sticky funcionar. */
+.sc-fx-on.overflow-hidden { overflow: clip; }
+
+/* Hero: a foto aproxima conforme a rolagem e os cards flutuantes se afastam
+   em velocidades diferentes (camadas). `scale`/`translate` somam com as
+   animações e hovers que já existem. */
+.sc-fx-on [data-fx-zoom] {
+  scale: calc(1 + var(--fx-hero, 0) * 0.28);
+  will-change: scale;
+}
+.sc-fx-on [data-fx-depth="near"] {
+  translate: 0 calc(var(--fx-hero, 0) * -150px);
+  will-change: translate;
+}
+.sc-fx-on [data-fx-depth="far"] {
+  translate: 0 calc(var(--fx-hero, 0) * 90px);
+  will-change: translate;
+}
+
+/* Funcionalidades: trilho horizontal. A seção fica parada na tela e os cards
+   passam da direita para a esquerda enquanto a pessoa rola. */
+.sc-fx-on .fx-pan.sc-act--pinned { position: relative; }
+.sc-fx-on .fx-pan__stage {
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
+  width: 100vw; margin-left: calc(50% - 50vw);
+  overflow: clip;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.sc-fx-on .fx-pan__head { padding-inline: 1rem; margin-bottom: 2rem; }
+.sc-fx-on .fx-pan__rail {
+  display: flex;
+  gap: 1.5rem;
+  padding-inline: max(1rem, calc(50vw - 39rem));
+  will-change: transform;
+}
+.sc-fx-on .fx-pan__item { flex: 0 0 clamp(250px, 23vw, 310px); }
+/* A foto de cada card desliza por dentro dele, ao contrário do trilho:
+   dá a sensação de profundidade. */
+.sc-fx-on .fx-pan [data-fx-drift] {
+  scale: 1.18;
+  translate: calc((0.5 - var(--sc-p, 0.5)) * -36px) 0;
+}
+
+/* Sem animação (movimento reduzido): a seção volta a ser a grade normal. */
+.fx-pan:not(.sc-fx-on *) { height: auto !important; }
+.fx-pan:not(.sc-fx-on *) [data-sc-pan] { transform: none !important; }
+
+/* Economize Mais / Cresça: a foto se revela de baixo para cima e assenta. */
+.sc-fx-on [data-fx-reveal] {
+  --fx-t: clamp(0, (var(--sc-p, 1) - 0.12) * 3.2, 1);
+  clip-path: inset(calc((1 - var(--fx-t)) * 100%) 0 0 0);
+  scale: calc(1.2 - var(--fx-t) * 0.2);
+}
+
+/* Números que sobem: largura fixa por dígito, para o texto não "tremer". */
+[data-fx-count] { font-variant-numeric: tabular-nums; }
+/* folga no fim do trilho, igual à do começo */
+.sc-fx-on .fx-pan__rail::after {
+  content: ""; flex: 0 0 max(1px, calc(50vw - 39rem - 1.5rem));
+}

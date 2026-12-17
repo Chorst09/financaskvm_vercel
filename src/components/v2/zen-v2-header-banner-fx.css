@@ -1,0 +1,46 @@
+/* Efeitos leves no banner do painel. Nada aqui move ou escala a foto, porque
+   ela tem partes da interface desenhadas e precisa ficar alinhada com os
+   botões reais por cima. */
+
+.zb-fx__layer { mix-blend-mode: screen; }
+
+/* brilho do pôr do sol, pulsando devagar */
+.zb-fx__sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: zb-sun-pulse 7s ease-in-out infinite;
+}
+@keyframes zb-sun-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+/* reflexo que atravessa a frase "Planejar hoje, realizar amanhã!" uma vez */
+.zb-fx__shine {
+  transform: translateX(0) skewX(-18deg);
+  opacity: 0;
+  animation: zb-shine 1.8s cubic-bezier(0.23, 1, 0.32, 1) 0.9s 1 both;
+}
+@keyframes zb-shine {
+  0% { transform: translateX(0) skewX(-18deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateX(260px) skewX(-18deg); opacity: 0; }
+}
+
+/* luz quente que segue o mouse */
+.zb-fx__pointer {
+  opacity: 0;
+  transition: opacity 400ms ease;
+  mix-blend-mode: screen;
+  background: radial-gradient(220px circle at var(--zb-x, 70%) var(--zb-y, 80%),
+    rgba(255, 180, 110, 0.32), transparent 70%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .zb-fx:hover .zb-fx__pointer { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zb-fx__sun { animation: none; opacity: 0.8; }
+  .zb-fx__shine { animation: none; opacity: 0; }
+  .zb-fx__pointer { display: none; }
+}

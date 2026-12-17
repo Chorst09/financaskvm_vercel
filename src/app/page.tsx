@@ -32,7 +32,9 @@ import {
   Plane,
   Car
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useScrollcraftEffects } from '@/components/landing/use-scrollcraft-effects';
+import '@/components/landing/scrollcraft-effects.css';
 
 const features = [
   {
@@ -113,7 +115,7 @@ const features = [
     gradient: 'from-violet-500 to-purple-500',
     iconBg: 'bg-gradient-to-br from-violet-100 to-purple-100',
     iconColor: 'text-violet-600',
-    image: 'https://images.unsplash.com/photo-1556742212-5b321f3c261d?w=600&h=400&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1613243555988-441166d4d6fd?w=600&h=400&fit=crop&q=80',
   },
   {
     title: 'Contas Bancárias',
@@ -190,6 +192,9 @@ export default function HomePage() {
   const [plans, setPlans] = useState<LicensePlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const fxRef = useRef<HTMLDivElement>(null);
+  // Efeitos de rolagem do Scrollcraft; remonta quando a página e os planos aparecem
+  useScrollcraftEffects(fxRef, [status, loadingPlans]);
 
   // Array de imagens financeiras para transição
   const financialImages = [
@@ -398,7 +403,8 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+    <div ref={fxRef} className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      <span data-sc-progress aria-hidden="true" className="sc-fx-progress" />
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 left-10 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl animate-pulse"></div>
@@ -414,7 +420,7 @@ export default function HomePage() {
 
       <div className="max-w-7xl mx-auto px-4 py-12 relative z-10">
         {/* Hero Section */}
-        <section className="mb-20 animate-fade-in">
+        <section data-sc-act="flow" className="mb-20 animate-fade-in">
           <div className="grid md:grid-cols-2 gap-6 md:gap-12 items-center">
             <div className="text-center md:text-left">
               <div className="inline-flex items-center gap-2 bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-4 py-2 rounded-full text-sm font-semibold mb-6 animate-bounce-slow">
@@ -429,11 +435,11 @@ export default function HomePage() {
                 />
               </div>
               
-              <p className="text-xl md:text-2xl text-white mb-4 animate-slide-up delay-100">
+              <p className="text-xl md:text-2xl font-semibold text-white mb-4 animate-slide-up delay-100">
                 Transforme sua relação com o dinheiro
               </p>
               
-              <p className="text-lg text-blue-100 mb-10 animate-slide-up delay-200">
+              <p className="text-lg text-blue-50 mb-10 animate-slide-up delay-200">
                 Plataforma completa para gerenciar suas finanças pessoais com inteligência, 
                 simplicidade e segurança. Tome decisões financeiras mais inteligentes.
               </p>
@@ -471,6 +477,7 @@ export default function HomePage() {
             </div>
 
             {/* Hero Image com Transição */}
+            <div data-sc-parallax="-0.08">
             <div className="relative animate-slide-up delay-400">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl transform hover:scale-105 transition-all duration-500 bg-gradient-to-br from-blue-600/20 to-purple-600/20 backdrop-blur-sm border border-white/10">
                 {/* Container de imagens com transição */}
@@ -485,6 +492,7 @@ export default function HomePage() {
                       <img
                         src={image.src}
                         alt={image.alt}
+                        data-fx-zoom
                         className="w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-blue-900/70 via-blue-900/30 to-transparent"></div>
@@ -512,19 +520,19 @@ export default function HomePage() {
               </div>
               
               {/* Floating Stats Cards */}
-              <div className="absolute -bottom-6 -left-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float">
+              <div data-fx-depth="near" className="absolute -bottom-6 -left-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-green-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
                     <TrendingUp className="w-6 h-6 text-green-400" />
                   </div>
                   <div>
                     <p className="text-sm text-white/70">Economia</p>
-                    <p className="text-xl font-bold text-green-400">+32%</p>
+                    <p data-fx-count className="text-xl font-bold text-green-400">+32%</p>
                   </div>
                 </div>
               </div>
               
-              <div className="absolute -top-6 -right-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float delay-500">
+              <div data-fx-depth="far" className="absolute -top-6 -right-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl shadow-xl p-4 animate-float delay-500">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-blue-500/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
                     <PiggyBank className="w-6 h-6 text-blue-400" />
@@ -536,12 +544,15 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+            </div>
           </div>
         </section>
 
-        {/* Features Section */}
-        <section className="mb-20">
-          <div className="text-center mb-12">
+        {/* Features Section: trilho horizontal guiado pela rolagem (Scrollcraft "pan").
+            Sem o motor ou com movimento reduzido, continua sendo a grade de sempre. */}
+        <section data-sc-act="pan" data-sc-span="3.2" className="fx-pan mb-20">
+          <div data-sc-stage className="fx-pan__stage">
+          <div className="fx-pan__head text-center mb-12" data-sc-in>
             <h2 className="text-4xl font-bold text-white mb-4">
               Funcionalidades Principais
             </h2>
@@ -550,14 +561,14 @@ export default function HomePage() {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+          <div className="fx-pan__rail grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6" data-sc-pan data-sc-in data-sc-stagger="70">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
                 <Link 
                   key={feature.href} 
                   href={status === 'authenticated' ? feature.href : '/auth/signin'}
-                  className="group"
+                  className="group fx-pan__item"
                   style={{ animationDelay: `${index * 50}ms` }}
                 >
                   <Card className="h-full hover:shadow-2xl transition-all duration-300 cursor-pointer border-2 border-white/10 hover:border-blue-400/50 transform hover:-translate-y-2 animate-fade-in-up bg-white/10 backdrop-blur-md overflow-hidden">
@@ -571,6 +582,7 @@ export default function HomePage() {
                       <img
                         src={feature.image}
                         alt={feature.title}
+                        data-fx-drift
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 opacity-80"
                         onError={(event) => {
                           event.currentTarget.style.opacity = '0';
@@ -595,16 +607,18 @@ export default function HomePage() {
               );
             })}
           </div>
+          </div>
         </section>
 
         {/* Benefits Section with Images */}
-        <section className="mb-20">
-          <div className="grid md:grid-cols-2 gap-8">
+        <section data-sc-act="flow" className="mb-20">
+          <div className="grid md:grid-cols-2 gap-8" data-sc-in data-sc-stagger="70">
             <Card className="bg-gradient-to-br from-blue-600 to-purple-600 text-white border-0 shadow-2xl transform hover:scale-105 transition-all overflow-hidden group">
               <div className="relative h-48 overflow-hidden">
                 <img
                   src="https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=400&fit=crop&q=80"
                   alt="Economize Mais"
+                  data-fx-reveal
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-blue-600 to-transparent"></div>
@@ -625,6 +639,7 @@ export default function HomePage() {
                 <img
                   src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&h=400&fit=crop&q=80"
                   alt="Cresça Financeiramente"
+                  data-fx-reveal
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-green-600 to-transparent"></div>
@@ -643,8 +658,8 @@ export default function HomePage() {
         </section>
 
         {/* Why Choose Section */}
-        <section className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-8 md:p-12 mb-20 border border-white/20">
-          <div className="grid md:grid-cols-2 gap-12">
+        <section data-sc-act="flow" className="bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl p-8 md:p-12 mb-20 border border-white/20">
+          <div className="grid md:grid-cols-2 gap-12" data-sc-in data-sc-stagger="70">
             <div>
               <h2 className="text-3xl font-bold text-white mb-6">
                 Por que escolher Finanças Zen?
@@ -719,7 +734,7 @@ export default function HomePage() {
         </section>
 
         {/* Security Section */}
-        <section className="mb-20 relative overflow-hidden">
+        <section data-sc-act="flow" className="mb-20 relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-blue-950/80 to-purple-950/80 rounded-3xl"></div>
           <div className="absolute inset-0">
             <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_50%,rgba(59,130,246,0.15),transparent_50%)]"></div>
@@ -727,7 +742,7 @@ export default function HomePage() {
           </div>
           
           <div className="relative z-10 p-8 md:p-12 border border-white/10 rounded-3xl backdrop-blur-sm">
-            <div className="text-center mb-12">
+            <div className="text-center mb-12" data-sc-in>
               <div className="inline-flex items-center gap-2 bg-blue-500/20 backdrop-blur-sm border border-blue-400/30 text-blue-200 px-4 py-2 rounded-full text-sm font-semibold mb-6 shadow-lg">
                 <Shield className="w-4 h-4" />
                 Segurança de Nível Empresarial
@@ -741,7 +756,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" data-sc-in data-sc-stagger="70">
               {/* Firewall Protection */}
               <div className="group relative">
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-cyan-600/20 rounded-2xl blur-xl group-hover:blur-2xl transition-all"></div>
@@ -853,9 +868,9 @@ export default function HomePage() {
 
             {/* Security Stats */}
             <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 md:p-8">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6" data-sc-in data-sc-stagger="70">
                 <div className="text-center">
-                  <div className="text-3xl md:text-4xl font-bold text-blue-400 mb-2">99.9%</div>
+                  <div data-fx-count className="text-3xl md:text-4xl font-bold text-blue-400 mb-2">99.9%</div>
                   <div className="text-sm text-blue-100">Disponibilidade</div>
                 </div>
                 <div className="text-center">
@@ -885,9 +900,9 @@ export default function HomePage() {
         </section>
 
         {/* Pricing Section */}
-        <section className="mb-20 relative">
+        <section data-sc-act="flow" className="mb-20 relative">
           <div className="absolute inset-x-0 top-8 bottom-0 -z-10 rounded-[2rem] bg-gradient-to-br from-white/10 via-cyan-400/10 to-fuchsia-500/10 blur-2xl" />
-          <div className="text-center mb-12">
+          <div className="text-center mb-12" data-sc-in>
             <div className="inline-flex items-center gap-2 bg-white/15 text-cyan-50 px-4 py-2 rounded-full text-sm font-semibold mb-6 border border-white/25 shadow-lg shadow-blue-950/20 backdrop-blur-md">
               <Crown className="w-4 h-4" />
               Planos Premium
@@ -905,7 +920,7 @@ export default function HomePage() {
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
             </div>
           ) : plans.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 max-w-6xl mx-auto [perspective:1400px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 max-w-6xl mx-auto [perspective:1400px]" data-sc-in data-sc-stagger="70">
               {plans.map((plan, index) => {
                 const isPopular = plan.durationDays === 365; // Plano anual como popular
                 const monthlyPrice = plan.price / (plan.durationDays / 30);
@@ -937,7 +952,7 @@ export default function HomePage() {
                       
                       <div className="mt-4">
                         <div className="flex items-baseline justify-center gap-1">
-                          <span className="text-4xl font-black text-white drop-shadow-lg">
+                          <span data-fx-count className="text-4xl font-black text-white drop-shadow-lg">
                             R$ {plan.price.toFixed(2).replace('.', ',')}
                           </span>
                           <span className="text-white/75">
@@ -998,7 +1013,7 @@ export default function HomePage() {
               </h3>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8" data-sc-in data-sc-stagger="70">
               <div className="text-center">
                 <div className="w-12 h-12 mx-auto rounded-xl bg-blue-500/20 backdrop-blur-sm flex items-center justify-center mb-4">
                   <Zap className="w-6 h-6 text-blue-400" />
@@ -1065,7 +1080,7 @@ export default function HomePage() {
 
         {/* CTA Section */}
         {status === 'unauthenticated' && (
-          <section className="text-center bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-3xl p-12 md:p-16 shadow-2xl relative overflow-hidden">
+          <section data-sc-act="flow" data-sc-in className="text-center bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-3xl p-12 md:p-16 shadow-2xl relative overflow-hidden">
             <div className="absolute inset-0 bg-black/10"></div>
             <div className="relative z-10">
               <Sparkles className="w-12 h-12 mx-auto mb-6 animate-pulse" />

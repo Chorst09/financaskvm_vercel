@@ -1,6 +1,7 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { countUpElement, parseNumberPattern } from '@/lib/count-up';
 import { Wallet, ArrowDownToLine, ArrowUp, BarChart3, TrendingUp, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -200,9 +201,10 @@ export function ZenV2KpiCards({
                   {card.title}
                 </span>
 
-                <div className="text-xl sm:text-2xl font-black text-white tracking-tight mt-0.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] truncate tabular-nums">
-                  {typeof card.value === 'number' ? formatBRL(card.value) : card.value}
-                </div>
+                <CountUpValue
+                  text={typeof card.value === 'number' ? formatBRL(card.value) : String(card.value)}
+                  className="text-xl sm:text-2xl font-black text-white tracking-tight mt-0.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] truncate tabular-nums"
+                />
 
                 {/* Subtítulo / Delta / Foot */}
                 {(delta || card.description || foot) && (
@@ -264,6 +266,26 @@ export function ZenV2KpiCards({
           </div>
         );
       })}
+    </div>
+  );
+}
+/**
+ * Mostra o valor e faz os números "subirem" até ele quando o card aparece ou o
+ * valor muda. O texto final é sempre o mesmo de antes; com movimento reduzido
+ * não há animação.
+ */
+function CountUpValue({ text, className }: { text: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prev = useRef<number>(0);
+  useEffect(() => {
+    if (!ref.current) return;
+    const from = prev.current;
+    prev.current = parseNumberPattern(text)?.value ?? 0;
+    return countUpElement(ref.current, { duration: 750, from });
+  }, [text]);
+  return (
+    <div ref={ref} className={className}>
+      {text}
     </div>
   );
 }

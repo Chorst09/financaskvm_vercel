@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Search, Bell, Calendar, ChevronDown, Menu } from 'lucide-react';
 import { format, subMonths, addMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { HEADER_BANNER_BASE64 } from './header-banner-image';
+import './zen-v2-header-banner-fx.css';
 
 interface ZenV2HeaderBannerProps {
   currentDate?: Date;
@@ -37,8 +38,22 @@ export function ZenV2HeaderBanner({
   const formattedMonth = format(currentDate, "MMMM 'de' yyyy", { locale: ptBR });
   const displayMonth = formattedMonth.charAt(0).toUpperCase() + formattedMonth.slice(1);
 
+  // Luz que acompanha o ponteiro (só em dispositivos com mouse; ver CSS).
+  const fxRef = useRef<HTMLDivElement>(null);
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = fxRef.current;
+    if (!el || e.pointerType !== 'mouse') return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--zb-x', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+    el.style.setProperty('--zb-y', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+  };
+
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-[0_12px_35px_rgba(0,0,0,0.6)] bg-[#04080D]">
+    <div
+      ref={fxRef}
+      onPointerMove={handlePointerMove}
+      className="zb-fx relative w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-white/10 shadow-[0_12px_35px_rgba(0,0,0,0.6)] bg-[#04080D]"
+    >
       {/* Imagem Panorâmica Real de Alta Resolução do Cabeçalho (Pôr do Sol, Família e Caligrafia) */}
       <div className="relative w-full h-[150px] sm:h-[160px] lg:h-[170px] select-none">
         <img
@@ -46,6 +61,37 @@ export function ZenV2HeaderBanner({
           alt="Cabeçalho Página Principal Finanças Zen"
           className="w-full h-full object-cover object-center pointer-events-none"
         />
+
+        {/* Efeitos sobre a foto (não movem a imagem): brilho do pôr do sol,
+            luz que segue o mouse e um reflexo que passa uma vez pela frase.
+            Mesmo enquadramento da imagem (1024x151, cover, centro). */}
+        <svg
+          aria-hidden="true"
+          className="zb-fx__layer absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 1024 151"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <defs>
+            <radialGradient id="zb-sun" cx="710" cy="122" r="150" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#ffd9a0" stopOpacity="0.85" />
+              <stop offset="0.35" stopColor="#ff9a4a" stopOpacity="0.38" />
+              <stop offset="1" stopColor="#ff7a2a" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="zb-shine" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.5" stopColor="#fff6dd" stopOpacity="0.8" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+            <clipPath id="zb-phrase">
+              <rect x="850" y="62" width="170" height="86" rx="8" />
+            </clipPath>
+          </defs>
+          <ellipse className="zb-fx__sun" cx="710" cy="122" rx="150" ry="95" fill="url(#zb-sun)" />
+          <g clipPath="url(#zb-phrase)">
+            <rect className="zb-fx__shine" x="790" y="40" width="46" height="130" fill="url(#zb-shine)" />
+          </g>
+        </svg>
+        <div aria-hidden="true" className="zb-fx__pointer absolute inset-0 pointer-events-none" />
 
         {/* Camada Interativa Sobreposta: Botões e Inputs Funcionais */}
         <div className="absolute inset-0 flex flex-col justify-between p-3 sm:p-4 lg:p-4 z-10">
