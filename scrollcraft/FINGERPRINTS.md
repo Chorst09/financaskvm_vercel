@@ -28,6 +28,7 @@ changes only grammar and world will fail it.
 
 | Build | Grammar | Nav treatment | Hero device | Act-sequence shape | Close pattern | Signature move | World | Port |
 |---|---|---|---|---|---|---|---|---|
+| financas-zen-landing | Live surface | Barra lateral do app (vira barra superior no celular) | Superfície já em estado: saldo + lançamentos entrando com a rolagem | pin > flow > pin(pico, 3.4) > pan > flow, 9.6vh | Entrada real (simulador de quanto guardar) + lista de planos, uma ação | A rolagem é o calendário: o saldo realizado persegue a linha do previsto dia a dia | Interface do próprio app, jade sobre verde-escuro, sem fotos | Next.js `/` (3003 dev) |
 
 *(empty: your first build has nothing to clear, so build whatever the interview
 points at. From the second onwards, this table is the constraint.)*
