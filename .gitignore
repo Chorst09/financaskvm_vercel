@@ -26,6 +26,9 @@ dist/
 .env.production.local.backup
 .env.local.test
 
+# Vercel
+.vercel
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

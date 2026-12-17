@@ -51,6 +51,7 @@ RESEND_API_KEY=re_SuaChaveAquiDoResend
 RESEND_FROM_EMAIL=noreply@seudominio.com
 ```
 
+#### Produção (Vercel/Netlify)
 ```env
 RESEND_API_KEY=re_SuaChaveRealDeProducao
 RESEND_FROM_EMAIL=noreply@financaszen.com

@@ -95,6 +95,7 @@ Abra `test-logo-sidebar.html` no navegador para testar:
 ## Após Testes Bem-Sucedidos
 
 1. Fazer commit das mudanças
+2. Fazer deploy para Vercel
 3. Testar em produção
 
 ```bash

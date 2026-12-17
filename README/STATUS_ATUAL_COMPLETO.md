@@ -38,6 +38,7 @@
 - **Status:** Banco de dados concluído
 - **Banco de dados:** ✅ Gabriel tem role `admin`
 - **GitHub:** ⏳ Aguardando ação manual do proprietário
+- **Vercel:** ⏳ Aguardando ação manual do proprietário
 - **Script:** `SCRIPTS/make-gabriel-admin.ts`
 
 ### 5. Correção: Campos de Cartão em Previsões ✅
@@ -62,8 +63,10 @@
 - **Aguardando:** Logs do usuário para diagnóstico
 - **Documentação:** `README/CORRECAO_CRIACAO_VEICULO.md`
 
+### 2. Acesso GitHub e Vercel para Gabriel
 - **Status:** Aguardando ação manual
 - **GitHub:** Proprietário precisa adicionar gabrielchorst@gmail.com
+- **Vercel:** Proprietário precisa adicionar gabrielchorst@gmail.com
 - **Instruções:** Fornecidas na resposta anterior
 
 ## 📊 Dados do Sistema
@@ -175,6 +178,7 @@ npx tsx SCRIPTS/test-vehicles-api.ts
    - Tentar criar veículo
    - Compartilhar logs do console (F12)
 
+3. 🔐 Dar acesso GitHub/Vercel para Gabriel
    - Seguir instruções fornecidas
    - Adicionar gabrielchorst@gmail.com
 

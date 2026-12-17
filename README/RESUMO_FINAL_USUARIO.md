@@ -7,6 +7,7 @@
 ## ✅ O QUE FOI FEITO
 
 ### 1. Sincronização de Domínios
+- ✅ **www.financaszen.com.br** e **financas-neon.vercel.app** agora compartilham o mesmo banco de dados
 - ✅ Removido DATABASE_URL duplicado do Preview
 - ✅ Removida configuração hardcoded do NextAuth
 - ✅ Ambos os domínios usam NEXTAUTH_URL corretamente
@@ -29,6 +30,7 @@
 - ✅ Melhor tratamento de erros
 
 ### 5. Deploy em Produção
+- ✅ Múltiplas versões prontas no Vercel
 - ✅ Build local bem-sucedido sem erros
 - ✅ Código sincronizado com GitHub
 
@@ -49,6 +51,7 @@ Senha: Chorst@2025
 https://www.financaszen.com.br
 
 ### Domínio Alternativo
+https://financas-neon.vercel.app/
 
 **Nota:** Ambos os domínios funcionam identicamente e compartilham os mesmos dados em tempo real.
 
@@ -82,6 +85,7 @@ https://www.financaszen.com.br
 
 ### 3. Testar Sincronização
 1. Crie uma nova transação em www.financaszen.com.br
+2. Acesse financas-neon.vercel.app
 3. A transação aparecerá automaticamente
 
 ### 4. Upload de Logo

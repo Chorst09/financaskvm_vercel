@@ -54,6 +54,8 @@ Senha: Chorst@2025
 
 **Possíveis causas:**
 1. Cache do navegador - Limpar cookies e cache
+2. NextAuth não conseguindo conectar ao banco - Verificar logs do Vercel
+3. Variáveis de ambiente não carregadas - Verificar painel do Vercel
 4. Problema com NEXTAUTH_SECRET - Regenerar se necessário
 
 **Verificar:**
@@ -79,6 +81,7 @@ npx ts-node scripts/reset-admin-password.ts
 ## 🔗 DOMÍNIOS
 
 - **Principal**: https://www.financaszen.com.br
+- **Vercel**: https://financas-neon.vercel.app/
 - **Ambos sincronizados**: ✅ SIM
 
 ## 📋 CHECKLIST FINAL
@@ -96,6 +99,7 @@ npx ts-node scripts/reset-admin-password.ts
 
 Aguardar 2 horas para novo deploy em produção, então testar login em:
 - https://www.financaszen.com.br
+- https://financas-neon.vercel.app/
 
 ---
 

@@ -4,6 +4,7 @@
 
 **Data**: 23/01/2026  
 **Commit**: `b79c60f`  
+**Deploy**: Produção (Vercel)
 
 ---
 
@@ -31,6 +32,7 @@
 
 - **Site Principal**: https://www.financaszen.com.br
 - **Página de Metas**: https://www.financaszen.com.br/financial-goals
+- **Vercel Dashboard**: https://vercel.com/chorstconsult-6872s-projects/financas-neon
 
 ---
 
@@ -153,6 +155,8 @@ git commit -m "fix: Correção completa de edição de datas em Metas Financeira
 # 3. Push para GitHub
 git push origin main
 
+# 4. Deploy para Vercel
+npx vercel --prod --yes
 ```
 
 **Resultado**: ✅ Deploy concluído em ~3 minutos
@@ -162,6 +166,7 @@ git push origin main
 ## 📝 Notas Importantes
 
 ### Migration Automática
+A migration é aplicada automaticamente durante o deploy da Vercel. O Prisma detecta e executa:
 ```bash
 npx prisma migrate deploy
 ```
@@ -212,6 +217,7 @@ npx prisma migrate deploy
 Se encontrar algum problema:
 1. Verifique a documentação: `README/CORRECAO_EDICAO_DATAS_METAS.md`
 2. Execute o teste: `public/test-financial-goals-dates.html`
+3. Verifique os logs da Vercel
 4. Entre em contato com o desenvolvedor
 
 ---

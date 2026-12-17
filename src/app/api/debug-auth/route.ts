@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
         nextauth_secret: process.env.NEXTAUTH_SECRET ? 'set' : 'not set',
         database_url: process.env.DATABASE_URL ? 'set (hidden)' : 'not set',
         node_env: process.env.NODE_ENV,
+        vercel: 'no',
       },
       google: {
         client_id: process.env.GOOGLE_CLIENT_ID ? 'set' : 'not set',

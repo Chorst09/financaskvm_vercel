@@ -112,6 +112,7 @@ Removido o import do `Image` do Next.js que não estava mais sendo usado.
 
 1. ✅ Testar localmente (em progresso)
 2. Fazer commit das mudanças
+3. Fazer deploy para Vercel
 4. Testar em produção
 
 ## Notas Importantes

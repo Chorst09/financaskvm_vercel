@@ -211,6 +211,7 @@ const categoryData = Array<{
 
 ✅ **Build**: Concluído com sucesso  
 ✅ **TypeScript**: Sem erros de diagnóstico  
+✅ **Deploy**: https://financas-neon.vercel.app  
 ✅ **Commit**: `8a2eb59` - "fix: adicionar AnalyticsSummary ao dashboard e corrigir popover de data com modal e z-index"
 
 ## Próximos Passos (Melhorias Futuras)

@@ -32,32 +32,48 @@ npm run build
 - Geração de páginas estáticas: ✓ Sucesso (108 páginas)
 - Sem erros de TypeScript ou ESLint
 
+## Deploy no Vercel ❌
 Múltiplas tentativas de deploy falharam com o erro:
 ```
 Error: Unexpected error. Please try again later. ()
 ```
 
 ### Tentativas Realizadas:
+1. `vercel --prod` (20:38:53) - Falhou
+2. `vercel --prod` (20:39:10) - Falhou
+3. `vercel deploy --prod` (20:39:30) - Falhou
+4. `vercel --prod --yes` (20:43:45) - Falhou
+5. `vercel --prod --yes` (20:45:20) - Falhou
 
 ### Análise:
 - O erro é genérico e não fornece detalhes específicos
 - Todos os deployments recentes (últimos 6) estão com status "Error"
 - O último deploy bem-sucedido foi há 4 dias
+- O problema parece ser da infraestrutura do Vercel, não do código
 
 ## Próximos Passos Recomendados
 
+### Opção 1: Aguardar Estabilização do Vercel
 Aguardar alguns minutos/horas e tentar novamente:
 ```bash
+vercel --prod
 ```
 
+### Opção 2: Deploy via Dashboard do Vercel
+1. Acessar https://vercel.com/dashboard
+2. Ir no projeto "financaskvm-vercel"
 3. Clicar em "Deployments"
 4. Encontrar o commit `d292afc` ou `d6e6a00`
 5. Clicar em "Redeploy"
 
+### Opção 3: Verificar Status do Vercel
 Verificar se há incidentes reportados:
+- https://www.vercel-status.com/
 
 ### Opção 4: Deploy Automático via GitHub
+O Vercel pode detectar o push automaticamente e fazer o deploy:
 - Aguardar 5-10 minutos
+- Verificar o dashboard do Vercel
 
 ## Código Pronto para Produção ✅
 
@@ -91,3 +107,5 @@ Apesar do problema de deploy, o código está:
 - Esclarecimento sobre valores informativos
 
 ## Contato com Suporte
+Se o problema persistir, considerar abrir um ticket no suporte do Vercel:
+- https://vercel.com/support

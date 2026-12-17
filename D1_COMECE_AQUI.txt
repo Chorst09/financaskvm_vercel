@@ -1,5 +1,6 @@
 ╔════════════════════════════════════════════════════════════════════════════╗
 ║                                                                            ║
+║         🚀 CLOUDFLARE D1 + VERCEL - CONFIGURAÇÃO COMPLETA 🚀              ║
 ║                                                                            ║
 ║                    Seu projeto está pronto para começar!                   ║
 ║                                                                            ║
@@ -48,6 +49,7 @@
 1. Leia: D1_QUICK_START.md
 2. Crie conta em: https://www.cloudflare.com
 3. Crie banco D1 em: https://dash.cloudflare.com
+4. Configure Vercel em: https://vercel.com/dashboard
 5. Execute: npx tsx SCRIPTS/setup-d1-cloudflare.ts
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

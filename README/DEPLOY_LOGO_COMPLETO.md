@@ -29,6 +29,7 @@
 ### 4. Problemas de Build Resolvidos
 - **tailwind.config.js**: Criado com cores necessárias
 - **package.json**: Corrigido caminho do build script
+- **vercel.json**: Simplificado comando de build
 
 ## Commits Realizados
 
@@ -55,17 +56,23 @@ git commit -m "fix: Adicionar tailwind.config.js com cores success/warning/error
 
 ### 3. Commit Build Fix
 ```bash
+git commit -m "fix: Corrigir caminho do build script para Vercel"
 ```
 **Arquivos**:
+- vercel.json
 - package.json
+
+## Deploy no Vercel
 
 ### Comando Executado
 ```bash
+vercel --prod
 ```
 
 ### Resultado
 - ✅ **Build**: Sucesso
 - ✅ **Deploy**: Sucesso
+- ✅ **URL Production**: https://financas-neon-3pozh10kq-chorstconsult-6872s-projects.vercel.app
 - ✅ **URL Alias**: https://www.financaszen.com.br
 
 ### Verificação
@@ -130,6 +137,7 @@ curl -I https://www.financaszen.com.br
 - `src/app/auth/signup/page.tsx` - Layout signup
 - `src/components/layout/sidebar.tsx` - Sidebar principal
 - `src/components/layout/app-sidebar.tsx` - App sidebar
+- `vercel.json` - Configuração deploy
 - `package.json` - Scripts de build
 
 ### Tecnologias Utilizadas
@@ -137,6 +145,7 @@ curl -I https://www.financaszen.com.br
 - **React**: Componentes reutilizáveis
 - **Tailwind CSS**: Estilização responsiva
 - **Next.js**: Framework React
+- **Vercel**: Plataforma de deploy
 
 ## Status Final
 🎉 **MISSÃO CUMPRIDA!**

@@ -102,7 +102,7 @@ if (require.main === module) {
       if (success) {
         console.log('\n🎯 RECOMENDAÇÃO:');
         console.log('Use a mesma API key em desenvolvimento e produção');
-        console.log('Configure RESEND_API_KEY no .env do servidor (VPS).');
+        console.log('Configure no Vercel: RESEND_API_KEY=re_8ugSc1yA_AYHdu6M8RbmVH7Lwo4eBCzRR');
       }
       process.exit(0);
     })

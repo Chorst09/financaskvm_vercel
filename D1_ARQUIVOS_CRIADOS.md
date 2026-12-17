@@ -5,6 +5,7 @@
 ### 1. `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md`
 **Guia completo em 7 fases**
 - Fase 1: Preparação (criar conta, banco D1, credenciais)
+- Fase 2: Configurar Vercel (variáveis de ambiente)
 - Fase 3: Preparar código (dependências, cliente D1)
 - Fase 4: Migração de dados
 - Fase 5: Adaptar código (Drizzle ou SQL direto)
@@ -27,6 +28,7 @@
 ### 3. `D1_SETUP_CHECKLIST.md`
 **Checklist visual com 7 fases**
 - Fase 1: Preparação Inicial
+- Fase 2: Configurar Vercel
 - Fase 3: Preparar Código Local
 - Fase 4: Deploy e Teste
 - Fase 5: Migração de Dados
@@ -101,6 +103,7 @@ const users = await queryD1All('SELECT * FROM users');
 **Fase 1-2 (Hoje):**
 - Ler: `D1_QUICK_START.md`
 - Ler: `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 1-2)
+- Usar: Cloudflare Dashboard + Vercel Dashboard
 
 **Fase 3 (Hoje):**
 - Executar: `npx tsx SCRIPTS/setup-d1-cloudflare.ts`
@@ -124,6 +127,7 @@ const users = await queryD1All('SELECT * FROM users');
 1. **Leia:** `D1_QUICK_START.md` (5 min)
 2. **Leia:** `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (20 min)
 3. **Execute:** `npx tsx SCRIPTS/setup-d1-cloudflare.ts` (5 min)
+4. **Configure:** Vercel (10 min)
 5. **Teste:** Conexão com D1 (10 min)
 
 **Total: ~50 minutos para começar!**

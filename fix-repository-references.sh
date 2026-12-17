@@ -14,6 +14,8 @@ files=(
     "README/DEPLOY_COMPLETO_FINAL.md"
     "README/COMO_INICIAR.md"
     "README/LOCALIZACAO_ARQUIVOS.md"
+    "docs/DEPLOY_PRODUCAO.md"
+    "docs/POR_QUE_VERCEL.md"
     "docs/DEPLOY_NETLIFY.md"
     "docs/RODAR_SCRIPTS_PRODUCAO.md"
 )

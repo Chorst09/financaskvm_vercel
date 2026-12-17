@@ -7,7 +7,6 @@ As seguintes credenciais foram expostas no repositório e precisam ser rotaciona
 1. OPENAI_API_KEY
 2. DATABASE_URL
 3. NEXTAUTH_SECRET
-4. RESEND_API_KEY (estava escrita em `scripts/test-single-resend-key.ts`)
 
 ---
 
@@ -23,9 +22,13 @@ As seguintes credenciais foram expostas no repositório e precisam ser rotaciona
    - Clique em "Create new secret key"
    - Dê um nome: "FinancasZen Production"
    - Copie a nova chave (ela só aparece uma vez!)
-4. **Atualize no servidor:**
-   - No servidor (`ssh root@209.50.241.25`), edite o `.env` da aplicação em `/var/www/financaszen`
-   - Troque o valor de OPENAI_API_KEY e salve
+4. **Atualize no Vercel:**
+   - Vá em: https://vercel.com/dashboard
+   - Selecione o projeto "financaskvm-vercel"
+   - Settings → Environment Variables
+   - Encontre OPENAI_API_KEY
+   - Clique em "Edit" e cole a nova chave
+   - Salve
 
 ---
 
@@ -37,13 +40,15 @@ As seguintes credenciais foram expostas no repositório e precisam ser rotaciona
 2. **Vá no seu projeto**
 3. **Settings → Reset Password**
 4. **Copie a nova DATABASE_URL** que será gerada
-5. **Atualize no servidor:**
-   - No servidor (`ssh root@209.50.241.25`), edite o `.env` da aplicação em `/var/www/financaszen`
-   - Troque o valor de DATABASE_URL e salve
+5. **Atualize no Vercel:**
+   - Settings → Environment Variables
+   - Edite DATABASE_URL
+   - Cole a nova URL
+   - Salve
 
 ### Se estiver usando outro provedor:
 - Siga o processo específico do seu provedor para resetar a senha do banco
-- Atualize a DATABASE_URL no `.env` do servidor
+- Atualize a DATABASE_URL no Vercel
 
 ---
 
@@ -63,44 +68,48 @@ Ou use este comando Node.js:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-### Atualizar no servidor:
+### Atualizar no Vercel:
 
 1. Copie o novo secret gerado
-2. No servidor, edite o `.env` da aplicação em `/var/www/financaszen`
-3. Troque o valor de NEXTAUTH_SECRET e salve
+2. Vá em: https://vercel.com/dashboard
+3. Selecione o projeto "financaskvm-vercel"
+4. Settings → Environment Variables
+5. Encontre NEXTAUTH_SECRET
+6. Clique em "Edit" e cole o novo secret
+7. Salve
 
 ---
 
-## 4. RESEND_API_KEY
+## 4. Forçar Redeploy no Vercel
 
-1. **Acesse:** https://resend.com/api-keys
-2. **Revogue a chave antiga** e crie uma nova
-3. No servidor, troque RESEND_API_KEY no `.env` da aplicação
+Após atualizar TODAS as variáveis:
 
----
+### Opção 1 - Via Dashboard:
+1. Vá em: https://vercel.com/dashboard
+2. Selecione o projeto "financaskvm-vercel"
+3. Clique em "Deployments"
+4. No último deployment, clique nos 3 pontinhos (...)
+5. Clique em "Redeploy"
+6. Confirme
 
-## 5. Reiniciar a aplicação
-
-Após atualizar TODAS as variáveis, no servidor:
-
+### Opção 2 - Via CLI (se estiver logado):
 ```bash
-pm2 restart financaszen --update-env
-pm2 logs financaszen --lines 50
+vercel --prod
 ```
 
 ---
 
-## 6. Verificar se Funcionou
+## 5. Verificar se Funcionou
 
-Após reiniciar:
+Após o deploy:
 
-1. **Teste o login:** https://financaszen.chorstconsult.com.br/auth/signin
-2. **Verifique os logs:** `pm2 logs financaszen`
+1. **Teste o login:** https://financaskvm-vercel.vercel.app
+2. **Verifique os logs:** Deployments → View Function Logs
 3. **Teste funcionalidades que usam IA** (se houver)
 
 ---
 
-## 7. Atualizar Arquivo Local (Opcional)
+## 6. Atualizar Arquivo Local (Opcional)
 
 Se você tem um arquivo `.env.production.local` local:
 
@@ -122,9 +131,8 @@ NEXTAUTH_SECRET=novo-secret-aqui
 - [ ] Chave antiga da OpenAI revogada
 - [ ] DATABASE_URL atualizada
 - [ ] NEXTAUTH_SECRET regenerado
-- [ ] RESEND_API_KEY rotacionada
-- [ ] Variáveis atualizadas no `.env` do servidor
-- [ ] Aplicação reiniciada no PM2
+- [ ] Variáveis atualizadas no Vercel
+- [ ] Redeploy realizado
 - [ ] Login testado e funcionando
 - [ ] Logs verificados (sem erros de autenticação)
 
@@ -134,8 +142,8 @@ NEXTAUTH_SECRET=novo-secret-aqui
 
 1. **Não compartilhe** as novas credenciais
 2. **Não commite** arquivos .env no Git
-3. **Use apenas** o `.env` do servidor para produção
-4. **Monitore** os logs após reiniciar para garantir que tudo funciona
+3. **Use apenas** variáveis de ambiente do Vercel para produção
+4. **Monitore** os logs após o deploy para garantir que tudo funciona
 
 ---
 
@@ -143,9 +151,9 @@ NEXTAUTH_SECRET=novo-secret-aqui
 
 Se após rotacionar as credenciais algo não funcionar:
 
-1. Verifique os logs: `pm2 logs financaszen`
+1. Verifique os logs no Vercel: Deployments → View Function Logs
 2. Confirme que as variáveis foram salvas corretamente
-3. Reinicie de novo com `pm2 restart financaszen --update-env`
+3. Tente fazer um novo redeploy
 4. Verifique se não há espaços extras nas variáveis
 
 ---
@@ -153,7 +161,7 @@ Se após rotacionar as credenciais algo não funcionar:
 ## Tempo Estimado
 
 - Rotação de credenciais: 10-15 minutos
-- Reinício no servidor: 1 minuto
+- Deploy no Vercel: 2-3 minutos
 - Testes: 5 minutos
 
 **Total: ~20 minutos**

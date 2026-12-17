@@ -123,6 +123,7 @@ Este teste automatizado:
 
 1. ✅ Testar localmente
 2. ⏳ Fazer commit das alterações
+3. ⏳ Deploy no Vercel
 
 ---
 
