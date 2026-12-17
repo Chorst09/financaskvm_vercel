@@ -26,6 +26,7 @@ https://console.cloud.google.com/apis/library
 ## 🧪 TESTAR APÓS CONFIGURAÇÃO
 
 ### Método 1: Teste no Sistema
+1. Acesse: `https://financas-neon.vercel.app/settings`
 2. Role até a seção **"Diagnóstico do Google OAuth"**
 3. Clique em **"Executar Diagnóstico"**
 4. Verifique se "Google Drive API" mostra status **OK**
@@ -59,6 +60,7 @@ Se funcionar, você verá dados do usuário. Se não funcionar, verá erro de AP
 ## 📞 SUPORTE:
 Se o problema persistir após seguir todos os passos:
 1. Verificar console do navegador (F12) para erros específicos
+2. Verificar logs do Vercel para erros do servidor
 3. Confirmar que todas as variáveis de ambiente estão configuradas
 
 ## 💡 NOTA IMPORTANTE:

@@ -179,6 +179,7 @@ location.reload();
 2. ✅ Build passou
 3. ✅ Servidor rodando
 4. ⏳ **Você está aqui**: Testar localmente
+5. ⏳ Deploy para Vercel
 6. ⏳ Testar em produção
 
 ## Dúvidas?

@@ -171,6 +171,7 @@ SENDGRID_API_KEY=SG.xxxxxxxxxxxxx
 O sistema inclui um cron job que verifica licenças diariamente:
 
 ```json
+// vercel.json
 {
   "crons": [
     {

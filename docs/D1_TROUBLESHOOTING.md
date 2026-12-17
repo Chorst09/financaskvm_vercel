@@ -1,3 +1,4 @@
+# Troubleshooting: Cloudflare D1 + Vercel
 
 ## 🔍 Problemas Comuns e Soluções
 
@@ -7,6 +8,7 @@
 
 **Solução:**
 ```bash
+# Verifique se as variáveis estão no Vercel
 # Settings → Environment Variables
 
 # Variáveis necessárias:
@@ -15,6 +17,7 @@
 - CLOUDFLARE_D1_API_TOKEN
 
 # Após adicionar, redeploy:
+vercel deploy --prod
 ```
 
 ---
@@ -33,9 +36,11 @@
 # - Use template "Edit Cloudflare Workers"
 # - Permissões: Account.D1 Database (Edit)
 
+# 3. Atualize no Vercel:
 # Settings → Environment Variables → CLOUDFLARE_D1_API_TOKEN
 
 # 4. Redeploy
+vercel deploy --prod
 ```
 
 ---
@@ -51,12 +56,14 @@
 
 # 2. Copie o ID correto
 
+# 3. Atualize no Vercel:
 # Settings → Environment Variables → CLOUDFLARE_D1_DATABASE_ID
 
 # 4. Atualize também em wrangler.toml:
 # database_id = "seu_id_correto"
 
 # 5. Redeploy
+vercel deploy --prod
 ```
 
 ---
@@ -186,6 +193,7 @@ try {
 ```bash
 # 1. Copie o token novamente do Cloudflare
 # 2. Certifique-se de não incluir espaços
+# 3. Atualize no Vercel
 # 4. Redeploy
 
 # Para testar localmente:
@@ -292,6 +300,7 @@ export default async function handler(req, res) {
 ### Logs de Erro
 
 ```bash
+# Verifique logs no Vercel
 # Deployments → Seu deploy → Logs
 
 # Procure por:

@@ -179,6 +179,7 @@ if (!hasData) {
 
 ✅ **Build**: Concluído com sucesso  
 ✅ **TypeScript**: Sem erros  
+✅ **Deploy**: https://financas-neon.vercel.app  
 ✅ **Commit**: `540c851` - "fix: corrigir AnalyticsSummary para não mostrar dados quando não há transações ou previsões"
 
 ## Lições Aprendidas

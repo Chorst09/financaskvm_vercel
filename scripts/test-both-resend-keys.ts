@@ -82,7 +82,7 @@ async function testBothKeys() {
     console.log('🔧 SOLUÇÕES:');
     console.log('1. Verificar se a API key de produção está correta no Resend');
     console.log('2. Gerar uma nova API key no painel do Resend');
-    console.log('3. Atualizar a variável RESEND_API_KEY no .env do servidor (VPS)');
+    console.log('3. Atualizar a variável RESEND_API_KEY no Vercel');
     console.log('4. Verificar se a conta do Resend não foi suspensa');
   }
 }

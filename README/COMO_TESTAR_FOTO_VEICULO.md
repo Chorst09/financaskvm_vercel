@@ -86,6 +86,8 @@ Se não for "string", há um problema com o tipo de dados.
 
 #### Erro: 500 Internal Server Error
 
+**Solução:** Verifique os logs do servidor no Vercel:
+1. Acesse https://vercel.com
 2. Vá no projeto
 3. Clique em "Logs"
 4. Procure por erros relacionados a veículos
@@ -109,6 +111,8 @@ git commit -m "fix: corrige salvamento de foto do veículo"
 # Push
 git push
 ```
+
+Aguarde o deploy no Vercel (1-2 minutos) e teste novamente.
 
 ## Teste Alternativo - Script no Banco
 

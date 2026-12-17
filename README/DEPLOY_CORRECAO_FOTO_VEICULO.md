@@ -88,6 +88,9 @@ git push
 
 ## Verificação do Deploy
 
+### 1. Acompanhar no Vercel
+
+1. Acesse: https://vercel.com
 2. Vá no projeto "financaszen"
 3. Aguarde o deploy completar (1-2 minutos)
 4. Verifique se não há erros
@@ -132,6 +135,7 @@ git push
 
 ## Checklist Pós-Deploy
 
+- [ ] Deploy completou sem erros no Vercel
 - [ ] Site está acessível
 - [ ] Login funciona normalmente
 - [ ] Página de veículos carrega
@@ -155,6 +159,7 @@ Após confirmar que está funcionando:
 
 Se encontrar problemas:
 
+1. Verifique os logs do Vercel
 2. Verifique o console do navegador
 3. Execute o script de teste: `npx tsx SCRIPTS/test-vehicle-photo-simple.ts`
 4. Consulte: `README/COMO_TESTAR_FOTO_VEICULO.md`

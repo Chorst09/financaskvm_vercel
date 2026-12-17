@@ -146,7 +146,10 @@ deleteExpiredSessions()          // Limpar sessões expiradas
 
 ### Erro: "D1 credentials not configured"
 
+**Causa:** Variáveis de ambiente não estão no Vercel
+
 **Solução:**
+1. Verifique no Vercel Dashboard
 2. Settings → Environment Variables
 3. Confirme que as 3 variáveis estão lá:
    - CLOUDFLARE_ACCOUNT_ID

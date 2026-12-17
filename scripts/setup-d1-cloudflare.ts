@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
 
 /**
- * Script para configurar Cloudflare D1
+ * Script para configurar Cloudflare D1 com Vercel
  * 
  * Uso:
  * npx tsx SCRIPTS/setup-d1-cloudflare.ts
@@ -31,7 +31,7 @@ function section(title: string) {
 }
 
 async function main() {
-  section('Configuração Cloudflare D1');
+  section('Configuração Cloudflare D1 + Vercel');
 
   // Passo 1: Verificar dependências
   log('\n📦 Verificando dependências...', 'yellow');
@@ -278,7 +278,9 @@ export async function deleteUser(id: string) {
   // Passo 5: Instruções finais
   section('Próximos Passos');
 
-  log('\n1️⃣  Configure as credenciais no .env do servidor (VPS):', 'yellow');
+  log('\n1️⃣  Configure as credenciais no Vercel:', 'yellow');
+  log('   - Acesse: https://vercel.com/dashboard', 'reset');
+  log('   - Vá para: Settings → Environment Variables', 'reset');
   log('   - Adicione:', 'reset');
   log('     • CLOUDFLARE_ACCOUNT_ID', 'reset');
   log('     • CLOUDFLARE_D1_DATABASE_ID', 'reset');

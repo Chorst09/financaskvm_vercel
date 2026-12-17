@@ -41,6 +41,8 @@
 ## 🌐 URLs de Produção
 
 - **Principal:** https://www.financaszen.com.br
+- **Vercel:** https://financas-neon-l0lmftefp-chorstconsult-6872s-projects.vercel.app
+- **Inspect:** https://vercel.com/chorstconsult-6872s-projects/financas-neon/8DJVSWZfPVbpcNdGySGvdgnbjqmN
 
 ## 🧪 Como Testar em Produção
 
@@ -89,6 +91,7 @@ Status: ✅ Sucesso
 ### Checklist de Produção
 
 - [x] Build concluído sem erros
+- [x] Deploy na Vercel bem-sucedido
 - [x] Site acessível em www.financaszen.com.br
 - [ ] Testar login em produção
 - [ ] Testar criação de previsão com cartão

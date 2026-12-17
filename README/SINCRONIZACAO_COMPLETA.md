@@ -9,6 +9,7 @@ Data: 21 de Janeiro de 2026
 | Domínio | Status | Banco de Dados | Notas |
 |---------|--------|----------------|-------|
 | https://www.financaszen.com.br | ✅ Ativo | Neon (Production) | Domínio customizado |
+| https://financas-neon.vercel.app/ | ✅ Ativo | Neon (Production) | Domínio Vercel |
 
 ## Banco de Dados
 
@@ -24,6 +25,7 @@ Data: 21 de Janeiro de 2026
 **Solução**: Removido DATABASE_URL do Preview, agora usa apenas Production
 
 ### 2. ✅ NextAuth URL Hardcoded
+**Problema**: Código forçava URL para `https://financas-neon.vercel.app` em produção
 **Solução**: Removida configuração hardcoded, agora usa `NEXTAUTH_URL` corretamente
 
 ### 3. ✅ Google OAuth Configurado
@@ -91,6 +93,7 @@ Email: chorstconsult@gmail.com
 Senha: Chorst@2025
 ```
 
+### 2. Login em https://financas-neon.vercel.app/
 ```
 Email: chorstconsult@gmail.com
 Senha: Chorst@2025
@@ -98,6 +101,7 @@ Senha: Chorst@2025
 
 ### 3. Criar Dados em um Domínio
 - Criar transação em www.financaszen.com.br
+- Verificar se aparece em https://financas-neon.vercel.app/
 
 ## Commits Realizados
 
@@ -116,6 +120,7 @@ Senha: Chorst@2025
 
 - [NextAuth.js Documentation](https://next-auth.js.org/)
 - [Neon Database](https://neon.tech/)
+- [Vercel Environment Variables](https://vercel.com/docs/concepts/projects/environment-variables)
 
 ---
 

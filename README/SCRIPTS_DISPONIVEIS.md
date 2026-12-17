@@ -352,6 +352,7 @@ Significa que os dados já existem. Opções:
 - [Como Importar Backup](./COMO_IMPORTAR_BACKUP.md)
 - [Configurar Email](./CONFIGURAR_EMAIL.md)
 - [Sistema de Licenças](./README_SISTEMA_LICENCAS.md)
+- [Deploy na Vercel](./DEPLOY_VERCEL.md)
 
 ---
 

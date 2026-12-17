@@ -6,6 +6,7 @@ Esta implementação usa a **WhatsApp Cloud API** (Meta) para enviar avisos auto
 - Manutenções de veículos agendadas
 
 ## Variáveis de ambiente
+Adicione no `.env.local` / Vercel:
 - `WHATSAPP_TOKEN` — token permanente ou de longo prazo da Meta.
 - `WHATSAPP_PHONE_NUMBER_ID` — ID do número do WhatsApp Business.
 - `WHATSAPP_GRAPH_VERSION` (opcional, padrão `v20.0`).
@@ -36,6 +37,7 @@ Chame a rota protegida com o `CRON_SECRET`:
 curl -X GET https://<seu-dominio>/api/cron/whatsapp-reminders \
   -H "Authorization: Bearer $CRON_SECRET"
 ```
+Integre essa chamada no agendador que já dispara os demais crons (ex.: Vercel Cron, Cloudflare Worker, GitHub Actions).
 
 ## Estrutura criada no D1
 - Tabela `whatsapp_subscriptions` (criada automaticamente): `userId`, `phone`, `countryCode`, `optIn`, `verifiedAt`, `lastNotifiedAt`, `createdAt`, `updatedAt`.

@@ -28,6 +28,8 @@
 **Causa:** O Prisma Client em produção pode não estar sincronizado com o novo schema (familyId opcional)
 
 **Solução:**
+1. Aguardar o deploy do Vercel completar
+2. Vercel vai rodar `prisma generate` automaticamente
 3. Se persistir, pode ser necessário fazer um redeploy manual
 
 #### 2. Transações sem Categoria
@@ -67,12 +69,14 @@ Backup usado: `public/Backup/export-production-2026-01-22T15-17-09-776Z.json`
 ## 📝 Próximos Passos
 
 ### Imediato:
+1. ✅ Aguardar deploy do Vercel
 2. ✅ Fazer logout/login
 3. ✅ Verificar se contas e cartões aparecem
 4. ⏳ Verificar se transações carregam
 
 ### Se Transações Não Carregarem:
 ```bash
+# Forçar redeploy no Vercel
 git commit --allow-empty -m "chore: force redeploy"
 git push origin main
 ```
@@ -132,6 +136,7 @@ npx tsx SCRIPTS/restore-complete-backup.ts
 
 - ✅ Commit feito: `872f250`
 - ✅ Push para GitHub: OK
+- ⏳ Deploy Vercel: Em andamento
 - ⏳ Prisma Generate: Será executado automaticamente
 
 Aguarde 2-3 minutos e teste novamente!

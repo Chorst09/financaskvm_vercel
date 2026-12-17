@@ -166,14 +166,18 @@ expiresIn: '7d'
 
 ---
 
+## 🚀 DEPLOY NO VERCEL
+
 ### Status do Deploy:
 ```bash
 ✅ Push para GitHub realizado
+✅ Vercel detectará automaticamente
 ✅ Build será iniciado automaticamente
 ✅ Deploy em produção após build
 ```
 
 ### Verificar Deploy:
+1. Acesse: https://vercel.com/seu-projeto
 2. Verifique o status do build
 3. Aguarde conclusão (~2-5 minutos)
 4. Teste em produção
@@ -216,6 +220,7 @@ Confirme que está <4KB
 
 ### Checklist:
 
+- [ ] Deploy concluído no Vercel
 - [ ] Limpar cookies antigos
 - [ ] Fazer login com credenciais
 - [ ] Verificar que não há erro 431
@@ -261,6 +266,7 @@ Se houver algum problema:
 1. Verifique `/check-token-size.html`
 2. Limpe cookies em `/clear-cookies.html`
 3. Consulte a documentação em `README/`
+4. Verifique logs do Vercel
 
 ---
 

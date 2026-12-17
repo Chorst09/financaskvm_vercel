@@ -1,8 +1,8 @@
 # Publicação em produção por SSH
 
-Destino atual: `root@209.50.241.25`, porta `22`. Aplicação: `/var/www/financaszen`. Processo PM2: `financaszen`, porta `3005`. URL: https://financaszen.chorstconsult.com.br/.
+Destino atual: `root@209.50.241.25`, porta `22`. Aplicação: `/var/www/financaszen`. Processo PM2: `financaszen`, porta `3005`. URL: https://financaszen.com.br.
 
-Esta é a única hospedagem do projeto. Os scripts antigos e o workflow `deploy-kvm.yml` referem-se a instalações anteriores e não são o procedimento atual. Credenciais devem permanecer fora do repositório.
+Não usar Vercel para esta instalação. Os scripts antigos e o workflow `deploy-kvm.yml` referem-se a instalações anteriores e não são o procedimento atual. Credenciais devem permanecer fora do repositório.
 
 ## Verificação e publicação
 
@@ -26,11 +26,3 @@ A página inclui projeção de seis meses, distribuição por cartão e despesas
 ## Open Finance / Pluggy
 
 A integração necessita de `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` no ambiente do servidor. `PLUGGY_WEBHOOK_URL` é opcional e deve usar HTTPS, apontando para `/api/pluggy/webhook`. Nenhuma chave é enviada ao navegador. A associação de um item é validada com a Pluggy antes de gravar; webhooks usam o vínculo já armazenado e só importam contas dessa conexão. Os testes automatizados usam mocks e não conectam bancos reais.
-
-## Tarefas agendadas (cron)
-
-A verificação diária de licenças roda pelo crontab do servidor, chamando a rota protegida por `CRON_SECRET` (mesmo valor do `.env` da aplicação):
-
-```cron
-0 12 * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3005/api/cron/check-licenses >/dev/null
-```

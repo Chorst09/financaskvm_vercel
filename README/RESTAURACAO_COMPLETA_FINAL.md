@@ -213,6 +213,7 @@ git push origin main
 ```
 
 ### 2. Deploy para Produção ⏳
+- Vercel fará deploy automático
 - Aguardar conclusão do build
 - Verificar logs de deploy
 

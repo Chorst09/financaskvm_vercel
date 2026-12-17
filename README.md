@@ -33,7 +33,7 @@ Aplicação web moderna para gestão de finanças pessoais e empresariais, const
 
 ### Banco de Dados
 - **PostgreSQL** - Banco de dados relacional (runtime atual)
-- **Neon** - PostgreSQL serverless
+- **Neon** - PostgreSQL serverless (opção recomendada para Vercel)
 - **Cloudflare D1** - planejado para fase de migração
 
 ### Serviços Externos
@@ -77,6 +77,7 @@ Acesse http://localhost:3003
 ### Produção
 
 Veja [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md) para instruções completas de deploy.
+Para Vercel com plano de migração para D1, veja [docs/VERCEL_D1_PREPARACAO.md](./docs/VERCEL_D1_PREPARACAO.md).
 
 ```bash
 # Build
@@ -141,6 +142,7 @@ npm run genkit:watch     # Genkit com watch mode
 # Build e Deploy
 npm run build            # Build para produção
 npm start                # Iniciar servidor produção
+npm run vercel-build     # Build para Vercel
 
 # Banco de Dados
 npm run db:push          # Sincronizar schema
@@ -178,7 +180,7 @@ docker run -d \
 
 ## 🚀 Deploy
 
-Para o container no painel ICP/Integrator, consulte [docs/icp-deployment.md](docs/icp-deployment.md). Use o Dockerfile da raiz. As instruções abaixo de KVM são históricas; não as execute para o ICP.
+Para o container no painel ICP/Integrator, consulte [docs/icp-deployment.md](docs/icp-deployment.md). Use o Dockerfile da raiz. As instruções abaixo de Vercel/KVM são históricas; não as execute para o ICP.
 
 ### GitHub Actions
 

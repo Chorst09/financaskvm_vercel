@@ -2,6 +2,8 @@
 
 ## ⚠️ Aviso Importante
 
+O Netlify tem limitações com Next.js 15. Se possível, use **Vercel** (veja `docs/DEPLOY_PRODUCAO.md`).
+
 Mas se você precisa usar Netlify, siga este guia.
 
 ---
@@ -288,9 +290,14 @@ netlify env:set DATABASE_URL "sua-url"
 
 ## 🆘 Ainda com Problemas?
 
+Se continuar com erros, considere migrar para Vercel:
+
 1. Exporte o site do Netlify
+2. Importe na Vercel
 3. Configure as mesmas variáveis
 4. Deploy automático
+
+**Guia Vercel**: `docs/DEPLOY_PRODUCAO.md`
 
 ---
 
@@ -310,3 +317,4 @@ netlify env:set DATABASE_URL "sua-url"
 - ❌ Limite de 10s para functions
 - ❌ Build pode ser mais lento
 
+**Recomendação**: Use Vercel para melhor experiência.
