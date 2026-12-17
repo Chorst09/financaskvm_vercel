@@ -27,7 +27,6 @@ ssh root@209.50.241.25
 
 ```bash
 # No seu computador local:
-cd /Users/carloshorst/Documents/DESENVOLVIMENTO/BACKUP/FINANCAS\ ZEN/Financaskvm_vercel
 chmod +x SCRIPTS/deploy-servidor-light.sh
 bash SCRIPTS/deploy-servidor-light.sh
 ```
@@ -203,6 +202,5 @@ rm /swapfile
 
 ## 🔗 Links Úteis
 
-- Vercel (produção): https://financaskvm-vercel.vercel.app
 - Servidor (após deploy): https://financas.chorstconsult.com.br
 - Repositório: https://github.com/Chorst09/financaskvm_vercel

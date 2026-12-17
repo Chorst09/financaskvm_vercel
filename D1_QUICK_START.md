@@ -20,9 +20,7 @@ Copiar: Account ID, Database ID
 Criar: API Token (My Profile → API Tokens)
 ```
 
-### 4️⃣ Configurar Vercel (10 min)
 ```
-https://vercel.com/dashboard
 → Settings → Environment Variables
 → Adicionar 3 variáveis:
   - CLOUDFLARE_ACCOUNT_ID

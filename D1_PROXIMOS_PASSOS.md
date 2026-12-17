@@ -6,30 +6,21 @@
 - ✅ `wrangler.toml` criado com suas credenciais
 - ✅ Cliente D1 criado (`src/lib/d1-client.ts`)
 - ✅ Exemplos de uso criados (`src/lib/d1-examples.ts`)
-- ✅ Guia de variáveis Vercel criado
 
 ---
 
 ## 📋 Próximos Passos (Ordem)
-
-### 1️⃣ Adicionar Variáveis no Vercel (5 min)
-
-**Arquivo:** `D1_ADICIONAR_VARIAVEIS_VERCEL.md`
 
 Siga o guia para adicionar as 3 variáveis:
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_D1_DATABASE_ID`
 - `CLOUDFLARE_D1_API_TOKEN`
 
-### 2️⃣ Redeploy no Vercel (5 min)
-
 ```bash
 git add .
 git commit -m "feat: configure Cloudflare D1 credentials"
 git push
 ```
-
-Vercel fará deploy automaticamente.
 
 ### 3️⃣ Testar Conexão (10 min)
 
@@ -59,8 +50,6 @@ export default async function handler(req, res) {
   }
 }
 ```
-
-Acesse: `https://seu-app.vercel.app/api/d1-test`
 
 ### 4️⃣ Criar Schema D1 (30 min)
 
@@ -153,7 +142,6 @@ git push
 
 | Fase | Arquivo | Tempo |
 |------|---------|-------|
-| 1-2 | `D1_ADICIONAR_VARIAVEIS_VERCEL.md` | 10 min |
 | 3 | Testar conexão (rota API) | 10 min |
 | 4 | `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 4) | 30 min |
 | 5 | `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 5) | 1-2 h |
@@ -169,7 +157,6 @@ git push
 ✅ wrangler.toml                    - Configuração Wrangler
 ✅ src/lib/d1-client.ts             - Cliente D1
 ✅ src/lib/d1-examples.ts           - Exemplos de uso
-✅ D1_ADICIONAR_VARIAVEIS_VERCEL.md - Guia de variáveis
 ✅ D1_PROXIMOS_PASSOS.md            - Este arquivo
 ```
 
@@ -188,7 +175,6 @@ git push
 
 Se encontrar erro:
 
-1. Verifique se as variáveis foram adicionadas no Vercel
 2. Confirme que o redeploy foi concluído
 3. Consulte `docs/D1_TROUBLESHOOTING.md`
 4. Teste a conexão com a rota API

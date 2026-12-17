@@ -62,12 +62,9 @@ git commit -m "fix: corrigir backup para buscar do banco"
 git push origin main
 ```
 
-Vercel fará deploy automático em ~2 minutos.
-
 ### Opção 2: Deploy Manual
 
 ```bash
-vercel --prod
 ```
 
 ## ✅ Checklist Rápido

@@ -62,7 +62,6 @@ npm run dev
 ### URIs de redirecionamento autorizados:
 - ✅ `http://localhost:3000/api/auth/callback/google` (manter)
 - ✅ `http://localhost:3003/api/auth/callback/google` (ADICIONAR)
-- ✅ `https://seu-dominio.vercel.app/api/auth/callback/google` (produção)
 
 ## 🎯 Verificação
 
@@ -105,12 +104,10 @@ No Google Cloud Console, deve ficar assim:
 Origens JavaScript autorizadas:
   http://localhost:3000
   http://localhost:3003
-  https://financas-neon.vercel.app (se tiver)
 
 URIs de redirecionamento autorizados:
   http://localhost:3000/api/auth/callback/google
   http://localhost:3003/api/auth/callback/google
-  https://financas-neon.vercel.app/api/auth/callback/google (se tiver)
 ```
 
 ---

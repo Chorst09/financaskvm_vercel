@@ -120,7 +120,6 @@ financaskvm/
 - **[README_SISTEMA_LICENCAS.md](./README/README_SISTEMA_LICENCAS.md)** - Sistema completo de licenças
 
 ### 🚀 Deploy
-- **[DEPLOY_VERCEL.md](./README/DEPLOY_VERCEL.md)** - Deploy na Vercel
 - **[DEPLOY_NETLIFY.md](./README/DEPLOY_NETLIFY.md)** - Deploy na Netlify
 - **[DEPLOY_CLOUDFLARE.md](./README/DEPLOY_CLOUDFLARE.md)** - Deploy na Cloudflare
 

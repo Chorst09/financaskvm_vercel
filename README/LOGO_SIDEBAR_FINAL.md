@@ -72,7 +72,6 @@ src/components/settings/branding-customization.tsx
 Abra `http://localhost:3003/test-logo-final.html` para teste interativo
 
 ### Teste em Produção
-Após deploy para Vercel, acesse a página de personalização e verifique
 
 ## Logs de Debug
 
@@ -115,7 +114,6 @@ git push
 2. ✅ Build passou
 3. ✅ Servidor rodando
 4. ⏳ Testar localmente (em progresso)
-5. ⏳ Deploy para Vercel
 6. ⏳ Testar em produção
 
 ## Especificações Técnicas
@@ -171,4 +169,3 @@ O problema foi identificado e resolvido. O logo agora aparece corretamente na si
 
 **Data**: 21 de Janeiro de 2026
 **Status**: ✅ Concluído
-**Próximo**: Deploy para Vercel

@@ -2,8 +2,6 @@
 
 ## 🎯 Status: COMPLETO
 
-Todos os dados foram restaurados e o sistema está pronto para deploy na Vercel.
-
 ## 📊 Dados Restaurados
 
 ### ✅ No Banco de Dados PostgreSQL (Neon)
@@ -17,15 +15,11 @@ Todos os dados foram restaurados e o sistema está pronto para deploy na Vercel.
 
 ## 🚀 Como Fazer Deploy
 
-### 1. Deploy na Vercel
-
 ```bash
 git add .
 git commit -m "Sistema de restauração completo"
 git push origin main
 ```
-
-Ou use o dashboard da Vercel para fazer deploy manual.
 
 ### 2. Após Deploy - Copiar Dados para LocalStorage
 
@@ -80,8 +74,6 @@ Cada vez que acessar de um novo dispositivo/navegador:
 - A proteção está implementada e funcionando
 
 ## 📝 Documentação Completa
-
-Veja `DEPLOY_VERCEL_INSTRUCOES.md` para instruções detalhadas.
 
 ---
 

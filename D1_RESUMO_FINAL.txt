@@ -8,7 +8,6 @@
 
 📊 RESUMO DO QUE FOI FEITO:
 
-✅ Credenciais configuradas no Vercel
 ✅ 14 tabelas criadas no D1
 ✅ Cliente D1 pronto (src/lib/d1-client.ts)
 ✅ Exemplos de uso disponíveis (src/lib/d1-examples.ts)

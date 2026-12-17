@@ -1,11 +1,7 @@
-# Configuração Completa: Cloudflare D1 + Vercel
 
 ## 📋 Visão Geral
 
-Este guia mostra como configurar o Cloudflare D1 (banco de dados SQLite distribuído) com seu projeto Next.js publicado no Vercel.
-
 **Status atual do seu projeto:**
-- ✅ Publicado no Vercel
 - ✅ Usando PostgreSQL + Prisma
 - ⚠️ Precisa de adaptações para D1
 
@@ -50,11 +46,6 @@ Anote esses valores. Você também precisa de um **API Token**:
 
 ---
 
-## 🔧 Fase 2: Configurar Variáveis no Vercel
-
-### 2.1 Adicionar secrets no Vercel
-
-1. Acesse seu projeto no [Vercel Dashboard](https://vercel.com/dashboard)
 2. Vá para **Settings** → **Environment Variables**
 3. Adicione as seguintes variáveis:
 
@@ -204,7 +195,6 @@ export async function executeQuery(sql: string, params?: any[]) {
 - [ ] Conta Cloudflare criada
 - [ ] Banco D1 criado
 - [ ] Credenciais obtidas (Account ID, Database ID, API Token)
-- [ ] Variáveis adicionadas no Vercel
 - [ ] `wrangler.toml` criado
 - [ ] Dependências instaladas (`wrangler`, `@cloudflare/workers-types`)
 - [ ] Cliente D1 criado em `src/lib/d1-client.ts`
@@ -217,7 +207,6 @@ export async function executeQuery(sql: string, params?: any[]) {
 ## 🆘 Troubleshooting
 
 ### Erro: "D1 credentials not configured"
-- Verifique se as variáveis estão no Vercel
 - Redeploy após adicionar variáveis
 
 ### Erro: "Unauthorized" ao acessar D1

@@ -150,8 +150,6 @@ Agora você vê exatamente o que foi importado:
    Importação concluída: { success: true, results: {...} }
    ```
 
-### No Servidor (Vercel/Terminal)
-
 ```
 Iniciando importação...
 Importando 5 categorias...

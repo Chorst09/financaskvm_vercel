@@ -1,4 +1,3 @@
-# 📑 Índice: Configuração Cloudflare D1 + Vercel
 
 ## 🎯 Comece Aqui
 
@@ -67,7 +66,6 @@
 - Obter credenciais
 - **Arquivo:** `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 1)
 
-### Fase 2: Configurar Vercel
 - Adicionar variáveis de ambiente
 - Verificar variáveis existentes
 - **Arquivo:** `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 2)
@@ -79,7 +77,6 @@
 - **Arquivo:** `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 3)
 
 ### Fase 4: Deploy e Teste
-- Deploy no Vercel
 - Testar conexão
 - Verificar logs
 - **Arquivo:** `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 4)
@@ -130,7 +127,6 @@ R: Consulte `docs/D1_TROUBLESHOOTING.md`
 
 - [Cloudflare D1 Docs](https://developers.cloudflare.com/d1/)
 - [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/)
-- [Vercel Dashboard](https://vercel.com/dashboard)
 - [Cloudflare Dashboard](https://dash.cloudflare.com)
 
 ---
@@ -140,7 +136,6 @@ R: Consulte `docs/D1_TROUBLESHOOTING.md`
 1. Consulte a documentação relevante acima
 2. Procure por seu erro em `docs/D1_TROUBLESHOOTING.md`
 3. Verifique o checklist em `D1_SETUP_CHECKLIST.md`
-4. Contate Cloudflare ou Vercel se necessário
 
 ---
 

@@ -127,8 +127,6 @@ git commit -m "fix: corrige salvamento de foto do veículo"
 git push
 ```
 
-O Vercel fará o deploy automaticamente.
-
 ## Status
 
 ✅ **CORRIGIDO** - A foto agora é salva corretamente.

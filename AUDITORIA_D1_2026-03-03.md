@@ -136,7 +136,6 @@ Commit aplicado:
 - `01c9b77` - `fix(admin): migrate admin users CRUD to D1 auth and storage`
 
 Deploy produção:
-- `https://financaskvm-vercel.vercel.app/`
 
 ## Plano de Migração para 100% D1 (recomendado)
 

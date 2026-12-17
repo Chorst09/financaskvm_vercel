@@ -28,8 +28,6 @@
 ## 🔗 URLs de Produção
 
 **Principal:** https://www.financaszen.com.br  
-**Vercel:** https://financas-neon-5z31rrt8t-chorstconsult-6872s-projects.vercel.app  
-**Inspect:** https://vercel.com/chorstconsult-6872s-projects/financas-neon/DfdQLUwGxGFWXRRNx4jU89w6YHU7
 
 ## 📊 Estatísticas do Deploy
 
@@ -230,5 +228,4 @@ Sistema de backup completamente revisado e deployado com sucesso!
 
 **Commit:** `37ec9a4`  
 **Deploy:** 23/01/2026  
-**Vercel:** ✅ Sucesso  
 **GitHub:** ✅ Sincronizado

@@ -33,7 +33,6 @@
 ## 🔗 URLs de Produção
 
 - **Site Principal:** https://www.financaszen.com.br
-- **Vercel Dashboard:** https://vercel.com/chorstconsult-6872s-projects/financas-neon/CZhtrdLg8pUVbkPRcsqf52BAikkX
 
 ## 🧪 Como Testar em Produção
 
@@ -87,9 +86,6 @@
 ❌ [VEHICLE-EXPENSES API] Erro ao criar despesa: ...
 ```
 
-### Verificar no Vercel
-
-1. Acesse o dashboard: https://vercel.com/chorstconsult-6872s-projects/financas-neon
 2. Vá em "Logs" ou "Functions"
 3. Procure por `[VEHICLE-EXPENSES API]`
 4. Verifique se há erros
@@ -106,7 +102,6 @@
 - [ ] Testar upload de foto de veículo
 - [ ] Verificar se dados aparecem nos gráficos
 - [ ] Verificar cálculo de consumo médio
-- [ ] Verificar logs no Vercel
 
 ## 🐛 Troubleshooting
 
@@ -184,7 +179,6 @@
 ## 📞 Suporte
 
 Se encontrar algum problema:
-1. Verifique os logs no Vercel
 2. Teste via arquivo HTML de teste
 3. Verifique o console do navegador
 4. Documente o erro e reporte

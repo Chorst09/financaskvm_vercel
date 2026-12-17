@@ -124,7 +124,6 @@ Para deploy em produção:
 
 1. Adicione o domínio de produção nas **Authorized JavaScript origins**
 2. Adicione `https://seu-dominio.com/api/auth/callback/google` nas **Authorized redirect URIs**
-3. Configure as variáveis de ambiente no seu serviço de hosting (Vercel, Netlify, etc.)
 4. Atualize `NEXTAUTH_URL` para o domínio de produção
 
 ## Segurança

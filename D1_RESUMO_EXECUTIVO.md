@@ -1,8 +1,5 @@
-# 📊 Resumo Executivo: Cloudflare D1 + Vercel
 
 ## 🎯 Objetivo
-
-Migrar seu aplicativo financeiro do PostgreSQL para **Cloudflare D1** (banco de dados SQLite distribuído) mantendo a publicação no Vercel.
 
 ---
 
@@ -36,7 +33,6 @@ Migrar seu aplicativo financeiro do PostgreSQL para **Cloudflare D1** (banco de 
 ```
 Semana 1:
 ├─ Dia 1-2: Criar banco D1 e obter credenciais
-├─ Dia 3-4: Configurar variáveis no Vercel
 └─ Dia 5: Testar conexão
 
 Semana 2:
@@ -87,7 +83,6 @@ Custo mensal estimado: $5-20
 ### Documentação
 - ✅ `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` - Guia completo (7 fases)
 - ✅ `docs/D1_TROUBLESHOOTING.md` - Solução de problemas
-- ✅ `docs/VERCEL_D1_PREPARACAO.md` - Análise de compatibilidade
 - ✅ `D1_SETUP_CHECKLIST.md` - Checklist visual
 - ✅ `D1_RESUMO_EXECUTIVO.md` - Este arquivo
 
@@ -121,8 +116,6 @@ cat docs/CLOUDFLARE_D1_SETUP_COMPLETO.md
 - Copie Account ID e Database ID
 - Crie API Token em My Profile → API Tokens
 
-### Passo 5: Configurar Vercel (10 min)
-- Acesse: https://vercel.com/dashboard
 - Settings → Environment Variables
 - Adicione 3 variáveis (ACCOUNT_ID, DATABASE_ID, API_TOKEN)
 
@@ -140,7 +133,6 @@ npx tsx SCRIPTS/setup-d1-cloudflare.ts
 - [ ] Conta Cloudflare criada
 - [ ] Banco D1 criado
 - [ ] Credenciais obtidas
-- [ ] Variáveis adicionadas no Vercel
 - [ ] Script executado
 - [ ] Arquivos criados localmente
 - [ ] Código commitado e enviado para GitHub
@@ -199,7 +191,6 @@ npx tsx SCRIPTS/setup-d1-cloudflare.ts
 ### Imediato (Hoje)
 1. Ler `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md`
 2. Completar Fase 1 (criar banco D1)
-3. Completar Fase 2 (configurar Vercel)
 4. Completar Fase 3 (preparar código)
 
 ### Curto Prazo (Esta Semana)
@@ -236,7 +227,6 @@ Se tiver dúvidas:
 
 4. **Contate suporte:**
    - Cloudflare: https://support.cloudflare.com/
-   - Vercel: https://vercel.com/support
 
 ---
 

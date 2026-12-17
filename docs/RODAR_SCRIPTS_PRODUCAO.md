@@ -133,7 +133,6 @@ Após rodar os scripts, você deve ver:
 
 ## 🌐 Testar no Site
 
-1. Acesse: `https://seu-projeto.vercel.app/auth/signin`
 2. Faça login com:
    - **Email**: `admin@financaszen.com`
    - **Senha**: `admin123`

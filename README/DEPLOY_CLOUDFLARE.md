@@ -23,7 +23,6 @@ Adicione os scripts:
   "scripts": {
     "pages:build": "npx @cloudflare/next-on-pages",
     "pages:dev": "npx @cloudflare/next-on-pages --watch",
-    "pages:deploy": "npm run pages:build && wrangler pages deploy .vercel/output/static"
   }
 }
 ```
@@ -35,7 +34,6 @@ Crie o arquivo `wrangler.toml` na raiz:
 ```toml
 name = "financas-em-maos"
 compatibility_date = "2024-01-01"
-pages_build_output_dir = ".vercel/output/static"
 
 [env.production]
 vars = { NODE_ENV = "production" }
@@ -95,7 +93,6 @@ const nextConfig: NextConfig = {
    - **Production branch**: `main`
    - **Framework preset**: `Next.js`
    - **Build command**: `npx @cloudflare/next-on-pages`
-   - **Build output directory**: `.vercel/output/static`
 
 4. **Variáveis de Ambiente**
 
@@ -142,7 +139,6 @@ wrangler login
 npm run pages:build
 
 # Deploy
-wrangler pages deploy .vercel/output/static --project-name=financas-em-maos
 ```
 
 ## 🔐 Gerar Secrets
@@ -295,8 +291,6 @@ No Dashboard do Cloudflare:
 - Unlimited requests
 - Unlimited bandwidth
 - 100 custom domains
-
-## 🎯 Diferenças vs Vercel/Netlify
 
 ### Vantagens:
 - ✅ Mais rápido (edge network global)

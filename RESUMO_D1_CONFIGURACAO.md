@@ -1,4 +1,3 @@
-# 📊 Resumo: Configuração Cloudflare D1 + Vercel
 
 ## ✅ O Que Foi Criado
 
@@ -29,14 +28,12 @@
 1. Leia: `D1_QUICK_START.md`
 2. Crie conta Cloudflare: https://www.cloudflare.com
 3. Crie banco D1: https://dash.cloudflare.com
-4. Configure Vercel: https://vercel.com/dashboard
 5. Execute: `npx tsx SCRIPTS/setup-d1-cloudflare.ts`
 
 ### Esta Semana
 
 1. Leia: `docs/CLOUDFLARE_D1_SETUP_COMPLETO.md` (Fase 1-4)
 2. Teste conexão com D1
-3. Verifique logs no Vercel
 
 ### Próximas 2 Semanas
 
@@ -87,9 +84,6 @@ cat D1_QUICK_START.md
 
 # 3. Crie banco D1
 # https://dash.cloudflare.com
-
-# 4. Configure Vercel
-# https://vercel.com/dashboard
 
 # 5. Execute o script
 npx tsx SCRIPTS/setup-d1-cloudflare.ts

@@ -204,4 +204,3 @@ Resultado: Dados sempre mantidos!
 
 **Data:** 13/01/2026
 **Status:** ✅ RESOLVIDO
-**Deploy:** Produção (Vercel)

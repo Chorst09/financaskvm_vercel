@@ -9,8 +9,6 @@
 ## 🔗 URLs
 
 - **Produção:** https://www.financaszen.com.br
-- **Vercel:** https://financas-neon-3pse4sfih-chorstconsult-6872s-projects.vercel.app
-- **Inspect:** https://vercel.com/chorstconsult-6872s-projects/financas-neon/HX3Ksg7Uzk1fx5ffPoNqZnbW88nG
 
 ## 📦 O Que Foi Deployado
 
@@ -217,4 +215,3 @@ npx tsx SCRIPTS/update-vehicle-photo.ts
 
 **Deploy realizado em:** 24/01/2026 21:10  
 **Status:** ✅ Sucesso  
-**Ambiente:** Produção (Vercel)
