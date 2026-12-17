@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from 'react';
-import { DoorOpen, Lightbulb, MousePointerClick, TriangleAlert, Wrench } from 'lucide-react';
+import { Camera, DoorOpen, Lightbulb, MousePointerClick, PenTool, TriangleAlert, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -32,6 +32,21 @@ const TIMELINE = {
   rearDoor: [0.38, 0.6] as const,
   hood: [0.62, 0.9] as const,
 };
+
+// Linha do tempo da versão com foto
+const PHOTO_TIMELINE = {
+  carIn: [0, 0.22] as const,
+  sheen: [0.04, 0.34] as const,
+  lights: [0.26, 0.38] as const,
+  night: [0.22, 0.4] as const,
+  blinker: [0.42, 0.78] as const,
+  pushIn: [0.8, 1] as const,
+};
+
+// Foto enviada pelo usuário (1114 × 630 px) e posições das luzes sobre ela
+const PHOTO_SRC = '/images/vehicles/rav4-sx-hybrid-branco.jpg';
+const PHOTO_W = 1114;
+const PHOTO_H = 630;
 
 function useReducedMotion() {
   const [reduced, setReduced] = React.useState(false);
@@ -122,11 +137,15 @@ export function VehicleRav4Showcase({ label = 'Toyota RAV4 SX Hybrid 2021' }: Ve
   const reducedMotion = useReducedMotion();
   const progress = useScrollProgress(rootRef, reducedMotion);
   const [overrides, setOverrides] = React.useState<Overrides>({});
+  const [view, setView] = React.useState<'photo' | 'illustration'>('photo');
+  const isPhoto = view === 'photo';
 
   const p = progress;
   const carIn = reducedMotion ? 1 : ease(range(p, ...TIMELINE.carIn));
-  const scrollLights = range(p, ...TIMELINE.lights);
-  const scrollBlink = p >= TIMELINE.blinker[0] && p < TIMELINE.blinker[1];
+  const scrollLights = isPhoto ? range(p, ...PHOTO_TIMELINE.lights) : range(p, ...TIMELINE.lights);
+  const scrollBlink = isPhoto
+    ? p >= PHOTO_TIMELINE.blinker[0] && p < PHOTO_TIMELINE.blinker[1]
+    : p >= TIMELINE.blinker[0] && p < TIMELINE.blinker[1];
   const scrollFrontDoor = ease(range(p, ...TIMELINE.frontDoor));
   const scrollRearDoor = ease(range(p, ...TIMELINE.rearDoor));
   const scrollHood = ease(range(p, ...TIMELINE.hood));
@@ -154,12 +173,14 @@ export function VehicleRav4Showcase({ label = 'Toyota RAV4 SX Hybrid 2021' }: Ve
     });
   };
 
-  const chips: Array<{ key: PartKey; label: string; icon: React.ElementType; active: boolean }> = [
+  const allChips: Array<{ key: PartKey; label: string; icon: React.ElementType; active: boolean }> = [
     { key: 'lights', label: 'Faróis', icon: Lightbulb, active: lights > 0.5 },
     { key: 'blinker', label: 'Pisca-alerta', icon: TriangleAlert, active: blinking },
     { key: 'doors', label: 'Portas', icon: DoorOpen, active: frontDoor > 0.5 },
     { key: 'hood', label: 'Capô', icon: Wrench, active: hood > 0.5 },
   ];
+  // Numa foto única não há como abrir portas e capô: esses efeitos ficam na versão ilustrada.
+  const chips = isPhoto ? allChips.filter((chip) => chip.key === 'lights' || chip.key === 'blinker') : allChips;
 
   const pct = (x: number) => `${(x / VIEW_W) * 100}%`;
   const pctY = (y: number) => `${(y / VIEW_H) * 100}%`;
@@ -181,6 +202,17 @@ export function VehicleRav4Showcase({ label = 'Toyota RAV4 SX Hybrid 2021' }: Ve
         }
       `}</style>
 
+      {isPhoto ? (
+        <PhotoStage
+          progress={p}
+          reducedMotion={reducedMotion}
+          lights={lights}
+          blinking={blinking}
+          smooth={smooth}
+          label={label}
+          showHint={!reducedMotion && !hasOverrides && p < 0.95}
+        />
+      ) : (
       <div
         className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#050b12]"
         style={{ aspectRatio: `${VIEW_W} / ${VIEW_H}`, perspective: '1500px', perspectiveOrigin: '55% 45%' }}
@@ -390,8 +422,29 @@ export function VehicleRav4Showcase({ label = 'Toyota RAV4 SX Hybrid 2021' }: Ve
           <div className="h-full bg-cyan-300/80" style={{ width: `${p * 100}%` }} />
         </div>
       </div>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mr-1 flex rounded-full border border-white/10 bg-white/5 p-0.5" role="group" aria-label="Tipo de imagem">
+          {([
+            { key: 'photo', label: 'Foto', icon: Camera },
+            { key: 'illustration', label: 'Portas e capô', icon: PenTool },
+          ] as const).map(({ key, label: viewLabel, icon: ViewIcon }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setView(key)}
+              aria-pressed={view === key}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors',
+                view === key ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'
+              )}
+            >
+              <ViewIcon className="h-3.5 w-3.5" />
+              {viewLabel}
+            </button>
+          ))}
+        </div>
         {chips.map(({ key, label: chipLabel, icon: Icon, active }) => (
           <button
             key={key}
@@ -645,5 +698,165 @@ function Wheel({ cx, cy, spin }: { cx: number; cy: number; spin: number }) {
       {/* Pinça de freio (não gira) */}
       <path d={`M ${cx + 18},${cy - 30} A 35 35 0 0 1 ${cx + 33},${cy - 8}`} stroke="#b91c1c" strokeWidth="7" fill="none" opacity="0.8" />
     </svg>
+  );
+}
+
+/* ---------- Versão com foto real ---------- */
+
+interface PhotoStageProps {
+  progress: number;
+  reducedMotion: boolean;
+  lights: number;
+  blinking: boolean;
+  smooth: string;
+  label: string;
+  showHint: boolean;
+}
+
+function PhotoStage({ progress: p, reducedMotion, lights, blinking, smooth, label, showHint }: PhotoStageProps) {
+  const entry = reducedMotion ? 1 : ease(range(p, ...PHOTO_TIMELINE.carIn));
+  const night = Math.max(ease(range(p, ...PHOTO_TIMELINE.night)), lights);
+  const sheen = reducedMotion ? 0 : range(p, ...PHOTO_TIMELINE.sheen);
+  const push = reducedMotion ? 0 : ease(range(p, ...PHOTO_TIMELINE.pushIn));
+
+  const carTransform = `translateX(${(1 - entry) * 22}%) scale(${0.94 + entry * 0.06 + push * 0.1})`;
+
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#e5e5e5]"
+      style={{ aspectRatio: `${PHOTO_W} / ${PHOTO_H}` }}
+      role="img"
+      aria-label={`${label}: foto com faróis, lanternas e pisca-alerta animados`}
+    >
+      {/* Plano 1: estúdio (mesmo tom do fundo da foto) com faixa de luz */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background: 'radial-gradient(80% 70% at 50% 35%, #ededed 0%, #e5e5e5 55%, #d9d9d9 100%)',
+        }}
+      />
+
+      {/* Plano 2: carro (foto) + luzes presas a ele */}
+      <div
+        className="absolute inset-0"
+        style={{
+          transform: carTransform,
+          transformOrigin: '34% 48%',
+          opacity: 0.25 + entry * 0.75,
+          filter: `blur(${(1 - entry) * 3}px)`,
+          transition: smooth,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={PHOTO_SRC}
+          alt=""
+          className="absolute inset-0 h-full w-full select-none object-cover"
+          draggable={false}
+        />
+
+        {/* Reflexo de estúdio passando pela lataria */}
+        <div
+          className="pointer-events-none absolute inset-0 mix-blend-soft-light"
+          style={{
+            opacity: sheen > 0 && sheen < 1 ? 0.9 : 0,
+            background: `linear-gradient(105deg, transparent ${sheen * 140 - 30}%, rgba(255,255,255,0.95) ${sheen * 140 - 15}%, transparent ${sheen * 140}%)`,
+          }}
+        />
+
+        {/* Plano 3: anoitecer (escurece a cena quando os faróis acendem) */}
+        <div
+          className="pointer-events-none absolute inset-[-12%] mix-blend-multiply"
+          style={{
+            opacity: night * 0.82,
+            transition: smooth,
+            background:
+              'radial-gradient(70% 60% at 40% 50%, #64748b 0%, #1e293b 55%, #0b1220 100%)',
+          }}
+        />
+
+        {/* Plano 4: luzes (somam luz à foto) */}
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full mix-blend-screen"
+          viewBox={`0 0 ${PHOTO_W} ${PHOTO_H}`}
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden
+        >
+          <defs>
+            <radialGradient id="ph-white" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+              <stop offset="0.3" stopColor="#e0f2fe" stopOpacity="0.75" />
+              <stop offset="1" stopColor="#bae6fd" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="ph-amber" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stopColor="#fff7ed" stopOpacity="1" />
+              <stop offset="0.3" stopColor="#fb923c" stopOpacity="0.95" />
+              <stop offset="1" stopColor="#ea580c" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="ph-red" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stopColor="#fee2e2" stopOpacity="1" />
+              <stop offset="0.35" stopColor="#ef4444" stopOpacity="0.9" />
+              <stop offset="1" stopColor="#b91c1c" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="ph-beam" x1="0.75" y1="0" x2="0.1" y2="1">
+              <stop offset="0" stopColor="#e0f2fe" stopOpacity="0.55" />
+              <stop offset="0.6" stopColor="#e0f2fe" stopOpacity="0.12" />
+              <stop offset="1" stopColor="#e0f2fe" stopOpacity="0" />
+            </linearGradient>
+            <radialGradient id="ph-pool" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stopColor="#dbeafe" stopOpacity="0.45" />
+              <stop offset="1" stopColor="#dbeafe" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          <g style={{ opacity: lights, transition: smooth }}>
+            {/* Fachos e luz no chão */}
+            <polygon points="300,292 452,262 330,630 -160,630" fill="url(#ph-beam)" />
+            <ellipse cx="170" cy="575" rx="280" ry="48" fill="url(#ph-pool)" />
+            {/* Farol do lado do motorista (em primeiro plano) */}
+            <ellipse cx="372" cy="284" rx="105" ry="36" fill="url(#ph-white)" />
+            <path d="M 298,276 L 448,259" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.95" />
+            <path d="M 312,298 L 420,284" stroke="#ffffff" strokeWidth="7" strokeLinecap="round" opacity="0.8" />
+            {/* Farol do outro lado */}
+            <ellipse cx="86" cy="282" rx="30" ry="34" fill="url(#ph-white)" />
+            {/* Farol de neblina */}
+            <ellipse cx="398" cy="372" rx="26" ry="24" fill="url(#ph-white)" opacity="0.7" />
+            {/* Lanterna traseira */}
+            <ellipse cx="1057" cy="212" rx="34" ry="34" fill="url(#ph-red)" />
+            <path d="M 1050,196 L 1066,194 L 1068,228 L 1052,232 Z" fill="#fca5a5" opacity="0.8" />
+          </g>
+
+          {/* Pisca-alerta: farol, retrovisor, lado oposto e traseira */}
+          <g className={blinking ? 'rav4-blink-on' : undefined} style={{ opacity: blinking ? 1 : 0 }}>
+            <ellipse cx="440" cy="266" rx="34" ry="20" fill="url(#ph-amber)" />
+            <path d="M 668,214 L 732,208" stroke="#fdba74" strokeWidth="5" strokeLinecap="round" />
+            <ellipse cx="702" cy="211" rx="44" ry="16" fill="url(#ph-amber)" />
+            <ellipse cx="84" cy="268" rx="22" ry="18" fill="url(#ph-amber)" />
+            <ellipse cx="1058" cy="226" rx="24" ry="20" fill="url(#ph-amber)" />
+          </g>
+        </svg>
+      </div>
+
+      {/* Plano frontal: vinheta suave */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          opacity: 0.35 + night * 0.65,
+          background: 'radial-gradient(120% 95% at 45% 45%, transparent 55%, rgba(2,6,12,0.55) 100%)',
+        }}
+      />
+
+      <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-black/10 bg-black/50 px-2 py-0.5 text-[8px] font-semibold uppercase tracking-[0.18em] text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[10px]">
+        RAV4 SX Hybrid · Branco
+      </div>
+      {showHint && (
+        <div className="pointer-events-none absolute right-3 top-3 hidden rounded-full bg-black/50 px-2.5 py-1 text-[10px] font-medium text-white sm:block">
+          Role a página para animar
+        </div>
+      )}
+      <div className="pointer-events-none absolute inset-x-3 bottom-2 h-[2px] overflow-hidden rounded-full bg-black/15">
+        <div className="h-full bg-cyan-400" style={{ width: `${p * 100}%` }} />
+      </div>
+    </div>
   );
 }
