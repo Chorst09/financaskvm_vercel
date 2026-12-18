@@ -4,6 +4,13 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import type { Renovation3DProject, PanoramaPoint } from '@/lib/types-renovation-3d';
 import { buildSceneFromProject } from './planner-three-builder';
+import {
+  applyRoomEnvironment,
+  configureRealisticRenderer,
+  configureSunShadow,
+  createRealisticComposer,
+  disposeRoomEnvironment,
+} from './planner-realism';
 import { Button } from '@/components/ui/button';
 import { 
   Camera, 
@@ -63,22 +70,22 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    configureRealisticRenderer(renderer, 1.0);
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // 4. Lighting for interior 360 tour
-    const ambient = new THREE.AmbientLight(0xFFFFFF, 0.9);
+    // 4. Iluminação do tour 360: luz indireta do mapa de ambiente + sol com sombras
+    applyRoomEnvironment(scene, renderer, 0.7);
+
+    const ambient = new THREE.AmbientLight(0xFFFFFF, 0.3);
     scene.add(ambient);
 
-    const sun = new THREE.DirectionalLight(0xFFFBEB, 1.4);
-    sun.position.set(5, 12, 5);
+    const sun = new THREE.DirectionalLight(0xFFF4E0, 2.6);
+    sun.position.set(9, 12, 7);
+    configureSunShadow(sun, 14);
     scene.add(sun);
 
-    const softFill = new THREE.DirectionalLight(0x93C5FD, 0.6);
+    const softFill = new THREE.DirectionalLight(0x93C5FD, 0.3);
     softFill.position.set(-8, 6, -8);
     scene.add(softFill);
 
@@ -100,8 +107,12 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
         ...project.settings,
         ceilingCutout: false, // Inside 360 mode we want full immersion
       },
+      // No tour 360° o teto sempre aparece: olhar para cima e ver o "vazio" quebra a imersão
+      rooms: project.rooms.map(r => ({ ...r, showCeiling: true })),
     };
     buildSceneFromProject(scene, fullWallProject, null);
+
+    const composer = createRealisticComposer(renderer, scene, camera, width, height);
 
     // Render loop
     let animationFrameId: number;
@@ -118,7 +129,7 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
       const targetZ = camera.position.z + Math.sin(phi) * Math.sin(theta);
 
       camera.lookAt(targetX, targetY, targetZ);
-      renderer.render(scene, camera);
+      composer.render();
 
       // Heading for compass
       const normalizedLon = ((lonRef.current % 360) + 360) % 360;
@@ -133,12 +144,15 @@ export function Planner360Viewer({ project, onUpdateProject }: Planner360ViewerP
       camera.aspect = newW / newH;
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
+      composer.setSize(newW, newH);
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
+      composer.dispose();
+      disposeRoomEnvironment(renderer);
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);

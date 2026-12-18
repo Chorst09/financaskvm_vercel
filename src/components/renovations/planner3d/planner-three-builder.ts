@@ -9,6 +9,8 @@ import type {
 } from '@/lib/types-renovation-3d';
 import { getProjectFloors, recalculateFloorElevations } from '@/lib/types-renovation-3d';
 import { FLOOR_FINISHES_CATALOG, WALL_FINISHES_CATALOG } from '@/lib/materials-finishes-catalog';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { applyWorldScaleUVs } from './planner-realism';
 
 // Cache de texturas procedurais via HTML5 Canvas e texturas importadas
 const textureCache = new Map<string, THREE.Texture>();
@@ -54,16 +56,20 @@ export function getProceduralTexture(type: string, colorHex: string): THREE.Canv
     return textureCache.get(cacheKey)! as THREE.CanvasTexture;
   }
 
+  // Canvas em 1024px (desenho em coordenadas lógicas de 512) para mais nitidez de perto
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 1024;
+  canvas.height = 1024;
   const ctx = canvas.getContext('2d')!;
+  ctx.scale(2, 2);
 
   // Cor base
   ctx.fillStyle = colorHex;
   ctx.fillRect(0, 0, 512, 512);
 
-  if (type === 'carrara' || type === 'marble') {
+  if (drawExtraPattern(ctx, type, colorHex)) {
+    // padrões adicionais (reboco, cimento queimado, ladrilho hidráulico, tecidos...)
+  } else if (type === 'carrara' || type === 'marble') {
     // 1. PORCELANATO MARMORIZADO CARRARA / CALACATTA GOLD
     // Base com gradiente sutil de luz
     const grad = ctx.createLinearGradient(0, 0, 512, 512);
@@ -339,12 +345,279 @@ export function getProceduralTexture(type: string, colorHex: string): THREE.Canv
     ctx.stroke();
   }
 
+  // Variação natural de tonalidade (evita o aspecto "chapado" de computação gráfica)
+  addOrganicNoise(ctx, type);
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  // As geometrias usam UV em metros: 1 repetição = tamanho real do padrão
+  const tile = PATTERN_TILE_METERS[type] ?? 1.2;
+  texture.repeat.set(1 / tile, 1 / tile);
   textureCache.set(cacheKey, texture);
   return texture;
+}
+
+/**
+ * Tamanho real (em metros) que um bloco de 512px de cada padrão representa.
+ * Ex.: 'plank' desenha 5 réguas => réguas de ~20 cm; 'grid' desenha 2x2 placas => 60x60 cm.
+ */
+const PATTERN_TILE_METERS: Record<string, number> = {
+  carrara: 1.8,
+  marble: 1.8,
+  grid: 1.2,
+  plank: 1.0,
+  herringbone: 0.7,
+  chevron: 0.7,
+  terrazzo: 0.8,
+  slats: 0.7,
+  boiserie: 1.1,
+  brick: 1.0,
+  subway: 0.75,
+  smooth: 1.5,
+  concrete: 2.0,
+  pattern: 0.4,
+  hexagon: 0.3,
+  grass: 1.0,
+  fabric: 0.25,
+  wood: 0.8,
+  leather: 0.5,
+};
+
+/** Relevo (bump) derivado da própria textura: rejuntes e frisos ficam afundados. */
+export function getProceduralBumpTexture(type: string, colorHex: string): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const cacheKey = `bump_${type}_${colorHex}`;
+  if (textureCache.has(cacheKey)) return textureCache.get(cacheKey)! as THREE.CanvasTexture;
+  const base = getProceduralTexture(type, colorHex);
+  const src = base.image as HTMLCanvasElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(src, 0, 0, 512, 512);
+  const img = ctx.getImageData(0, 0, 512, 512);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    d[i] = d[i + 1] = d[i + 2] = l;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.copy(base.repeat);
+  tex.anisotropy = 4;
+  textureCache.set(cacheKey, tex);
+  return tex;
+}
+
+function seededRandom(seed: number) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+function addOrganicNoise(ctx: CanvasRenderingContext2D, type: string) {
+  const strength: Record<string, number> = {
+    smooth: 0.035, concrete: 0.08, grass: 0.1, fabric: 0.06, leather: 0.05,
+    plank: 0.05, wood: 0.05, herringbone: 0.05, terrazzo: 0.04, brick: 0.07,
+  };
+  const a = strength[type] ?? 0.025;
+  const rnd = seededRandom(type.length * 7919 + 17);
+  // Texturas de móveis repetem em blocos pequenos: manchas grandes ficariam visíveis
+  const blotches = type === 'fabric' || type === 'leather' || type === 'wood' ? 0 : 40;
+  // Manchas grandes e suaves
+  for (let i = 0; i < blotches; i++) {
+    const x = rnd() * 512;
+    const y = rnd() * 512;
+    const r = 30 + rnd() * 90;
+    const dark = rnd() > 0.5;
+    drawWrappedBlotch(ctx, x, y, r, dark ? '0,0,0' : '255,255,255', a);
+  }
+  // Granulação fina
+  for (let i = 0; i < 2600; i++) {
+    const v = rnd() > 0.5 ? 255 : 0;
+    ctx.fillStyle = `rgba(${v},${v},${v},${a * 1.4})`;
+    ctx.fillRect(rnd() * 512, rnd() * 512, 1, 1);
+  }
+}
+
+/** Mancha radial desenhada também nos lados opostos, para a textura repetir sem emenda. */
+function drawWrappedBlotch(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, alpha: number) {
+  for (const dx of [-512, 0, 512]) {
+    for (const dy of [-512, 0, 512]) {
+      const cx = x + dx, cy = y + dy;
+      if (cx + r < 0 || cx - r > 512 || cy + r < 0 || cy - r > 512) continue;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, `rgba(${rgb},${alpha})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+  }
+}
+
+/** Padrões que não existiam no gerador original. Retorna true se desenhou. */
+function drawExtraPattern(ctx: CanvasRenderingContext2D, type: string, colorHex: string): boolean {
+  const rnd = seededRandom(colorHex.length * 131 + type.length * 977);
+  if (type === 'smooth') {
+    // Reboco pintado: textura de rolo de pintura muito sutil
+    for (let i = 0; i < 1400; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.006 + rnd() * 0.01})`;
+      ctx.beginPath();
+      ctx.ellipse(8 + rnd() * 496, 8 + rnd() * 496, 1 + rnd() * 4, 1 + rnd() * 2, rnd() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return true;
+  }
+  if (type === 'concrete') {
+    // Cimento queimado / microcimento: nuvens de espátula + poros
+    for (let i = 0; i < 60; i++) {
+      const x = rnd() * 512, y = rnd() * 512, r = 40 + rnd() * 120;
+      const c = rnd() > 0.5 ? '255,255,255' : '0,0,0';
+      drawWrappedBlotch(ctx, x, y, r, c, 0.05 + rnd() * 0.06);
+    }
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.15 + rnd() * 0.2})`;
+      ctx.beginPath();
+      ctx.arc(rnd() * 512, rnd() * 512, 0.5 + rnd() * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    return true;
+  }
+  if (type === 'pattern') {
+    // Ladrilho hidráulico português 20x20 (desenhado em 2x2 peças)
+    const s = 256;
+    for (let ty = 0; ty < 2; ty++) {
+      for (let tx = 0; tx < 2; tx++) {
+        const ox = tx * s, oy = ty * s;
+        ctx.fillStyle = '#F5F1E6';
+        ctx.fillRect(ox, oy, s, s);
+        ctx.fillStyle = colorHex;
+        ctx.save();
+        ctx.translate(ox + s / 2, oy + s / 2);
+        for (let k = 0; k < 4; k++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(50, -20, 70, -70);
+          ctx.quadraticCurveTo(20, -50, 0, 0);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(s / 2 - 8, s / 2 - 8, 40, Math.PI, Math.PI * 1.5);
+          ctx.lineTo(s / 2 - 8, s / 2 - 8);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fillStyle = '#F5F1E6';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fillStyle = colorHex;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox + 1, oy + 1, s - 2, s - 2);
+      }
+    }
+    return true;
+  }
+  if (type === 'hexagon') {
+    // Pastilha hexagonal com rejunte
+    ctx.fillStyle = '#A8A29E';
+    ctx.fillRect(0, 0, 512, 512);
+    // Dimensões escolhidas para o padrão repetir sem emenda no bloco de 512px
+    const r = 512 / 12;
+    const h = 512 / 7;
+    const ky = h / (Math.sqrt(3) * r);
+    for (let row = -1; row <= 7; row++) {
+      for (let col = -1; col <= 8; col++) {
+        const cx = col * r * 1.5;
+        const cy = row * h + (col % 2 ? h / 2 : 0);
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k;
+          const px = cx + (r - 6) * Math.cos(a);
+          const py = cy + (r - 6) * Math.sin(a) * ky;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = adjustBrightness(colorHex, (rnd() - 0.5) * 6);
+        ctx.fill();
+      }
+    }
+    return true;
+  }
+  if (type === 'grass') {
+    for (let i = 0; i < 9000; i++) {
+      const x = rnd() * 512, y = rnd() * 512;
+      ctx.strokeStyle = adjustBrightness(colorHex, (rnd() - 0.5) * 30);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (rnd() - 0.5) * 4, y - 3 - rnd() * 6);
+      ctx.stroke();
+    }
+    return true;
+  }
+  if (type === 'fabric') {
+    // Trama de tecido (neutra, multiplicada pela cor do móvel)
+    ctx.fillStyle = '#F2F2F2';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 4) {
+      ctx.fillStyle = `rgba(0,0,0,${0.06 + rnd() * 0.04})`;
+      ctx.fillRect(0, y, 512, 1.5);
+    }
+    for (let x = 0; x < 512; x += 4) {
+      ctx.fillStyle = `rgba(0,0,0,${0.04 + rnd() * 0.04})`;
+      ctx.fillRect(x, 0, 1.5, 512);
+    }
+    return true;
+  }
+  if (type === 'leather') {
+    ctx.fillStyle = '#EDEDED';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1800; i++) {
+      ctx.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.05})`;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      const x = rnd() * 512, y = rnd() * 512;
+      ctx.arc(x, y, 3 + rnd() * 5, rnd() * 6, rnd() * 6 + 2);
+      ctx.stroke();
+    }
+    return true;
+  }
+  if (type === 'wood') {
+    // Veio de madeira neutro (multiplicado pela cor do móvel)
+    ctx.fillStyle = '#E8E8E8';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 3 + rnd() * 5) {
+      ctx.strokeStyle = `rgba(60,30,0,${0.05 + rnd() * 0.12})`;
+      ctx.lineWidth = 0.8 + rnd() * 1.8;
+      ctx.beginPath();
+      const phase = rnd() * 10;
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 16) {
+        ctx.lineTo(x, y + Math.sin(x * 0.012 + phase) * 6 + Math.sin(x * 0.05 + phase) * 1.5);
+      }
+      ctx.stroke();
+    }
+    return true;
+  }
+  return false;
+}
+
+/** Alguns acabamentos do catálogo reaproveitam padrões genéricos; aqui escolhemos o desenho certo. */
+function resolveFinishPattern(finishId: string | undefined, pattern: string): string {
+  const id = finishId || '';
+  if (id.includes('grass')) return 'grass';
+  if (id.includes('hexagonal')) return 'hexagon';
+  return pattern;
 }
 
 function adjustBrightness(hex: string, percent: number): string {
@@ -448,39 +721,51 @@ export function buildSceneFromProject(
       }
       shape.closePath();
 
-      const floorGeometry = new THREE.ShapeGeometry(shape);
+      // O plano 2D usa (x, y) e o 3D usa (x, z = y). Como rotateX(-90°) leva y para -z,
+      // o polígono é construído com y invertido para o piso ficar exatamente sob as paredes.
+      const floorShape = new THREE.Shape();
+      floorShape.moveTo(room.polygon[0].x, -room.polygon[0].y);
+      for (let i = 1; i < room.polygon.length; i++) {
+        floorShape.lineTo(room.polygon[i].x, -room.polygon[i].y);
+      }
+      floorShape.closePath();
+
+      const floorGeometry = new THREE.ShapeGeometry(floorShape);
       floorGeometry.rotateX(-Math.PI / 2);
 
       const floorFinish = FLOOR_FINISHES_CATALOG.find(f => f.id === room.floorFinishId);
       const floorColor = room.floorColor || floorFinish?.color || '#FAF9F6';
-      const pattern = floorFinish?.texturePattern || 'carrara';
+      const pattern = resolveFinishPattern(room.floorFinishId, floorFinish?.texturePattern || 'carrara');
 
       let texture: THREE.CanvasTexture | null = null;
+      let bump: THREE.CanvasTexture | null = null;
       if (typeof window !== 'undefined') {
         try {
           texture = getProceduralTexture(pattern, floorColor);
+          bump = getProceduralBumpTexture(pattern, floorColor);
         } catch (e) {}
       }
 
+      // Pisos são dielétricos (metalness ~0); o brilho vem da rugosidade + reflexo do ambiente
       const isMarble = floorFinish?.category === 'porcelain' || floorFinish?.category === 'marble';
-      let roughness = isMarble ? 0.15 : 0.52;
-      let metalness = isMarble ? 0.12 : 0.04;
+      const isWood = pattern === 'plank' || pattern === 'herringbone' || pattern === 'chevron';
+      let roughness = isMarble ? 0.22 : isWood ? 0.55 : pattern === 'grass' ? 0.95 : 0.6;
       if (room.floorGloss === 'polished') {
-        roughness = 0.08;
-        metalness = 0.22;
+        roughness = 0.1;
       } else if (room.floorGloss === 'satin') {
         roughness = 0.35;
-        metalness = 0.08;
       } else if (room.floorGloss === 'matte') {
         roughness = 0.85;
-        metalness = 0.02;
       }
 
       const floorMaterial = new THREE.MeshStandardMaterial({
-        color: texture ? (room.floorColor ? new THREE.Color(room.floorColor) : 0xffffff) : new THREE.Color(floorColor),
+        // A textura já é gerada com a cor escolhida; tingir de novo escurecia o piso
+        color: texture ? 0xffffff : new THREE.Color(floorColor),
         map: texture || null,
+        bumpMap: bump || null,
+        bumpScale: 1.2,
         roughness,
-        metalness,
+        metalness: 0,
       });
 
       const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
@@ -539,18 +824,24 @@ export function buildSceneFromProject(
       const wallColorHex = wall.color || wallFinish?.color || '#F8FAFC';
       const isSelected = selectedId === wall.id;
 
+      // Paredes lisas também recebem uma textura sutil de reboco pintado
+      const wallPattern = resolveFinishPattern(wall.finishId, wallFinish?.texturePattern || 'smooth');
       let wallTexture: THREE.CanvasTexture | null = null;
-      if (typeof window !== 'undefined' && wallFinish?.texturePattern && wallFinish.texturePattern !== 'smooth') {
+      let wallBump: THREE.CanvasTexture | null = null;
+      if (typeof window !== 'undefined') {
         try {
-          wallTexture = getProceduralTexture(wallFinish.texturePattern, wallColorHex);
+          wallTexture = getProceduralTexture(wallPattern, wallColorHex);
+          wallBump = getProceduralBumpTexture(wallPattern, wallColorHex);
         } catch (e) {}
       }
 
       const wallMaterial = new THREE.MeshStandardMaterial({
         color: isSelected ? 0x38BDF8 : (wallTexture ? 0xffffff : new THREE.Color(wallColorHex)),
         map: isSelected ? null : wallTexture,
-        roughness: 0.85,
-        metalness: 0.02,
+        bumpMap: isSelected ? null : wallBump,
+        bumpScale: wallPattern === 'smooth' ? 0.5 : 1.5,
+        roughness: wallPattern === 'subway' ? 0.25 : wallPattern === 'slats' ? 0.6 : 0.9,
+        metalness: 0,
       });
 
       if (wallOpenings.length === 0) {
@@ -594,6 +885,7 @@ export function buildSceneFromProject(
         wallGroup.position.set(midX, baseElev, midZ);
         wallGroup.rotation.y = -angle;
 
+        finalizeWallGroup(wallGroup, wallMaterial);
         scene.add(wallGroup);
         interactiveObjects.push(wallGroup);
       } else {
@@ -904,6 +1196,7 @@ export function buildSceneFromProject(
         wallGroup.position.set(midX, baseElev, midZ);
         wallGroup.rotation.y = -angle;
 
+        finalizeWallGroup(wallGroup, wallMaterial);
         scene.add(wallGroup);
         interactiveObjects.push(wallGroup);
       }
@@ -912,6 +1205,11 @@ export function buildSceneFromProject(
     // ================= MÓVEIS / ESCADAS DESTE ANDAR =================
     floorItems.forEach(item => {
       const furnitureGroup = buildProceduralFurnitureMesh(item, selectedId === item.id, baseElev);
+      if (!item.modelUrl && selectedId !== item.id) {
+        try {
+          enhanceFurnitureRealism(furnitureGroup, item);
+        } catch (e) {}
+      }
       furnitureGroup.userData = { isProjectElement: true, type: 'furniture', id: item.id, floorIndex };
       scene.add(furnitureGroup);
       interactiveObjects.push(furnitureGroup);
@@ -919,6 +1217,90 @@ export function buildSceneFromProject(
   });
 
   return { interactiveObjects };
+}
+
+/** Paredes: UV em metros (textura no tamanho real) e sombras em todos os segmentos. */
+function finalizeWallGroup(wallGroup: THREE.Group, wallMaterial: THREE.Material) {
+  wallGroup.children.forEach(child => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    if (mesh.material === wallMaterial && mesh.rotation.x === 0 && mesh.rotation.y === 0 && mesh.rotation.z === 0) {
+      applyWorldScaleUVs(mesh.geometry, mesh.position);
+    }
+  });
+}
+
+/**
+ * Acabamento realista para os móveis procedurais:
+ * - quinas levemente arredondadas (caixas perfeitas denunciam "maquete de computador");
+ * - trama de tecido, veio de madeira e textura de couro conforme o material;
+ * - todos os elementos projetam e recebem sombra.
+ */
+function enhanceFurnitureRealism(group: THREE.Group, item: PlacedFurnitureItem) {
+  const tunedMaterials = new Set<THREE.Material>();
+  const hsl = { h: 0, s: 0, l: 0 };
+
+  group.traverse(child => {
+    const mesh = child as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    if (!mat || Array.isArray(mat) || !(mat as any).isMeshStandardMaterial || (mat as any).isMeshPhysicalMaterial) return;
+    const alreadyTuned = tunedMaterials.has(mat);
+    if (!alreadyTuned && (mat.transparent || mat.wireframe || mat.map)) return;
+
+    // Quinas arredondadas
+    const geom = mesh.geometry as THREE.BoxGeometry;
+    if ((geom as any).type === 'BoxGeometry' && geom.parameters) {
+      const { width, height, depth } = geom.parameters;
+      const minDim = Math.min(width, height, depth);
+      if (minDim >= 0.02) {
+        const radius = Math.min(0.025, minDim * 0.18);
+        const rounded = new RoundedBoxGeometry(width, height, depth, 2, radius);
+        geom.dispose();
+        mesh.geometry = rounded;
+      }
+    }
+
+    if (alreadyTuned) {
+      applyWorldScaleUVs(mesh.geometry);
+      return;
+    }
+
+    if (mat.metalness > 0.5 || mat.emissiveIntensity > 0 && mat.emissive && mat.emissive.getHex() !== 0) {
+      tunedMaterials.add(mat);
+      return;
+    }
+
+    mat.color.getHSL(hsl);
+    let pattern: string | null = null;
+    const isWoodTone = hsl.h >= 0.03 && hsl.h <= 0.13 && hsl.s >= 0.25 && hsl.l >= 0.12 && hsl.l <= 0.62;
+    if (item.material === 'leather' && mat.roughness < 0.5) {
+      pattern = 'leather';
+    } else if (isWoodTone && mat.roughness >= 0.4 && mat.roughness < 0.8) {
+      pattern = 'wood';
+    } else if (mat.roughness >= 0.75) {
+      pattern = 'fabric';
+    }
+
+    // Não-metais com "metalness" intermediário ficam acinzentados sob o mapa de ambiente
+    if (mat.metalness < 0.3) mat.metalness = 0;
+
+    if (pattern) {
+      try {
+        mat.map = getProceduralTexture(pattern, '#FFFFFF');
+        mat.bumpMap = getProceduralBumpTexture(pattern, '#FFFFFF');
+        mat.bumpScale = pattern === 'fabric' ? 0.8 : 0.4;
+        mat.needsUpdate = true;
+      } catch (e) {}
+    }
+    tunedMaterials.add(mat);
+    applyWorldScaleUVs(mesh.geometry);
+  });
 }
 
 /**

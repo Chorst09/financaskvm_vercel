@@ -10,6 +10,16 @@ import type {
   VirtualVisitor 
 } from '@/lib/types-renovation-3d';
 import { buildSceneFromProject } from './planner-three-builder';
+import {
+  applyRoomEnvironment,
+  configureRealisticRenderer,
+  configureSunShadow,
+  createRealisticComposer,
+  createShadowGround,
+  disposeRoomEnvironment,
+  LIGHTING_BALANCE,
+  type RealisticComposer,
+} from './planner-realism';
 import { Button } from '@/components/ui/button';
 import { 
   Camera, 
@@ -51,6 +61,7 @@ export function Planner3DCanvas({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const interactiveObjectsRef = useRef<THREE.Object3D[]>([]);
+  const composerRef = useRef<RealisticComposer | null>(null);
 
   const [isReady, setIsReady] = useState(false);
 
@@ -127,13 +138,16 @@ export function Planner3DCanvas({
     scene.background = new THREE.Color(skyColor);
     if (scene.fog) scene.fog.color = new THREE.Color(skyColor);
 
+    // Luz indireta realista vem do mapa de ambiente; a luz ambiente "chapada" fica só de apoio
+    scene.environmentIntensity = LIGHTING_BALANCE.environment[time] ?? 0.6;
+
     if (ambientLightRef.current) {
       ambientLightRef.current.color = new THREE.Color(ambientColor);
-      ambientLightRef.current.intensity = ambientIntensity;
+      ambientLightRef.current.intensity = ambientIntensity * LIGHTING_BALANCE.ambientScale;
     }
     if (sunLightRef.current) {
       sunLightRef.current.color = new THREE.Color(sunColor);
-      sunLightRef.current.intensity = sunIntensity;
+      sunLightRef.current.intensity = sunIntensity * LIGHTING_BALANCE.sunScale;
       sunLightRef.current.position.copy(sunPos);
     }
     if (nightLightsGroupRef.current) {
@@ -319,12 +333,10 @@ export function Planner3DCanvas({
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    configureRealisticRenderer(renderer, LIGHTING_BALANCE.exposure);
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
+    applyRoomEnvironment(scene, renderer);
 
     // 4. Orbit Controls (para Modo Visão Aérea)
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -351,16 +363,7 @@ export function Planner3DCanvas({
 
     const sunLight = new THREE.DirectionalLight(0xFFFBEB, 1.4);
     sunLight.position.set(12, 16, 8);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 45;
-    sunLight.shadow.camera.left = -14;
-    sunLight.shadow.camera.right = 14;
-    sunLight.shadow.camera.top = 14;
-    sunLight.shadow.camera.bottom = -14;
-    sunLight.shadow.bias = -0.0005;
+    configureSunShadow(sunLight, 14);
     scene.add(sunLight);
     sunLightRef.current = sunLight;
 
@@ -385,6 +388,12 @@ export function Planner3DCanvas({
     const gridHelper = new THREE.GridHelper(30, 30, 0x334155, 0x1E293B);
     gridHelper.position.y = -0.01;
     scene.add(gridHelper);
+    // Chão que recebe a sombra da casa
+    scene.add(createShadowGround(60));
+
+    // Pós-processamento com oclusão de ambiente (cantos e contato dos móveis)
+    const composer = createRealisticComposer(renderer, scene, camera, width, height);
+    composerRef.current = composer;
 
     // Loop de renderização
     let animationFrameId: number;
@@ -393,7 +402,7 @@ export function Planner3DCanvas({
       if (controls.enabled) {
         controls.update();
       }
-      renderer.render(scene, camera);
+      composer.render();
     };
     animate();
     setIsReady(true);
@@ -408,12 +417,16 @@ export function Planner3DCanvas({
       camera.aspect = newW / newH;
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
+      composer.setSize(newW, newH);
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
+      composer.dispose();
+      composerRef.current = null;
+      disposeRoomEnvironment(renderer);
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
@@ -441,6 +454,7 @@ export function Planner3DCanvas({
       camera.aspect = newW / newH;
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
+      composerRef.current?.setSize(newW, newH);
     }, 100);
   }, [isSplitView]);
 
