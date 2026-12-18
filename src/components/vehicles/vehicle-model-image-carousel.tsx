@@ -233,7 +233,7 @@ export function VehicleModelImageCarousel({ vehicle }: VehicleModelImageCarousel
             </CardTitle>
             <CardDescription className="mt-1 text-slate-300">
               {showAnimated
-                ? 'Role a página para ver faróis, pisca, portas e capô em ação'
+                ? 'Role a página para ver faróis e pisca-alerta em ação'
                 : `Imagens em transição para ${currentLabel}`}
             </CardDescription>
           </div>
