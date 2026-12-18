@@ -732,7 +732,16 @@ function PhotoStage({ progress: p, reducedMotion, lights, blinking, smooth, labe
       <div
         className="absolute inset-0"
         style={{
-          background: 'radial-gradient(80% 70% at 50% 35%, #ededed 0%, #e5e5e5 55%, #d9d9d9 100%)',
+          background: '#e5e5e5',
+        }}
+      />
+      {/* Anoitecer também no fundo, para as bordas da foto não aparecerem */}
+      <div
+        className="pointer-events-none absolute inset-0 mix-blend-multiply"
+        style={{
+          opacity: night * 0.82,
+          transition: smooth,
+          background: 'radial-gradient(70% 60% at 40% 50%, #64748b 0%, #1e293b 55%, #0b1220 100%)',
         }}
       />
 
@@ -744,6 +753,9 @@ function PhotoStage({ progress: p, reducedMotion, lights, blinking, smooth, labe
           transformOrigin: '34% 48%',
           opacity: 0.25 + entry * 0.75,
           filter: `blur(${(1 - entry) * 3}px)`,
+          // Bordas suavizadas para a foto se fundir ao fundo enquanto desliza
+          WebkitMaskImage: 'linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%)',
+          maskImage: 'linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%)',
           transition: smooth,
         }}
       >
@@ -803,6 +815,15 @@ function PhotoStage({ progress: p, reducedMotion, lights, blinking, smooth, labe
               <stop offset="0.6" stopColor="#e0f2fe" stopOpacity="0.12" />
               <stop offset="1" stopColor="#e0f2fe" stopOpacity="0" />
             </linearGradient>
+            <filter id="ph-soft" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="14" />
+            </filter>
+            <filter id="ph-soft-lg" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="30" />
+            </filter>
+            <filter id="ph-soft-sm" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" />
+            </filter>
             <radialGradient id="ph-pool" cx="0.5" cy="0.5" r="0.5">
               <stop offset="0" stopColor="#dbeafe" stopOpacity="0.45" />
               <stop offset="1" stopColor="#dbeafe" stopOpacity="0" />
@@ -811,7 +832,7 @@ function PhotoStage({ progress: p, reducedMotion, lights, blinking, smooth, labe
 
           <g style={{ opacity: lights, transition: smooth }}>
             {/* Fachos e luz no chão */}
-            <polygon points="300,292 452,262 330,630 -160,630" fill="url(#ph-beam)" />
+            <polygon points="300,292 452,262 640,630 -160,630" fill="url(#ph-beam)" filter="url(#ph-soft-lg)" opacity="0.85" />
             <ellipse cx="170" cy="575" rx="280" ry="48" fill="url(#ph-pool)" />
             {/* Farol do lado do motorista (em primeiro plano) */}
             <ellipse cx="372" cy="284" rx="105" ry="36" fill="url(#ph-white)" />
@@ -823,7 +844,7 @@ function PhotoStage({ progress: p, reducedMotion, lights, blinking, smooth, labe
             <ellipse cx="398" cy="372" rx="26" ry="24" fill="url(#ph-white)" opacity="0.7" />
             {/* Lanterna traseira */}
             <ellipse cx="1057" cy="212" rx="34" ry="34" fill="url(#ph-red)" />
-            <path d="M 1050,196 L 1066,194 L 1068,228 L 1052,232 Z" fill="#fca5a5" opacity="0.8" />
+            <path d="M 1050,198 L 1064,196 L 1066,226 L 1052,230 Z" fill="#fca5a5" opacity="0.55" filter="url(#ph-soft-sm)" />
           </g>
 
           {/* Pisca-alerta: farol, retrovisor, lado oposto e traseira */}
