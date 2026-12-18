@@ -8,5 +8,8 @@
       "path": "/api/cron/check-licenses",
       "schedule": "0 12 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": false
+  }
 }
