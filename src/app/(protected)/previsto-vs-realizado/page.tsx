@@ -288,9 +288,10 @@ export default function PlannedVsActualPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={() => setCurrentMonth(startOfMonth(new Date()))}
+            className="rounded-xl border-emerald-500/30 bg-emerald-500/10 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200"
           >
             Mês atual
           </Button>

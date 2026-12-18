@@ -37,13 +37,20 @@ export function NextRevisionCard({ vehicle, expenses }: NextRevisionCardProps) {
     if (!lastRevision) return null;
 
     const lastDate = new Date(lastRevision.date);
-    const lastOdometer = lastRevision.odometer;
+    // Se a revisão não tiver km, usa o maior km registrado até a data dela.
+    const validKm = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null);
+    const lastOdometer =
+      validKm(lastRevision.odometer) ??
+      expenses
+        .filter((e) => new Date(e.date).getTime() <= lastDate.getTime())
+        .map((e) => validKm(e.odometer))
+        .reduce<number | null>((max, km) => (km !== null && (max === null || km > max) ? km : max), null);
 
     // Calcular próxima revisão por data (12 meses)
     const nextDateByTime = addMonths(lastDate, 12);
 
     // Calcular próxima revisão por quilometragem (10.000 km)
-    const nextOdometerByKm = lastOdometer + 10000;
+    const nextOdometerByKm = lastOdometer !== null ? lastOdometer + 10000 : null;
 
     return {
       byDate: nextDateByTime,
@@ -51,17 +58,14 @@ export function NextRevisionCard({ vehicle, expenses }: NextRevisionCardProps) {
       lastDate,
       lastOdometer,
     };
-  }, [lastRevision]);
+  }, [lastRevision, expenses]);
 
   const currentOdometer = React.useMemo(() => {
-    // Pegar o odômetro mais recente de qualquer despesa
-    if (expenses.length === 0) return vehicle.purchaseOdometer || 0;
-
-    const sortedExpenses = [...expenses].sort((a, b) => 
-      new Date(b.date).getTime() - new Date(a.date).getTime()
-    );
-
-    return sortedExpenses[0].odometer;
+    // Maior odômetro registrado em qualquer despesa (algumas não têm km)
+    const readings = expenses
+      .map((e) => e.odometer)
+      .filter((km): km is number => typeof km === 'number' && Number.isFinite(km) && km > 0);
+    return readings.length > 0 ? Math.max(...readings) : vehicle.purchaseOdometer || 0;
   }, [expenses, vehicle.purchaseOdometer]);
 
   const status = React.useMemo(() => {
@@ -69,7 +73,7 @@ export function NextRevisionCard({ vehicle, expenses }: NextRevisionCardProps) {
 
     const today = new Date();
     const daysUntilRevision = differenceInDays(nextRevision.byDate, today);
-    const kmUntilRevision = nextRevision.byOdometer - currentOdometer;
+    const kmUntilRevision = nextRevision.byOdometer !== null ? nextRevision.byOdometer - currentOdometer : Infinity;
 
     // Verificar se está atrasado
     if (daysUntilRevision < 0 || kmUntilRevision < 0) {
@@ -144,7 +148,7 @@ export function NextRevisionCard({ vehicle, expenses }: NextRevisionCardProps) {
   if (!nextRevision) return null;
 
   const daysUntilRevision = differenceInDays(nextRevision.byDate, new Date());
-  const kmUntilRevision = nextRevision.byOdometer - currentOdometer;
+  const kmUntilRevision = nextRevision.byOdometer !== null ? nextRevision.byOdometer - currentOdometer : 0;
 
   return (
     <ModernCard 
@@ -196,6 +200,12 @@ export function NextRevisionCard({ vehicle, expenses }: NextRevisionCardProps) {
             </div>
             <div className="flex-1">
               <p className="text-sm font-semibold">Por Quilometragem (10.000 km)</p>
+              {nextRevision.byOdometer === null ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Registre o km na despesa da revisão para calcular.
+                </p>
+              ) : (
+              <>
               <p className="text-xs text-muted-foreground mt-1">
                 {nextRevision.byOdometer.toLocaleString('pt-BR')} km
               </p>
@@ -207,6 +217,8 @@ export function NextRevisionCard({ vehicle, expenses }: NextRevisionCardProps) {
                   ? `⚠️ Atrasado há ${Math.abs(kmUntilRevision).toLocaleString('pt-BR')} km` 
                   : `✓ Faltam ${kmUntilRevision.toLocaleString('pt-BR')} km`}
               </p>
+              </>
+              )}
             </div>
           </div>
         </div>

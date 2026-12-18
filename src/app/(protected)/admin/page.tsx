@@ -282,7 +282,7 @@ export default function AdminDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold mb-4">
-              R$ {stats.monthlyRevenue.toFixed(2)}
+              {(Number(stats.monthlyRevenue) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
             </div>
             <p className="text-sm text-muted-foreground mb-4">
               Receita gerada no mês atual
@@ -308,25 +308,30 @@ export default function AdminDashboardPage() {
             <CardTitle>Status dos Usuários</CardTitle>
           </CardHeader>
           <CardContent>
+            {userStatusData.every((entry) => !entry.value) ? (
+              <div className="flex h-[300px] items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
+                Nenhum registro para exibir.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
-                  data={userStatusData}
+                  data={userStatusData.filter((entry) => entry.value > 0)}
                   cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, value }) => `${name}: ${value}`}
+                  cy="45%"
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {userStatusData.map((entry, index) => (
+                  {userStatusData.filter((entry) => entry.value > 0).map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />
+                <Legend formatter={(value, entry: any) => `${value}: ${entry?.payload?.value ?? 0}`} />
               </PieChart>
             </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
 
@@ -335,25 +340,30 @@ export default function AdminDashboardPage() {
             <CardTitle>Status das Licenças</CardTitle>
           </CardHeader>
           <CardContent>
+            {licenseStatusData.every((entry) => !entry.value) ? (
+              <div className="flex h-[300px] items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
+                Nenhum registro para exibir.
+              </div>
+            ) : (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie activeIndex={0} activeShape={<Pie3DShape />} inactiveShape={<Pie3DShape />} isAnimationActive={false}
-                  data={licenseStatusData}
+                  data={licenseStatusData.filter((entry) => entry.value > 0)}
                   cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, value }) => `${name}: ${value}`}
+                  cy="45%"
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {licenseStatusData.map((entry, index) => (
+                  {licenseStatusData.filter((entry) => entry.value > 0).map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />
+                <Legend formatter={(value, entry: any) => `${value}: ${entry?.payload?.value ?? 0}`} />
               </PieChart>
             </ResponsiveContainer>
+            )}
           </CardContent>
         </Card>
       </div>

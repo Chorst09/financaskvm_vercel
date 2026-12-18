@@ -19,6 +19,9 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
+const formatBRLValue = (value?: number | null) =>
+  (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 interface CreditCardSpendingComparisonProps {
   currentMonth?: Date;
 }
@@ -163,9 +166,15 @@ export function CreditCardSpendingComparison({ currentMonth = new Date() }: Cred
         </CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-2">
           <span>Comparação entre gastos previstos e realizados nos últimos 6 meses.</span>
-          <Badge variant="outline" className="flex items-center gap-1">
-            Precisão: {summary.accuracy.toFixed(1)}%
-          </Badge>
+          {summary.totalForecasted > 0 ? (
+            <Badge variant="outline" className="flex items-center gap-1">
+              Precisão: {summary.accuracy.toFixed(1).replace('.', ',')}%
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="flex items-center gap-1 border-amber-300 text-amber-700 dark:text-amber-300">
+              Sem previsões de cartão: cadastre em Previsões para comparar
+            </Badge>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -174,13 +183,13 @@ export function CreditCardSpendingComparison({ currentMonth = new Date() }: Cred
           <div className="bg-muted/30 rounded-lg p-3">
             <div className="text-sm text-muted-foreground">Total Previsto</div>
             <div className="text-lg font-semibold text-chart-2">
-              R$ {summary.totalForecasted.toFixed(2)}
+              {formatBRLValue(summary.totalForecasted)}
             </div>
           </div>
           <div className="bg-muted/30 rounded-lg p-3">
             <div className="text-sm text-muted-foreground">Total Realizado</div>
             <div className="text-lg font-semibold text-chart-1">
-              R$ {summary.totalActual.toFixed(2)}
+              {formatBRLValue(summary.totalActual)}
             </div>
           </div>
           <div className="bg-muted/30 rounded-lg p-3">
@@ -192,7 +201,7 @@ export function CreditCardSpendingComparison({ currentMonth = new Date() }: Cred
               summary.totalDifference > 0 ? 'text-destructive' : 
               summary.totalDifference < 0 ? 'text-accent-foreground' : 'text-muted-foreground'
             }`}>
-              R$ {Math.abs(summary.totalDifference).toFixed(2)}
+              {formatBRLValue(Math.abs(summary.totalDifference))}
               {summary.totalDifference > 0 ? ' acima' : summary.totalDifference < 0 ? ' abaixo' : ''}
             </div>
           </div>
@@ -282,14 +291,14 @@ export function CreditCardSpendingComparison({ currentMonth = new Date() }: Cred
                 <span className="text-sm font-medium">{data.monthLabel}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
-                    Prev: R$ {data.forecasted.toFixed(2)}
+                    Prev: {formatBRLValue(data.forecasted)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Real: R$ {data.actual.toFixed(2)}
+                    Real: {formatBRLValue(data.actual)}
                   </span>
                   <Badge variant={getDifferenceVariant(data.difference)} className="text-xs flex items-center gap-1">
                     {getDifferenceIcon(data.difference)}
-                    R$ {Math.abs(data.difference).toFixed(2)}
+                    {formatBRLValue(Math.abs(data.difference))}
                   </Badge>
                 </div>
               </div>

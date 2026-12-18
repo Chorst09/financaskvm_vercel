@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Trophy, ArrowRight, Plane, Home as HomeIcon, Car } from 'lucide-react';
+import { Trophy, ArrowRight } from 'lucide-react';
 
 export interface GoalItem {
   id: string;
@@ -15,40 +15,10 @@ export interface GoalItem {
 }
 
 interface ZenV2GoalsCardProps {
-  goals?: GoalItem[];
+  goals: GoalItem[];
 }
 
-const DEFAULT_GOALS: GoalItem[] = [
-  {
-    id: 'travel',
-    title: 'Viagem em Família',
-    remainingText: 'Faltam: R$ 2.840,00',
-    percentage: 72,
-    color: 'emerald',
-    imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=160&h=160&fit=crop',
-    fallbackIcon: Plane,
-  },
-  {
-    id: 'house',
-    title: 'Entrada da Casa',
-    remainingText: 'Faltam: R$ 25.000,00',
-    percentage: 45,
-    color: 'blue',
-    imageUrl: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=160&h=160&fit=crop',
-    fallbackIcon: HomeIcon,
-  },
-  {
-    id: 'car',
-    title: 'Troca do Carro',
-    remainingText: 'Faltam: R$ 18.000,00',
-    percentage: 30,
-    color: 'cyan',
-    imageUrl: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=160&h=160&fit=crop',
-    fallbackIcon: Car,
-  },
-];
-
-export function ZenV2GoalsCard({ goals = DEFAULT_GOALS }: ZenV2GoalsCardProps) {
+export function ZenV2GoalsCard({ goals }: ZenV2GoalsCardProps) {
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 bg-[#08121A]/90 border border-emerald-500/20 shadow-[0_10px_35px_rgba(0,0,0,0.5)] backdrop-blur-xl flex flex-col justify-between">
       {/* Luz ambiente de fundo */}
@@ -76,6 +46,14 @@ export function ZenV2GoalsCard({ goals = DEFAULT_GOALS }: ZenV2GoalsCardProps) {
 
       {/* Lista das 3 Metas */}
       <div className="relative z-10 space-y-4 pt-3.5">
+        {goals.length === 0 && (
+          <div className="flex flex-col items-center gap-2 py-6 text-center">
+            <p className="text-xs font-semibold text-slate-300">Você ainda não tem metas ativas.</p>
+            <Link href="/financial-goals" className="text-xs font-bold text-emerald-400 hover:text-emerald-300">
+              Criar minha primeira meta
+            </Link>
+          </div>
+        )}
         {goals.map((goal) => {
           const Fallback = goal.fallbackIcon;
           

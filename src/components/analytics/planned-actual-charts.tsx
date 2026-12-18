@@ -34,7 +34,7 @@ import {
 import { analyzeComparison, currency } from "@/lib/planned-vs-actual";
 
 import { ChartPanel3D } from "@/components/ui/chart-panel-3d";
-import { CategoryRadar2DChart } from "@/components/analytics/financial-2d-charts";
+import { CategoryVariance2DChart } from "@/components/analytics/financial-2d-charts";
 
 type Analysis = ReturnType<typeof analyzeComparison>;
 export type ChartMetric = "Expense" | "Income" | "Balance";
@@ -367,8 +367,8 @@ export function PlannedActualCharts({
         </Card>
       </div>
 
-      {/* Radar 2D Neon: Previsto vs Realizado por Categoria */}
-      <CategoryRadar2DChart
+      {/* Desvio por categoria: onde sobrou e onde estourou o orçamento */}
+      <CategoryVariance2DChart
         data={analysis.rows
           .filter((row) => row.type === "expense" && (row.forecasted > 0 || row.realized > 0))
           .sort((a, b) => Math.max(b.forecasted, b.realized) - Math.max(a.forecasted, a.realized))

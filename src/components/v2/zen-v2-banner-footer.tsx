@@ -2,30 +2,33 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ShieldCheck, BarChart2, Lightbulb, ArrowRight } from 'lucide-react';
+import { ShieldCheck, ShieldAlert, BarChart2, Lightbulb, ArrowRight } from 'lucide-react';
 
 interface ZenV2BannerFooterProps {
   statusMessage?: string;
   statusSubtitle?: string;
   tipText?: string;
+  /** "positive" = verde (superávit), "negative" = alerta (déficit). */
+  tone?: 'positive' | 'negative';
 }
 
 export function ZenV2BannerFooter({
   statusMessage = "Você está no verde!",
   statusSubtitle = "Suas finanças estão equilibradas neste mês.",
   tipText = "Que tal guardar um pouco mais este mês? Sua meta de viagem agradece! 😉",
+  tone = 'positive',
 }: ZenV2BannerFooterProps) {
   return (
     <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-4">
       {/* 1. Banner "Você está no verde!" (Ocupa 2 colunas no desktop) */}
-      <div className="lg:col-span-2 relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-[#062419]/90 via-[#071F15]/80 to-[#04140D]/90 border border-emerald-500/40 shadow-[0_10px_35px_rgba(16,185,129,0.18)] backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className={`lg:col-span-2 relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-5 ${tone === 'positive' ? 'bg-gradient-to-r from-[#062419]/90 via-[#071F15]/80 to-[#04140D]/90 border border-emerald-500/40 shadow-[0_10px_35px_rgba(16,185,129,0.18)]' : 'bg-gradient-to-r from-[#2A0A12]/90 via-[#1F0710]/80 to-[#14040A]/90 border border-rose-500/40 shadow-[0_10px_35px_rgba(244,63,94,0.18)]'} backdrop-blur-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
         {/* Luz ambiente */}
         <div className="pointer-events-none absolute -left-10 top-0 w-44 h-44 rounded-full bg-emerald-500/20 blur-3xl" />
 
         <div className="relative z-10 flex items-center gap-3.5">
           {/* Escudo Verde Neon com Checkmark */}
-          <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 text-slate-950 font-bold shadow-[0_0_15px_rgba(52,211,153,0.7)] shrink-0">
-            <ShieldCheck className="h-6 w-6 stroke-[2.4]" />
+          <div className={`p-3 rounded-2xl text-slate-950 font-bold shrink-0 ${tone === 'positive' ? 'bg-gradient-to-br from-emerald-400 to-green-600 shadow-[0_0_15px_rgba(52,211,153,0.7)]' : 'bg-gradient-to-br from-rose-400 to-red-600 shadow-[0_0_15px_rgba(244,63,94,0.7)]'}`}>
+            {tone === 'positive' ? <ShieldCheck className="h-6 w-6 stroke-[2.4]" /> : <ShieldAlert className="h-6 w-6 stroke-[2.4]" />}
           </div>
 
           <div>
