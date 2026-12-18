@@ -43,16 +43,12 @@ import { PlusCircle, Edit, Trash2, Scale, Landmark, DollarSign, CreditCard as Cr
 import { getCategoryIcon, getCategoryByName, TRANSACTION_CATEGORIES } from '@/components/transactions/categories';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { ForecastOverviewChart } from '@/components/forecasts/forecast-overview-chart';
-import { forecastMonthKey, forecastMagnitude, forecastMonthlyProjection, isCardForecast } from '@/lib/forecast-analysis';
+import { forecastMonthKey, forecastMagnitude, isCardForecast } from '@/lib/forecast-analysis';
 import { forecastCurrency } from '@/components/forecasts/forecast-chart-utils';
-import { ForecastedCardSpendingChart } from '@/components/forecasts/forecasted-card-spending-chart';
-import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
-import { Financial3DScene } from '@/components/ui/financial-3d-scene';
-import { AccountingWaterfall2DChart } from '@/components/analytics/financial-2d-charts';
 import { ZenV2ModuleHeader } from '@/components/v2/zen-v2-module-header';
 import { ZenV2KpiCards } from '@/components/v2/zen-v2-kpi-cards';
-import { ForecastedCategorySpendingChart } from '@/components/forecasts/forecasted-category-spending-chart';
+import { ForecastAlertsCard, ForecastCategoryExplorer, ForecastMonthlyBars, ForecastSummaryCard, useForecastAlertSettings } from '@/components/forecasts/forecast-insights-panels';
+import { categoryBreakdown, forecastAlerts } from '@/lib/forecast-insights';
 import { PredictionsSummaryCard } from '@/components/forecasts/predictions-summary-card';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -149,6 +145,43 @@ export default function ForecastsPage() {
 
     return { totalIncome, totalExpenses, totalBalance: totalIncome - totalExpenses };
   }, [forecastItems]);
+
+  // Itens usados pelos gráficos: todos os meses, respeitando o filtro de categorias.
+  const timelineItems = React.useMemo(
+    () => forecastItems.filter(item => selectedCategories.size === 0 || selectedCategories.has(item.category)),
+    [forecastItems, selectedCategories]
+  );
+  const expenseSlices = React.useMemo(() => categoryBreakdown(timelineItems, selectedMonth, 'expense', 6), [timelineItems, selectedMonth]);
+  const [alertSettings, setAlertSettings] = useForecastAlertSettings();
+  const alerts = React.useMemo(() => forecastAlerts(forecastItems, selectedMonth, alertSettings), [forecastItems, selectedMonth, alertSettings]);
+  const [explorerType, setExplorerType] = React.useState<'income' | 'expense'>('expense');
+  const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
+  const explorerRef = React.useRef<HTMLDivElement>(null);
+  const managementRef = React.useRef<HTMLDivElement>(null);
+
+  const openCategoryDetail = React.useCallback((name: string) => {
+    setExplorerType('expense');
+    setSelectedCategory(name);
+    requestAnimationFrame(() => explorerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, []);
+
+  // Notifica uma vez por sessão quando o mês tem alertas críticos.
+  const notifiedRef = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (loading) return;
+    const critical = alerts.filter(alert => alert.severity === 'critical');
+    if (critical.length === 0) return;
+    const signature = `${format(selectedMonth, 'yyyy-MM')}:${critical.map(alert => alert.id).join(',')}`;
+    if (notifiedRef.current.has(signature)) return;
+    notifiedRef.current.add(signature);
+    toast({
+      variant: 'destructive',
+      title: critical.length === 1 ? critical[0].title : `${critical.length} alertas nas previsões`,
+      description: critical.length === 1 ? critical[0].description : critical.map(alert => alert.title).join(' · '),
+    });
+  }, [alerts, loading, selectedMonth, toast]);
+
+  React.useEffect(() => { setSelectedCategory(null); }, [selectedMonth]);
 
   // Separar diferentes tipos de previsões
   const creditCardInstallmentItems = React.useMemo(() => {
@@ -594,44 +627,43 @@ export default function ForecastsPage() {
 
         {loading && <p role="status" className="mb-4 text-sm text-muted-foreground">Carregando previsões...</p>}
         <div className="w-full grid gap-4 sm:gap-6 lg:grid-cols-2" aria-busy={loading}>
-          <div className="lg:col-span-2">
-            <ForecastOverviewChart
-              forecastItems={filteredForecastItems}
-              timelineItems={forecastItems.filter(item => selectedCategories.size === 0 || selectedCategories.has(item.category))}
-              month={selectedMonth}
-            />
-          </div>
-
-          <ForecastedCardSpendingChart forecastItems={filteredForecastItems} />
-          <ForecastedCategorySpendingChart forecastItems={filteredForecastItems} />
-          <ForecastedCategorySpendingChart forecastItems={filteredForecastItems} type="income" />
-          <ChartPanel3D title="Equilíbrio do planejamento" description="Receitas, despesas e resultado previstos para o mês selecionado. Valores de cartão já estão nas despesas." allowPie={false} data={[
-            { name: 'Receitas', value: income, color: '#14b8a6' },
-            { name: 'Despesas', value: expenses, color: '#f43f5e' },
-            { name: 'Resultado', value: balance, color: balance < 0 ? '#f59e0b' : '#0ea5e9' },
-          ]} />
-          <AccountingWaterfall2DChart
-            title="Cascata da Previsão do Mês (2D)"
-            description="Fluxo previsto entre entradas, saídas planejadas e saldo projetado do mês selecionado."
-            openingBalance={0}
-            totalIncome={income}
-            totalExpenses={expenses}
-            balance={balance}
+          <ForecastSummaryCard
+            month={selectedMonth}
+            income={income}
+            expenses={expenses}
+            expenseSlices={expenseSlices}
+            onSelectCategory={openCategoryDetail}
+          />
+          <ForecastAlertsCard
+            alerts={alerts}
+            settings={alertSettings}
+            onSettingsChange={setAlertSettings}
+            onSelectCategory={openCategoryDetail}
+            onSelectMonth={(key) => {
+              const [year, monthNumber] = key.split('-').map(Number);
+              setSelectedMonth(new Date(year, monthNumber - 1, 1));
+            }}
           />
           <div className="lg:col-span-2">
-            <Financial3DScene
-              title="Projeção 3D WebGL · Próximos 6 Meses"
-              description="Compare em 3D as receitas, despesas e saldos previstos para os próximos 6 meses."
-              data={forecastMonthlyProjection(
-                forecastItems.filter(item => selectedCategories.size === 0 || selectedCategories.has(item.category)),
-                selectedMonth,
-                6
-              ).map((p) => ({
-                label: format(p.date, 'MMM/yy', { locale: ptBR }),
-                income: p.income,
-                expense: p.expenses,
-                net: p.income - p.expenses,
-              }))}
+            <ForecastMonthlyBars
+              items={timelineItems}
+              month={selectedMonth}
+              onSelectMonth={(date) => setSelectedMonth(startOfMonth(date))}
+            />
+          </div>
+          <div className="lg:col-span-2" ref={explorerRef}>
+            <ForecastCategoryExplorer
+              items={timelineItems}
+              month={selectedMonth}
+              type={explorerType}
+              onTypeChange={setExplorerType}
+              selected={selectedCategory}
+              onSelect={setSelectedCategory}
+              onFilterTable={(categories) => {
+                setSelectedCategories(new Set(categories));
+                setExpandedSections(prev => new Set([...prev, 'income', 'expenses']));
+                requestAnimationFrame(() => managementRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+              }}
             />
           </div>
         </div>
@@ -643,7 +675,7 @@ export default function ForecastsPage() {
       </div>
 
       {/* Seção de Gerenciamento - Cabeçalho Global */}
-      <div className="space-y-3 sm:space-y-4">
+      <div className="space-y-3 sm:space-y-4 scroll-mt-6" ref={managementRef}>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <h2 className="text-xl sm:text-2xl font-headline font-semibold">Gerenciar Previsões por Categoria</h2>
           <div className="flex gap-2 w-full sm:w-auto">
