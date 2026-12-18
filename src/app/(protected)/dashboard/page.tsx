@@ -23,7 +23,8 @@ import { PageSkeleton } from '@/components/ui/loading-states';
 import { AiTips } from '@/components/dashboard/ai-tips';
 import { ChartPanel3D } from '@/components/ui/chart-panel-3d';
 import { Financial3DScene } from '@/components/ui/financial-3d-scene';
-import { AccountingWaterfall2DChart, MonthlyPulse2DChart } from '@/components/analytics/financial-2d-charts';
+import { AccountingWaterfall2DChart, MonthlyEvolution2DChart, MonthlyPulse2DChart } from '@/components/analytics/financial-2d-charts';
+import { monthlySeries } from '@/lib/home-dashboard';
 import { dailyCashFlow } from '@/lib/financial-analysis';
 import { CreditCardLimitsOverview } from '@/components/dashboard/credit-card-limits-overview';
 import { UpcomingCreditCardBills } from '@/components/dashboard/upcoming-credit-card-bills';
@@ -160,6 +161,12 @@ export default function Dashboard() {
   });
 
   const dailyPulseData = dailyCashFlow(transactions, format(currentMonth, 'yyyy-MM'));
+  const twelveMonths = monthlySeries(transactions, currentMonth, 12).map((m) => ({
+    label: `${m.label}/${m.key.slice(2, 4)}`,
+    income: m.income,
+    expense: m.expense,
+    balance: m.balance,
+  }));
 
   return (
     <PageTransition>
@@ -256,6 +263,9 @@ export default function Dashboard() {
           ]}
         />
 
+        {/* Evolução de 12 meses: a leitura mais direta de "estou melhorando?" */}
+        <MonthlyEvolution2DChart data={twelveMonths} />
+
         {/* Alertas de Vencimento */}
         <React.Suspense fallback={
           <Card>
@@ -278,13 +288,6 @@ export default function Dashboard() {
           <ChartPanel3D title="Composição das despesas" description="Participação de cada categoria nas despesas concluídas do mês selecionado." data={Object.entries(categoryTotals).sort(([, a], [, b]) => b - a).map(([name, value]) => ({ name, value }))} defaultView="pie" />
         </div>
 
-        {/* Matriz 3D WebGL Interativa (Three.js) */}
-        <Financial3DScene
-          title="Matriz Financeira 3D · Últimos 6 Meses"
-          description="Explore em 3D a relação entre Receitas, Despesas e Resultado mensal. Arraste para rotacionar a cena."
-          data={sixMonthMatrix}
-        />
-
         {/* Gráficos 2D com Efeitos Neon: Cascata Contábil + Pulso Diário */}
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           <AccountingWaterfall2DChart
@@ -295,6 +298,13 @@ export default function Dashboard() {
           />
           <MonthlyPulse2DChart data={dailyPulseData} />
         </div>
+
+        {/* Matriz 3D WebGL Interativa (Three.js) */}
+        <Financial3DScene
+          title="Matriz Financeira 3D · Últimos 6 Meses"
+          description="Explore em 3D a relação entre Receitas, Despesas e Resultado mensal. Arraste para rotacionar a cena."
+          data={sixMonthMatrix}
+        />
 
         {/* Transações Recentes */}
         <ModernCard variant="glass" hover="lift" className="border-l-4 border-l-indigo-500 shadow-xl">

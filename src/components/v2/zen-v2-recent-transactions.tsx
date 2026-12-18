@@ -11,49 +11,17 @@ export interface RecentTxItem {
   amount: number;
   type: 'income' | 'expense';
   iconType: 'salary' | 'supermarket' | 'gas' | 'rent' | 'general';
+  pending?: boolean;
 }
 
 interface ZenV2RecentTransactionsProps {
-  transactions?: RecentTxItem[];
+  transactions: RecentTxItem[];
+  searchTerm?: string;
 }
 
-const DEFAULT_TRANSACTIONS: RecentTxItem[] = [
-  {
-    id: 'tx-1',
-    title: 'Salário',
-    subtitle: 'Hoje · Conta Corrente',
-    amount: 3850.00,
-    type: 'income',
-    iconType: 'salary',
-  },
-  {
-    id: 'tx-2',
-    title: 'Supermercado',
-    subtitle: 'Ontem · Cartão',
-    amount: 428.70,
-    type: 'expense',
-    iconType: 'supermarket',
-  },
-  {
-    id: 'tx-3',
-    title: 'Posto de Combustível',
-    subtitle: 'Ontem · Cartão',
-    amount: 320.00,
-    type: 'expense',
-    iconType: 'gas',
-  },
-  {
-    id: 'tx-4',
-    title: 'Aluguel',
-    subtitle: '15/11 · Conta Corrente',
-    amount: 1800.00,
-    type: 'expense',
-    iconType: 'rent',
-  },
-];
-
 export function ZenV2RecentTransactions({
-  transactions = DEFAULT_TRANSACTIONS,
+  transactions,
+  searchTerm = '',
 }: ZenV2RecentTransactionsProps) {
   const formatBRL = (val: number) => {
     return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -68,7 +36,7 @@ export function ZenV2RecentTransactions({
             <Zap className="h-4 w-4" />
           </div>
           <h3 className="text-xs sm:text-sm font-extrabold text-white tracking-tight">
-            Últimos Lançamentos
+            {searchTerm.trim() ? 'Resultado da busca' : 'Últimos Lançamentos'}
           </h3>
         </div>
 
@@ -83,6 +51,13 @@ export function ZenV2RecentTransactions({
 
       {/* Lista de Transações */}
       <div className="relative z-10 space-y-3 pt-3">
+        {transactions.length === 0 && (
+          <p className="py-8 text-center text-xs font-semibold text-slate-300">
+            {searchTerm.trim()
+              ? `Nenhum lançamento encontrado para “${searchTerm.trim()}”.`
+              : 'Nenhum lançamento neste mês até hoje.'}
+          </p>
+        )}
         {transactions.map((tx) => {
           const isIncome = tx.type === 'income';
 
@@ -98,6 +73,8 @@ export function ZenV2RecentTransactions({
                       ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
                       : tx.iconType === 'gas'
                       ? 'bg-amber-500/20 border-amber-500/40 text-amber-400'
+                      : tx.iconType === 'rent'
+                      ? 'bg-orange-500/20 border-orange-500/40 text-orange-400'
                       : 'bg-rose-500/20 border-rose-500/40 text-rose-400'
                   }`}
                 >
@@ -114,6 +91,7 @@ export function ZenV2RecentTransactions({
                   </span>
                   <span className="text-[10px] text-slate-400 block truncate">
                     {tx.subtitle}
+                    {tx.pending && <span className="ml-1 font-bold text-amber-400">· Pendente</span>}
                   </span>
                 </div>
               </div>

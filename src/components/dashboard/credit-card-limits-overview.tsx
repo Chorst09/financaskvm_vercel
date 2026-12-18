@@ -13,6 +13,9 @@ import { format, startOfMonth, parseISO, isWithinInterval, endOfMonth } from 'da
 import { ptBR } from 'date-fns/locale';
 import type { CreditCard } from '@/lib/types';
 
+const formatBRLValue = (value?: number | null) =>
+  (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 interface CreditCardLimitsOverviewProps {
   currentMonth?: Date;
 }
@@ -195,13 +198,13 @@ export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCa
           <div className="bg-muted/30 rounded-lg p-3">
             <div className="text-sm text-muted-foreground">Limite Total</div>
             <div className="text-lg font-semibold">
-              R$ {summary.totalLimit.toFixed(2)}
+              {formatBRLValue(summary.totalLimit)}
             </div>
           </div>
           <div className="bg-muted/30 rounded-lg p-3">
             <div className="text-sm text-muted-foreground">Utilização Projetada</div>
             <div className="text-lg font-semibold">
-              R$ {summary.totalUsed.toFixed(2)}
+              {formatBRLValue(summary.totalUsed)}
             </div>
           </div>
           <div className="bg-muted/30 rounded-lg p-3">
@@ -232,7 +235,7 @@ export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCa
                       {data.card.bankName} ({data.card.cardFlag})
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      Limite: R$ {data.card.creditLimit?.toFixed(2)}
+                      Limite: {formatBRLValue(data.card.creditLimit)}
                     </div>
                   </div>
                 </div>
@@ -245,15 +248,15 @@ export function CreditCardLimitsOverview({ currentMonth = new Date() }: CreditCa
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Utilização: {data.usagePercentage.toFixed(1)}%</span>
-                  <span>R$ {data.totalProjectedUsage.toFixed(2)}</span>
+                  <span>{formatBRLValue(data.totalProjectedUsage)}</span>
                 </div>
                 <Progress 
                   value={data.usagePercentage} 
                   className="h-2"
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Atual: R$ {data.currentUsage.toFixed(2)}</span>
-                  <span>Previsto: R$ {data.forecastedUsage.toFixed(2)}</span>
+                  <span>Atual: {formatBRLValue(data.currentUsage)}</span>
+                  <span>Previsto: {formatBRLValue(data.forecastedUsage)}</span>
                 </div>
               </div>
             </div>

@@ -15,23 +15,28 @@ interface ZenV2HeaderBannerProps {
   onMenuToggle?: () => void;
   userName?: string;
   greetingName?: string;
+  /** Quantidade de contas vencidas ou a vencer em até 7 dias. */
+  alertCount?: number;
+  onAlertsClick?: () => void;
 }
 
 export function ZenV2HeaderBanner({
-  currentDate = new Date(2026, 10, 18),
+  currentDate = new Date(),
   onDateChange,
   onSearch,
   onMenuToggle,
   userName,
   greetingName,
+  alertCount = 0,
+  onAlertsClick,
 }: ZenV2HeaderBannerProps) {
   const { data: session } = useSession();
   const [searchTerm, setSearchTerm] = useState('');
   const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
 
   // Identificação do Usuário Conectado
-  const resolvedName = greetingName || userName || session?.user?.name || "Carlos Horst";
-  const firstName = resolvedName.trim().split(' ')[0] || "Carlos";
+  const resolvedName = greetingName || userName || session?.user?.name || session?.user?.email?.split('@')[0] || "";
+  const firstName = resolvedName.trim().split(' ')[0] || "";
   const firstLetter = firstName.charAt(0);
   const restOfName = firstName.slice(1);
 
@@ -158,12 +163,12 @@ export function ZenV2HeaderBanner({
                     </button>
                     <button
                       onClick={() => {
-                        onDateChange?.(new Date(2026, 10, 18));
+                        onDateChange?.(new Date());
                         setDateDropdownOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-emerald-400 hover:bg-slate-800 transition"
+                      className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-emerald-400 hover:bg-slate-800 transition capitalize"
                     >
-                      📍 Novembro de 2026 (Atual)
+                      📍 Mês atual ({format(new Date(), "MMM/yy", { locale: ptBR })})
                     </button>
                     <button
                       onClick={() => {
@@ -178,15 +183,19 @@ export function ZenV2HeaderBanner({
                 )}
               </div>
 
-              {/* Botão Notificações com Badge "2" */}
+              {/* Botão de alertas: contas vencidas ou a vencer em 7 dias */}
               <button
+                onClick={onAlertsClick}
                 className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-slate-950/40 hover:bg-slate-900/80 border border-white/10 text-slate-200 hover:text-white flex items-center justify-center transition backdrop-blur-sm cursor-pointer shadow-sm"
-                title="2 Notificações Pendentes"
+                title={alertCount > 0 ? `${alertCount} conta(s) vencida(s) ou a vencer em 7 dias` : 'Nenhuma conta a vencer nos próximos 7 dias'}
+                aria-label={alertCount > 0 ? `${alertCount} alertas de vencimento` : 'Sem alertas de vencimento'}
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-rose-500 text-white font-bold text-[10px] flex items-center justify-center shadow-[0_0_8px_rgba(244,63,94,0.9)]">
-                  2
-                </span>
+                {alertCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-0.5 rounded-full bg-rose-500 text-white font-bold text-[10px] flex items-center justify-center shadow-[0_0_8px_rgba(244,63,94,0.9)]">
+                    {alertCount > 9 ? '9+' : alertCount}
+                  </span>
+                )}
               </button>
 
               {/* Avatar do Usuário Conectado */}
@@ -195,14 +204,17 @@ export function ZenV2HeaderBanner({
                 title={`Perfil de ${resolvedName}`}
                 onClick={() => window.location.href = '/profile'}
               >
-                <img
-                  src={session?.user?.image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face"}
-                  alt={resolvedName}
-                  className="h-full w-full rounded-full object-cover"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face';
-                  }}
-                />
+                {session?.user?.image ? (
+                  <img
+                    src={session.user.image}
+                    alt={resolvedName}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="h-full w-full rounded-full bg-slate-900 flex items-center justify-center text-sm font-black text-white">
+                    {(firstName.charAt(0) || '?').toUpperCase()}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -210,11 +222,13 @@ export function ZenV2HeaderBanner({
           {/* Linha Inferior: Saudação Dinâmica com o Nome do Usuário Conectado */}
           <div className="pl-1 sm:pl-2 pb-0.5 sm:pb-1 max-w-lg select-none">
             <h1 className="text-xl sm:text-2xl lg:text-[28px] font-black tracking-tight text-white flex items-center gap-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
-              <span>Olá,</span>
-              <span>
-                <span className="text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.8)] font-extrabold">{firstLetter}</span>
-                {restOfName}!
-              </span>
+              <span>Olá{firstName ? ',' : '!'}</span>
+              {firstName && (
+                <span>
+                  <span className="text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.8)] font-extrabold">{firstLetter}</span>
+                  {restOfName}!
+                </span>
+              )}
               <span className="inline-block animate-wiggle">👋</span>
             </h1>
             <p className="text-[11px] sm:text-xs lg:text-[13px] text-slate-300 font-medium drop-shadow-md">

@@ -112,7 +112,7 @@ export function VehicleFuelDashboard({
   const metricRows = [
     {
       label: 'Total Litros',
-      value: `${averages.totalLiters.toFixed(3)} L`,
+      value: `${averages.totalLiters.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })} L`,
       icon: Droplets,
       border: 'border-cyan-500/25 hover:border-cyan-400/50',
       iconBg: 'bg-cyan-500/15 text-cyan-400',
@@ -128,7 +128,7 @@ export function VehicleFuelDashboard({
     },
     {
       label: 'Custo / Litro',
-      value: averages.avgCostPerLiter !== null ? `R$ ${averages.avgCostPerLiter.toFixed(3)}` : '—',
+      value: averages.avgCostPerLiter !== null ? averages.avgCostPerLiter.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 3 }) : '—',
       icon: Fuel,
       border: 'border-rose-500/25 hover:border-rose-400/50',
       iconBg: 'bg-rose-500/15 text-rose-400',
@@ -136,7 +136,7 @@ export function VehicleFuelDashboard({
     },
     {
       label: 'Km / Litro (média geral)',
-      value: averages.avgKmPerLiter !== null ? `${averages.avgKmPerLiter.toFixed(2)} km/L` : '—',
+      value: averages.avgKmPerLiter !== null ? `${averages.avgKmPerLiter.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} km/L` : '—',
       icon: Gauge,
       border: 'border-purple-500/25 hover:border-purple-400/50',
       iconBg: 'bg-purple-500/15 text-purple-400',
@@ -144,7 +144,7 @@ export function VehicleFuelDashboard({
     },
     {
       label: 'Custo / Km (média geral)',
-      value: averages.avgCostPerKm !== null ? `R$ ${averages.avgCostPerKm.toFixed(3)}` : '—',
+      value: averages.avgCostPerKm !== null ? `R$ ${averages.avgCostPerKm.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}` : '—',
       icon: Car,
       border: 'border-amber-500/25 hover:border-amber-400/50',
       iconBg: 'bg-amber-500/15 text-amber-400',
@@ -296,7 +296,7 @@ export function VehicleFuelDashboard({
               {tripLiters !== null && Number.isFinite(tripLiters) && (
                 <span className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/15 px-3 py-1 text-xs font-bold text-cyan-300">
                   <Droplets className="h-3.5 w-3.5" />
-                  ~{tripLiters.toFixed(1)} L estimados
+                  ~{tripLiters.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} L estimados
                 </span>
               )}
             </div>
@@ -438,7 +438,7 @@ export function VehicleFuelDashboard({
                         {data.kmDriven > 0 ? data.kmDriven : '-'}
                       </TableCell>
                       <TableCell className="text-right text-cyan-300 font-medium tabular-nums">
-                        {data.liters.toFixed(3)}
+                        {data.liters.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell className="text-slate-300 max-w-[180px] truncate" title={data.originalExpense.station || ''}>
                         {data.originalExpense.station ? (
@@ -451,10 +451,10 @@ export function VehicleFuelDashboard({
                         )}
                       </TableCell>
                       <TableCell className="text-right font-bold text-white tabular-nums whitespace-nowrap">
-                        R$ {data.totalCost.toFixed(2)}
+                        R$ {data.totalCost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell className="text-right text-slate-300 tabular-nums whitespace-nowrap">
-                        {data.costPerLiter > 0 ? `R$ ${data.costPerLiter.toFixed(3)}` : '-'}
+                        {data.costPerLiter > 0 ? `R$ ${data.costPerLiter.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}` : '-'}
                       </TableCell>
                       <TableCell className="text-right tabular-nums font-semibold whitespace-nowrap">
                         {data.kmPerLiter > 0 ? (
@@ -467,14 +467,14 @@ export function VehicleFuelDashboard({
                                 : 'text-slate-200'
                             )}
                           >
-                            {data.kmPerLiter.toFixed(2)}
+                            {data.kmPerLiter.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
                           </span>
                         ) : (
                           <span className="text-slate-500">-</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right text-slate-300 tabular-nums whitespace-nowrap">
-                        {data.costPerKm > 0 ? `R$ ${data.costPerKm.toFixed(3)}` : '-'}
+                        {data.costPerKm > 0 ? `R$ ${data.costPerKm.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}` : '-'}
                       </TableCell>
                       <TableCell className="text-center whitespace-nowrap">
                         <Button
@@ -545,7 +545,7 @@ export function VehicleFuelDashboard({
                       </TableCell>
                       <TableCell className="text-slate-200 font-medium">{expense.description}</TableCell>
                       <TableCell className="text-right font-bold text-white tabular-nums whitespace-nowrap">
-                        R$ {expense.amount.toFixed(2)}
+                        R$ {expense.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell colSpan={3}></TableCell>
                       <TableCell className="text-center whitespace-nowrap">

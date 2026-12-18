@@ -19,6 +19,9 @@ import { useTransactions } from '@/hooks/useTransactions';
 import { CreditCard as CreditCardIcon } from 'lucide-react';
 import { BankLogo } from '@/components/layout/BankLogo';
 
+const formatBRLValue = (value?: number | null) =>
+  (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 interface CreditCardForecastChartProps {
   currentMonth?: Date;
 }
@@ -149,7 +152,7 @@ export function CreditCardForecastChart({ currentMonth = new Date() }: CreditCar
     }, 0);
   }, [chartData, chartConfig]);
 
-  if (chartData.length === 0 || Object.keys(chartConfig).length === 0) {
+  if (chartData.length === 0 || Object.keys(chartConfig).length === 0 || totalForecastedAmount <= 0) {
     return (
       <Card>
         <CardHeader>
@@ -184,7 +187,7 @@ export function CreditCardForecastChart({ currentMonth = new Date() }: CreditCar
           Previsão de Gastos - Cartões
         </CardTitle>
         <CardDescription className="text-slate-600 dark:text-slate-400 text-base">
-          Próximos 6 meses • <span className="font-semibold text-blue-600 dark:text-blue-400">R$ {totalForecastedAmount.toFixed(2)} total</span>
+          Próximos 6 meses • <span className="font-semibold text-blue-600 dark:text-blue-400">{formatBRLValue(totalForecastedAmount)} total</span>
         </CardDescription>
       </CardHeader>
       <CardContent className="pl-2 pr-6 pb-6 pt-0">

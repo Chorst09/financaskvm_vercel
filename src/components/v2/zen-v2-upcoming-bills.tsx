@@ -10,42 +10,17 @@ export interface UpcomingBillItem {
   month: string;
   title: string;
   amount: number;
-  badgeColor: 'emerald' | 'cyan' | 'blue';
+  badgeColor: 'emerald' | 'cyan' | 'blue' | 'rose';
+  /** Texto curto de prazo, ex.: "Vencida", "Hoje", "em 3 dias". */
+  hint?: string;
 }
 
 interface ZenV2UpcomingBillsProps {
-  bills?: UpcomingBillItem[];
+  bills: UpcomingBillItem[];
 }
 
-const DEFAULT_BILLS: UpcomingBillItem[] = [
-  {
-    id: 'bill-1',
-    day: '20',
-    month: 'NOV',
-    title: 'Vencimento Cartão Nubank',
-    amount: 850.00,
-    badgeColor: 'emerald',
-  },
-  {
-    id: 'bill-2',
-    day: '23',
-    month: 'NOV',
-    title: 'Conta de Luz',
-    amount: 320.00,
-    badgeColor: 'cyan',
-  },
-  {
-    id: 'bill-3',
-    day: '26',
-    month: 'NOV',
-    title: 'Internet',
-    amount: 129.90,
-    badgeColor: 'blue',
-  },
-];
-
 export function ZenV2UpcomingBills({
-  bills = DEFAULT_BILLS,
+  bills,
 }: ZenV2UpcomingBillsProps) {
   const formatBRL = (val: number) => {
     return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -65,7 +40,7 @@ export function ZenV2UpcomingBills({
         </div>
 
         <Link
-          href="/forecasts"
+          href="/transactions"
           className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition group"
         >
           <span>Ver todos</span>
@@ -75,10 +50,17 @@ export function ZenV2UpcomingBills({
 
       {/* Lista de Contas Futuras */}
       <div className="relative z-10 space-y-3 pt-3">
+        {bills.length === 0 && (
+          <p className="py-8 text-center text-xs font-semibold text-slate-300">
+            Nenhuma conta pendente nos próximos 30 dias. 🎉
+          </p>
+        )}
         {bills.map((bill) => {
           const badgeClass =
             bill.badgeColor === 'emerald'
               ? 'bg-gradient-to-br from-emerald-500 to-green-600 text-slate-950 shadow-[0_0_10px_rgba(52,211,153,0.5)]'
+              : bill.badgeColor === 'rose'
+              ? 'bg-gradient-to-br from-rose-500 to-red-600 text-white shadow-[0_0_10px_rgba(244,63,94,0.6)]'
               : bill.badgeColor === 'cyan'
               ? 'bg-gradient-to-br from-cyan-400 to-blue-500 text-slate-950 shadow-[0_0_10px_rgba(6,182,212,0.5)]'
               : 'bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-[0_0_10px_rgba(59,130,246,0.5)]';
@@ -100,6 +82,11 @@ export function ZenV2UpcomingBills({
                   <span className="text-xs font-bold text-white block truncate group-hover:text-emerald-300 transition">
                     {bill.title}
                   </span>
+                  {bill.hint && (
+                    <span className={`text-[10px] block ${bill.badgeColor === 'rose' ? 'text-rose-400 font-bold' : 'text-slate-400'}`}>
+                      {bill.hint}
+                    </span>
+                  )}
                 </div>
               </div>
 

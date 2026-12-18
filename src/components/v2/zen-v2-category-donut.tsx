@@ -1,33 +1,27 @@
 "use client";
 
-import React, { useState } from 'react';
-import { PieChart, ChevronDown } from 'lucide-react';
+import React from 'react';
+import Link from 'next/link';
+import { PieChart, ArrowRight } from 'lucide-react';
 
 interface CategoryItem {
   name: string;
+  value?: number;
   percentage: number;
   color: string;
 }
 
 interface ZenV2CategoryDonutProps {
-  totalAmount?: number;
-  categories?: CategoryItem[];
+  totalAmount: number;
+  categories: CategoryItem[];
+  periodLabel?: string;
 }
 
-const DEFAULT_CATEGORIES: CategoryItem[] = [
-  { name: 'Moradia', percentage: 34.2, color: '#F97316' },     // Laranja
-  { name: 'Alimentação', percentage: 28.7, color: '#FACC15' }, // Amarelo
-  { name: 'Transporte', percentage: 16.5, color: '#38BDF8' },  // Ciano
-  { name: 'Lazer', percentage: 10.1, color: '#818CF8' },       // Azul / Índigo
-  { name: 'Saúde', percentage: 6.8, color: '#F43F5E' },        // Rosa / Vermelho
-  { name: 'Outros', percentage: 3.7, color: '#C084FC' },       // Roxo claro
-];
-
 export function ZenV2CategoryDonut({
-  totalAmount = 6320.70,
-  categories = DEFAULT_CATEGORIES,
+  totalAmount,
+  categories,
+  periodLabel = 'Este mês',
 }: ZenV2CategoryDonutProps) {
-  const [filterPeriod, setFilterPeriod] = useState('Este Mês');
 
   const formatBRL = (val: number) => {
     return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -54,14 +48,24 @@ export function ZenV2CategoryDonut({
           </h3>
         </div>
 
-        {/* Dropdown "Este Mês ⌄" */}
-        <button className="h-7 px-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1 transition shadow-sm">
-          <span>{filterPeriod}</span>
-          <ChevronDown className="h-3 w-3 text-slate-400" />
-        </button>
+        <Link
+          href="/analytics"
+          className="h-7 px-2.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1 transition shadow-sm capitalize"
+          title="Abrir análise detalhada"
+        >
+          <span>{periodLabel}</span>
+          <ArrowRight className="h-3 w-3 text-slate-400" />
+        </Link>
       </div>
 
-      {/* Conteúdo: Donut à Esquerda + Legenda à Direita */}
+      {categories.length === 0 ? (
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-2 py-8 text-center">
+          <p className="text-xs text-slate-300 font-semibold">Nenhuma despesa concluída neste mês.</p>
+          <Link href="/transactions" className="text-xs font-bold text-emerald-400 hover:text-emerald-300">
+            Lançar uma despesa
+          </Link>
+        </div>
+      ) : (
       <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4 pt-3">
         {/* Gráfico Donut com Total no Centro */}
         <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
@@ -85,6 +89,7 @@ export function ZenV2CategoryDonut({
               return (
                 <circle
                   key={idx}
+                  aria-label={`${cat.name}: ${cat.percentage.toFixed(1)}%`}
                   cx={size / 2}
                   cy={size / 2}
                   r={radius}
@@ -123,17 +128,21 @@ export function ZenV2CategoryDonut({
                   className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                   style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}aa` }}
                 />
-                <span className="text-slate-300 font-medium truncate max-w-[85px]">
+                <span className="text-slate-300 font-medium truncate max-w-[110px]" title={cat.name}>
                   {cat.name}
                 </span>
               </div>
-              <span className="text-slate-200 font-mono font-bold text-[11px]">
+              <span
+                className="text-slate-200 font-mono font-bold text-[11px]"
+                title={cat.value !== undefined ? `R$ ${formatBRL(cat.value)}` : undefined}
+              >
                 {cat.percentage.toFixed(1).replace('.', ',')}%
               </span>
             </div>
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 }
